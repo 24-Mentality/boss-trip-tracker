@@ -92,6 +92,11 @@ public class LifetimeView
 	InsightsView insights = InsightsView.EMPTY;
 
 	/**
+	 * GP per hour with average luck, from the finished trips; null before it has been worked out.
+	 */
+	OnRateView onRate;
+
+	/**
 	 * One completed trip on the profit chart.
 	 */
 	@Value

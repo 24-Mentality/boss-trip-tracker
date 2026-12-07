@@ -13,10 +13,18 @@ public final class TripMath
 
 	public static long lootValue(Trip trip)
 	{
+		return lootValue(trip, Valuation.RECORDED);
+	}
+
+	public static long lootValue(Trip trip, Valuation valuation)
+	{
 		long total = 0;
 		for (Kill kill : trip.getKills())
 		{
-			total += sum(kill.getLoot());
+			for (ItemEntry entry : kill.getLoot())
+			{
+				total += valuation.loot(entry);
+			}
 		}
 		return total;
 	}
@@ -26,9 +34,42 @@ public final class TripMath
 		return sum(trip.getSupplies());
 	}
 
+	public static long supplyCost(Trip trip, Valuation valuation)
+	{
+		return cost(trip.getSupplies(), valuation);
+	}
+
 	public static long droppedCost(Trip trip)
 	{
 		return sum(trip.getDropped());
+	}
+
+	public static long droppedCost(Trip trip, Valuation valuation)
+	{
+		return cost(trip.getDropped(), valuation);
+	}
+
+	private static long cost(Collection<ItemEntry> entries, Valuation valuation)
+	{
+		long total = 0;
+		for (ItemEntry entry : entries)
+		{
+			total += valuation.cost(entry);
+		}
+		return total;
+	}
+
+	/**
+	 * Supplies, items left behind and death costs. Death fees are coins, the same under every valuation.
+	 */
+	public static long totalCost(Trip trip, Valuation valuation)
+	{
+		return supplyCost(trip, valuation) + droppedCost(trip, valuation) + deathCost(trip);
+	}
+
+	public static long netProfit(Trip trip, Valuation valuation)
+	{
+		return lootValue(trip, valuation) - totalCost(trip, valuation);
 	}
 
 	public static long deathCost(Trip trip)

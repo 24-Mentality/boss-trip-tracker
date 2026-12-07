@@ -20,6 +20,7 @@ import com.bosstriptracker.model.TripClock;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.model.VariantFilter;
 import com.bosstriptracker.pricing.PriceService;
+import com.bosstriptracker.pricing.Valuations;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -276,6 +277,7 @@ public class ViewBuilder
 		return lifetime(boss, history, totals, dryness(boss, history, trips, variant, allTime), allTime, includeTodayValue)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
+			.onRate(OnRateView.of(boss, finished, Valuations.today(prices), prices::price))
 			.build();
 	}
 
@@ -318,6 +320,7 @@ public class ViewBuilder
 				}
 			}
 			cache.insights = Insights.of(finished, zone);
+			cache.onRate = OnRateView.of(boss, finished, Valuations.today(prices), prices::price);
 			cache.dryness = null;
 		}
 
@@ -338,6 +341,7 @@ public class ViewBuilder
 		}
 		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
 			.insights(cache.insights)
+			.onRate(cache.onRate)
 			.build();
 	}
 
@@ -1061,6 +1065,7 @@ public class ViewBuilder
 		Trip openTrip;
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
+		OnRateView onRate;
 		DrynessView dryness;
 		AllTimeCounts allTime;
 		int openKills;

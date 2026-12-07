@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import com.bosstriptracker.view.GreenLogView;
 import com.bosstriptracker.view.InsightsView;
+import com.bosstriptracker.view.OnRateView;
 import com.bosstriptracker.view.Words;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,8 +83,9 @@ final class InsightRows
 			UiFormat.fullGp(deaths.getFees()) + " in reclaim and gravestone fees and grave moves."});
 		rows.add(new String[]{UiFormat.pair("Failed attempts", (deaths.isAttemptEstimated() ? "about " : "")
 			+ UiFormat.gp(deaths.getAttemptSupplies())),
-			"Supplies used on the attempts that ended in a death: an estimate, each trip's supplies by the share of its"
-				+ " time between the kill before the death and the death."});
+			"Supplies used on the attempts that ended in a death, from the kill before it to the death."
+				+ (deaths.isAttemptEstimated() ? " Partly an estimate: for deaths from before this was recorded, the trip's"
+				+ " supplies by the share of its time the attempt took." : "")});
 		if (deaths.getNetProfit() > 0)
 		{
 			double share = 100.0 * deaths.total() / (deaths.getNetProfit() + deaths.total());
@@ -91,6 +93,44 @@ final class InsightRows
 				"Fees and failed attempts (" + UiFormat.fullGp(deaths.total()) + ") as a share of what the net profit would"
 					+ " have been without them."});
 		}
+		return rows;
+	}
+
+	/**
+	 * GP per hour with average luck, beside what the same trips actually made.
+	 */
+	static List<String[]> onRate(OnRateView rate, Words words)
+	{
+		List<String[]> rows = new ArrayList<>();
+		if (rate.getMissing() == OnRateView.Missing.NO_RATES)
+		{
+			rows.add(new String[]{"No rates yet", "This boss's drop rates aren't published, so there's nothing to hold your"
+				+ " loot against."});
+			return rows;
+		}
+		if (rate.getMissing() != null)
+		{
+			rows.add(new String[]{"Shows after " + rate.getUnitsNeeded() + " " + words.units() + " and an hour",
+				"So far: " + String.format(Locale.ROOT, "%,d", rate.getUnits()) + " over " + WrappedRenderer.hours(rate.getActiveMs())
+					+ " of fighting. Fewer says more about luck than about the boss."});
+			return rows;
+		}
+		rows.add(new String[]{UiFormat.pair("On rate", UiFormat.gp(rate.getOnRatePerHour()) + "/hr", UiFormat.profitColor(rate.getOnRatePerHour())),
+			"What this boss pays you per hour of fighting with average luck, at today's prices: per " + words.getUnit() + ", "
+				+ UiFormat.fullGp(rate.getCommonPerKill()) + " of ordinary loot as you've had it, plus "
+				+ UiFormat.fullGp(rate.getDropsPerKill()) + " for the uniques and tertiaries at their drop rates (for the kind"
+				+ " of " + words.units() + " you did lately), less " + UiFormat.fullGp(rate.getCostPerKill())
+				+ " of supplies and death costs; times " + String.format(Locale.ROOT, "%.1f", rate.getKillsPerHour()) + " "
+				+ words.units() + " an hour." + (rate.isUntradeable() ? " Drops that can't be traded count as 0." : "")});
+		rows.add(new String[]{UiFormat.pair("Range", UiFormat.gp(rate.getLowPerHour()) + " to " + UiFormat.gp(rate.getHighPerHour())),
+			"How sure the ordinary loot is after " + String.format(Locale.ROOT, "%,d", rate.getUnits()) + " " + words.units()
+				+ ": 95 times in 100 the true figure is in this range. It narrows as you track more."});
+		long luck = rate.getActualPerHour() - rate.getOnRatePerHour();
+		rows.add(new String[]{UiFormat.pair("Actual", UiFormat.gp(rate.getActualPerHour()) + "/hr", UiFormat.profitColor(rate.getActualPerHour())),
+			"What the same trips made per hour, also at today's prices (so it can differ from the GP/hr above, which uses the"
+				+ " prices recorded then)."});
+		rows.add(new String[]{UiFormat.pair("Luck so far", (luck >= 0 ? "+" : "") + UiFormat.gp(luck) + "/hr", UiFormat.profitColor(luck)),
+			"Actual less on rate: what your drops have added or cost you per hour compared with average luck."});
 		return rows;
 	}
 
