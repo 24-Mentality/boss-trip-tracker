@@ -34,6 +34,21 @@ public interface PanelActions
 	void setTripTags(String tripId, java.util.List<String> tags);
 
 	/**
+	 * Splits a trip's uniques between this many people; fewer than two removes the split.
+	 */
+	void setTripSplit(String tripId, int size);
+
+	/**
+	 * Adds one of the boss's uniques to a trip as a teammate's drop.
+	 */
+	void addTeamDrop(String tripId, int itemId);
+
+	/**
+	 * Removes a teammate's drop from a trip, by its place in the trip's list of them.
+	 */
+	void removeTeamDrop(String tripId, int index);
+
+	/**
 	 * Limits History and Lifetime to the trips with a tag; null shows every trip.
 	 */
 	void selectTag(String tag);

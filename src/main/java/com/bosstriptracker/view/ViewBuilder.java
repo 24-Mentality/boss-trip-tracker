@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,6 +72,7 @@ public class ViewBuilder
 	private String tagFilter;
 
 	private final Setups setups;
+	private final Map<String, Set<Integer>> uniqueIds = new HashMap<>();
 	private PriceBasis priceBasis = PriceBasis.RECORDED;
 	private long priceEpoch;
 	private Valuation valuation = Valuation.RECORDED;
@@ -208,9 +210,47 @@ public class ViewBuilder
 		return done;
 	}
 
+	/**
+	 * A saved trip as the views, share cards and exports show it: at the prices chosen (Value items at), and with
+	 * its uniques split when the trip is marked as one. The saved trip itself is never changed.
+	 */
+	public Trip shown(BossDefinition boss, Trip saved)
+	{
+		return Splits.apply(Valuations.reprice(saved, valuation), uniques(boss), this::lootPriceNow);
+	}
+
+	/**
+	 * The boss's uniques: what a split divides.
+	 */
+	private Set<Integer> uniques(BossDefinition boss)
+	{
+		return uniqueIds.computeIfAbsent(boss.getId(), id ->
+		{
+			Set<Integer> ids = new HashSet<>();
+			for (ExpectedDrop drop : boss.getDrops())
+			{
+				if (drop.getKind() == DropKind.UNIQUE)
+				{
+					ids.add(drop.getItemId());
+				}
+			}
+			return ids;
+		});
+	}
+
 	public TripView trip(BossDefinition boss, Trip saved)
 	{
-		Trip trip = Valuations.reprice(saved, valuation);
+		Trip valued = Valuations.reprice(saved, valuation);
+		Splits.Share share = Splits.share(valued, uniques(boss), this::lootPriceNow);
+		Trip trip = Splits.apply(valued, uniques(boss), this::lootPriceNow);
+		List<String> teamDrops = new ArrayList<>();
+		for (Kill kill : saved.getKills())
+		{
+			for (ItemEntry drop : Splits.teamDrops(kill, itemId -> 0))
+			{
+				teamDrops.add(prices.name(drop.getItemId()));
+			}
+		}
 		List<ItemEntry> loot = new ArrayList<>();
 		boolean pet = false;
 		for (Kill kill : trip.getKills())
@@ -242,6 +282,11 @@ public class ViewBuilder
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.deathAttemptEstimated(Insights.attemptEstimated(trip))
 			.netProfit(TripMath.netProfit(trip))
+			.splitSize(share == null ? 0 : share.getSize())
+			.splitFromTeam(share == null ? 0 : share.getFromTeam())
+			.splitGiven(share == null ? 0 : share.getGiven())
+			.teamDrops(teamDrops)
+			.teamSize(Splits.teamSize(saved))
 			.averageKillMs(TripMath.averageKillMs(Collections.singletonList(trip)))
 			.fastestKillMs(TripMath.fastestKillMs(Collections.singletonList(trip)))
 			.lastKillMs(lastKillMs(trip))
@@ -315,24 +360,27 @@ public class ViewBuilder
 		List<Trip> trips = filtered(history, variant);
 		LifetimeTotals totals = new LifetimeTotals(zone);
 		List<Trip> finished = new ArrayList<>();
+		// For the drop-rate figures a split changes nothing: your share of the team's chance is already in the rates
+		List<Trip> rated = new ArrayList<>();
 		for (Trip saved : trips)
 		{
 			if (!TripTags.matches(boss, saved, tagFilter, setups))
 			{
 				continue;
 			}
-			Trip trip = Valuations.reprice(saved, valuation);
+			Trip trip = shown(boss, saved);
 			totals.add(trip, now);
 			if (!trip.isOpen())
 			{
 				finished.add(trip);
+				rated.add(Valuations.reprice(saved, valuation));
 			}
 		}
 		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime, includeTodayValue)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
-			.onRate(onRate(boss, finished))
+			.onRate(onRate(boss, rated))
 			.setups(setups.compare(finished))
 			.logForecast(logForecast(boss, history, finished, dryness))
 			.build();
@@ -365,21 +413,23 @@ public class ViewBuilder
 			cache.openTrip = openTrip;
 			cache.closed = new LifetimeTotals(zone);
 			List<Trip> finished = new ArrayList<>();
+			List<Trip> rated = new ArrayList<>();
 			for (Trip trip : filtered(history, variant))
 			{
 				// Totals, records and charts follow the tag; luck (below) is about every kill, whatever the trip's tags
 				if (trip != openTrip && TripTags.matches(boss, trip, tagFilter, setups))
 				{
-					Trip valued = Valuations.reprice(trip, valuation);
+					Trip valued = shown(boss, trip);
 					cache.closed.add(valued, now);
 					if (!valued.isOpen())
 					{
 						finished.add(valued);
+						rated.add(Valuations.reprice(trip, valuation));
 					}
 				}
 			}
 			cache.insights = Insights.of(finished, zone);
-			cache.onRate = onRate(boss, finished);
+			cache.onRate = onRate(boss, rated);
 			cache.setups = setups.compare(finished);
 			cache.finished = finished;
 			cache.dryness = null;
@@ -390,7 +440,7 @@ public class ViewBuilder
 		if (openShown && TripTags.matches(boss, openTrip, tagFilter, setups))
 		{
 			totals = totals.copy();
-			totals.add(Valuations.reprice(openTrip, valuation), now);
+			totals.add(shown(boss, openTrip), now);
 		}
 
 		int openKills = openShown ? killsSignature(openTrip) : 0;

@@ -52,6 +52,24 @@ public class TripView
 	 */
 	boolean deathAttemptEstimated;
 	long netProfit;
+	/**
+	 * How many people the trip's uniques are split between; 0 when it isn't split.
+	 */
+	int splitSize;
+	/**
+	 * In a split: your share of teammates' uniques, and the part of your own that goes to the team.
+	 */
+	long splitFromTeam;
+	long splitGiven;
+	/**
+	 * The uniques teammates got on this trip, by name (never whose), in the order they are kept.
+	 */
+	@Builder.Default
+	List<String> teamDrops = Collections.emptyList();
+	/**
+	 * The largest team seen on the trip, or 0 when unknown: what a split starts at.
+	 */
+	int teamSize;
 	Long averageKillMs;
 	Long fastestKillMs;
 	/**

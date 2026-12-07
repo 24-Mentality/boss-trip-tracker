@@ -460,6 +460,10 @@ public class PanelFitTest
 			// As many as a trip can have, each as long and wide as a tag can be
 			.tags(Arrays.asList("WWWWWWWWWWWWWWWW", "MMMMMMMMMMMMMMMM", "Wide tag three WW", "Wide tag four WWW",
 				"Wide tag five WWW", "Wide tag six WWWW", "Wide tag seven W", "Wide tag eight W"))
+			.splitSize(100)
+			.splitFromTeam(12_400_000_000L)
+			.splitGiven(24_800_000_000L)
+			.teamDrops(Arrays.asList("Scythe of vitur (uncharged)", "Ghrazi rapier"))
 			.autoTags(Arrays.asList("Hard", "Team of 5"))
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
@@ -626,6 +630,21 @@ public class PanelFitTest
 	{
 		@Override
 		public void setTripTags(String tripId, List<String> tags)
+		{
+		}
+
+		@Override
+		public void setTripSplit(String tripId, int size)
+		{
+		}
+
+		@Override
+		public void addTeamDrop(String tripId, int itemId)
+		{
+		}
+
+		@Override
+		public void removeTeamDrop(String tripId, int index)
 		{
 		}
 

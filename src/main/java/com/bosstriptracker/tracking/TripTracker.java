@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.bosstriptracker.BossTripTrackerConfig;
 import com.bosstriptracker.boss.AllTimeSource;
 import com.bosstriptracker.boss.BossDefinition;
+import com.bosstriptracker.boss.DropKind;
+import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.KillReport;
 import com.bosstriptracker.boss.LootChoice;
@@ -13,6 +15,7 @@ import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.CollectionLogSnapshot;
 import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.EggPop;
+import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.KillGoal;
 import com.bosstriptracker.model.ProfitGoal;
@@ -35,6 +38,7 @@ import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
+import com.bosstriptracker.view.Splits;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.ViewBuilder;
@@ -401,7 +405,8 @@ public class TripTracker
 	 */
 	public Supplier<String> exportCsv()
 	{
-		return keeper.exportCsv();
+		priceBasis();
+		return keeper.exportCsv(viewBuilder::shown);
 	}
 
 	/**
@@ -490,6 +495,36 @@ public class TripTracker
 	private Valuation profitGoalValuation;
 	private Valuation shownValuation;
 
+	/**
+	 * The boss's uniques by name, for picking a teammate's drop.
+	 */
+	private Map<Integer, String> uniqueNames(BossDefinition boss)
+	{
+		return uniqueNames.computeIfAbsent(boss.getId(), id ->
+		{
+			Map<Integer, String> names = new LinkedHashMap<>();
+			for (ExpectedDrop drop : boss.getDrops())
+			{
+				if (drop.getKind() == DropKind.UNIQUE)
+				{
+					names.put(drop.getItemId(), prices.name(drop.getItemId()));
+				}
+			}
+			return Collections.unmodifiableMap(names);
+		});
+	}
+
+	private final Map<String, Map<Integer, String>> uniqueNames = new HashMap<>();
+
+	/**
+	 * A trip's net profit as the panel shows it: at the chosen prices, with its split.
+	 */
+	private long shownNet(String bossId, Trip trip)
+	{
+		BossDefinition boss = bossId == null ? null : registry.byId(bossId);
+		return TripMath.netProfit(boss == null ? trip : viewBuilder.shown(boss, trip));
+	}
+
 	private ProfitGoalView profitGoal(BossDefinition boss, LifetimeView lifetime)
 	{
 		ProfitGoal goal = s.history == null ? null : s.history.getProfitGoal();
@@ -506,10 +541,10 @@ public class TripTracker
 			profitGoalVersion = s.historyVersion;
 			profitGoalSince = goal.getStartedAt();
 			profitGoalOpen = s.currentTrip;
-			profitGoalClosed = ProfitGoalView.earned(s.history, goal.getStartedAt(), s.currentTrip, valuation);
+			profitGoalClosed = ProfitGoalView.earned(s.history, goal.getStartedAt(), s.currentTrip, this::shownNet);
 		}
 		long earned = profitGoalClosed + (s.currentTrip != null && s.currentTrip.getStartedAt() >= goal.getStartedAt()
-			? TripMath.netProfit(s.currentTrip, valuation) : 0);
+			? shownNet(s.tripBoss == null ? null : s.tripBoss.getId(), s.currentTrip) : 0);
 		long price = goal.getItemId() > 0 ? prices.price(goal.getItemId()) : 0;
 		long perHour = lifetime == null ? 0 : TripMath.gpPerHour(lifetime.getNetProfit(), lifetime.getActiveMs());
 		int finished = lifetime == null ? 0 : lifetime.getNetPerTrip().size();
@@ -554,6 +589,71 @@ public class TripTracker
 				historyChanged();
 				keeper.requestSave();
 				pushState();
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Marks a trip's uniques as split between this many people, or not split for fewer than two.
+	 */
+	public void setTripSplit(String tripId, int size)
+	{
+		editTrip(tripId, (boss, trip) ->
+		{
+			trip.setSplitSize(size < 2 ? null : Math.min(size, Splits.MAX_SIZE));
+			return true;
+		});
+	}
+
+	/**
+	 * Adds a unique a teammate got to a trip's last kill: the item and its price now, never whose it was.
+	 *
+	 * @param itemId one of the trip's boss's uniques
+	 */
+	public void addTeamDrop(String tripId, int itemId)
+	{
+		editTrip(tripId, (boss, trip) ->
+		{
+			boolean unique = boss.getDrops().stream()
+				.anyMatch(drop -> drop.getKind() == DropKind.UNIQUE && drop.getItemId() == itemId);
+			return unique && Splits.addTeamDrop(trip, itemId, prices.price(itemId));
+		});
+	}
+
+	/**
+	 * Takes a teammate's unique off a trip again.
+	 *
+	 * @param index its place among the trip's teammates' drops, as the trip's card lists them
+	 */
+	public void removeTeamDrop(String tripId, int index)
+	{
+		editTrip(tripId, (boss, trip) -> Splits.removeTeamDrop(trip, index));
+	}
+
+	/**
+	 * Changes a saved trip from its card, then saves and redraws.
+	 *
+	 * @param change returns whether it changed anything
+	 */
+	private void editTrip(String tripId, java.util.function.BiPredicate<BossDefinition, Trip> change)
+	{
+		if (s.history == null || s.readOnly)
+		{
+			return;
+		}
+		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet())
+		{
+			BossDefinition boss = registry.byId(e.getKey());
+			Trip trip = boss == null ? null : keeper.editable(HistoryKeeper.findTrip(e.getValue(), tripId));
+			if (trip != null)
+			{
+				if (change.test(boss, trip))
+				{
+					historyChanged();
+					keeper.requestSave();
+					pushState();
+				}
 				return;
 			}
 		}
@@ -615,13 +715,18 @@ public class TripTracker
 			return null;
 		}
 		List<Wrapped.Source> sources = new ArrayList<>();
-		Valuation valuation = priceBasis();
+		priceBasis();
 		for (BossDefinition boss : registry.all())
 		{
 			BossHistory bossHistory = s.history.getBosses().get(boss.getId());
 			if (bossHistory != null)
 			{
-				sources.add(new Wrapped.Source(boss, Valuations.reprice(bossHistory.getTrips(), valuation)));
+				List<Trip> shown = new ArrayList<>();
+				for (Trip trip : bossHistory.getTrips())
+				{
+					shown.add(viewBuilder.shown(boss, trip));
+				}
+				sources.add(new Wrapped.Source(boss, shown));
 			}
 		}
 		String name = showName ? s.history.getLastDisplayName() : null;
@@ -1683,6 +1788,11 @@ public class TripTracker
 		{
 			s.lastEndedTrip = s.currentTrip;
 			s.lastEndedBoss = s.tripBoss;
+			int team = Splits.teamSize(s.currentTrip);
+			if (config.splitByDefault() && s.currentTrip.getSplitSize() == null && team > 1)
+			{
+				s.currentTrip.setSplitSize(Math.min(team, Splits.MAX_SIZE));
+			}
 			// Finished: it's never changed in place again, and goes into its month's file
 			keeper.monthChanged(s.tripBoss.getId(), s.currentTrip);
 		}
@@ -2283,6 +2393,7 @@ public class TripTracker
 			.profitGoal(profitGoal(boss, lifetime))
 			.valueNote(s.history == null ? null : s.priceBasis.note())
 			.lootCaption(s.priceBasis.lootCaption())
+			.uniqueNames(uniqueNames(boss))
 			.goal(bossHistory == null ? null : viewBuilder.goal(bossHistory, live ? s.currentTrip : null, now, s.historyVersion))
 			.pauseText(live ? pauseText() : null)
 			.pausedInLair(live && s.inLairPause != null)

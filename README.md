@@ -38,6 +38,8 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   to take: the point half of players would be done by, and the point nine in ten would.
 - **Setups compared:** the plugin notes which weapons your hits land with, and shows each
   setup's net GP/hr, kills per hour and cost per kill side by side.
+- **Splits (beta):** mark a team trip as a split and your uniques, and your teammates', count for
+  your share of their value.
 - **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and see totals for one
   tag; set a GP target or an item to save for and watch it fill across every boss.
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
@@ -139,6 +141,18 @@ If something looks wrong at any boss, please open an issue.
   bar for the trip's day, kills and net) with the trip count and net for the selected chip, then
   one card per completed trip, the newest 50 first (**Show more** adds older ones). Click a
   card to expand it, right-click to delete it.
+  **Splits (beta):** right-click a card and pick **Split uniques...** to split the trip's uniques
+  between a number of people, you included (it starts at the trip's team size when that is
+  known). A unique you got then counts for your share of its value, and each unique a teammate
+  got pays you your share of its value, shown in the loot as coins, which is how a split is
+  paid. Common loot stays yours as it dropped, and luck never changes: it's about what dropped
+  for you. **Add a teammate's drop...** picks one of the boss's uniques and puts it on the
+  trip's last kill at its price now; **Remove a teammate's drop...** takes one off. Only the
+  item and its price are kept, never a name. The card shows what the split moved ("Split 4
+  ways: +250M"), and split trips carry the **Split** tag. **Split team trips by default**
+  (Configuration → Trips, off) marks a trip as a split between its team when it ends. No
+  boss's drop broadcast has been confirmed in game yet, so teammates' drops are yours to add;
+  check the numbers against your own.
   **Tags:** right-click a card and pick **Add tags...** to give the trip up to 8 tags of your
   own, separated by commas ("slayer task, max mage"). The **Trips** list at the top of the
   History and Lifetime tabs then shows only the trips with one tag, and the totals, records

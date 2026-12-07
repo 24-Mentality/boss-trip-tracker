@@ -5,6 +5,7 @@ import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.model.Valuation;
+import java.util.Map;
 import lombok.Value;
 
 /**
@@ -81,6 +82,33 @@ public class ProfitGoalView
 	public static long earned(AccountHistory history, long since, Trip except)
 	{
 		return earned(history, since, except, Valuation.RECORDED);
+	}
+
+	/**
+	 * A trip's net profit as it is shown, given its boss's id.
+	 */
+	public interface Net
+	{
+		long of(String bossId, Trip trip);
+	}
+
+	/**
+	 * @param net each trip's net profit as the panel shows it (prices chosen, splits applied)
+	 */
+	public static long earned(AccountHistory history, long since, Trip except, Net net)
+	{
+		long earned = 0;
+		for (Map.Entry<String, BossHistory> boss : history.getBosses().entrySet())
+		{
+			for (Trip trip : boss.getValue().getTrips())
+			{
+				if (trip != except && trip.getStartedAt() >= since)
+				{
+					earned += net.of(boss.getKey(), trip);
+				}
+			}
+		}
+		return earned;
 	}
 
 	/**

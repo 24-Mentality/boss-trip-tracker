@@ -9,7 +9,6 @@ import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.persistence.HistoryLayout;
-import com.bosstriptracker.pricing.Valuations;
 import com.bosstriptracker.persistence.HistoryStore;
 import com.google.gson.Gson;
 import java.time.Instant;
@@ -333,15 +332,31 @@ class HistoryKeeper
 	 */
 	public Supplier<String> exportCsv()
 	{
+		return exportCsv((boss, trip) -> trip);
+	}
+
+	/**
+	 * @param shown a saved trip as the panel shows it: at the prices chosen, with its split
+	 */
+	public Supplier<String> exportCsv(BinaryOperatorOfTrip shown)
+	{
 		if (s.history == null)
 		{
 			return null;
 		}
-		String csv = csv();
+		String csv = csv(shown);
 		return () -> csv;
 	}
 
-	private String csv()
+	/**
+	 * Gives the trip to put in an export for a saved one.
+	 */
+	public interface BinaryOperatorOfTrip
+	{
+		Trip apply(BossDefinition boss, Trip saved);
+	}
+
+	private String csv(BinaryOperatorOfTrip shown)
 	{
 		BossDefinition boss = s.selectedBoss;
 		StringBuilder csv = new StringBuilder("start,end,active_minutes,end_reason,kills,");
@@ -349,7 +364,7 @@ class HistoryKeeper
 		{
 			csv.append(column.getLabel()).append(',');
 		}
-		csv.append("deaths,pet,loot_gp,supplies_gp,dropped_gp,death_costs_gp,net_gp,gp_per_hour,avg_kill_seconds,tags\n");
+		csv.append("deaths,pet,loot_gp,supplies_gp,dropped_gp,death_costs_gp,net_gp,gp_per_hour,avg_kill_seconds,tags,split\n");
 		DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 		for (Trip saved : s.history.boss(boss.getId()).getTrips())
 		{
@@ -358,7 +373,7 @@ class HistoryKeeper
 				continue;
 			}
 			// Valued as the panel shows it (the Value items at setting)
-			Trip trip = Valuations.reprice(saved, s.valuation);
+			Trip trip = shown.apply(boss, saved);
 			long net = TripMath.netProfit(trip);
 			Long averageKill = TripMath.averageKillMs(Collections.singletonList(trip));
 			csv.append(format.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()))).append(',')
@@ -379,7 +394,8 @@ class HistoryKeeper
 				.append(net).append(',')
 				.append(TripMath.gpPerHour(net, trip.getActiveMs())).append(',')
 				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0)).append(',')
-				.append(csvTags(trip.tags()))
+				.append(csvTags(trip.tags())).append(',')
+				.append(saved.getSplitSize() == null || saved.getSplitSize() < 2 ? "" : String.valueOf(saved.getSplitSize()))
 				.append('\n');
 		}
 		return csv.toString();

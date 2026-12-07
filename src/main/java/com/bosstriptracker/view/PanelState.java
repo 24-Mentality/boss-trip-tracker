@@ -1,7 +1,9 @@
 package com.bosstriptracker.view;
 
 import com.bosstriptracker.boss.BossDefinition;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import lombok.Builder;
 import lombok.Value;
 
@@ -80,6 +82,11 @@ public class PanelState
 	 * How items are valued when not at the recorded price, for a note under the boss dropdown; else null.
 	 */
 	String valueNote;
+	/**
+	 * The shown boss's uniques, item id to name: what a teammate's drop is picked from.
+	 */
+	@Builder.Default
+	Map<Integer, String> uniqueNames = Collections.emptyMap();
 	/**
 	 * The caption for loot on a share card: it says so when loot isn't at the recorded price.
 	 */

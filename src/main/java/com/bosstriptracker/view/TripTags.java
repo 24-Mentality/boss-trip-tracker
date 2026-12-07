@@ -19,6 +19,7 @@ import lombok.Value;
 public final class TripTags
 {
 	public static final String SOLO = "Solo";
+	public static final String SPLIT = "Split";
 
 	/**
 	 * A tag in use at a boss, with how many finished trips carry it.
@@ -75,6 +76,10 @@ public final class TripTags
 					tags.add(tag);
 				}
 			}
+		}
+		if (Splits.size(trip) > 0)
+		{
+			tags.add(SPLIT);
 		}
 		String setup = setups == null ? null : setups.name(trip);
 		if (setup != null)

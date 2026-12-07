@@ -4,6 +4,7 @@ import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.persistence.ImportSanitizer;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.ProfitGoalView;
+import com.bosstriptracker.view.Splits;
 import com.bosstriptracker.view.TripView;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
@@ -14,6 +15,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -84,7 +86,26 @@ public class TrackerPanel extends PluginPanel
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), () -> promptProfitGoal(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
-			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag);
+			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag, new TripCard.SplitMenu()
+			{
+				@Override
+				public void split(TripView trip)
+				{
+					promptSplit(trip, actions);
+				}
+
+				@Override
+				public void addTeamDrop(TripView trip)
+				{
+					promptAddTeamDrop(trip, actions);
+				}
+
+				@Override
+				public void removeTeamDrop(TripView trip)
+				{
+					promptRemoveTeamDrop(trip, actions);
+				}
+			});
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
 			tripId -> showTrip(tripId, actions));
 
@@ -376,6 +397,85 @@ public class TrackerPanel extends PluginPanel
 		if (answer != null)
 		{
 			actions.setTripTags(trip.getId(), parseTags(answer.toString()));
+		}
+	}
+
+	private void promptSplit(TripView trip, PanelActions actions)
+	{
+		int current = trip.getSplitSize() > 0 ? trip.getSplitSize() : trip.getTeamSize();
+		Object answer = JOptionPane.showInputDialog(this, "Split this trip's uniques between how many people, you included?\n"
+				+ "Your uniques and your teammates' then count for your share of their value.\n"
+				+ "Leave empty (or 1) for no split. Split tracking is new: check its numbers against your own.",
+			"Split uniques", JOptionPane.PLAIN_MESSAGE, null, null, current > 1 ? String.valueOf(current) : "");
+		if (answer == null)
+		{
+			return;
+		}
+		Integer size = parseSplitSize(answer.toString());
+		if (size == null)
+		{
+			JOptionPane.showMessageDialog(this, "Enter a number of people from 2 to " + Splits.MAX_SIZE + ", or leave it empty.",
+				"Split uniques", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		actions.setTripSplit(trip.getId(), size);
+	}
+
+	/**
+	 * @return the number of people, 0 for no split, or null if the text is neither
+	 */
+	static Integer parseSplitSize(String text)
+	{
+		String digits = text.trim();
+		if (digits.isEmpty())
+		{
+			return 0;
+		}
+		try
+		{
+			int size = Integer.parseInt(digits);
+			return size < 0 || size > Splits.MAX_SIZE ? null : size < 2 ? 0 : size;
+		}
+		catch (NumberFormatException e)
+		{
+			return null;
+		}
+	}
+
+	private void promptAddTeamDrop(TripView trip, PanelActions actions)
+	{
+		PanelState shown = state;
+		Map<Integer, String> uniques = shown == null ? java.util.Collections.emptyMap() : shown.getUniqueNames();
+		if (uniques.isEmpty())
+		{
+			JOptionPane.showMessageDialog(this, "This boss has no uniques to pick from.", "Teammate's drop",
+				JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		List<Integer> ids = new java.util.ArrayList<>(uniques.keySet());
+		Object[] names = uniques.values().toArray();
+		Object answer = JOptionPane.showInputDialog(this, "Which unique did a teammate get on this trip?\n"
+				+ "Only the item is kept, at its price now, never whose it was."
+				+ (trip.getSplitSize() > 0 ? "" : "\nIt counts towards your profit once the trip is split (Split uniques...)."),
+			"Teammate's drop", JOptionPane.PLAIN_MESSAGE, null, names, names[0]);
+		if (answer != null)
+		{
+			actions.addTeamDrop(trip.getId(), ids.get(java.util.Arrays.asList(names).indexOf(answer)));
+		}
+	}
+
+	private void promptRemoveTeamDrop(TripView trip, PanelActions actions)
+	{
+		Object[] drops = new Object[trip.getTeamDrops().size()];
+		for (int i = 0; i < drops.length; i++)
+		{
+			drops[i] = (i + 1) + ". " + trip.getTeamDrops().get(i);
+		}
+		Object answer = JOptionPane.showInputDialog(this, "Which teammate's drop should be taken off this trip?",
+			"Teammate's drop", JOptionPane.PLAIN_MESSAGE, null, drops, drops[0]);
+		if (answer != null)
+		{
+			actions.removeTeamDrop(trip.getId(), java.util.Arrays.asList(drops).indexOf(answer));
 		}
 	}
 

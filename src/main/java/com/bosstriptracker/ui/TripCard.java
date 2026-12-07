@@ -36,7 +36,8 @@ class TripCard extends JPanel
 	 * @param records the records this trip holds, e.g. "Most profitable trip"; empty for most trips
 	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
-		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records, Consumer<TripView> onEditTags)
+		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records, Consumer<TripView> onEditTags,
+		SplitMenu splitMenu)
 	{
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
@@ -79,6 +80,17 @@ class TripCard extends JPanel
 					+ (trip.isDeathAttemptEstimated() ? " (an estimate for deaths from before this was recorded: the"
 					+ " trip's supplies by the share of its time those attempts took)." : ".")));
 		}
+		if (trip.getSplitSize() > 0)
+		{
+			long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
+			below.add(note(splitLine(trip), moved < 0 ? UiFormat.LOSS : UiFormat.PROFIT,
+				"This trip's uniques are split " + trip.getSplitSize() + " ways: yours count for your share ("
+					+ UiFormat.fullGp(trip.getSplitGiven()) + " goes to the team) and your teammates' "
+					+ trip.getTeamDrops().size() + (trip.getTeamDrops().size() == 1 ? " unique pays" : " uniques pay") + " you "
+					+ UiFormat.fullGp(trip.getSplitFromTeam()) + (trip.getTeamDrops().isEmpty() ? "" : " ("
+					+ String.join(", ", trip.getTeamDrops()) + ")") + ". Common loot is yours as it dropped, and luck isn't"
+					+ " affected. Right-click the trip to change the split or add a teammate's drop."));
+		}
 		String tags = tagLine(trip, text -> getFontMetrics(FontManager.getRunescapeSmallFont()).stringWidth(text));
 		if (tags != null)
 		{
@@ -103,6 +115,21 @@ class TripCard extends JPanel
 		JMenuItem editTags = new JMenuItem(trip.getTags().isEmpty() ? "Add tags..." : "Edit tags...");
 		editTags.addActionListener(e -> onEditTags.accept(trip));
 		menu.add(editTags);
+		JMenuItem split = new JMenuItem(trip.getSplitSize() > 0 ? "Change split..." : "Split uniques...");
+		split.addActionListener(e -> splitMenu.split(trip));
+		menu.add(split);
+		if (trip.getKills() > 0)
+		{
+			JMenuItem addDrop = new JMenuItem("Add a teammate's drop...");
+			addDrop.addActionListener(e -> splitMenu.addTeamDrop(trip));
+			menu.add(addDrop);
+		}
+		if (!trip.getTeamDrops().isEmpty())
+		{
+			JMenuItem removeDrop = new JMenuItem("Remove a teammate's drop...");
+			removeDrop.addActionListener(e -> splitMenu.removeTeamDrop(trip));
+			menu.add(removeDrop);
+		}
 		JMenuItem delete = new JMenuItem("Delete trip");
 		delete.addActionListener(e -> onDelete.accept(trip));
 		menu.add(delete);
@@ -174,6 +201,27 @@ class TripCard extends JPanel
 			line = longer;
 		}
 		return line;
+	}
+
+	/**
+	 * What a trip's menu asks about its split.
+	 */
+	interface SplitMenu
+	{
+		void split(TripView trip);
+
+		void addTeamDrop(TripView trip);
+
+		void removeTeamDrop(TripView trip);
+	}
+
+	/**
+	 * "Split 4 ways: +3.0M": what the split moved, your share of the team's uniques less what you gave of yours.
+	 */
+	static String splitLine(TripView trip)
+	{
+		long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
+		return "Split " + trip.getSplitSize() + " ways: " + (moved > 0 ? "+" : "") + UiFormat.gp(moved);
 	}
 
 	static String deathLine(TripView trip)
