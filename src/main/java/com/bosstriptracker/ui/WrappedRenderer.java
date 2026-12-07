@@ -37,7 +37,11 @@ final class WrappedRenderer
 	 */
 	private static final int RECORDS = 50;
 	private static final int BOSS_ROW = 30;
-	private static final int HIGHLIGHT_ROW = 28;
+	private static final int HIGHLIGHT_ROW = 36;
+	/**
+	 * What a highlight is, above who or what it was: coloured so the two lines read as one entry.
+	 */
+	private static final Color CAPTION = ColorScheme.BRAND_ORANGE;
 	private static final int DROP_CELL = 44;
 	private static final int DROP_ROW = 26;
 	private static final int DROPS_PER_ROW = (RIGHT - LEFT) / DROP_CELL;
@@ -341,13 +345,16 @@ final class WrappedRenderer
 		int h = 22 + lines.size() * HIGHLIGHT_ROW;
 		card(g, y, h);
 		CardPaint.text(g, bold, TEXT, "Highlights", LEFT, y + 17);
-		int row = y + 20;
+		int row = y + 22;
 		for (Highlight line : lines)
 		{
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 11);
+			// Each entry is boxed off by a rule above it, its caption in colour over the name and the figure
+			g.setColor(BACKGROUND);
+			g.fillRect(LEFT, row, RIGHT - LEFT, 1);
+			CardPaint.text(g, small, CAPTION, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 14);
 			int valueWidth = CardPaint.width(g, bold, line.value) + 6;
-			CardPaint.text(g, regular, TEXT, fit(g, regular, line.what, RIGHT - LEFT - valueWidth), LEFT, row + 25);
-			CardPaint.textRight(g, bold, line.color, line.value, RIGHT, row + 25);
+			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, line.what, RIGHT - LEFT - valueWidth), LEFT, row + 29);
+			CardPaint.textRight(g, bold, line.color, line.value, RIGHT, row + 29);
 			row += HIGHLIGHT_ROW;
 		}
 		return y + h;
