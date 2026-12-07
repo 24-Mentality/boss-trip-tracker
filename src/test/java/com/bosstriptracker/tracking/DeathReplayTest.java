@@ -128,6 +128,13 @@ public class DeathReplayTest
 		replay.capture(null, Arrays.asList(new Rectangle(0, 338, 519, 165)));
 		assertTrue(requests.isEmpty());
 
+		// A picture asked for and not yet drawn: no second request queues up behind it
+		replay.capture(new Dimension(765, 503), Collections.emptyList());
+		replay.capture(new Dimension(765, 503), Collections.emptyList());
+		assertEquals(1, requests.size());
+		requests.remove(0).accept(picture(765, 503, Color.RED));
+		replay.clear();
+
 		// One frame is no replay
 		replay.capture(new Dimension(765, 503), Collections.emptyList());
 		requests.remove(0).accept(picture(765, 503, Color.RED));
@@ -143,6 +150,11 @@ public class DeathReplayTest
 		assertEquals(1, saved.size());
 		assertTrue(saved.get(0), saved.get(0).endsWith("recap-5.gif"));
 		byte[] gif = Files.readAllBytes(root.resolve("death-recaps-1").resolve("recap-5.gif"));
+		// Written under another name and moved into place: nothing half-written is left behind
+		try (java.util.stream.Stream<Path> files = Files.list(root.resolve("death-recaps-1")))
+		{
+			assertEquals(1, files.count());
+		}
 		ImageReader reader = ImageIO.getImageReadersBySuffix("gif").next();
 		try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(gif)))
 		{

@@ -9,6 +9,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -63,6 +65,11 @@ public class DeathReplay
 	 * Only touched on the executor's thread.
 	 */
 	private final Deque<BufferedImage> frames = new ArrayDeque<>();
+	/**
+	 * A frame has been asked for and not drawn yet: no second request is queued behind it, so requests can't pile up
+	 * while the game isn't being drawn.
+	 */
+	private final AtomicBoolean waiting = new AtomicBoolean();
 
 	public DeathReplay(DrawManager drawManager, ExecutorService executor)
 	{
@@ -84,7 +91,15 @@ public class DeathReplay
 			// Without the game's size the areas can't be placed: no picture rather than one with the chat showing
 			return;
 		}
-		drawManager.requestNextFrameListener(image -> submit(() -> add(image, logical, areas)));
+		if (!waiting.compareAndSet(false, true))
+		{
+			return;
+		}
+		drawManager.requestNextFrameListener(image ->
+		{
+			waiting.set(false);
+			submit(() -> add(image, logical, areas));
+		});
 	}
 
 	/**
@@ -116,10 +131,20 @@ public class DeathReplay
 			{
 				Filepath target = file.call();
 				target.getParent().createDirectories();
-				try (OutputStream out = target.openOutputStream(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
-					StandardOpenOption.WRITE))
+				// Written under another name first: a half-written file is never taken for the replay
+				Filepath unfinished = target.getParent().joinSegment(target.getFileName() + ".tmp");
+				try (OutputStream out = unfinished.openOutputStream(StandardOpenOption.CREATE,
+					StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE))
 				{
 					encode(replay, out);
+				}
+				try
+				{
+					unfinished.moveTo(target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+				}
+				catch (IOException e)
+				{
+					unfinished.moveTo(target, StandardCopyOption.REPLACE_EXISTING);
 				}
 				saved.accept(target.toString());
 			}

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 import java.util.function.ObjIntConsumer;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -104,6 +105,23 @@ class SupplyRecorder
 	void setOnEaten(IntConsumer onEaten)
 	{
 		this.onEaten = onEaten;
+	}
+
+	/**
+	 * @return the item of each food eaten or potion drunk among a tick's used supplies (a potion by its full-dose item),
+	 * once per line
+	 */
+	static List<Integer> eaten(List<ItemEntry> used, IntPredicate isFood)
+	{
+		List<Integer> eaten = new ArrayList<>();
+		for (ItemEntry entry : used)
+		{
+			if (!entry.isCharges() && (entry.isPerDose() || isFood.test(entry.getItemId())))
+			{
+				eaten.add(entry.getItemId());
+			}
+		}
+		return eaten;
 	}
 
 	/**
@@ -368,6 +386,14 @@ class SupplyRecorder
 			List<ItemEntry> clicked = accounting.eatenOrDrunk(change, recentClicks, tick);
 			used = tick - lastBankTick <= CLICK_MATCH_TICKS ? clicked : accounting.consumption(change);
 		}
+		if (trackingTrip)
+		{
+			// Before anything free is taken out: food from a raid's supply chest was eaten all the same
+			for (int itemId : eaten(used, prices::isFood))
+			{
+				onEaten.accept(itemId);
+			}
+		}
 		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
 		{
 			// Supply chest purchases and items picked up inside cost nothing: only use beyond them is paid for
@@ -400,10 +426,6 @@ class SupplyRecorder
 			for (ItemEntry entry : used)
 			{
 				ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-				if (!entry.isCharges() && (entry.isPerDose() || prices.isFood(entry.getItemId())))
-				{
-					onEaten.accept(entry.getItemId());
-				}
 			}
 			s.viewDirty = true;
 			keeper.requestSave();

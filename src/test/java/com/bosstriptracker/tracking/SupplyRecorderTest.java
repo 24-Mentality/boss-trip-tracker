@@ -1,7 +1,12 @@
 package com.bosstriptracker.tracking;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import com.bosstriptracker.model.ItemEntry;
+import java.util.Arrays;
+import java.util.List;
+import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
 public class SupplyRecorderTest
@@ -33,5 +38,23 @@ public class SupplyRecorderTest
 		assertFalse(SupplyRecorder.isBeforeTrip(true, false, true));
 		assertFalse(SupplyRecorder.isBeforeTrip(false, false, true));
 		assertFalse(SupplyRecorder.isBeforeTrip(true, true, true));
+	}
+
+	/**
+	 * What a death recap lists as eaten: food and potion doses, not runes, ammo or a weapon's charges. Taken from a
+	 * tick's use before a raid's free supplies are left out of the cost.
+	 */
+	@Test
+	public void foodAndDosesAreEatenRunesAndChargesAreNot()
+	{
+		ItemEntry dose = new ItemEntry(ItemID._4DOSEPOTIONOFSARADOMIN, 1, 2_000);
+		dose.setPerDose(true);
+		List<ItemEntry> used = Arrays.asList(
+			new ItemEntry(ItemID.ANGLERFISH, 1, 1_500),
+			dose,
+			new ItemEntry(ItemID.DRAGON_ARROW, 3, 1_000),
+			ItemEntry.charges(ItemID.SCYTHE_OF_VITUR, 2, ItemID.BLOODRUNE, 200, 1));
+		assertEquals(Arrays.asList(ItemID.ANGLERFISH, ItemID._4DOSEPOTIONOFSARADOMIN),
+			SupplyRecorder.eaten(used, id -> id == ItemID.ANGLERFISH));
 	}
 }

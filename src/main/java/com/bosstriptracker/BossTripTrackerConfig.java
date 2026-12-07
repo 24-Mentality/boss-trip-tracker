@@ -97,8 +97,10 @@ public interface BossTripTrackerConfig extends Config
 		keyName = "deathReplay",
 		name = "Save a replay GIF",
 		description = "Also keep a small picture of the game each tick and save the last 12 seconds as a GIF when you"
-			+ " die, next to the recap. Solo bosses only, never raids. Needs 'Keep a death recap'. Taking the picture"
-			+ " reads the whole game frame once a tick, which can cost a few frames per second with the GPU plugin on.",
+			+ " die, next to the recap. Solo bosses only, never raids, and no picture is kept while another player is"
+			+ " in view. Needs 'Keep a death recap'. Overlays drawn by other plugins are part of the picture. Taking"
+			+ " it reads the whole game frame once a tick, which can cost a few frames per second with the GPU plugin"
+			+ " on.",
 		section = deathRecapSection,
 		position = 1
 	)
@@ -110,8 +112,8 @@ public interface BossTripTrackerConfig extends Config
 	@ConfigItem(
 		keyName = "deathReplayHideChat",
 		name = "Black out the chat in replays",
-		description = "Cover the chatbox and split private chat in the replay's pictures, so no one's name or message"
-			+ " ends up in a file you might share",
+		description = "Cover the chatbox, split private chat and the friends, chat-channel and clan lists in the"
+			+ " replay's pictures, so no one's name or message ends up in a file you might share",
 		section = deathRecapSection,
 		position = 2
 	)

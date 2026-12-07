@@ -470,8 +470,11 @@ image of it for Discord, saved like a share card.
   and nothing is drawn, said or shown while you are fighting.
 - A hit's source is only named when it's plain: poison, venom, burn and bleed say so themselves;
   otherwise it is the one NPC whose projectile reached you in that tick, or, with no projectile,
-  the one NPC attacking you. With two candidates the line reads "source unknown". Only NPCs are
-  ever named, never a player. No attack styles, timings or animations are looked at.
+  the one NPC attacking you (your pet and other followers aren't counted). With two candidates
+  the line reads "source unknown". Only NPCs are ever named, never a player. No attack styles,
+  timings or animations are looked at.
+- Food and potions are listed whether you brought them or got them inside (a raid's supply
+  chest), though only what you brought is a cost.
 - The newest 20 recaps are kept per account, in
   `~/.runelite/plugin-data/boss-trip-tracker/death-recaps-<account>/`, one small file each. They
   aren't part of the history export, and deleting a trip deletes its recaps. Turn **Keep a death recap** off (Death recap settings) to
@@ -487,10 +490,15 @@ that opens the folder (a GIF can't be put on the clipboard as a moving image, so
 file yourself).
 
 - Solo bosses only, never the Theatre of Blood or the Fractured Archive: a picture of a team
-  fight would show other players.
-- The chatbox and split private chat are blacked out in every picture unless you turn **Black
-  out the chat in replays** off, so nobody's name or message ends up in a file you share.
-  Overlays drawn by other plugins are part of the picture.
+  fight would show other players. Where a solo boss's area isn't your own (Vardorvis, Vorkath,
+  the Doom of Mokhaiotl's lobby), no picture is kept for a tick with another player in view, so
+  a replay there can have gaps.
+- The chatbox, split private chat and the friends, ignore, chat-channel and clan lists are
+  blacked out in every picture unless you turn **Black out the chat in replays** off, so
+  nobody's name or message ends up in a file you share. If the chatbox can't be found to black
+  it out, no picture is kept.
+- Not covered: anything other plugins draw on the game (overlays, name tags) is part of the
+  picture, as is your own name where the game shows it. Look at a replay before you share it.
 - The pictures live in memory only (about 10 MB) and are thrown away when the trip ends without
   a death. Nothing is uploaded anywhere. A replay is deleted with its recap.
 - Cost: taking the picture reads the whole game frame once a tick. With the GPU plugin on that

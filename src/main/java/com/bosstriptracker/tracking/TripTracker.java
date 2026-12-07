@@ -72,6 +72,7 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.NPC;
+import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
 import net.runelite.api.TileItem;
 import net.runelite.api.WorldType;
@@ -111,8 +112,6 @@ import com.bosstriptracker.persistence.DeathRecapStore;
 import net.runelite.api.Prayer;
 import net.runelite.api.Projectile;
 import net.runelite.api.Skill;
-import net.runelite.api.events.InteractingChanged;
-import net.runelite.api.events.NpcDespawned;
 import net.runelite.http.api.loottracker.LootRecordType;
 
 /**
@@ -229,12 +228,14 @@ public class TripTracker
 	 */
 	private final Map<Long, String> replays = new HashMap<>();
 	/**
-	 * The NPCs attacking or otherwise facing you, kept from their own events while on a trip.
+	 * The NPCs attacking or otherwise facing you, read once in a tick in which you are hit.
 	 */
-	private final Set<NPC> facingMe = new HashSet<>();
+	private List<String> facingMe = Collections.emptyList();
+	private int facingTick = -1;
 	/**
-	 * The NPCs whose projectiles aimed at you land in the tick now running.
+	 * The projectiles aimed at you, and the NPCs whose projectiles land in the tick now running.
 	 */
+	private final IncomingProjectiles<Projectile> incoming = new IncomingProjectiles<>();
 	private List<String> landingOnMe = Collections.emptyList();
 	/**
 	 * A death in the tick now running: its recap is made when the tick is over.
@@ -430,8 +431,7 @@ public class TripTracker
 		eggTracker.reset();
 		raids.reset();
 		deathRecorder.clear();
-		facingMe.clear();
-		landingOnMe = Collections.emptyList();
+		forgetAttackers();
 		recapTrip = null;
 		replayDiedAt = 0;
 		stopReplay();
@@ -1338,6 +1338,11 @@ public class TripTracker
 			if (isRecapping())
 			{
 				deathRecorder.hit(hitsplat.getHitsplatType(), hitsplat.getAmount(), landingOnMe, facingNames());
+				DeathRecap.HitKind kind = DeathRecorder.kind(hitsplat.getHitsplatType());
+				if (kind != null && !kind.isOwnSource())
+				{
+					incoming.hitLanded();
+				}
 			}
 			return;
 		}
@@ -1673,8 +1678,7 @@ public class TripTracker
 			{
 				deathRecorder.clear();
 			}
-			facingMe.clear();
-			landingOnMe = Collections.emptyList();
+			forgetAttackers();
 			recapTrip = null;
 			stopReplay();
 			return;
@@ -1684,7 +1688,12 @@ public class TripTracker
 		if (config.deathReplay() && s.tripBoss.isFoughtAlone())
 		{
 			replayRunning = true;
-			deathReplay.capture(client.getRealDimensions(), config.deathReplayHideChat() ? chatAreas() : Collections.emptyList());
+			List<Rectangle> hidden = config.deathReplayHideChat() ? chatAreas() : Collections.emptyList();
+			// No picture with another player in view, or with chat that can't be found to black it out
+			if (hidden != null && !isAnyoneElseInView())
+			{
+				deathReplay.capture(client.getRealDimensions(), hidden);
+			}
 		}
 		else
 		{
@@ -1695,22 +1704,40 @@ public class TripTracker
 			finishRecap();
 		}
 
-		List<String> landing = null;
+		List<Projectile> flying = null;
 		Player me = client.getLocalPlayer();
-		int cycle = client.getGameCycle();
 		for (Projectile projectile : client.getProjectiles())
 		{
-			if (projectile.getTargetActor() == me && projectile.getSourceActor() instanceof NPC
-				&& projectile.getEndCycle() - cycle <= CYCLES_A_TICK)
+			if (projectile.getTargetActor() == me && projectile.getSourceActor() instanceof NPC)
 			{
-				if (landing == null)
+				if (flying == null)
 				{
-					landing = new ArrayList<>();
+					flying = new ArrayList<>();
 				}
-				landing.add(npcName((NPC) projectile.getSourceActor()));
+				flying.add(projectile);
 			}
 		}
-		landingOnMe = landing == null ? Collections.emptyList() : landing;
+		if (flying == null)
+		{
+			incoming.clear();
+			landingOnMe = Collections.emptyList();
+			return;
+		}
+		int cycle = client.getGameCycle();
+		List<String> landing = new ArrayList<>();
+		for (Projectile projectile : incoming.endOfTick(flying, p -> p.getEndCycle() - cycle))
+		{
+			landing.add(npcName((NPC) projectile.getSourceActor()));
+		}
+		landingOnMe = landing;
+	}
+
+	private void forgetAttackers()
+	{
+		facingMe = Collections.emptyList();
+		facingTick = -1;
+		incoming.clear();
+		landingOnMe = Collections.emptyList();
 	}
 
 	private void stopReplay()
@@ -1723,12 +1750,35 @@ public class TripTracker
 	}
 
 	/**
-	 * Where chat is drawn: the chatbox and split private chat, which a replay blacks out.
+	 * Where other people's names and messages are drawn besides the chatbox, when open: split private chat and the
+	 * friends, ignore, chat-channel and clan side panels.
+	 */
+	private static final int[] NAME_AREAS = {
+		InterfaceID.PmChat.CONTAINER,
+		InterfaceID.Friends.UNIVERSE,
+		InterfaceID.Ignore.UNIVERSE,
+		InterfaceID.SideChannels.UNIVERSE,
+		InterfaceID.ChatchannelCurrent.UNIVERSE,
+		InterfaceID.ClansSidepanel.UNIVERSE,
+		InterfaceID.ClansGuestSidepanel.UNIVERSE,
+	};
+
+	/**
+	 * Where chat and names are drawn, which a replay blacks out.
+	 *
+	 * @return the areas, or null when the chatbox can't be found (so there is nothing to black it out by)
 	 */
 	private List<Rectangle> chatAreas()
 	{
+		Widget chatbox = client.getWidget(InterfaceID.Chatbox.UNIVERSE);
+		if (chatbox == null)
+		{
+			return null;
+		}
 		List<Rectangle> areas = new ArrayList<>();
-		for (int component : new int[]{InterfaceID.Chatbox.UNIVERSE, InterfaceID.PmChat.CONTAINER})
+		// Covered even when the game says it is hidden
+		areas.add(chatbox.getBounds());
+		for (int component : NAME_AREAS)
 		{
 			Widget widget = client.getWidget(component);
 			if (widget != null && !widget.isHidden())
@@ -1737,6 +1787,23 @@ public class TripTracker
 			}
 		}
 		return areas;
+	}
+
+	/**
+	 * A solo boss's area isn't always your own (the Doom's lobby, Vardorvis, Vorkath): a replay never pictures
+	 * another player.
+	 */
+	private boolean isAnyoneElseInView()
+	{
+		Player me = client.getLocalPlayer();
+		for (Player player : client.getTopLevelWorldView().players())
+		{
+			if (player != me)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -1750,19 +1817,24 @@ public class TripTracker
 		replayRunning = false;
 		deathReplay.finish(() -> recapStore.replayFile(hash, diedAt), path -> clientThread.invokeLater(() ->
 		{
-			if (hash == s.accountHash && recaps.stream().anyMatch(recap -> recap.getDiedAt() == diedAt))
+			if (hash != s.accountHash)
+			{
+				// Another account by now: the file is found when this one's recaps are next loaded
+				return;
+			}
+			if (recaps.stream().anyMatch(recap -> recap.getDiedAt() == diedAt))
 			{
 				replays.put(diedAt, path);
 				viewBuilder.setRecaps(recaps, replays);
 				s.historyDirty = true;
 			}
+			else
+			{
+				// The trip was deleted while the replay was being written: it goes too
+				recapStore.delete(hash, Collections.singletonList(diedAt));
+			}
 		}));
 	}
-
-	/**
-	 * Client cycles (20 ms) in a game tick.
-	 */
-	private static final int CYCLES_A_TICK = 30;
 
 	private List<String> activePrayers()
 	{
@@ -1781,18 +1853,40 @@ public class TripTracker
 		return on;
 	}
 
+	/**
+	 * The NPCs attacking or otherwise facing you now, your own pet and other followers left out. Only read in a tick
+	 * in which you are hit, and once in that tick.
+	 */
 	private List<String> facingNames()
 	{
-		if (facingMe.isEmpty())
+		int tick = client.getTickCount();
+		if (facingTick == tick)
 		{
-			return Collections.emptyList();
+			return facingMe;
 		}
-		List<String> names = new ArrayList<>();
-		for (NPC npc : facingMe)
+		facingTick = tick;
+		List<String> names = null;
+		Player me = client.getLocalPlayer();
+		NPC follower = client.getFollower();
+		for (NPC npc : client.getTopLevelWorldView().npcs())
 		{
+			if (npc.getInteracting() != me || npc == follower)
+			{
+				continue;
+			}
+			NPCComposition composition = npc.getComposition();
+			if (composition != null && composition.isFollower())
+			{
+				continue;
+			}
+			if (names == null)
+			{
+				names = new ArrayList<>();
+			}
 			names.add(npcName(npc));
 		}
-		return names;
+		facingMe = names == null ? Collections.emptyList() : names;
+		return facingMe;
 	}
 
 	private static String npcName(NPC npc)
@@ -1843,32 +1937,6 @@ public class TripTracker
 		recapStore.save(s.accountHash, recap);
 		s.historyDirty = true;
 		s.viewDirty = true;
-	}
-
-	@Subscribe
-	public void onInteractingChanged(InteractingChanged event)
-	{
-		if (!(event.getSource() instanceof NPC))
-		{
-			return;
-		}
-		if (event.getTarget() != null && event.getTarget() == client.getLocalPlayer() && isRecapping())
-		{
-			facingMe.add((NPC) event.getSource());
-		}
-		else if (!facingMe.isEmpty())
-		{
-			facingMe.remove((NPC) event.getSource());
-		}
-	}
-
-	@Subscribe
-	public void onNpcDespawned(NpcDespawned event)
-	{
-		if (!facingMe.isEmpty())
-		{
-			facingMe.remove(event.getNpc());
-		}
 	}
 
 	@Subscribe
