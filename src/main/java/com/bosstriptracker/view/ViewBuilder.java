@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -274,10 +275,12 @@ public class ViewBuilder
 				finished.add(trip);
 			}
 		}
-		return lifetime(boss, history, totals, dryness(boss, history, trips, variant, allTime), allTime, includeTodayValue)
+		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
+		return lifetime(boss, history, totals, dryness, allTime, includeTodayValue)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
 			.onRate(OnRateView.of(boss, finished, Valuations.today(prices), prices::price))
+			.logForecast(logForecast(boss, history, finished, dryness))
 			.build();
 	}
 
@@ -321,6 +324,7 @@ public class ViewBuilder
 			}
 			cache.insights = Insights.of(finished, zone);
 			cache.onRate = OnRateView.of(boss, finished, Valuations.today(prices), prices::price);
+			cache.finished = finished;
 			cache.dryness = null;
 		}
 
@@ -336,13 +340,51 @@ public class ViewBuilder
 		if (cache.dryness == null || cache.allTime != allTime || cache.openKills != openKills)
 		{
 			cache.dryness = dryness(boss, history, filtered(history, variant), variant, allTime);
+			cache.logForecast = logForecast(boss, history, cache.finished, cache.dryness);
 			cache.allTime = allTime;
 			cache.openKills = openKills;
 		}
 		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
 			.insights(cache.insights)
 			.onRate(cache.onRate)
+			.logForecast(cache.logForecast)
 			.build();
+	}
+
+	/**
+	 * What finishing the log is likely to take, with a drop counted as had when any record has it: tracked trips,
+	 * RuneLite's Loot Tracker or the Collection Log page.
+	 */
+	private LogForecastView logForecast(BossDefinition boss, BossHistory history, List<Trip> finished, DrynessView dryness)
+	{
+		if (dryness == null)
+		{
+			return null;
+		}
+		Set<Integer> have = new HashSet<>();
+		List<DrynessView.Drop> drops = new ArrayList<>();
+		if (dryness.getUniques() != null)
+		{
+			drops.addAll(dryness.getUniques());
+		}
+		drops.add(dryness.getPet());
+		if (dryness.getAllTime() != null)
+		{
+			if (dryness.getAllTime().getUniques() != null)
+			{
+				drops.addAll(dryness.getAllTime().getUniques());
+			}
+			drops.add(dryness.getAllTime().getPet());
+		}
+		for (DrynessView.Drop drop : drops)
+		{
+			if (drop != null && drop.getReceived() > 0)
+			{
+				have.add(drop.getItemId());
+			}
+		}
+		return LogForecastView.of(boss, finished, have::contains, history == null ? null : history.getCollectionLog(),
+			prices::name);
 	}
 
 	/**
@@ -1066,6 +1108,8 @@ public class ViewBuilder
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
 		OnRateView onRate;
+		List<Trip> finished = Collections.emptyList();
+		LogForecastView logForecast;
 		DrynessView dryness;
 		AllTimeCounts allTime;
 		int openKills;

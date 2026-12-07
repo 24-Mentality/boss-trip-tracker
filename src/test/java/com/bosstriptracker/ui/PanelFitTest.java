@@ -61,7 +61,7 @@ public class PanelFitTest
 	 * Every box open, so their contents are laid out too (the headers show either way).
 	 */
 	private static final String OPEN_BOXES = "trip.loot=open,trip.supplies=open,trip.dropped=open,history.loot=open,"
-		+ "history.supplies=open,history.dropped=open";
+		+ "history.supplies=open,history.dropped=open,lifetime.logForecastWhole=open";
 	/**
 	 * Five categories with the longest names, Other last, each at a very large value.
 	 */
@@ -538,8 +538,18 @@ public class PanelFitTest
 		InsightsView insights = new InsightsView(records,
 			new InsightsView.DeathCosts(9_999, 9_999_999_000L, 9_999_999_000L, true, 123_456_789_000L), months);
 
+		List<com.bosstriptracker.view.LogForecastView.Slot> slots = new ArrayList<>();
+		for (int i = 0; i < 9; i++)
+		{
+			slots.add(new com.bosstriptracker.view.LogForecastView.Slot(i, "Wwwwwwwwwwwwwwwwwwwwwwww", 1e-7));
+		}
+		com.bosstriptracker.view.LogForecastView.Forecast forecast = new com.bosstriptracker.view.LogForecastView.Forecast(
+			slots, 999_999_999, 999_999_999);
+		com.bosstriptracker.view.LogForecastView logForecast = new com.bosstriptracker.view.LogForecastView(forecast, forecast,
+			Arrays.asList("Wwwwwwwwwwwwwwwwwwwwwwww", "Wwwwwwwwwwwwwwwwwwwwwwww"), false, true, 0.01, 99_999_999);
 		LifetimeView lifetime = LifetimeView.builder()
 			.insights(insights)
+			.logForecast(logForecast)
 			.onRate(new com.bosstriptracker.view.OnRateView(null, 99_999, 30, 999L * 3600 * 1000, -12_400_000_000L,
 				-12_400_000_000L, -12_400_000_000L, -12_400_000_000L, 123_456_789L, 123_456_789L, 123_456_789L, 999.9, true))
 			.trips(9_999)

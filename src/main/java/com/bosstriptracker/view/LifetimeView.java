@@ -95,6 +95,10 @@ public class LifetimeView
 	 * GP per hour with average luck, from the finished trips; null before it has been worked out.
 	 */
 	OnRateView onRate;
+	/**
+	 * What finishing the log is likely to take; null without rates or followed uniques.
+	 */
+	LogForecastView logForecast;
 
 	/**
 	 * One completed trip on the profit chart.

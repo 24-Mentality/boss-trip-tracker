@@ -87,6 +87,11 @@ class LifetimePanel extends JPanel
 	private final TagFilter tagFilter;
 	private InsightsView shownInsights;
 	private OnRateView shownOnRate;
+	private List<Object> shownLog;
+	/**
+	 * Saved with the collapsed sections: whether the log forecast counts the pet and the page's other slots.
+	 */
+	private static final String FORECAST_WHOLE_LOG = "lifetime.logForecastWhole";
 	private final JButton exportCsvButton = new JButton("Export CSV");
 	private final JButton exportJsonButton = new JButton("Export JSON");
 	private final JButton importJsonButton = new JButton("Import JSON");
@@ -504,9 +509,28 @@ class LifetimePanel extends JPanel
 		InsightsView insights = view.getInsights();
 		GreenLogView greenLog = GreenLogView.of(view);
 		greenLogCard.setVisible(greenLog != null && view.getTrips() > 0);
-		if (greenLog != null)
+		boolean wholeLog = sectionStates.isOpen(FORECAST_WHOLE_LOG, false);
+		List<Object> logShown = Arrays.asList(greenLog, view.getLogForecast(), wholeLog, words);
+		if (greenLog != null && !logShown.equals(shownLog))
 		{
-			greenLogCard.setRows(InsightRows.greenLog(greenLog, words));
+			shownLog = logShown;
+			List<String[]> logRows = InsightRows.greenLog(greenLog, words);
+			List<Runnable> logClicks = new ArrayList<>();
+			if (view.getLogForecast() != null)
+			{
+				logRows.addAll(InsightRows.logForecast(view.getLogForecast(), wholeLog, words));
+				for (int i = 0; i < logRows.size() - 1; i++)
+				{
+					logClicks.add(null);
+				}
+				// The last row switches between the uniques and the whole log; the panel is drawn again with the choice
+				logClicks.add(() ->
+				{
+					sectionStates.setOpen(FORECAST_WHOLE_LOG, !wholeLog);
+					updateInsights(view, words);
+				});
+			}
+			greenLogCard.setRows(logRows, logClicks);
 		}
 		onRateCard.setVisible(view.getOnRate() != null && view.getTrips() > 0);
 		if (view.getOnRate() != null && !view.getOnRate().equals(shownOnRate))

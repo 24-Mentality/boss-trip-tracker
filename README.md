@@ -29,6 +29,13 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   larger of the two counts is shown, and the Luck card says when the page was last read.
 - **Records and costs:** each boss's record trips, what dying has cost, what the log has cost so
   far, and supply cost and profit per kill by month.
+- **GP/hr on rate:** what a boss pays you per hour with average luck (your own common loot,
+  kill speed and supply use, with the uniques at their drop rates), beside what you actually
+  made, so you can tell a good money maker from a lucky streak.
+- **Log forecast:** how many more kills, hours and supplies finishing the boss's log is likely
+  to take: the point half of players would be done by, and the point nine in ten would.
+- **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and see totals for one
+  tag; set a GP target or an item to save for and watch it fill across every boss.
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
   and optional automatic screenshots after a unique or pet.
 - **Kill goals** with kills per hour and time to goal, and an optional overlay box.
@@ -83,6 +90,11 @@ If something looks wrong at any boss, please open an issue.
   without dealing damage they pause (the idle time isn't counted) and restart on your next
   hit. **Pause** stops them straight away; it resumes when you press it again or, with
   **Auto-resume when I attack** on, when you next damage the boss.
+- **Profit goal** (Trip tab, under the kill goal): **Set a profit goal** takes an amount ("250m",
+  "1.5b") or an item's name, which sets the goal at that item's price now. It counts the net
+  profit of every boss's trips from the moment you set it, the trip in progress included, and
+  shows how far along you are and about how many trips and hours are left at the shown boss's
+  net profit per trip and per hour. **Change** sets a new one or clears it.
 - **Luck** (Trip tab, under the kill goal): uniques received vs expected with a luck tier, kills
   since your last unique, kills until the next unique is due on average (or how far past it you
   are, in red as Overdue; each kill is still the same chance), the rate and a count of each
@@ -123,6 +135,12 @@ If something looks wrong at any boss, please open an issue.
   bar for the trip's day, kills and net) with the trip count and net for the selected chip, then
   one card per completed trip, the newest 50 first (**Show more** adds older ones). Click a
   card to expand it, right-click to delete it.
+  **Tags:** right-click a card and pick **Add tags...** to give the trip up to 8 tags of your
+  own, separated by commas ("slayer task, max mage"). The **Trips** list at the top of the
+  History and Lifetime tabs then shows only the trips with one tag, and the totals, records
+  and charts follow it (luck doesn't: it's about every kill). The list also offers tags the
+  plugin works out itself: the mode, and **Solo** or **Team of N** where the team size is
+  known. Your tags are a column in the CSV export; they're never put on a share card.
 - **Lifetime:** totals across all trips (net profit and GP/hr from tracked trips, where costs are
   known), the Open-stomach / Take-eggs split, and a note of when tracking began (the plugin only
   knows kills from after it was installed), then:
@@ -152,13 +170,30 @@ If something looks wrong at any boss, please open an issue.
     (trips of 15 minutes or more), the cheapest trip per kill, the most kills in a trip, the
     longest run of kills without a death and the fastest kill. Click one to open that trip in
     History, where it carries a gold **Record** line.
+  - **GP/hr on rate** (from 30 kills, or 10 raids, and an hour of fighting): what the boss pays
+    per hour with average luck. Per kill it takes your ordinary loot as you've had it, adds each
+    unique and tertiary at its drop rate times its price (for the mode, team size and loot
+    choice of your last 100 kills) and takes off your supplies and death costs; then multiplies
+    by your kills per hour. **Range** is how sure the ordinary loot is (95 times in 100).
+    **Actual** is what the same trips made, and **Luck so far** the difference. All four use
+    today's prices, so they can differ from the GP/hr in the totals, which uses the prices
+    recorded at the time. Drops that can't be traded count as 0. Not shown where the drop rates
+    aren't published.
   - **Cost of dying:** deaths, the fees paid, and the supplies used on the attempts that ended in
-    a death. The supplies are an estimate (the trip's supplies by the share of its time between
-    the kill before the death and the death), so they're marked "about". A trip with a death
-    shows the same on its History card.
+    a death, from the kill before it to the death. For deaths from before this was recorded
+    it's an estimate (the trip's supplies by the share of its time the attempt took) and marked
+    "about". A trip with a death shows the same on its History card.
   - **Cost of the log:** how many of the boss's uniques you have (from the Collection Log page
     when it has been read), what the tracked trips have spent and the hours they took, and the
-    value of the uniques those trips gave.
+    value of the uniques those trips gave. Under it, a forecast for what's **still to get**:
+    the kills by which half of players would have every missing unique (**Half finish in**) and
+    the kills by which nine in ten would (**9 in 10 in**), with the hours and supplies those
+    take at your tracked pace (from 10 kills). Each drop is taken at your chance per kill for
+    the kind of kills you did lately; hover **Still to get** for the list. **Count the pet and
+    extras** adds the pet and, once you've opened the boss's Collection Log page, its other
+    empty slots that have a drop rate (a jar, an ornament kit); slots without one are named
+    under **No rate for** and left out. It's a forecast of luck, not a promise: one player in
+    ten takes longer than the second figure.
   - **By month:** net profit per kill (top) and supply cost per kill (bottom) for each of the
     last twelve months; hover a month for its figures.
   - **Data:** export the shown boss's trips as CSV, export or import the account's full

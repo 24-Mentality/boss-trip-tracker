@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import com.bosstriptracker.view.GreenLogView;
 import com.bosstriptracker.view.InsightsView;
+import com.bosstriptracker.view.LogForecastView;
 import com.bosstriptracker.view.OnRateView;
 import com.bosstriptracker.view.Words;
 import java.util.ArrayList;
@@ -148,5 +149,95 @@ final class InsightRows
 		rows.add(new String[]{UiFormat.pair("Uniques' value", UiFormat.gp(log.getUniquesValue())),
 			UiFormat.fullGp(log.getUniquesValue()) + ": the tracked uniques at the prices recorded when they dropped."});
 		return rows;
+	}
+
+	/**
+	 * The text of the row that switches the forecast between the uniques and every slot with a rate.
+	 */
+	static final String FORECAST_WHOLE = "Count the pet and extras";
+	static final String FORECAST_UNIQUES = "Count uniques only";
+
+	/**
+	 * What finishing the log is likely to take, under the cost so far. The last row switches what is counted.
+	 *
+	 * @param wholeLog the pet and the page's other empty slots count too
+	 */
+	static List<String[]> logForecast(LogForecastView view, boolean wholeLog, Words words)
+	{
+		List<String[]> rows = new ArrayList<>();
+		LogForecastView.Forecast forecast = wholeLog ? view.getWholeLog() : view.getUniques();
+		String what = wholeLog ? "slot" : "unique";
+		String basis = view.isPageRead() ? "" : " Going by tracked drops and RuneLite's records: open the boss's Collection Log"
+			+ " page to count what those have missed" + (wholeLog ? " and its other empty slots." : ".");
+		String approx = view.isApproximate() ? " Approximate: this boss's rates rest on assumptions (see the Luck card)." : "";
+		if (forecast.getMissing().isEmpty())
+		{
+			rows.add(new String[]{UiFormat.pair("Still to get", "nothing", UiFormat.PROFIT),
+				(wholeLog ? "Every drop this plugin has a rate for is logged." : "Every unique this plugin follows is logged.") + basis});
+		}
+		else
+		{
+			StringBuilder names = new StringBuilder();
+			for (LogForecastView.Slot slot : forecast.getMissing())
+			{
+				names.append("\n").append(slot.getName()).append(": ").append(slot.getChance() > 0
+					? "1 in " + String.format(Locale.ROOT, "%,d", Math.round(1 / slot.getChance())) : "not from these " + words.units());
+			}
+			int count = forecast.getMissing().size();
+			rows.add(new String[]{UiFormat.pair("Still to get", count + " " + what + (count == 1 ? "" : "s")),
+				"Your chance of each per " + words.getUnit() + ", for the kind of " + words.units() + " you did lately:" + names
+					+ basis});
+			if (!forecast.isPossible())
+			{
+				rows.add(new String[]{"No forecast: see what's missing", "One of the missing drops can't come from the "
+					+ words.units() + " you've been doing, so there is no number to give."});
+			}
+			else
+			{
+				rows.add(new String[]{UiFormat.pair("Half finish in", words.count(forecast.getMedianKills())),
+					"Half of players would have every missing " + what + " within this many more " + words.units() + "."
+						+ pace(view, forecast.getMedianKills()) + approx});
+				rows.add(new String[]{UiFormat.pair("9 in 10 in", words.count(forecast.getNinetyKills())),
+					"Nine in ten would have them all within this many more; one in ten takes longer."
+						+ pace(view, forecast.getNinetyKills()) + approx});
+				if (view.hasPace())
+				{
+					rows.add(new String[]{UiFormat.pair("Hours", hourCount(view.hours(forecast.getMedianKills())) + " to "
+						+ hourCount(view.hours(forecast.getNinetyKills()))),
+						"Fighting time for those " + words.units() + " at your tracked pace of "
+							+ String.format(Locale.ROOT, "%.1f", view.getKillsPerHour()) + " an hour."});
+					rows.add(new String[]{UiFormat.pair("Supplies", UiFormat.gp(view.cost(forecast.getMedianKills())) + " to "
+						+ UiFormat.gp(view.cost(forecast.getNinetyKills()))),
+						"Supplies, items left behind and death costs for those " + words.units() + ", at "
+							+ UiFormat.fullGp(Math.round(view.getCostPerKill())) + " a " + words.getUnit() + " as tracked. Loot isn't taken off."});
+				}
+			}
+		}
+		if (wholeLog && !view.getUnrated().isEmpty())
+		{
+			int count = view.getUnrated().size();
+			rows.add(new String[]{UiFormat.pair("No rate for", count + " slot" + (count == 1 ? "" : "s")),
+				"Empty slots on the page that this plugin has no drop rate for, so they aren't in the forecast:\n"
+					+ String.join("\n", view.getUnrated())});
+		}
+		rows.add(new String[]{"<html><font color='#dc8a00'>" + (wholeLog ? FORECAST_UNIQUES : FORECAST_WHOLE) + "</font></html>",
+			wholeLog ? "Forecast the followed uniques only."
+				: "Also count the pet, and the page's other empty slots that have a drop rate (a jar, a kit), once the"
+				+ " Collection Log page has been opened."});
+		return rows;
+	}
+
+	private static String pace(LogForecastView view, int kills)
+	{
+		return view.hasPace() ? " About " + hourCount(view.hours(kills)) + " h and " + UiFormat.gp(view.cost(kills))
+			+ " of supplies at your pace." : "";
+	}
+
+	/**
+	 * Hours with thousands separators; past a lifetime's worth, just that it is more.
+	 */
+	static String hourCount(long hours)
+	{
+		return hours > 99_999 ? "99,999+" : String.format(Locale.ROOT, "%,d", hours);
 	}
 }
