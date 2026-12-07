@@ -44,6 +44,14 @@ public final class TripTags
 	 */
 	public static List<String> automatic(BossDefinition boss, Trip trip)
 	{
+		return automatic(boss, trip, null);
+	}
+
+	/**
+	 * @param setups works out the trip's setup from its weapons, which is a tag too; null to leave setups out
+	 */
+	public static List<String> automatic(BossDefinition boss, Trip trip, Setups setups)
+	{
 		List<String> tags = new ArrayList<>();
 		for (BossVariant variant : boss.getShownVariants())
 		{
@@ -68,6 +76,11 @@ public final class TripTags
 				}
 			}
 		}
+		String setup = setups == null ? null : setups.name(trip);
+		if (setup != null)
+		{
+			tags.add(setup);
+		}
 		return tags;
 	}
 
@@ -75,6 +88,11 @@ public final class TripTags
 	 * @param tag a tag of either kind, any case; null matches every trip
 	 */
 	public static boolean matches(BossDefinition boss, Trip trip, String tag)
+	{
+		return matches(boss, trip, tag, null);
+	}
+
+	public static boolean matches(BossDefinition boss, Trip trip, String tag, Setups setups)
 	{
 		if (tag == null)
 		{
@@ -87,7 +105,7 @@ public final class TripTags
 				return true;
 			}
 		}
-		for (String automatic : automatic(boss, trip))
+		for (String automatic : automatic(boss, trip, setups))
 		{
 			if (automatic.equalsIgnoreCase(tag))
 			{
@@ -103,6 +121,11 @@ public final class TripTags
 	 */
 	public static List<Count> inUse(BossDefinition boss, Collection<Trip> trips)
 	{
+		return inUse(boss, trips, null);
+	}
+
+	public static List<Count> inUse(BossDefinition boss, Collection<Trip> trips, Setups setups)
+	{
 		Map<String, int[]> own = new LinkedHashMap<>();
 		Map<String, int[]> automatic = new LinkedHashMap<>();
 		int finished = 0;
@@ -117,7 +140,7 @@ public final class TripTags
 			{
 				own.computeIfAbsent(tag, t -> new int[1])[0]++;
 			}
-			for (String tag : automatic(boss, trip))
+			for (String tag : automatic(boss, trip, setups))
 			{
 				if (own.keySet().stream().noneMatch(tag::equalsIgnoreCase))
 				{

@@ -546,7 +546,7 @@ public class TripTracker
 			{
 				trip.setTags(ImportSanitizer.cleanTags(tags));
 				if (s.selectedTag != null && boss == s.history.boss(s.selectedBoss.getId())
-					&& boss.getTrips().stream().noneMatch(t -> !t.isOpen() && TripTags.matches(s.selectedBoss, t, s.selectedTag)))
+					&& boss.getTrips().stream().noneMatch(t -> !t.isOpen() && TripTags.matches(s.selectedBoss, t, s.selectedTag, viewBuilder.getSetups())))
 				{
 					// The last trip with the tag shown lost it
 					s.selectedTag = null;
@@ -2226,7 +2226,7 @@ public class TripTracker
 					{
 						latestFinished = trip;
 					}
-					if (TripTags.matches(boss, trip, s.selectedTag) && total++ < historyLimit)
+					if (TripTags.matches(boss, trip, s.selectedTag, viewBuilder.getSetups()) && total++ < historyLimit)
 					{
 						views.add(viewBuilder.trip(boss, trip));
 					}
@@ -2234,7 +2234,7 @@ public class TripTracker
 			}
 			historyViews = Collections.unmodifiableList(views);
 			historyTotal = total;
-			historyTags = TripTags.inUse(boss, trips);
+			historyTags = TripTags.inUse(boss, trips, viewBuilder.getSetups());
 			// The Trip tab shows the last trip whatever History is filtered by
 			lastFinishedView = latestFinished == null ? null
 				: !views.isEmpty() && views.get(0).getId().equals(latestFinished.getId()) ? views.get(0)

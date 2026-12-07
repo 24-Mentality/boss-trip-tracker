@@ -36,6 +36,8 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   made, so you can tell a good money maker from a lucky streak.
 - **Log forecast:** how many more kills, hours and supplies finishing the boss's log is likely
   to take: the point half of players would be done by, and the point nine in ten would.
+- **Setups compared:** the plugin notes which weapons your hits land with, and shows each
+  setup's net GP/hr, kills per hour and cost per kill side by side.
 - **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and see totals for one
   tag; set a GP target or an item to save for and watch it fill across every boss.
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
@@ -141,8 +143,8 @@ If something looks wrong at any boss, please open an issue.
   own, separated by commas ("slayer task, max mage"). The **Trips** list at the top of the
   History and Lifetime tabs then shows only the trips with one tag, and the totals, records
   and charts follow it (luck doesn't: it's about every kill). The list also offers tags the
-  plugin works out itself: the mode, and **Solo** or **Team of N** where the team size is
-  known. Your tags are a column in the CSV export; they're never put on a share card.
+  plugin works out itself: the mode, **Solo** or **Team of N** where the team size is
+  known, and the trip's setup (see **Setups** on the Lifetime tab). Your tags are a column in the CSV export; they're never put on a share card.
 - **Lifetime:** totals across all trips (net profit and GP/hr from tracked trips, where costs are
   known), the Open-stomach / Take-eggs split, and a note of when tracking began (the plugin only
   knows kills from after it was installed), then:
@@ -181,6 +183,15 @@ If something looks wrong at any boss, please open an issue.
     today's prices, so they can differ from the GP/hr in the totals, which uses the prices
     recorded at the time. Drops that can't be traded count as 0. Not shown where the drop rates
     aren't published.
+  - **Setups:** your setups at this boss side by side, the best net GP/hr first: net GP/hr,
+    kills per hour, cost per kill and the number of trips. A trip's setup is the weapons that
+    at least 15% of its hits landed with, in alphabetical order ("Elder maul + Eye of Ayak"), so
+    a spec weapon used a few times doesn't make a new one, and the charged, uncharged and
+    ornamented versions of a weapon are the same weapon. A setup is listed from 5 trips or 30
+    kills; the rest are added up under **Other setups**, and trips from before weapons were
+    recorded under **Not recorded**. Click a setup to show only its trips (it's one of the
+    tags in the **Trips** list). The card appears once there is something to compare. Only
+    weapons are looked at: not armour, ammo, prayers or anything about the fight.
   - **Cost of dying:** deaths, the fees paid, and the supplies used on the attempts that ended in
     a death, from the kill before it to the death. For deaths from before this was recorded
     it's an estimate (the trip's supplies by the share of its time the attempt took) and marked

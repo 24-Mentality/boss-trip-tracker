@@ -8,6 +8,7 @@ import lombok.Value;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemEquipmentStats;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.ItemVariationMapping;
 import net.runelite.client.game.ItemStats;
 import net.runelite.http.api.item.ItemPrice;
 
@@ -46,6 +47,14 @@ public class PriceService implements ItemInfo
 	public boolean pricesLoaded()
 	{
 		return itemManager.getItemPrice(ItemID.SHARK) > 0;
+	}
+
+	/**
+	 * A weapon's base item: the charged, uncharged and ornamented versions of one weapon are the same item here.
+	 */
+	public int baseWeapon(int itemId)
+	{
+		return ItemVariationMapping.map(itemId);
 	}
 
 	/**

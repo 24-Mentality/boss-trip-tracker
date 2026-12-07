@@ -70,12 +70,14 @@ public class ViewBuilder
 	private int pastTeamSize = 4;
 	private String tagFilter;
 
+	private final Setups setups;
 	private PriceBasis priceBasis = PriceBasis.RECORDED;
 	private long priceEpoch;
 	private Valuation valuation = Valuation.RECORDED;
 
 	public ViewBuilder(PriceService prices)
 	{
+		this.setups = new Setups(prices::baseWeapon, prices::name);
 		this.prices = prices;
 	}
 
@@ -117,6 +119,14 @@ public class ViewBuilder
 		this.priceEpoch = priceEpoch;
 		valuation = basis == PriceBasis.TODAY ? Valuations.today(prices)
 			: basis == PriceBasis.HIGH_ALCH ? Valuations.highAlch(prices::alchPrice) : Valuation.RECORDED;
+	}
+
+	/**
+	 * Works out trips' setups from their weapons.
+	 */
+	public Setups getSetups()
+	{
+		return setups;
 	}
 
 	/**
@@ -228,7 +238,7 @@ public class ViewBuilder
 			.droppedCost(TripMath.droppedCost(trip))
 			.deathCost(TripMath.deathCost(trip))
 			.tags(new ArrayList<>(trip.tags()))
-			.autoTags(TripTags.automatic(boss, trip))
+			.autoTags(TripTags.automatic(boss, trip, setups))
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.deathAttemptEstimated(Insights.attemptEstimated(trip))
 			.netProfit(TripMath.netProfit(trip))
@@ -307,7 +317,7 @@ public class ViewBuilder
 		List<Trip> finished = new ArrayList<>();
 		for (Trip saved : trips)
 		{
-			if (!TripTags.matches(boss, saved, tagFilter))
+			if (!TripTags.matches(boss, saved, tagFilter, setups))
 			{
 				continue;
 			}
@@ -323,6 +333,7 @@ public class ViewBuilder
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
 			.onRate(onRate(boss, finished))
+			.setups(setups.compare(finished))
 			.logForecast(logForecast(boss, history, finished, dryness))
 			.build();
 	}
@@ -357,7 +368,7 @@ public class ViewBuilder
 			for (Trip trip : filtered(history, variant))
 			{
 				// Totals, records and charts follow the tag; luck (below) is about every kill, whatever the trip's tags
-				if (trip != openTrip && TripTags.matches(boss, trip, tagFilter))
+				if (trip != openTrip && TripTags.matches(boss, trip, tagFilter, setups))
 				{
 					Trip valued = Valuations.reprice(trip, valuation);
 					cache.closed.add(valued, now);
@@ -369,13 +380,14 @@ public class ViewBuilder
 			}
 			cache.insights = Insights.of(finished, zone);
 			cache.onRate = onRate(boss, finished);
+			cache.setups = setups.compare(finished);
 			cache.finished = finished;
 			cache.dryness = null;
 		}
 
 		boolean openShown = openTrip != null && VariantFilter.matches(openTrip, variant);
 		LifetimeTotals totals = cache.closed;
-		if (openShown && TripTags.matches(boss, openTrip, tagFilter))
+		if (openShown && TripTags.matches(boss, openTrip, tagFilter, setups))
 		{
 			totals = totals.copy();
 			totals.add(Valuations.reprice(openTrip, valuation), now);
@@ -392,6 +404,7 @@ public class ViewBuilder
 		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
 			.insights(cache.insights)
 			.onRate(cache.onRate)
+			.setups(cache.setups)
 			.logForecast(cache.logForecast)
 			.build();
 	}
@@ -1185,6 +1198,7 @@ public class ViewBuilder
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
 		Valuation valuation;
+		List<Setups.Row> setups = Collections.emptyList();
 		OnRateView onRate;
 		List<Trip> finished = Collections.emptyList();
 		LogForecastView logForecast;

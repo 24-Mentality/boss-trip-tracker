@@ -96,6 +96,11 @@ public class LifetimeView
 	 */
 	OnRateView onRate;
 	/**
+	 * The setups side by side; empty when there is nothing to compare.
+	 */
+	@Builder.Default
+	List<Setups.Row> setups = Collections.emptyList();
+	/**
 	 * What finishing the log is likely to take; null without rates or followed uniques.
 	 */
 	LogForecastView logForecast;

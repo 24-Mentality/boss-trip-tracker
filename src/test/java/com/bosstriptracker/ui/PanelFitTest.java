@@ -550,6 +550,13 @@ public class PanelFitTest
 		LifetimeView lifetime = LifetimeView.builder()
 			.insights(insights)
 			.logForecast(logForecast)
+			.setups(Arrays.asList(
+				new com.bosstriptracker.view.Setups.Row("Dragon hunter crossbow + Tumeken's shadow + Scythe of vitur", true, 9_999,
+					99_999, 999L * 3600 * 1000, -12_400_000_000L * 999, 12_400_000_000L * 99_999),
+				new com.bosstriptracker.view.Setups.Row(com.bosstriptracker.view.Setups.OTHER, false, 9_999, 99_999, 3_600_000L,
+					12_400_000_000L, 12_400_000_000L * 99_999),
+				new com.bosstriptracker.view.Setups.Row(com.bosstriptracker.view.Setups.UNKNOWN, false, 9_999, 99_999,
+					100L * 3_600_000L, 12_400_000_000L, 12_400_000_000L * 99_999)))
 			.onRate(new com.bosstriptracker.view.OnRateView(null, 99_999, 30, 999L * 3600 * 1000, -12_400_000_000L,
 				-12_400_000_000L, -12_400_000_000L, -12_400_000_000L, 123_456_789L, 123_456_789L, 123_456_789L, 999.9, true, false))
 			.trips(9_999)

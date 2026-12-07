@@ -9,6 +9,7 @@ import com.bosstriptracker.view.ItemView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.LootCategory;
 import com.bosstriptracker.view.OnRateView;
+import com.bosstriptracker.view.Setups;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.SupplyCategory;
 import com.bosstriptracker.view.TripTags;
@@ -75,6 +76,8 @@ class LifetimePanel extends JPanel
 	private final InfoCard eggCard = new InfoCard("Eggs popped");
 	private final InfoCard polishCard = new InfoCard("Polish results");
 	private final InfoCard onRateCard = new InfoCard("GP/hr on rate");
+	private final InfoCard setupsCard = new InfoCard("Setups");
+	private List<Setups.Row> shownSetups;
 	private final InfoCard recordsCard = new InfoCard("Records");
 	private final InfoCard deathsCard = new InfoCard("Cost of dying");
 	private final InfoCard greenLogCard = new InfoCard("Cost of the log");
@@ -180,7 +183,7 @@ class LifetimePanel extends JPanel
 			add(infoCard);
 		}
 
-		for (InfoCard infoCard : new InfoCard[]{onRateCard, recordsCard, deathsCard, greenLogCard})
+		for (InfoCard infoCard : new InfoCard[]{onRateCard, setupsCard, recordsCard, deathsCard, greenLogCard})
 		{
 			add(spacer());
 			add(infoCard);
@@ -531,6 +534,20 @@ class LifetimePanel extends JPanel
 				});
 			}
 			greenLogCard.setRows(logRows, logClicks);
+		}
+		setupsCard.setVisible(!view.getSetups().isEmpty());
+		if (!view.getSetups().equals(shownSetups))
+		{
+			shownSetups = view.getSetups();
+			List<Runnable> setupClicks = new ArrayList<>();
+			for (Setups.Row setup : shownSetups)
+			{
+				// Three rows a setup; a click on any of them shows only that setup's trips (its tag)
+				Runnable click = setup.isNamed() ? () -> actions.selectTag(setup.getName()) : null;
+				setupClicks.addAll(Arrays.asList(click, click, click));
+			}
+			setupsCard.setRows(InsightRows.setups(shownSetups, words,
+				getFontMetrics(FontManager.getRunescapeSmallFont())::stringWidth), setupClicks);
 		}
 		onRateCard.setVisible(view.getOnRate() != null && view.getTrips() > 0);
 		if (view.getOnRate() != null && !view.getOnRate().equals(shownOnRate))

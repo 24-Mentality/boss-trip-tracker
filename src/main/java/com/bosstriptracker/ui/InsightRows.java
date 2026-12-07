@@ -4,10 +4,13 @@ import com.bosstriptracker.view.GreenLogView;
 import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.LogForecastView;
 import com.bosstriptracker.view.OnRateView;
+import com.bosstriptracker.view.Setups;
 import com.bosstriptracker.view.Words;
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.ToIntFunction;
 
 /**
  * The text of the Lifetime tab's Records, Deaths and Log cost cards: one line and its hover explanation per row.
@@ -152,6 +155,52 @@ final class InsightRows
 		rows.add(new String[]{UiFormat.pair("Uniques' value", UiFormat.gp(log.getUniquesValue())),
 			UiFormat.fullGp(log.getUniquesValue()) + ": the tracked uniques at the prices recorded when they dropped."});
 		return rows;
+	}
+
+	/**
+	 * Width a setup's name may take on its card.
+	 */
+	static final int SETUP_NAME_WIDTH = 190;
+
+	/**
+	 * Three rows a setup: its name, then net GP/hr and kills per hour, then cost per kill and its trips.
+	 *
+	 * @param width the width of a text in the card's font
+	 */
+	static List<String[]> setups(List<Setups.Row> setups, Words words, ToIntFunction<String> width)
+	{
+		List<String[]> rows = new ArrayList<>();
+		for (Setups.Row setup : setups)
+		{
+			String name = setup.getName();
+			while (name.length() > 1 && width.applyAsInt(name.equals(setup.getName()) ? name : name + "...") > SETUP_NAME_WIDTH)
+			{
+				name = name.substring(0, name.length() - 1).trim();
+			}
+			String tip = (setup.isNamed() ? setup.getName() : setup.getName().equals(Setups.OTHER)
+				? "Setups with fewer than " + Setups.MIN_TRIPS + " trips and " + Setups.MIN_KILLS + " " + words.units() + ", together"
+				: "Trips from before the plugin recorded which weapons your hits landed with")
+				+ ": " + String.format(Locale.ROOT, "%,d", setup.getTrips()) + (setup.getTrips() == 1 ? " trip, " : " trips, ")
+				+ words.count(setup.getKills()) + " over " + WrappedRenderer.hours(setup.getActiveMs()) + " of fighting, "
+				+ UiFormat.fullGp(setup.getNet()) + " net." + (setup.isNamed() ? " A setup is the weapons with at least 15% of a"
+				+ " trip's hits. Click to show only these trips." : "");
+			rows.add(new String[]{"<html><font color='#ffffff'>" + UiFormat.html(name.equals(setup.getName()) ? name : name + "...")
+				+ "</font></html>", tip});
+			rows.add(new String[]{"<html><font color='#a5a5a5'>GP/hr:</font> " + colored(UiFormat.gp(setup.getNetPerHour()),
+				UiFormat.profitColor(setup.getNetPerHour())) + " <font color='#a5a5a5'>· " + words.unitsTitle() + "/hr:</font> "
+				+ colored(String.format(Locale.ROOT, "%.1f", setup.getKillsPerHour()), Color.WHITE) + "</html>", tip});
+			rows.add(new String[]{"<html><font color='#a5a5a5'>Cost/" + words.getUnit() + ":</font> "
+				+ colored(UiFormat.gp(setup.getCostPerKill()), Color.WHITE) + " <font color='#a5a5a5'>· "
+				+ String.format(Locale.ROOT, "%,d", setup.getTrips()) + (setup.getTrips() == 1 ? " trip" : " trips") + "</font></html>",
+				tip});
+		}
+		return rows;
+	}
+
+	private static String colored(String text, Color color)
+	{
+		return String.format("<font color='#%02x%02x%02x'>", color.getRed(), color.getGreen(), color.getBlue())
+			+ UiFormat.html(text) + "</font>";
 	}
 
 	/**
