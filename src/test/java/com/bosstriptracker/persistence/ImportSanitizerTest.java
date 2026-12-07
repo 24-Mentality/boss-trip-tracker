@@ -71,4 +71,55 @@ public class ImportSanitizerTest
 		assertTrue(kill.getLoot().isEmpty());
 		assertTrue(kill.getTeamUniques().isEmpty());
 	}
+
+	/**
+	 * Schema 8's fields from a file someone else wrote: tags are trimmed, shortened and limited, impossible weapon,
+	 * carried and split values are dropped, and a goal that makes no sense is removed.
+	 */
+	@Test
+	public void schema8FieldsAreCleaned()
+	{
+		String longTag = "abcdefghijklmnopqrstuvwxyz0123456789";
+		String json = "{\"schemaVersion\": 8, \"profitGoal\": {\"targetGp\": 9999999999999999, \"itemId\": 4151, \"startedAt\": 5},"
+			+ " \"bosses\": {\"" + MaggotKingBoss.ID + "\": {\"collectionLog\": {\"readAt\": 5, \"missing\": [31088, null, -4, 0]},"
+			+ " \"trips\": ["
+			+ "{\"id\": \"a\", \"startedAt\": 1000, \"endedAt\": 61000,"
+			+ " \"tags\": [\"  learner  \", \"LEARNER\", null, \"\", \"<html>x\", \"" + longTag + "\","
+			+ " \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\", \"10\"],"
+			+ " \"weaponHits\": {\"31113\": 40, \"0\": 5, \"-3\": 5, \"4151\": -2},"
+			+ " \"carriedIn\": {\"13441\": 12, \"385\": 0, \"-1\": 3},"
+			+ " \"splitSize\": 500,"
+			+ " \"kills\": [{\"at\": 2000, \"teamDrops\": [{\"itemId\": 22486, \"quantity\": 1, \"priceEach\": 5}, {\"itemId\": 0, \"quantity\": 1}, null]},"
+			+ " {\"at\": 3000, \"teamDrops\": [null]}],"
+			+ " \"deaths\": [{\"at\": 5000, \"attemptSupplyCost\": -7}]},"
+			+ "{\"id\": \"b\", \"startedAt\": 1000, \"endedAt\": 2000, \"tags\": [\" \"], \"weaponHits\": {\"0\": 1},"
+			+ " \"carriedIn\": {}, \"splitSize\": 3}]}}}";
+		AccountHistory history = HistoryCodec.decode(gson, json).getHistory();
+
+		ImportSanitizer.sanitize(history, ImmutableSet.of(MaggotKingBoss.ID));
+
+		assertEquals(ImportSanitizer.MAX_GOAL, history.getProfitGoal().getTargetGp());
+		BossHistory boss = history.getBosses().get(MaggotKingBoss.ID);
+		assertEquals(java.util.Collections.singletonList(31088), boss.getCollectionLog().getMissing());
+		Trip a = boss.getTrips().get(0);
+		assertEquals(ImportSanitizer.MAX_TAGS, a.tags().size());
+		assertEquals("learner", a.tags().get(0));
+		assertEquals("html x", a.tags().get(1));
+		assertEquals(longTag.substring(0, ImportSanitizer.MAX_TAG_LENGTH), a.tags().get(2));
+		assertEquals(java.util.Collections.singletonMap(31113, 40), a.getWeaponHits());
+		assertEquals(java.util.Collections.singletonMap(13441, 12L), a.getCarriedIn());
+		assertNull(a.getSplitSize());
+		assertEquals(1, a.getKills().get(0).teamDrops().size());
+		assertNull(a.getKills().get(1).getTeamDrops());
+		assertEquals(Long.valueOf(0), a.getDeaths().get(0).getAttemptSupplyCost());
+		Trip b = boss.getTrips().get(1);
+		assertNull(b.getTags());
+		assertNull(b.getWeaponHits());
+		assertNull(b.getCarriedIn());
+		assertEquals(Integer.valueOf(3), b.getSplitSize());
+
+		history.getProfitGoal().setTargetGp(0);
+		ImportSanitizer.sanitize(history, ImmutableSet.of(MaggotKingBoss.ID));
+		assertNull(history.getProfitGoal());
+	}
 }

@@ -1,6 +1,7 @@
 package com.bosstriptracker.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import lombok.Data;
 
@@ -36,6 +37,19 @@ public class Kill
 	 */
 	private List<Integer> teamUniques = new ArrayList<>();
 	private boolean pet;
+	/**
+	 * Uniques teammates received on this kill, for splits: the item and its price then, never who got it. From the
+	 * game's broadcast where there is one, or entered by you. Null for none. Added in schema 8.
+	 */
+	private List<ItemEntry> teamDrops;
+
+	/**
+	 * @return teammates' uniques, never null (and not to be changed: use {@link #setTeamDrops})
+	 */
+	public List<ItemEntry> teamDrops()
+	{
+		return teamDrops == null ? Collections.emptyList() : teamDrops;
+	}
 
 	public Kill copy()
 	{
@@ -49,6 +63,7 @@ public class Kill
 		copy.loot = copies(loot);
 		copy.teamUniques = teamUniques == null ? new ArrayList<>() : new ArrayList<>(teamUniques);
 		copy.pet = pet;
+		copy.teamDrops = teamDrops == null ? null : copies(teamDrops);
 		return copy;
 	}
 

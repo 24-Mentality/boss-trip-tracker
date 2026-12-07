@@ -287,6 +287,150 @@ public class HistoryMigrationTest
 			.contains("\"schemaVersion\":6"));
 	}
 
+	/**
+	 * A folder written at schema 7 loads with every trip as it was and none of schema 8's fields set, and is copied
+	 * whole beside itself (not inside: every subfolder is a boss) before anything is written at schema 8. A trip from
+	 * before schema 8 that is written back is the same line, byte for byte.
+	 */
+	@Test
+	public void schema7FolderIsCopiedWholeBeforeItsFirstSaveAtSchema8() throws Exception
+	{
+		AccountHistory old = HistoryCodec.decode(gson, Fixtures.historyV1()).getHistory();
+		List<Trip> all = old.getBosses().get(MaggotKingBoss.ID).getTrips();
+		List<Trip> trips = all.stream().filter(t -> !t.isOpen()).collect(Collectors.toList());
+		Trip open = all.stream().filter(Trip::isOpen).findFirst().get();
+		Files.createDirectories(root.resolve("history-42/maggot_king"));
+		JsonObject account = gson.toJsonTree(HistoryLayout.accountWithoutTrips(old)).getAsJsonObject();
+		account.addProperty("schemaVersion", 7);
+		write("history-42/account.json", gson.toJson(account));
+		String month = HistoryLayout.month(trips.get(0));
+		String lines = trips.stream().filter(t -> HistoryLayout.month(t).equals(month)).map(gson::toJson)
+			.collect(Collectors.joining("\n", "", "\n"));
+		String monthFile = "history-42/maggot_king/trips-" + month + ".jsonl";
+		write(monthFile, lines);
+		for (Trip trip : trips)
+		{
+			if (!HistoryLayout.month(trip).equals(month))
+			{
+				write("history-42/maggot_king/trips-" + HistoryLayout.month(trip) + ".jsonl", gson.toJson(trip) + "\n");
+			}
+		}
+		String openTrips = "{\"trips\":[{\"boss\":\"maggot_king\",\"trip\":" + gson.toJson(open) + "}]}";
+		write("history-42/open-trips.json", openTrips);
+
+		HistoryStore.LoadResult result = load();
+
+		assertFalse(result.isReadOnly());
+		assertEquals(7, result.getSourceVersion());
+		List<Trip> loaded = result.getHistory().getBosses().get(MaggotKingBoss.ID).getTrips();
+		assertEquals(3, loaded.size());
+		for (Trip trip : all)
+		{
+			Trip same = loaded.stream().filter(t -> t.getId().equals(trip.getId())).findFirst().orElse(null);
+			assertNotNull(trip.getId(), same);
+			assertEquals(gson.toJson(trip), gson.toJson(same));
+			assertNull(same.getTags());
+			assertNull(same.getWeaponHits());
+			assertNull(same.getCarriedIn());
+			assertNull(same.getSplitSize());
+			assertTrue(same.tags().isEmpty());
+		}
+		assertNull(result.getHistory().getProfitGoal());
+
+		// The copy: the account file, every month and the trips in progress, as they were
+		Path backup = root.resolve("history-42.v7-backup");
+		assertTrue(Files.isDirectory(backup));
+		assertEquals(gson.toJson(account), text(backup.resolve("account.json")));
+		assertEquals(lines, text(backup.resolve("maggot_king/trips-" + month + ".jsonl")));
+		assertEquals(openTrips, text(backup.resolve("open-trips.json")));
+		assertFalse(Files.exists(root.resolve("history-42.v7-backup.tmp")));
+		assertTrue(Files.exists(root.resolve("history-42/account.json.v7-backup")));
+
+		// The first save writes schema 8; trips from before it are written back as the same lines
+		AccountHistory history = result.getHistory();
+		history.setSchemaVersion(AccountHistory.CURRENT_SCHEMA_VERSION);
+		AtomicReference<Boolean> written = new AtomicReference<>(false);
+		store.save(HASH, HistoryLayout.Snapshot.of(history), written::set);
+		assertTrue(written.get());
+		assertTrue(text(root.resolve("history-42/account.json")).contains("\"schemaVersion\":8"));
+		assertEquals(lines, text(root.resolve(monthFile)));
+
+		// The copy isn't made again, or changed, by later loads
+		HistoryStore.LoadResult again = load();
+		assertFalse(again.isReadOnly());
+		assertEquals(8, again.getSourceVersion());
+		assertEquals(gson.toJson(account), text(backup.resolve("account.json")));
+		assertEquals(lines, text(backup.resolve("maggot_king/trips-" + month + ".jsonl")));
+	}
+
+	/**
+	 * A copy that stopped halfway (left under its temporary name) is thrown away and made again.
+	 */
+	@Test
+	public void aHalfMadeFolderCopyIsMadeAgain() throws Exception
+	{
+		Files.createDirectories(root.resolve("history-42/maggot_king"));
+		write("history-42/account.json", "{\"schemaVersion\":7,\"accountHash\":42,\"bosses\":{\"maggot_king\":{}}}");
+		write("history-42/maggot_king/trips-2026-09.jsonl",
+			"{\"id\":\"t1\",\"startedAt\":1758000000000,\"endedAt\":1758001000000}\n"
+				+ "{\"id\":\"t2\",\"startedAt\":1758002000000,\"endedAt\":1758003000000}\n");
+		Files.createDirectories(root.resolve("history-42.v7-backup.tmp/maggot_king"));
+		write("history-42.v7-backup.tmp/maggot_king/trips-2026-09.jsonl",
+			"{\"id\":\"t1\",\"startedAt\":1758000000000,\"endedAt\":1758001000000}\n");
+
+		HistoryStore.LoadResult result = load();
+
+		assertFalse(result.isReadOnly());
+		assertFalse(Files.exists(root.resolve("history-42.v7-backup.tmp")));
+		assertEquals(2, Files.readAllLines(root.resolve("history-42.v7-backup/maggot_king/trips-2026-09.jsonl")).size());
+	}
+
+	/**
+	 * With no room for the copy, the history is shown but nothing is written at the new schema.
+	 */
+	@Test
+	public void aFolderThatCantBeCopiedIsReadOnly() throws Exception
+	{
+		Files.createDirectories(root.resolve("history-42/maggot_king"));
+		write("history-42/account.json", "{\"schemaVersion\":7,\"accountHash\":42,\"bosses\":{\"maggot_king\":{}}}");
+		write("history-42/maggot_king/trips-2026-09.jsonl",
+			"{\"id\":\"t1\",\"startedAt\":1758000000000,\"endedAt\":1758001000000}\n");
+		// The account file's own backup is already there, so only the folder copy needs the parent
+		write("history-42/account.json.v7-backup", "{}");
+		File dir = root.toFile();
+		assumeTrue(dir.setWritable(false) && !Files.isWritable(root));
+
+		HistoryStore.LoadResult result = load();
+
+		assertTrue(result.isReadOnly());
+		assertEquals(Collections.singletonList("t1"), tripIds(result.getHistory()));
+		dir.setWritable(true);
+		assertFalse(load().isReadOnly());
+		assertTrue(Files.isDirectory(root.resolve("history-42.v7-backup")));
+	}
+
+	/**
+	 * A schema 7 export (one file) imports at schema 8 with its trips unchanged.
+	 */
+	@Test
+	public void schema7ExportImports() throws Exception
+	{
+		AccountHistory old = HistoryCodec.decode(gson, Fixtures.historyV1()).getHistory();
+		JsonObject export = gson.toJsonTree(old).getAsJsonObject();
+		export.addProperty("schemaVersion", 7);
+
+		HistoryCodec.Decoded decoded = HistoryCodec.decode(gson, gson.toJson(export));
+
+		assertEquals(7, decoded.getSourceVersion());
+		assertEquals(AccountHistory.CURRENT_SCHEMA_VERSION, decoded.getHistory().getSchemaVersion());
+		assertEquals(gson.toJson(old.getBosses()), gson.toJson(decoded.getHistory().getBosses()));
+	}
+
+	private String text(Path file) throws Exception
+	{
+		return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+	}
+
 	private HistoryStore.LoadResult load()
 	{
 		AtomicReference<HistoryStore.LoadResult> result = new AtomicReference<>();

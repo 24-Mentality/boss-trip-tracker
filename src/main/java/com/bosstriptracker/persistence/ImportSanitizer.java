@@ -2,9 +2,11 @@ package com.bosstriptracker.persistence;
 
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.BossHistory;
+import com.bosstriptracker.model.CollectionLogSnapshot;
 import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
+import com.bosstriptracker.model.ProfitGoal;
 import com.bosstriptracker.model.Trip;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -28,6 +30,9 @@ public final class ImportSanitizer
 	static final long MAX_PRICE = Integer.MAX_VALUE;
 	static final long MAX_FEE = 1_000_000_000L;
 	static final int MAX_PARTY_SIZE = 100;
+	public static final int MAX_TAGS = 8;
+	public static final int MAX_TAG_LENGTH = 24;
+	static final long MAX_GOAL = 1_000_000_000_000L;
 
 	private ImportSanitizer()
 	{
@@ -50,6 +55,18 @@ public final class ImportSanitizer
 	public static int sanitize(AccountHistory history, Set<String> knownBossIds)
 	{
 		int dropped = 0;
+		ProfitGoal goal = history.getProfitGoal();
+		if (goal != null)
+		{
+			if (goal.getTargetGp() <= 0 || goal.getStartedAt() <= 0 || goal.getItemId() < 0)
+			{
+				history.setProfitGoal(null);
+			}
+			else
+			{
+				goal.setTargetGp(clamp(goal.getTargetGp(), 1, MAX_GOAL));
+			}
+		}
 		for (Iterator<Map.Entry<String, BossHistory>> it = history.getBosses().entrySet().iterator(); it.hasNext(); )
 		{
 			Map.Entry<String, BossHistory> e = it.next();
@@ -71,6 +88,11 @@ public final class ImportSanitizer
 					continue;
 				}
 				dropped += sanitize(trip);
+			}
+			CollectionLogSnapshot log = boss.getCollectionLog();
+			if (log != null && log.getMissing() != null)
+			{
+				log.getMissing().removeIf(id -> id == null || id <= 0);
 			}
 			int pops = boss.getEggPops().size();
 			boss.getEggPops().removeIf(pop -> pop == null || pop.getEggItemId() <= 0 || pop.getAt() <= 0);
@@ -137,6 +159,21 @@ public final class ImportSanitizer
 				kill.setPartySize(null);
 			}
 			dropped += sanitize(kill.getLoot());
+			if (kill.getTeamDrops() != null)
+			{
+				dropped += sanitize(kill.getTeamDrops());
+				if (kill.getTeamDrops().isEmpty())
+				{
+					kill.setTeamDrops(null);
+				}
+			}
+		}
+		trip.setTags(cleanTags(trip.getTags()));
+		trip.setWeaponHits(positive(trip.getWeaponHits(), Integer.MAX_VALUE, hits -> hits));
+		trip.setCarriedIn(positive(trip.getCarriedIn(), MAX_QUANTITY, count -> count));
+		if (trip.getSplitSize() != null && (trip.getSplitSize() < 1 || trip.getSplitSize() > MAX_PARTY_SIZE))
+		{
+			trip.setSplitSize(null);
 		}
 		dropped += sanitize(trip.getSupplies());
 		dropped += sanitize(trip.getDropped());
@@ -148,6 +185,10 @@ public final class ImportSanitizer
 		{
 			death.setReclaimFee(clamp(death.getReclaimFee(), 0, MAX_FEE));
 			death.setGraveMoveCost(clamp(death.getGraveMoveCost(), 0, MAX_FEE));
+			if (death.getAttemptSupplyCost() != null)
+			{
+				death.setAttemptSupplyCost(clamp(death.getAttemptSupplyCost(), 0, MAX_FEE));
+			}
 		}
 		return dropped;
 	}
@@ -163,6 +204,51 @@ public final class ImportSanitizer
 			entry.setPriceEach(clamp(entry.getPriceEach(), 0, MAX_PRICE));
 		}
 		return before - lines.size();
+	}
+
+	/**
+	 * Tags as the panel would have made them: trimmed, without control characters, at most {@link #MAX_TAG_LENGTH}
+	 * long, no repeats, at most {@link #MAX_TAGS}; null when none are left.
+	 */
+	public static List<String> cleanTags(List<String> tags)
+	{
+		if (tags == null)
+		{
+			return null;
+		}
+		List<String> clean = new ArrayList<>();
+		for (String tag : tags)
+		{
+			if (tag == null)
+			{
+				continue;
+			}
+			String text = tag.replaceAll("[\\p{Cntrl}<>]", " ").trim().replaceAll("\\s+", " ");
+			if (text.length() > MAX_TAG_LENGTH)
+			{
+				text = text.substring(0, MAX_TAG_LENGTH).trim();
+			}
+			String candidate = text;
+			if (!text.isEmpty() && clean.size() < MAX_TAGS && clean.stream().noneMatch(candidate::equalsIgnoreCase))
+			{
+				clean.add(text);
+			}
+		}
+		return clean.isEmpty() ? null : clean;
+	}
+
+	/**
+	 * A map of item ids to counts without the entries that can't be real; null when none are left.
+	 */
+	private static <N extends Number> Map<Integer, N> positive(Map<Integer, N> counts, long max, java.util.function.Function<N, N> same)
+	{
+		if (counts == null)
+		{
+			return null;
+		}
+		counts.entrySet().removeIf(e -> e.getKey() == null || e.getKey() <= 0 || e.getValue() == null
+			|| e.getValue().longValue() <= 0 || e.getValue().longValue() > max);
+		return counts.isEmpty() ? null : counts;
 	}
 
 	private static long clamp(long value, long min, long max)

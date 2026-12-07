@@ -146,6 +146,7 @@ public final class HistoryLayout
 		account.setSchemaVersion(AccountHistory.CURRENT_SCHEMA_VERSION);
 		account.setAccountHash(history.getAccountHash());
 		account.setLastDisplayName(history.getLastDisplayName());
+		account.setProfitGoal(history.getProfitGoal() == null ? null : history.getProfitGoal().copy());
 		history.getBosses().forEach((bossId, boss) -> account.getBosses().put(bossId, boss.withoutTrips()));
 		return account;
 	}
@@ -335,6 +336,30 @@ public final class HistoryLayout
 		try (Stream<Filepath> files = folder.walk(1))
 		{
 			return files.filter(f -> !f.equals(folder) && filter.test(f)).sorted().collect(Collectors.toList());
+		}
+	}
+
+	/**
+	 * Copies a history folder: its own files and each boss folder's files. Files being written (".tmp") are left out.
+	 */
+	static void copyFolder(Filepath from, Filepath to) throws IOException
+	{
+		to.createDirectories();
+		for (Filepath child : children(from, f -> !f.getFileName().endsWith(".tmp")))
+		{
+			Filepath target = to.joinSegment(child.getFileName());
+			if (child.isDirectory())
+			{
+				target.createDirectories();
+				for (Filepath file : children(child, f -> f.isFile() && !f.getFileName().endsWith(".tmp")))
+				{
+					file.copyTo(target.joinSegment(file.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+				}
+			}
+			else
+			{
+				child.copyTo(target, StandardCopyOption.REPLACE_EXISTING);
+			}
 		}
 	}
 

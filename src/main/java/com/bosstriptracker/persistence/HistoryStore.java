@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.bosstriptracker.model.AccountHistory;
+import com.bosstriptracker.model.BossHistory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +38,10 @@ import net.runelite.client.util.Filepath;
 @Slf4j
 public class HistoryStore
 {
+	/**
+	 * Folders from schemas before this one are copied aside whole before their first write (see backUpFolder).
+	 */
+	static final int FOLDER_BACKUP_BEFORE = 8;
 	private static final DateTimeFormatter BACKUP_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 	static final int KEPT_BACKUPS = 3;
 	/**
@@ -229,13 +234,19 @@ public class HistoryStore
 		HistoryLayout.Loaded loaded = HistoryLayout.read(gson, folder);
 		AccountHistory history = loaded.getHistory();
 		history.setAccountHash(accountHash);
+		boolean backedUp = true;
 		if (history.getSchemaVersion() < AccountHistory.CURRENT_SCHEMA_VERSION)
 		{
 			backUpAccountFile(folder, history.getSchemaVersion());
+			if (history.getSchemaVersion() < FOLDER_BACKUP_BEFORE)
+			{
+				backedUp = backUpFolder(accountHash, folder, history);
+			}
 		}
-		// A folder from a newer plugin version is shown but never written to
+		// A folder from a newer plugin version is shown but never written to; nor is one that couldn't be backed up
+		// before its first write at a schema that adds to its trips
 		boolean newer = history.getSchemaVersion() > AccountHistory.CURRENT_SCHEMA_VERSION;
-		return new LoadResult(history, newer, history.getSchemaVersion(), unreadable(loaded, alsoUnreadable));
+		return new LoadResult(history, newer || !backedUp, history.getSchemaVersion(), unreadable(loaded, alsoUnreadable));
 	}
 
 	private static String unreadable(HistoryLayout.Loaded loaded, String alsoUnreadable)
@@ -389,6 +400,61 @@ public class HistoryStore
 			log.info("Trip history folder is at schema {}; its account file is kept as {} before it's written at schema {}",
 				version, backup.getFileName(), AccountHistory.CURRENT_SCHEMA_VERSION);
 		}
+	}
+
+	/**
+	 * Schema 8 adds fields to trips, so month files are written with data an older build doesn't know. Before a
+	 * folder from an earlier schema is first written, all of it is copied beside it as "history-N.vM-backup" (not
+	 * inside it: every subfolder there is a boss), read back, and its trips counted against the ones just loaded.
+	 * Done once: an existing backup is left alone.
+	 *
+	 * @return false if the copy couldn't be made or doesn't hold every trip; the history is then read-only this session
+	 */
+	private boolean backUpFolder(long accountHash, Filepath folder, AccountHistory history)
+	{
+		String name = folderName(accountHash) + ".v" + history.getSchemaVersion() + "-backup";
+		try
+		{
+			Filepath backup = directory().joinSegment(name);
+			if (backup.exists())
+			{
+				return true;
+			}
+			// Copied under another name first, so a copy that stopped halfway is never taken for the backup
+			Filepath partial = directory().joinSegment(name + ".tmp");
+			if (partial.exists())
+			{
+				partial.deleteRecursively();
+			}
+			HistoryLayout.copyFolder(folder, partial);
+			int copied = tripCount(HistoryLayout.read(gson, partial).getHistory());
+			int loaded = tripCount(history);
+			if (copied != loaded)
+			{
+				log.warn("The backup of the trip history folder holds {} trips, not {}; nothing will be written this session",
+					copied, loaded);
+				return false;
+			}
+			partial.moveTo(backup);
+			log.info("Trip history folder is at schema {}; a copy is kept as {} before it's written at schema {}",
+				history.getSchemaVersion(), name, AccountHistory.CURRENT_SCHEMA_VERSION);
+			return true;
+		}
+		catch (Exception e)
+		{
+			log.warn("Unable to back up the trip history folder as {}; nothing will be written this session", name, e);
+			return false;
+		}
+	}
+
+	private static int tripCount(AccountHistory history)
+	{
+		int count = 0;
+		for (BossHistory boss : history.getBosses().values())
+		{
+			count += boss.getTrips().size();
+		}
+		return count;
 	}
 
 	/**

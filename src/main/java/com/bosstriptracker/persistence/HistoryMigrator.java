@@ -51,7 +51,9 @@ public final class HistoryMigrator
 		// 3 to 4 and 4 to 5 only add fields, which are empty in older files. 5 to 6 changes no JSON: it moves the
 		// history from one file into a folder (HistoryLayout, done by HistoryStore when it loads an older file).
 		// 6 to 7 adds BossHistory.collectionLog, null in older files (HistoryStore keeps the schema 6 account file as
-		// a backup before the folder is first written at 7)
+		// a backup before the folder is first written at 7).
+		// 7 to 8 adds optional fields that are absent from older files and left out of the file while empty
+		// (HistoryStore copies the whole schema 7 folder aside before the folder is first written at 8)
 		if (from < AccountHistory.CURRENT_SCHEMA_VERSION || !root.has("schemaVersion"))
 		{
 			root.addProperty("schemaVersion", Math.max(from, AccountHistory.CURRENT_SCHEMA_VERSION));

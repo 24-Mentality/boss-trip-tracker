@@ -11,12 +11,14 @@ import lombok.Data;
  * SupplyCorrections); schema 4 adds fields for raids (Kill.teamUniques, BossHistory.gameDryStreak and two trip end
  * reasons) with no change to existing data; schema 5 adds the game's team dry streak (BossHistory.gameTeamDryStreak);
  * schema 6 is the folder layout (HistoryLayout); schema 7 adds the Collection Log page read for each boss
- * (BossHistory.collectionLog) with no change to existing data.
+ * (BossHistory.collectionLog) with no change to existing data; schema 8 adds optional fields that are left out of the
+ * file while empty (Trip.tags, weaponHits, carriedIn and splitSize, Kill.teamDrops, DeathRecord.attemptSupplyCost,
+ * CollectionLogSnapshot.missing and the account's profitGoal), so older data is written back unchanged.
  */
 @Data
 public class AccountHistory
 {
-	public static final int CURRENT_SCHEMA_VERSION = 7;
+	public static final int CURRENT_SCHEMA_VERSION = 8;
 
 	private int schemaVersion = CURRENT_SCHEMA_VERSION;
 	private long accountHash;
@@ -25,6 +27,10 @@ public class AccountHistory
 	 * Boss id (BossDefinition#getId) to that boss's data.
 	 */
 	private Map<String, BossHistory> bosses = new LinkedHashMap<>();
+	/**
+	 * The account's profit goal; null if none is set. Added in schema 8.
+	 */
+	private ProfitGoal profitGoal;
 
 	/**
 	 * @return this boss's data, created empty if there is none yet

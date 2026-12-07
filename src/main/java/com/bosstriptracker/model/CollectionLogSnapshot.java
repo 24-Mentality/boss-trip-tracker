@@ -1,7 +1,9 @@
 package com.bosstriptracker.model;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.Data;
 
@@ -27,6 +29,10 @@ public class CollectionLogSnapshot
 	 * to 0, "Total delves" to 1446.
 	 */
 	private Map<String, Integer> counts = new LinkedHashMap<>();
+	/**
+	 * The page's empty slots, by item id; null for a page read before schema 8 (the slots are then unknown).
+	 */
+	private List<Integer> missing;
 
 	public int count(int itemId)
 	{
@@ -40,6 +46,7 @@ public class CollectionLogSnapshot
 		copy.readAt = readAt;
 		copy.items = new HashMap<>(items);
 		copy.counts = new LinkedHashMap<>(counts);
+		copy.missing = missing == null ? null : new ArrayList<>(missing);
 		return copy;
 	}
 }

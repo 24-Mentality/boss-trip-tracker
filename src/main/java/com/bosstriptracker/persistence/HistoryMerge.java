@@ -60,6 +60,10 @@ final class HistoryMerge
 		{
 			target.setLastDisplayName(source.getLastDisplayName());
 		}
+		if (target.getProfitGoal() == null && source.getProfitGoal() != null)
+		{
+			target.setProfitGoal(source.getProfitGoal().copy());
+		}
 		return added;
 	}
 }

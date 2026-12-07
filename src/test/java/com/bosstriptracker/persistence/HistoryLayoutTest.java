@@ -8,6 +8,10 @@ import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.CollectionLogSnapshot;
+import com.bosstriptracker.model.DeathRecord;
+import com.bosstriptracker.model.ItemEntry;
+import com.bosstriptracker.model.Kill;
+import com.bosstriptracker.model.ProfitGoal;
 import com.bosstriptracker.model.Trip;
 import com.google.gson.Gson;
 import net.runelite.api.gameval.ItemID;
@@ -175,6 +179,80 @@ public class HistoryLayoutTest
 		BossHistory meta = boss.withoutTrips();
 		meta.setTrips(boss.getTrips());
 		assertEquals(gson.toJson(boss), gson.toJson(meta));
+	}
+
+	/**
+	 * Everything schema 8 added survives a copy, a write and a read.
+	 */
+	@Test
+	public void schema8FieldsAreCopiedAndRoundTrip() throws Exception
+	{
+		BossHistory boss = history.getBosses().get(MaggotKingBoss.ID);
+		Trip trip = boss.getTrips().get(0);
+		trip.setTags(new java.util.ArrayList<>(java.util.Arrays.asList("learner", "max mage")));
+		trip.setWeaponHits(new LinkedHashMap<>(Map.of(31113, 212)));
+		trip.setCarriedIn(new LinkedHashMap<>(Map.of(13441, 12L)));
+		trip.setSplitSize(4);
+		Kill kill = trip.getKills().get(0);
+		kill.setTeamDrops(new java.util.ArrayList<>(Collections.singletonList(new ItemEntry(22486, 1, 1_500_000_000))));
+		DeathRecord death = new DeathRecord();
+		death.setAt(trip.getStartedAt() + 1000);
+		death.setAttemptSupplyCost(54_321L);
+		trip.getDeaths().add(death);
+		CollectionLogSnapshot page = new CollectionLogSnapshot();
+		page.setReadAt(5);
+		page.setMissing(new java.util.ArrayList<>(java.util.Arrays.asList(31088, 31099)));
+		boss.setCollectionLog(page);
+		ProfitGoal goal = new ProfitGoal();
+		goal.setTargetGp(250_000_000);
+		goal.setItemId(22486);
+		goal.setStartedAt(7);
+		history.setProfitGoal(goal);
+
+		assertEquals(gson.toJson(trip), gson.toJson(trip.copy()));
+		assertEquals(gson.toJson(kill), gson.toJson(kill.copy()));
+		assertEquals(gson.toJson(death), gson.toJson(death.copy()));
+		assertEquals(gson.toJson(page), gson.toJson(page.copy()));
+		assertEquals(gson.toJson(goal), gson.toJson(goal.copy()));
+		BossHistory meta = boss.withoutTrips();
+		meta.setTrips(boss.getTrips());
+		assertEquals(gson.toJson(boss), gson.toJson(meta));
+		assertEquals(gson.toJson(goal), gson.toJson(HistoryLayout.accountWithoutTrips(history).getProfitGoal()));
+		// A copy shares nothing with what it was made from
+		trip.copy().getTags().add("changed");
+		trip.copy().getWeaponHits().put(1, 1);
+		assertEquals(2, trip.getTags().size());
+		assertEquals(1, trip.getWeaponHits().size());
+
+		HistoryLayout.write(gson, folder, HistoryLayout.Snapshot.of(history));
+		AccountHistory loaded = HistoryLayout.read(gson, folder).getHistory();
+
+		assertEquals(json(history), json(loaded));
+		Trip same = loaded.getBosses().get(MaggotKingBoss.ID).getTrips().stream()
+			.filter(t -> t.getId().equals(trip.getId())).findFirst().get();
+		assertEquals(java.util.Arrays.asList("learner", "max mage"), same.tags());
+		assertEquals(Integer.valueOf(212), same.getWeaponHits().get(31113));
+		assertEquals(Long.valueOf(12), same.getCarriedIn().get(13441));
+		assertEquals(1, same.getKills().get(0).teamDrops().size());
+		assertEquals(250_000_000, loaded.getProfitGoal().getTargetGp());
+	}
+
+	/**
+	 * A trip with none of schema 8's fields is written without them: the line is what schema 7 wrote.
+	 */
+	@Test
+	public void emptySchema8FieldsStayOutOfTheFile()
+	{
+		Trip trip = history.getBosses().get(MaggotKingBoss.ID).getTrips().get(0);
+		String line = gson.toJson(trip);
+		for (String field : new String[]{"tags", "weaponHits", "carriedIn", "splitSize", "teamDrops", "attemptSupplyCost",
+			"missing", "profitGoal"})
+		{
+			assertFalse(field, line.contains("\"" + field + "\""));
+			assertFalse(field, gson.toJson(HistoryLayout.accountWithoutTrips(history)).contains("\"" + field + "\""));
+		}
+		assertTrue(trip.tags().isEmpty());
+		assertTrue(trip.getKills().get(0).teamDrops().isEmpty());
 	}
 
 	private HistoryLayout.Snapshot snapshot(String bossId, String month, List<Trip> trips)
