@@ -826,9 +826,9 @@ public class TripTracker
 		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
 			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
 			: Wrapped.Records.NONE;
-		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name);
+		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
 		return card != null ? card
-			: Wrapped.of(sources, records, period.previous(), ZoneId.systemDefault(), name, now, prices::name);
+			: Wrapped.of(sources, records, period.previous(), ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
 	}
 
 	/**

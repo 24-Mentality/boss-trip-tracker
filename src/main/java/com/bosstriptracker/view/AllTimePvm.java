@@ -75,6 +75,10 @@ public class AllTimePvm
 		Set<String> recordKeys;
 		int kills;
 		/**
+		 * The game's own kill count, every mode together; null if Chat Commands has none.
+		 */
+		Integer killCount;
+		/**
 		 * When its first and latest loot came; 0 if unknown.
 		 */
 		long first;
@@ -269,10 +273,12 @@ public class AllTimePvm
 		Map<String, String> hiscoreBosses, Map<String, Integer> supportedIcons)
 	{
 		List<BossRecord> bosses = new ArrayList<>();
-		for (Tally tally : tallies(counts(killCounts), records, hiscoreBosses, supportedIcons).values())
+		Map<String, Integer> counts = counts(killCounts);
+		for (Map.Entry<String, Tally> e : tallies(counts, records, hiscoreBosses, supportedIcons).entrySet())
 		{
+			Tally tally = e.getValue();
 			bosses.add(new BossRecord(tally.name, tally.iconItemId, Collections.unmodifiableSet(tally.recordKeys), tally.lootKills,
-				tally.first == Long.MAX_VALUE ? 0 : tally.first, tally.last, Collections.unmodifiableMap(tally.drops)));
+				counts.get(e.getKey()), tally.first == Long.MAX_VALUE ? 0 : tally.first, tally.last, Collections.unmodifiableMap(tally.drops)));
 		}
 		return bosses;
 	}

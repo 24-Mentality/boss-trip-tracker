@@ -16,6 +16,7 @@ import com.bosstriptracker.view.SupplyCategory;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.Words;
 import com.bosstriptracker.view.WrappedPeriod;
+import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedSection;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -572,21 +573,46 @@ class LifetimePanel extends JPanel
 		JPanel list = new JPanel();
 		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
 		Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
-		for (boolean allTime : new boolean[]{false, true})
+		for (WrappedSection.Kind kind : WrappedSection.Kind.values())
 		{
-			JLabel heading = new JLabel(allTime ? "All-time card" : "Year and month cards");
+			String title = kind == WrappedSection.Kind.SECTION ? "Year and month cards"
+				: kind == WrappedSection.Kind.HIGHLIGHT ? "Their highlights" : "All-time card";
+			JLabel heading = new JLabel(title);
 			heading.setFont(FontManager.getRunescapeBoldFont());
-			heading.setBorder(BorderFactory.createEmptyBorder(allTime ? 8 : 0, 0, 2, 0));
+			heading.setBorder(BorderFactory.createEmptyBorder(kind == WrappedSection.Kind.SECTION ? 0 : 8, 0, 2, 0));
+			heading.setAlignmentX(LEFT_ALIGNMENT);
 			list.add(heading);
+			if (kind == WrappedSection.Kind.HIGHLIGHT)
+			{
+				JLabel note = new JLabel("A card lists the first " + Wrapped.MAX_HIGHLIGHTS + " ticked that have something to show.");
+				note.setFont(FontManager.getRunescapeSmallFont());
+				note.setAlignmentX(LEFT_ALIGNMENT);
+				list.add(note);
+			}
+			// The highlights are many: two columns, read down the first and then the second
+			List<JCheckBox> group = new ArrayList<>();
 			for (WrappedSection section : WrappedSection.values())
 			{
-				if (section.isAllTime() == allTime)
+				if (section.getKind() == kind)
 				{
 					JCheckBox box = new JCheckBox(section.getLabel(), !hidden.contains(section));
 					boxes.put(section, box);
-					list.add(box);
+					group.add(box);
 				}
 			}
+			int columns = kind == WrappedSection.Kind.HIGHLIGHT ? 2 : 1;
+			int rows = (group.size() + columns - 1) / columns;
+			JPanel grid = new JPanel(new GridLayout(rows, columns, 8, 0));
+			grid.setAlignmentX(LEFT_ALIGNMENT);
+			for (int row = 0; row < rows; row++)
+			{
+				for (int column = 0; column < columns; column++)
+				{
+					int index = column * rows + row;
+					grid.add(index < group.size() ? group.get(index) : new JLabel());
+				}
+			}
+			list.add(grid);
 		}
 		int answer = JOptionPane.showConfirmDialog(this, list, "What goes on the cards", JOptionPane.OK_CANCEL_OPTION,
 			JOptionPane.PLAIN_MESSAGE);

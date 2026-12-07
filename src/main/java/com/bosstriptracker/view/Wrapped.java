@@ -7,6 +7,7 @@ import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
+import com.bosstriptracker.model.LuckTier;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.model.Valuation;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 import java.util.function.IntToLongFunction;
 import java.util.function.IntUnaryOperator;
 import lombok.Builder;
@@ -51,6 +53,15 @@ public class Wrapped
 	 * A dry streak is a highlight when at most this share of players go as long without a unique.
 	 */
 	public static final double NOTABLE_DRY = 1 / 3.0;
+	/**
+	 * The most highlights a card lists: the first this many, in {@link WrappedSection}'s order, that are ticked and have
+	 * something to say. More would make the image too tall to read once shared.
+	 */
+	public static final int MAX_HIGHLIGHTS = 8;
+	/**
+	 * A record's kills can run this far short of the kill count and the boss still be new in the period.
+	 */
+	private static final double NEW_BOSS_SLACK = 0.1;
 
 	/**
 	 * RuneLite's Loot Tracker records, for {@link #of}.
@@ -86,6 +97,42 @@ public class Wrapped
 		 */
 		int trackedKills;
 		Words words;
+	}
+
+	/**
+	 * One of the optional highlights: what it says is in whichever fields its section uses, the rest left null or 0.
+	 */
+	@Value
+	@Builder
+	public static class Fact
+	{
+		WrappedSection section;
+		/**
+		 * The boss, item or other thing it is about.
+		 */
+		String name;
+		/**
+		 * A second name, such as the boss an item came from, or a unit ("doses").
+		 */
+		String detail;
+		int itemId;
+		Long at;
+		LocalDate day;
+		/**
+		 * An hour of the day, 0 to 23.
+		 */
+		Integer hour;
+		/**
+		 * Its figure: coins, a count or milliseconds.
+		 */
+		long amount;
+		Words words;
+		/**
+		 * A chance, a share or an expected count.
+		 */
+		double chance;
+		LuckTier tier;
+		List<String> names;
 	}
 
 	/**
@@ -215,6 +262,11 @@ public class Wrapped
 	@Builder.Default
 	List<LootLine> lootByBoss = Collections.emptyList();
 	/**
+	 * The optional highlights that have something to say, in {@link WrappedSection}'s order.
+	 */
+	@Builder.Default
+	List<Fact> facts = Collections.emptyList();
+	/**
 	 * Highest net GP/hr among bosses with a kill and {@link #MIN_BEST_BOSS_MS} of fighting; null if none.
 	 */
 	BossLine bestBoss;
@@ -277,6 +329,15 @@ public class Wrapped
 		{
 			card.lootByBoss(Collections.emptyList());
 		}
+		List<Fact> kept = new ArrayList<>();
+		for (Fact fact : facts)
+		{
+			if (!hidden.contains(fact.getSection()))
+			{
+				kept.add(fact);
+			}
+		}
+		card.facts(kept);
 		if (hidden.contains(WrappedSection.BEST_BOSS))
 		{
 			card.bestBoss(null);
@@ -320,14 +381,21 @@ public class Wrapped
 	public static Wrapped of(List<Source> sources, WrappedPeriod period, ZoneId zone, String playerName, long now,
 		IntFunction<String> itemNames)
 	{
-		return of(sources, Records.NONE, period, zone, playerName, now, itemNames);
+		return of(sources, Records.NONE, period, zone, playerName, now, itemNames, id -> false);
+	}
+
+	public static Wrapped of(List<Source> sources, Records records, WrappedPeriod period, ZoneId zone, String playerName, long now,
+		IntFunction<String> itemNames)
+	{
+		return of(sources, records, period, zone, playerName, now, itemNames, id -> false);
 	}
 
 	/**
 	 * @param records RuneLite's Loot Tracker records; those wholly inside the period add their loot, kills and uniques
+	 * @param food    whether an item is food, for the most used food or potion
 	 */
 	public static Wrapped of(List<Source> sources, Records records, WrappedPeriod period, ZoneId zone, String playerName, long now,
-		IntFunction<String> itemNames)
+		IntFunction<String> itemNames, IntPredicate food)
 	{
 		Map<BossDefinition, Tracked> tracked = new LinkedHashMap<>();
 		long firstEver = Long.MAX_VALUE;
@@ -521,6 +589,50 @@ public class Wrapped
 			recordLoot += extraLoot;
 			recordKills += extraKills;
 		}
+		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone, itemNames, food));
+		// Bosses whose record began in the period, and holds about every kill the game has counted: first killed in it
+		List<AllTimePvm.BossRecord> fresh = new ArrayList<>();
+		for (AllTimePvm.BossRecord record : records.getBosses())
+		{
+			BossDefinition boss = bossOf(record, tracked.keySet());
+			int inRecord = record.getKills() * (boss == null ? 1 : boss.recordKillUnits());
+			if (record.getFirst() > 0 && period.contains(day(record.getFirst(), zone))
+				&& (record.getKillCount() == null || record.getKillCount() <= inRecord * (1 + NEW_BOSS_SLACK)))
+			{
+				fresh.add(record);
+			}
+		}
+		if (!fresh.isEmpty())
+		{
+			fresh.sort(Comparator.comparingInt(AllTimePvm.BossRecord::getKills).reversed().thenComparing(AllTimePvm.BossRecord::getName));
+			List<String> names = new ArrayList<>();
+			for (AllTimePvm.BossRecord record : fresh)
+			{
+				// Under the Loot Tracker's own name: Phosani's Nightmare and The Nightmare are two records of one boss here
+				names.add(record.getName());
+			}
+			facts.add(Fact.builder().section(WrappedSection.NEW_BOSSES).names(names).amount(names.size()).build());
+		}
+		LootTally richest = null;
+		int rich = 0;
+		for (LootTally line : lootLines.values())
+		{
+			if (line.kills >= WrappedFacts.MIN_COMPARED_KILLS && line.loot > 0)
+			{
+				rich++;
+				if (richest == null || line.loot * richest.kills > richest.loot * line.kills)
+				{
+					richest = line;
+				}
+			}
+		}
+		if (rich > 1)
+		{
+			facts.add(Fact.builder().section(WrappedSection.RICHEST_BOSS).name(richest.name)
+				.amount(Math.round((double) richest.loot / richest.kills)).words(richest.words).build());
+		}
+		facts.sort(Comparator.comparing(Fact::getSection));
+
 		List<LootLine> lootByBoss = new ArrayList<>();
 		if (recordLoot > 0 || recordKills > 0)
 		{
@@ -571,6 +683,7 @@ public class Wrapped
 			.recordLoot(recordLoot)
 			.recordKills(recordKills)
 			.lootByBoss(lootByBoss)
+			.facts(facts)
 			.bestBoss(bestBoss)
 			.topBosses(new ArrayList<>(bosses.subList(0, Math.min(TOP_BOSSES, bosses.size()))))
 			.bestTrip(bestTrip)

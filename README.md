@@ -175,7 +175,15 @@ If something looks wrong at any boss, please open an issue.
     or more of fighting), the best trip, the biggest single drop, the boss you died at most, the
     most expensive death, the driest streak (the least likely run of kills without a unique;
     only when fewer than one player in three goes that long) and the busiest day, then the
-    uniques and pets. A year needs 10 finished trips and a month 3; with fewer, the year or
+    uniques and pets. The card lists up to eight highlights. More can be ticked under
+    **Customise...**: the fastest kill, the luckiest drop (the unique that came soonest after the
+    one before it, with how few players get one that soon), the longest run of kills without a
+    death, the best day, the most used food or potion and the bosses first killed in the period
+    are on to start with; your luck on tracked kills, the best month, the best trip by GP/hr,
+    the worst trip, the cheapest boss per kill, the most kills in one trip, the biggest supply
+    bill, the most charges used, your favourite weapon (trips tracked since version 1.2), the
+    busiest hour of the day, the longest day and the boss with the most loot per kill are off
+    until ticked. A year needs 10 finished trips and a month 3; with fewer, the year or
     month before is used. It is copied to the clipboard and saved like a share card, with your
     name per **Show my name on share cards**. Time, costs, deaths and net profit are only what
     this plugin tracked. Loot, kills and unique counts also take in RuneLite's Loot Tracker: when
@@ -200,7 +208,8 @@ If something looks wrong at any boss, please open an issue.
     out, and records of players or pickpocketing are never read. Pets appear once you've opened
     the Collection Log's pets page with Chat Commands on.
   - **Customise...** (next to it): tick what goes on the Wrapped and all-time cards. The choice
-    is remembered.
+    is remembered. A year or month card lists the first eight ticked highlights that have
+    something to show, in the order of the list, so untick one to let the next through.
   - **Drop chances:** Expected / Received bars for any unique, each unique and the pet,
     using your all-time kills and drops from RuneLite's Loot Tracker (and your kill count from
     Chat Commands) when available, otherwise the kills this plugin tracked. The tooltips give

@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
 import org.junit.Test;
+import com.bosstriptracker.model.LuckTier;
+import com.bosstriptracker.view.WrappedSection;
+import java.util.EnumSet;
+import java.util.Set;
 
 public class WrappedRendererTest
 {
@@ -103,6 +107,103 @@ public class WrappedRendererTest
 		assertEquals("123,456 kills · 12,345 on tracked trips", WrappedRenderer.lootDetail(with.getLootByBoss().get(0)));
 		assertEquals("1,234 kills · not tracked", WrappedRenderer.lootDetail(with.getLootByBoss().get(2)));
 		assertEquals("123 raids", WrappedRenderer.lootDetail(with.getLootByBoss().get(3)));
+	}
+
+	private static List<Wrapped.Fact> everyFact()
+	{
+		long at = 1_790_500_000_000L;
+		LocalDate day = LocalDate.of(2026, 9, 23);
+		String boss = "Thermonuclear Smoke Devil";
+		return Arrays.asList(
+			Wrapped.Fact.builder().section(WrappedSection.FASTEST_KILL).name(boss).at(at).amount(3_723_400L).words(DELVES).build(),
+			Wrapped.Fact.builder().section(WrappedSection.LUCKIEST_DROP).name("Tumeken's shadow (uncharged)").detail(boss)
+				.amount(12_345).words(DELVES).chance(1 / 1234.5).build(),
+			Wrapped.Fact.builder().section(WrappedSection.DEATHLESS_RUN).name(boss).amount(12_345).words(DELVES).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_DAY).day(day).amount(1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).name("Extended super antifire").amount(123_456)
+				.detail("doses").build(),
+			Wrapped.Fact.builder().section(WrappedSection.NEW_BOSSES).amount(12).names(Arrays.asList(boss, "Doom of Mokhaiotl",
+				"Fractured Archive", "Phantom Muspah", "Yama", "Amoxliatl", "Kree'arra", "Zulrah", "Vorkath", "Nex", "Hueycoatl",
+				"Araxxor")).build(),
+			Wrapped.Fact.builder().section(WrappedSection.LUCK).amount(1_234).chance(1_234.5).tier(LuckTier.LUCKY_AS_RUCK).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_TRIP_RATE).name(boss).at(at).amount(1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.WORST_TRIP).name(boss).at(at).amount(-123_400_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.CHEAPEST_BOSS).name(boss).amount(1_234_500L).words(DELVES).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BIGGEST_TRIP).name(boss).at(at).amount(1_234).words(DELVES).build(),
+			Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).name("Extended super antifire").amount(1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).name("Scythe of vitur").amount(1_234_567).build(),
+			Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).name("Tumeken's shadow").amount(9).chance(1).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BUSIEST_HOUR).hour(23).amount(12_345).build(),
+			Wrapped.Fact.builder().section(WrappedSection.LONGEST_DAY).day(day).amount(23 * 3_600_000L + 59 * 60_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.RICHEST_BOSS).name(boss).amount(1_234_500_000L).words(DELVES).build());
+	}
+
+	/**
+	 * Every optional highlight, alone on a card with the longest names and figures it could carry, fits.
+	 */
+	@Test
+	public void eachHighlightFits()
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped bare = full().toBuilder().bestBoss(null).bestTrip(null).biggestDrop(null).mostDeaths(null).worstDeath(null)
+			.driest(null).busiestDay(null).build();
+		int none = renderer.render(bare, WrappedRendererTest::placeholderIcon).getHeight();
+		List<Wrapped.Fact> facts = everyFact();
+		assertEquals(18, facts.size());
+		for (Wrapped.Fact fact : facts)
+		{
+			BufferedImage image = renderer.render(bare.toBuilder().facts(Collections.singletonList(fact)).build(),
+				WrappedRendererTest::placeholderIcon);
+			assertEquals(fact.getSection().name(), 0, renderer.getTruncations());
+			assertEquals(fact.getSection().name(), none + 2 * (22 + 36 + 6), image.getHeight());
+		}
+	}
+
+	/**
+	 * A card lists eight highlights at most: the first eight, in the sections' order, that are there.
+	 */
+	@Test
+	public void aCardListsTheFirstEightHighlights() throws Exception
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped all = full().toBuilder().facts(everyFact()).build();
+		BufferedImage image = renderer.render(all, WrappedRendererTest::placeholderIcon);
+		ImageIO.write(image, "PNG", new File("build/wrapped-highlights-preview.png"));
+		assertEquals(0, renderer.getTruncations());
+		Graphics2D g = image.createGraphics();
+		List<String> captions = renderer.highlightCaptions(g, all);
+		assertEquals(Wrapped.MAX_HIGHLIGHTS, captions.size());
+		assertEquals("Best boss", captions.get(0));
+		assertEquals("Best trip", captions.get(1));
+		assertTrue(captions.get(2).startsWith("Biggest drop"));
+		assertEquals("Fastest delve", captions.get(3));
+		assertEquals("Luckiest drop · 12,345 delves after the one before", captions.get(4));
+		assertEquals("Longest deathless run", captions.get(5));
+		assertEquals("Best day", captions.get(6));
+		assertEquals("Most deaths", captions.get(7));
+
+		// Unticking the ones above lets the next through, down to those that are off until ticked
+		Set<WrappedSection> hidden = EnumSet.of(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BIGGEST_DROP,
+			WrappedSection.FASTEST_KILL, WrappedSection.LUCKIEST_DROP, WrappedSection.DEATHLESS_RUN, WrappedSection.BEST_DAY,
+			WrappedSection.MOST_DEATHS, WrappedSection.WORST_DEATH, WrappedSection.DRIEST_STREAK, WrappedSection.BUSIEST_DAY);
+		captions = renderer.highlightCaptions(g, all.without(hidden));
+		assertEquals(Arrays.asList("Most used food or potion", "First killed in September 2026 · 12 bosses",
+			"Luck on tracked kills · 1234.5 uniques expected", "Best month", "Best trip by GP/hr", "Worst trip",
+			"Cheapest boss · supplies and other costs", "Most in one trip · 27 Sep"), captions);
+		// And with only what is ticked by default, the ones that are off never show
+		captions = renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden));
+		assertEquals(Arrays.asList("Most used food or potion", "First killed in September 2026 · 12 bosses"), captions);
+		g.dispose();
+	}
+
+	@Test
+	public void hoursOfTheDayReadOnATwelveHourClock()
+	{
+		assertEquals("12 am", WrappedRenderer.hour(0));
+		assertEquals("9 am", WrappedRenderer.hour(9));
+		assertEquals("12 pm", WrappedRenderer.hour(12));
+		assertEquals("11 pm", WrappedRenderer.hour(23));
 	}
 
 	@Test

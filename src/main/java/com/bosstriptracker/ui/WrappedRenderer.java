@@ -1,6 +1,7 @@
 package com.bosstriptracker.ui;
 
 import com.bosstriptracker.view.Wrapped;
+import com.bosstriptracker.view.WrappedSection;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -11,6 +12,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -51,6 +53,7 @@ final class WrappedRenderer
 	private static final Color TEXT = ColorScheme.LIGHT_GRAY_COLOR;
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 	private static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
+	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH);
 	private static final DateTimeFormatter CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
 	private final Font regular = FontManager.getRunescapeFont();
@@ -97,7 +100,17 @@ final class WrappedRenderer
 	BufferedImage render(Wrapped card, IntFunction<Image> icons)
 	{
 		truncations = 0;
-		List<Highlight> highlights = highlights(card);
+		BufferedImage measure = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+		Graphics2D measuring = measure.createGraphics();
+		List<Highlight> highlights;
+		try
+		{
+			highlights = highlights(measuring, card);
+		}
+		finally
+		{
+			measuring.dispose();
+		}
 		int drops = card.getUniques().size() + card.getPets().size();
 		int height = PAD + 44 + GAP + totalsHeight(card) + GAP
 			+ (card.getLootByBoss().isEmpty() ? 0 : 24 + card.getLootByBoss().size() * BOSS_ROW + GAP)
@@ -292,52 +305,177 @@ final class WrappedRenderer
 		return y + h;
 	}
 
-	private List<Highlight> highlights(Wrapped card)
+	/**
+	 * The highlights a card lists: in {@link WrappedSection}'s order, the first {@link Wrapped#MAX_HIGHLIGHTS}.
+	 */
+	List<String> highlightCaptions(Graphics2D g, Wrapped card)
 	{
-		List<Highlight> lines = new ArrayList<>();
+		List<String> captions = new ArrayList<>();
+		for (Highlight line : highlights(g, card))
+		{
+			captions.add(line.caption);
+		}
+		return captions;
+	}
+
+	private List<Highlight> highlights(Graphics2D g, Wrapped card)
+	{
+		Map<WrappedSection, Highlight> lines = new EnumMap<>(WrappedSection.class);
 		if (card.getBestBoss() != null)
 		{
-			lines.add(new Highlight("Best boss", card.getBestBoss().getName(),
+			lines.put(WrappedSection.BEST_BOSS, new Highlight("Best boss", card.getBestBoss().getName(),
 				UiFormat.gp(card.getBestBoss().gpPerHour()) + "/hr", UiFormat.profitColor(card.getBestBoss().gpPerHour())));
 		}
 		if (card.getBestTrip() != null)
 		{
-			lines.add(new Highlight("Best trip", card.getBestTrip().getBossName() + ", " + day(card.getBestTrip().getStartedAt()),
+			lines.put(WrappedSection.BEST_TRIP, new Highlight("Best trip",
+				card.getBestTrip().getBossName() + ", " + day(card.getBestTrip().getStartedAt()),
 				UiFormat.gp(card.getBestTrip().getNet()), UiFormat.profitColor(card.getBestTrip().getNet())));
 		}
 		if (card.getBiggestDrop() != null)
 		{
 			Wrapped.DropLine drop = card.getBiggestDrop();
 			// The boss goes in the caption when the item is named: the two don't fit on one line
-			lines.add(new Highlight(drop.getItemName() == null ? "Biggest drop" : "Biggest drop · " + drop.getBossName(),
+			lines.put(WrappedSection.BIGGEST_DROP, new Highlight(
+				drop.getItemName() == null ? "Biggest drop" : "Biggest drop · " + drop.getBossName(),
 				drop.getItemName() == null ? drop.getBossName() : drop.getItemName(),
 				UiFormat.gp(drop.getValue()), UiFormat.profitColor(drop.getValue())));
 		}
 		if (card.getMostDeaths() != null)
 		{
-			lines.add(new Highlight("Most deaths", card.getMostDeaths().getBossName(),
+			lines.put(WrappedSection.MOST_DEATHS, new Highlight("Most deaths", card.getMostDeaths().getBossName(),
 				String.format(Locale.ROOT, "%,d %s", card.getMostDeaths().getDeaths(), card.getMostDeaths().getDeaths() == 1 ? "death" : "deaths"),
 				Color.WHITE));
 		}
 		if (card.getWorstDeath() != null)
 		{
-			lines.add(new Highlight("Most expensive death", card.getWorstDeath().getBossName() + ", " + day(card.getWorstDeath().getAt()),
+			lines.put(WrappedSection.WORST_DEATH, new Highlight("Most expensive death",
+				card.getWorstDeath().getBossName() + ", " + day(card.getWorstDeath().getAt()),
 				UiFormat.gp(-card.getWorstDeath().getCost()), UiFormat.LOSS));
 		}
 		// An ordinary run without a unique is no highlight
 		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY)
 		{
 			Wrapped.Streak streak = card.getDriest();
-			lines.add(new Highlight("Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",
+			lines.put(WrappedSection.DRIEST_STREAK, new Highlight(
+				"Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",
 				streak.getBossName(), streak.getWords().count(streak.getKills()), Color.WHITE));
 		}
 		if (card.getBusiestDay() != null)
 		{
-			String unit = card.getUnits().size() == 1 ? card.getUnits().keySet().iterator().next() : "done";
-			lines.add(new Highlight("Busiest day", WEEKDAY.format(card.getBusiestDay().getDay()),
-				String.format(Locale.ROOT, "%,d %s", card.getBusiestDay().getKills(), unit), Color.WHITE));
+			lines.put(WrappedSection.BUSIEST_DAY, new Highlight("Busiest day", WEEKDAY.format(card.getBusiestDay().getDay()),
+				String.format(Locale.ROOT, "%,d %s", card.getBusiestDay().getKills(), doneWord(card)), Color.WHITE));
 		}
-		return lines;
+		for (Wrapped.Fact fact : card.getFacts())
+		{
+			Highlight line = highlight(g, card, fact);
+			if (line != null)
+			{
+				lines.put(fact.getSection(), line);
+			}
+		}
+		List<Highlight> listed = new ArrayList<>(lines.values());
+		return listed.size() <= Wrapped.MAX_HIGHLIGHTS ? listed : new ArrayList<>(listed.subList(0, Wrapped.MAX_HIGHLIGHTS));
+	}
+
+	/**
+	 * "kills" when every boss on the card counts in kills, else "done" (kills, raids and delves together).
+	 */
+	private static String doneWord(Wrapped card)
+	{
+		return card.getUnits().size() == 1 ? card.getUnits().keySet().iterator().next() : "done";
+	}
+
+	private Highlight highlight(Graphics2D g, Wrapped card, Wrapped.Fact fact)
+	{
+		String name = fact.getName() != null ? fact.getName() : "Unknown item";
+		long n = fact.getAmount();
+		switch (fact.getSection())
+		{
+			case FASTEST_KILL:
+				// A raid or a delve is not a kill
+				return new Highlight("Fastest " + (fact.getWords() == null ? "kill" : fact.getWords().getUnit()),
+					name + ", " + day(fact.getAt()), UiFormat.killTime(n), Color.WHITE);
+			case LUCKIEST_DROP:
+				// How soon after the unique before it, and how few get one that soon
+				return new Highlight("Luckiest drop · " + fact.getWords().count(n) + " after the one before",
+					fact.getName() != null ? name : fact.getDetail(), "1 in " + odds(fact.getChance()), UiFormat.PROFIT);
+			case DEATHLESS_RUN:
+				return new Highlight("Longest deathless run", name, fact.getWords().count(n), Color.WHITE);
+			case BEST_DAY:
+				return new Highlight("Best day", WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
+			case MOST_USED_SUPPLY:
+				return new Highlight("Most used food or potion", name, String.format(Locale.ROOT, "%,d %s", n, fact.getDetail()),
+					Color.WHITE);
+			case NEW_BOSSES:
+			{
+				// The count goes in the caption: the names get the whole line
+				String count = String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "boss" : "bosses");
+				return new Highlight("First killed in " + card.getTitle().replace(" Wrapped", "") + " · " + count,
+					listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
+			}
+			case LUCK:
+				return new Highlight(String.format(Locale.ROOT, "Luck on tracked kills · %.1f uniques expected", fact.getChance()),
+					String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "unique" : "uniques"), fact.getTier().getLabel(),
+					UiFormat.tierColor(fact.getTier()));
+			case BEST_MONTH:
+				return new Highlight("Best month", MONTH.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
+			case BEST_TRIP_RATE:
+				return new Highlight("Best trip by GP/hr", name + ", " + day(fact.getAt()), UiFormat.gp(n) + "/hr",
+					UiFormat.profitColor(n));
+			case WORST_TRIP:
+				return new Highlight("Worst trip", name + ", " + day(fact.getAt()), UiFormat.gp(n), UiFormat.LOSS);
+			case CHEAPEST_BOSS:
+				return new Highlight("Cheapest boss · supplies and other costs", name,
+					UiFormat.gp(n) + " a " + fact.getWords().getUnit(), Color.WHITE);
+			case BIGGEST_TRIP:
+				return new Highlight("Most in one trip · " + day(fact.getAt()), name, fact.getWords().count(n), Color.WHITE);
+			case SUPPLY_BILL:
+				return new Highlight("Biggest supply bill", name, UiFormat.gp(-n), UiFormat.LOSS);
+			case CHARGES_USED:
+				return new Highlight("Most charges used", name, String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "charge" : "charges"),
+					Color.WHITE);
+			case FAVOURITE_WEAPON:
+				return new Highlight("Favourite weapon", name,
+					String.format(Locale.ROOT, "%d%% of hits", Math.round(fact.getChance() * 100)), Color.WHITE);
+			case BUSIEST_HOUR:
+				return new Highlight("Busiest hour of the day", hour(fact.getHour()) + " to " + hour((fact.getHour() + 1) % 24),
+					String.format(Locale.ROOT, "%,d %s", n, doneWord(card)), Color.WHITE);
+			case LONGEST_DAY:
+				return new Highlight("Longest day", WEEKDAY.format(fact.getDay()), hours(n), Color.WHITE);
+			case RICHEST_BOSS:
+				return new Highlight("Most loot per " + fact.getWords().getUnit(), name, UiFormat.gp(n) + " a " + fact.getWords().getUnit(),
+					UiFormat.profitColor(n));
+			default:
+				return null;
+		}
+	}
+
+	/**
+	 * "9 pm", "12 am".
+	 */
+	static String hour(int hour)
+	{
+		return (hour % 12 == 0 ? 12 : hour % 12) + (hour < 12 ? " am" : " pm");
+	}
+
+	/**
+	 * As many of the names as fit, most important first, then how many more: "Maggot King, Yama +3".
+	 */
+	private String listed(Graphics2D g, List<String> names, int maxWidth)
+	{
+		String text = "";
+		for (int i = 0; i < names.size(); i++)
+		{
+			String next = text.isEmpty() ? names.get(i) : text + ", " + names.get(i);
+			int left = names.size() - i - 1;
+			if (i > 0 && CardPaint.width(g, regular, next + (left > 0 ? " +" + left : "")) > maxWidth)
+			{
+				return text + " +" + (names.size() - i);
+			}
+			text = next;
+		}
+		return text;
 	}
 
 	private int drawHighlights(Graphics2D g, List<Highlight> lines, int y)
@@ -352,7 +490,7 @@ final class WrappedRenderer
 			g.setColor(BACKGROUND);
 			g.fillRect(LEFT, row, RIGHT - LEFT, 1);
 			CardPaint.text(g, small, CAPTION, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 14);
-			int valueWidth = CardPaint.width(g, bold, line.value) + 6;
+			int valueWidth = line.value.isEmpty() ? 0 : CardPaint.width(g, bold, line.value) + 6;
 			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, line.what, RIGHT - LEFT - valueWidth), LEFT, row + 29);
 			CardPaint.textRight(g, bold, line.color, line.value, RIGHT, row + 29);
 			row += HIGHLIGHT_ROW;

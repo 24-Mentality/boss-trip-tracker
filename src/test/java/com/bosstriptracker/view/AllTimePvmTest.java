@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.Test;
 
@@ -245,11 +246,27 @@ public class AllTimePvmTest
 	@Test
 	public void theChoiceOfSectionsIsSavedByName()
 	{
-		assertEquals("BEST_TRIP,ALL_TIME_PETS", WrappedSection.save(EnumSet.of(WrappedSection.ALL_TIME_PETS, WrappedSection.BEST_TRIP)));
-		assertEquals(EnumSet.of(WrappedSection.ALL_TIME_PETS, WrappedSection.BEST_TRIP),
-			WrappedSection.parse("BEST_TRIP, ALL_TIME_PETS,SOMETHING_NEWER"));
-		assertTrue(WrappedSection.parse(null).isEmpty());
-		assertTrue(WrappedSection.parse("").isEmpty());
-		assertEquals("", WrappedSection.save(EnumSet.noneOf(WrappedSection.class)));
+		// With no choice made, the highlights that are off until ticked are left off and nothing else
+		Set<WrappedSection> defaults = WrappedSection.defaults();
+		assertTrue(defaults.contains(WrappedSection.LUCK) && defaults.contains(WrappedSection.RICHEST_BOSS));
+		assertTrue(!defaults.contains(WrappedSection.FASTEST_KILL) && !defaults.contains(WrappedSection.BEST_TRIP)
+			&& !defaults.contains(WrappedSection.ALL_TIME_PETS));
+		assertEquals(defaults, WrappedSection.parse(null));
+		assertEquals(defaults, WrappedSection.parse(""));
+		assertEquals("", WrappedSection.save(defaults));
+
+		// Unticked ones by name, ticked off-by-default ones with a "+"
+		Set<WrappedSection> chosen = WrappedSection.defaults();
+		chosen.add(WrappedSection.BEST_TRIP);
+		chosen.add(WrappedSection.ALL_TIME_PETS);
+		chosen.remove(WrappedSection.LUCK);
+		assertEquals("BEST_TRIP,+LUCK,ALL_TIME_PETS", WrappedSection.save(chosen));
+		assertEquals(chosen, WrappedSection.parse("BEST_TRIP, +LUCK,ALL_TIME_PETS,SOMETHING_NEWER,+ALSO_NEWER"));
+
+		// A choice saved before the off-by-default highlights existed still reads
+		Set<WrappedSection> older = WrappedSection.defaults();
+		older.add(WrappedSection.BEST_TRIP);
+		older.add(WrappedSection.ALL_TIME_PETS);
+		assertEquals(older, WrappedSection.parse("BEST_TRIP,ALL_TIME_PETS"));
 	}
 }

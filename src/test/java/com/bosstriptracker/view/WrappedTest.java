@@ -209,7 +209,7 @@ public class WrappedTest
 		{
 			items.put((Integer) drops[i], (Integer) drops[i + 1]);
 		}
-		return new AllTimePvm.BossRecord(name, 0, Collections.singleton(key), kills, first, last, items);
+		return new AllTimePvm.BossRecord(name, 0, Collections.singleton(key), kills, null, first, last, items);
 	}
 
 	/**
@@ -281,8 +281,44 @@ public class WrappedTest
 		// No icon of its own: its dearest drop
 		assertEquals(HILT, second.getIconItemId());
 
+		// First killed this year: the record began in it (the Yama one too, though it runs on past the year)
+		Wrapped.Fact fresh = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.NEW_BOSSES).findFirst().get();
+		assertEquals(Arrays.asList("Maggot King", "Kree'arra", "Yama"), fresh.getNames());
+		assertEquals(3, fresh.getAmount());
+		// Loot per kill, among bosses with ten or more kills
+		Wrapped.Fact richest = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.RICHEST_BOSS).findFirst().get();
+		assertEquals("Kree'arra", richest.getName());
+		assertEquals(Math.round(kree / 57.0), richest.getAmount());
+		// The facts come in the sections' order, and unticking one takes it off
+		List<WrappedSection> order = new ArrayList<>();
+		card.getFacts().forEach(f -> order.add(f.getSection()));
+		List<WrappedSection> sorted = new ArrayList<>(order);
+		Collections.sort(sorted);
+		assertEquals(sorted, order);
+		assertTrue(card.without(EnumSet.of(WrappedSection.NEW_BOSSES)).getFacts().stream()
+			.noneMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
+
 		assertTrue(card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getLootByBoss().isEmpty());
 		assertEquals(card.getRecordLoot(), card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getRecordLoot());
+	}
+
+	/**
+	 * The Loot Tracker forgets a boss a year after its last drop and starts again: a record that began this year with
+	 * 35 kills, at a boss the game counts 4,342 kills for, is no new boss.
+	 */
+	@Test
+	public void aBossIsNewOnlyWhenItsRecordHoldsAboutEveryKill()
+	{
+		long july = DEC_1 - 153 * DAY;
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())),
+			new Wrapped.Records(Arrays.asList(
+				new AllTimePvm.BossRecord("Vorkath", 0, Collections.singleton("drops_NPC_Vorkath"), 35, 4_342, july, NOW,
+					Collections.emptyMap()),
+				new AllTimePvm.BossRecord("Yama", 0, Collections.singleton("drops_NPC_Yama"), 28, 30, july, NOW,
+					Collections.emptyMap())), id -> 0, id -> id),
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+		Wrapped.Fact fresh = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.NEW_BOSSES).findFirst().get();
+		assertEquals(Collections.singletonList("Yama"), fresh.getNames());
 	}
 
 	/**
@@ -313,7 +349,10 @@ public class WrappedTest
 		Wrapped same = Wrapped.of(sources,
 			records(record("drops_NPC_Maggot King", "Maggot King", 100, DEC_1, NOW, 995, 10_000_000, MaggotKingBoss.FANG, 1, ORE, 5)),
 			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
-		assertEquals(plain, same);
+		// But for the boss now counting as first killed this year
+		assertEquals(plain, same.toBuilder().facts(plain.getFacts()).build());
+		assertTrue(same.getFacts().stream().anyMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
+		assertTrue(plain.getFacts().stream().noneMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
 		assertTrue(same.getLootByBoss().isEmpty());
 		assertEquals(same.getLoot(), same.allLoot());
 
