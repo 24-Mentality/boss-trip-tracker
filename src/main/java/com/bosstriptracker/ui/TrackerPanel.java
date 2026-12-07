@@ -3,6 +3,7 @@ package com.bosstriptracker.ui;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.persistence.ImportSanitizer;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripView;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
@@ -27,6 +28,7 @@ import javax.swing.SwingConstants;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.Timer;
 import net.runelite.client.game.ItemManager;
+import net.runelite.http.api.item.ItemPrice;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
@@ -40,6 +42,7 @@ import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
  */
 public class TrackerPanel extends PluginPanel
 {
+	private final ItemManager itemManager;
 	private final CurrentTripPanel currentTab;
 	private final HistoryPanel historyTab;
 	private final LifetimePanel lifetimeTab;
@@ -76,8 +79,9 @@ public class TrackerPanel extends PluginPanel
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
+		this.itemManager = itemManager;
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
-			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions));
+			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), () -> promptProfitGoal(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
 			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag);
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
@@ -282,6 +286,68 @@ public class TrackerPanel extends PluginPanel
 	/**
 	 * The latest state shown, for the share card; null before the first update.
 	 */
+	/**
+	 * Asks for the profit goal: a GP amount or an item's name; empty removes it.
+	 */
+	private void promptProfitGoal(PanelActions actions)
+	{
+		ProfitGoalView goal = state == null ? null : state.getProfitGoal();
+		String current = goal == null ? "" : goal.getItemName() != null ? goal.getItemName() : String.valueOf(goal.getTarget());
+		Object answer = JOptionPane.showInputDialog(this, "A GP amount (250m, 1.5b) or the name of an item to save for.\n"
+				+ "It counts the net profit of every boss's trips from now on. Leave empty to remove the goal.",
+			"Profit goal", JOptionPane.PLAIN_MESSAGE, null, null, current);
+		if (answer == null)
+		{
+			return;
+		}
+		String text = answer.toString().trim();
+		if (text.isEmpty())
+		{
+			actions.setProfitGoal(0, 0);
+			return;
+		}
+		Long gp = GpInput.parse(text);
+		if (gp != null)
+		{
+			actions.setProfitGoal(gp, 0);
+			return;
+		}
+		List<ItemPrice> found = itemManager == null ? java.util.Collections.emptyList() : itemManager.search(text);
+		ItemPrice item = pickItem(found, text);
+		if (item == null && found.size() > 1)
+		{
+			List<ItemPrice> offered = found.subList(0, Math.min(found.size(), 15));
+			Object picked = JOptionPane.showInputDialog(this, "Which item?", "Profit goal", JOptionPane.QUESTION_MESSAGE, null,
+				offered.stream().map(ItemPrice::getName).toArray(), offered.get(0).getName());
+			item = picked == null ? null : offered.stream().filter(i -> i.getName().equals(picked)).findFirst().orElse(null);
+			if (picked == null)
+			{
+				return;
+			}
+		}
+		if (item == null || item.getPrice() <= 0)
+		{
+			showMessage("Profit goal", "Enter a GP amount like 250m, or the name of an item traded on the Grand Exchange.", true);
+			return;
+		}
+		actions.setProfitGoal(0, item.getId());
+	}
+
+	/**
+	 * @return the item named exactly (any case), or the only one found; null when the name is ambiguous or unknown
+	 */
+	static ItemPrice pickItem(List<ItemPrice> found, String name)
+	{
+		for (ItemPrice item : found)
+		{
+			if (item.getName().equalsIgnoreCase(name.trim()))
+			{
+				return item;
+			}
+		}
+		return found.size() == 1 ? found.get(0) : null;
+	}
+
 	/**
 	 * Asks for a trip's tags, separated by commas.
 	 */

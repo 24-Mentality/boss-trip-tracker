@@ -73,6 +73,10 @@ public class PanelState
 	 */
 	GoalView goal;
 	/**
+	 * The account's profit goal; null when none is set.
+	 */
+	ProfitGoalView profitGoal;
+	/**
 	 * Why the open trip's clock is stopped, e.g. "Trip paused (idle)"; null while it runs.
 	 */
 	String pauseText;

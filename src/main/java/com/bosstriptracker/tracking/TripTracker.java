@@ -15,6 +15,7 @@ import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.EggPop;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.KillGoal;
+import com.bosstriptracker.model.ProfitGoal;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.model.TripClock;
@@ -26,7 +27,9 @@ import com.bosstriptracker.persistence.ImportSanitizer;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
+import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.TripTags;
@@ -193,6 +196,13 @@ public class TripTracker
 	private String allTimeCacheKey;
 	private List<TripView> historyViews = Collections.emptyList();
 	private List<TripTags.Count> historyTags = Collections.emptyList();
+	/**
+	 * What the finished trips since the profit goal was set have made, and what that was worked out from.
+	 */
+	private long profitGoalClosed;
+	private long profitGoalVersion = -1;
+	private long profitGoalSince;
+	private Trip profitGoalOpen;
 	/**
 	 * The shown boss's newest finished trip, whatever tag History is filtered by.
 	 */
@@ -437,6 +447,67 @@ public class TripTracker
 		historyLimit = HISTORY_PAGE;
 		historyChanged();
 		pushState();
+	}
+
+	/**
+	 * Sets the account's profit goal, counted from now. An item's target is its price whenever it's shown; the
+	 * price now is kept for when the price list isn't loaded.
+	 *
+	 * @param targetGp the GP to earn; ignored with an item
+	 * @param itemId   the item to save for, or 0; both 0 removes the goal
+	 */
+	public void setProfitGoal(long targetGp, int itemId)
+	{
+		if (s.history == null || s.readOnly)
+		{
+			return;
+		}
+		long target = itemId > 0 ? prices.price(itemId) : targetGp;
+		if (target <= 0)
+		{
+			s.history.setProfitGoal(null);
+		}
+		else
+		{
+			ProfitGoal goal = new ProfitGoal();
+			goal.setTargetGp(Math.min(target, ImportSanitizer.MAX_GOAL));
+			goal.setItemId(Math.max(0, itemId));
+			goal.setStartedAt(System.currentTimeMillis());
+			s.history.setProfitGoal(goal);
+		}
+		profitGoalVersion = -1;
+		s.viewDirty = true;
+		keeper.requestSave();
+		pushState();
+	}
+
+	/**
+	 * The profit goal as shown: what the trips since it was set have made, and how far that is at the shown boss.
+	 */
+	private ProfitGoalView profitGoal(BossDefinition boss, LifetimeView lifetime)
+	{
+		ProfitGoal goal = s.history == null ? null : s.history.getProfitGoal();
+		if (goal == null)
+		{
+			return null;
+		}
+		if (profitGoalVersion != s.historyVersion || profitGoalSince != goal.getStartedAt() || profitGoalOpen != s.currentTrip)
+		{
+			// Finished trips only change with the history; the trip in progress is added as it stands
+			profitGoalVersion = s.historyVersion;
+			profitGoalSince = goal.getStartedAt();
+			profitGoalOpen = s.currentTrip;
+			profitGoalClosed = ProfitGoalView.earned(s.history, goal.getStartedAt(), s.currentTrip);
+		}
+		long earned = profitGoalClosed + (s.currentTrip != null && s.currentTrip.getStartedAt() >= goal.getStartedAt()
+			? TripMath.netProfit(s.currentTrip) : 0);
+		long price = goal.getItemId() > 0 ? prices.price(goal.getItemId()) : 0;
+		long perHour = lifetime == null ? 0 : TripMath.gpPerHour(lifetime.getNetProfit(), lifetime.getActiveMs());
+		int finished = lifetime == null ? 0 : lifetime.getNetPerTrip().size();
+		long perTrip = finished == 0 ? 0 : lifetime.getNetPerTrip().stream().mapToLong(Long::longValue).sum() / finished;
+		return new ProfitGoalView(price > 0 ? price : goal.getTargetGp(), goal.getItemId(),
+			goal.getItemId() > 0 ? prices.name(goal.getItemId()) : null, earned, goal.getStartedAt(),
+			Math.max(0, perHour), Math.max(0, perTrip), boss.getDisplayName());
 	}
 
 	/**
@@ -2163,6 +2234,8 @@ public class TripTracker
 
 		long now = System.currentTimeMillis();
 		boolean fighting = live && s.inArea && s.suspendedAt == null;
+		LifetimeView lifetime = bossHistory == null ? null : viewBuilder.lifetime(boss, bossHistory, s.selectedVariant,
+			allTime(boss), config.showCurrentValue(), now, live ? s.currentTrip : null, s.historyVersion);
 		PanelState state = PanelState.builder()
 			.boss(boss)
 			.bosses(options)
@@ -2173,8 +2246,8 @@ public class TripTracker
 			.currentTrip(shown)
 			.history(historyViews)
 			.historyTotal(historyTotal)
-			.lifetime(bossHistory == null ? null : viewBuilder.lifetime(boss, bossHistory, s.selectedVariant, allTime(boss),
-				config.showCurrentValue(), now, live ? s.currentTrip : null, s.historyVersion))
+			.lifetime(lifetime)
+			.profitGoal(profitGoal(boss, lifetime))
 			.goal(bossHistory == null ? null : viewBuilder.goal(bossHistory, live ? s.currentTrip : null, now, s.historyVersion))
 			.pauseText(live ? pauseText() : null)
 			.pausedInLair(live && s.inLairPause != null)

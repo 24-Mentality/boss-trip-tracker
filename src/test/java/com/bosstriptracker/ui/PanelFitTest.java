@@ -24,6 +24,7 @@ import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.StatView;
 import com.bosstriptracker.view.SupplyCategory;
+import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import java.awt.Component;
@@ -586,6 +587,9 @@ public class PanelFitTest
 			.history(Collections.singletonList(trip))
 			.tags(Arrays.asList(new TripTags.Count("WWWWWWWWWWWWWWWW", 12_345, false), new TripTags.Count("Team of 5", 9, true)))
 			.tagFilter("WWWWWWWWWWWWWWWW")
+			// Far behind a huge target, at a boss that makes little: the longest lines
+			.profitGoal(new ProfitGoalView(999_999_999_999L, 22486, "Scythe of vitur (uncharged)", -12_400_000_000L,
+				1_790_000_000_000L, 1_234, 1_234, "Phantom Muspah"))
 			// "Show 50 more (12,344 older)"
 			.historyTotal(12_345)
 			.lifetime(lifetime)
@@ -603,6 +607,11 @@ public class PanelFitTest
 	{
 		@Override
 		public void setTripTags(String tripId, List<String> tags)
+		{
+		}
+
+		@Override
+		public void setProfitGoal(long targetGp, int itemId)
 		{
 		}
 

@@ -515,6 +515,13 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
+		public void setProfitGoal(long targetGp, int itemId)
+		{
+			TripTracker tracker = tripTracker;
+			clientThread.invokeLater(() -> tracker.setProfitGoal(targetGp, itemId));
+		}
+
+		@Override
 		public void setTripTags(String tripId, java.util.List<String> tags)
 		{
 			TripTracker tracker = tripTracker;

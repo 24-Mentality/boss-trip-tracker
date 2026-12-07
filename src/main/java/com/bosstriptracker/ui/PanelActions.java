@@ -23,6 +23,12 @@ public interface PanelActions
 	void deleteTrip(String tripId);
 
 	/**
+	 * Sets the account's profit goal, counted from now: a GP amount, or an item (its price today is the target).
+	 * Both 0 removes the goal.
+	 */
+	void setProfitGoal(long targetGp, int itemId);
+
+	/**
 	 * Replaces a trip's own tags; an empty list removes them.
 	 */
 	void setTripTags(String tripId, java.util.List<String> tags);
