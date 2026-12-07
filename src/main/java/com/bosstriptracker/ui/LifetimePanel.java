@@ -3,12 +3,15 @@ package com.bosstriptracker.ui;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.view.DrynessView;
+import com.bosstriptracker.view.GreenLogView;
+import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.ItemView;
 import com.bosstriptracker.view.LifetimeView;
-import com.bosstriptracker.view.Words;
 import com.bosstriptracker.view.LootCategory;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.SupplyCategory;
+import com.bosstriptracker.view.Words;
+import com.bosstriptracker.view.WrappedPeriod;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -16,6 +19,8 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -67,6 +72,16 @@ class LifetimePanel extends JPanel
 	private final DropChancesCard dropChances;
 	private final InfoCard eggCard = new InfoCard("Eggs popped");
 	private final InfoCard polishCard = new InfoCard("Polish results");
+	private final InfoCard recordsCard = new InfoCard("Records");
+	private final InfoCard deathsCard = new InfoCard("Cost of dying");
+	private final InfoCard greenLogCard = new InfoCard("Cost of the log");
+	private final JLabel monthTitle = title("By month");
+	private final MonthTrendChart monthChart = new MonthTrendChart();
+	private final JButton wrappedYear = new JButton();
+	private final JButton wrappedMonth = new JButton();
+	private final PanelActions actions;
+	private final Consumer<String> onShowTrip;
+	private InsightsView shownInsights;
 	private final JButton exportCsvButton = new JButton("Export CSV");
 	private final JButton exportJsonButton = new JButton("Export JSON");
 	private final JButton importJsonButton = new JButton("Import JSON");
@@ -80,8 +95,14 @@ class LifetimePanel extends JPanel
 	private List<Object> shownLoot;
 	private List<Object> shownSupplies;
 
-	LifetimePanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, Runnable onClear)
+	/**
+	 * @param onShowTrip shows a finished trip in the History tab
+	 */
+	LifetimePanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, Runnable onClear,
+		Consumer<String> onShowTrip)
 	{
+		this.actions = actions;
+		this.onShowTrip = onShowTrip;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.trackedLoot = sectionStates.isOpen(TRACKED_LOOT_KEY, false);
@@ -114,6 +135,21 @@ class LifetimePanel extends JPanel
 		card.add(footer, BorderLayout.SOUTH);
 		add(card);
 
+		JPanel wrapped = new JPanel(new GridLayout(1, 2, 4, 0));
+		wrapped.setOpaque(false);
+		wrapped.setAlignmentX(LEFT_ALIGNMENT);
+		wrapped.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
+		wrappedMonth.addActionListener(e -> actions.shareWrapped(false));
+		for (JButton button : new JButton[]{wrappedYear, wrappedMonth})
+		{
+			button.setFocusPainted(false);
+			button.setFont(FontManager.getRunescapeSmallFont());
+			button.setMargin(new Insets(2, 2, 2, 2));
+			wrapped.add(button);
+		}
+		add(wrapped);
+
 		add(title("Drop chances"));
 		dropChances.setAlignmentX(LEFT_ALIGNMENT);
 		add(dropChances);
@@ -131,6 +167,17 @@ class LifetimePanel extends JPanel
 			add(spacer());
 			add(infoCard);
 		}
+
+		for (InfoCard infoCard : new InfoCard[]{recordsCard, deathsCard, greenLogCard})
+		{
+			add(spacer());
+			add(infoCard);
+		}
+		monthTitle.setToolTipText(UiFormat.tooltip("Each month's net profit per kill (top, green or red) and supply cost per"
+			+ " kill (bottom, orange), from finished trips. Hover a month for its figures."));
+		add(monthTitle);
+		monthChart.setAlignmentX(LEFT_ALIGNMENT);
+		add(monthChart);
 
 		add(title("Data"));
 		JPanel buttons = new JPanel(new GridLayout(0, 2, 4, 4));
@@ -290,6 +337,7 @@ class LifetimePanel extends JPanel
 		dropChances.update(view.getDryness(), boss);
 		updateEggs(view.getDryness());
 		updatePolish(view.getPolish());
+		updateInsights(view, words);
 
 		exportCsvButton.setEnabled(view.getTrips() > 0);
 		exportJsonButton.setEnabled(view.getTrips() > 0);
@@ -429,6 +477,46 @@ class LifetimePanel extends JPanel
 		String value = view.getTrackedSince() <= 0 ? "-" : firstKc != null ? String.format(Locale.ROOT, "KC %,d", firstKc)
 			: UiFormat.date(view.getTrackedSince());
 		return SectionStat.of("From", value, trackedHelp(view, "These"));
+	}
+
+	/**
+	 * The Wrapped buttons' labels follow the calendar; the cards under the item grids are only rebuilt on a change
+	 * (rebuilding loses their hover).
+	 */
+	private void updateInsights(LifetimeView view, Words words)
+	{
+		LocalDate today = LocalDate.now();
+		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).title());
+		UiFormat.setText(wrappedMonth, WrappedPeriod.monthFor(today).getFrom().getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, best boss and trip, driest"
+			+ " streak, uniques. Copied to the clipboard and saved to your screenshots folder.";
+		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
+		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")));
+
+		InsightsView insights = view.getInsights();
+		GreenLogView greenLog = GreenLogView.of(view);
+		greenLogCard.setVisible(greenLog != null && view.getTrips() > 0);
+		if (greenLog != null)
+		{
+			greenLogCard.setRows(InsightRows.greenLog(greenLog, words));
+		}
+		if (insights == shownInsights)
+		{
+			return;
+		}
+		shownInsights = insights;
+		List<Runnable> clicks = new ArrayList<>();
+		for (InsightsView.Record record : insights.getRecords())
+		{
+			clicks.add(() -> onShowTrip.accept(record.getTripId()));
+		}
+		recordsCard.setRows(InsightRows.records(insights, words), clicks);
+		deathsCard.setVisible(insights.getDeaths() != null);
+		deathsCard.setRows(InsightRows.deaths(insights.getDeaths()));
+		boolean charted = insights.getMonths().size() > 1;
+		monthTitle.setVisible(charted);
+		monthChart.setVisible(charted);
+		monthChart.setMonths(insights.getMonths(), words);
 	}
 
 	private static ItemSection section(ItemSection section)

@@ -36,6 +36,16 @@ public interface PanelActions
 	 */
 	void shareCard();
 
+	/**
+	 * Make a Wrapped card of every boss's trips this year (in January, last year) or this month.
+	 */
+	void shareWrapped(boolean year);
+
+	/**
+	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.
+	 */
+	void showTrip(String tripId);
+
 	void exportJson();
 
 	void importJson();

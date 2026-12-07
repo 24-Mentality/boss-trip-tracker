@@ -35,6 +35,11 @@ public class TripView
 	long supplyCost;
 	long droppedCost;
 	long deathCost;
+	/**
+	 * Supplies used on the attempts that ended in this trip's deaths (see Insights#attemptSupplyCost); 0 without
+	 * deaths.
+	 */
+	long deathAttemptCost;
 	long netProfit;
 	Long averageKillMs;
 	Long fastestKillMs;

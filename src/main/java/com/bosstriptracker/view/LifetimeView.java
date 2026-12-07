@@ -86,6 +86,12 @@ public class LifetimeView
 	List<PolishView> polish;
 
 	/**
+	 * Records, death costs and monthly figures over the finished trips.
+	 */
+	@Builder.Default
+	InsightsView insights = InsightsView.EMPTY;
+
+	/**
 	 * One completed trip on the profit chart.
 	 */
 	@Value

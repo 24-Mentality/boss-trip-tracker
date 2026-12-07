@@ -1,15 +1,21 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.Words;
 import com.bosstriptracker.view.TripView;
+import java.awt.Component;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
@@ -17,6 +23,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -38,6 +45,10 @@ class HistoryPanel extends JPanel
 	private final JPanel cards = new JPanel();
 	private final JButton showMore = new JButton();
 	private List<TripView> shown;
+	/**
+	 * A trip to open and scroll to once its card exists.
+	 */
+	private String revealTrip;
 
 	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete, Runnable onShowMore)
 	{
@@ -114,17 +125,67 @@ class HistoryPanel extends JPanel
 		if (trips != shown)
 		{
 			shown = trips;
+			Map<String, List<String>> records = records(lifetime);
 			cards.removeAll();
 			for (TripView trip : trips)
 			{
 				TripCard card = new TripCard(itemManager, sectionStates, trip, expandedTrips.contains(trip.getId()),
-					this::toggled, onDelete);
+					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()));
 				card.setAlignmentX(LEFT_ALIGNMENT);
 				cards.add(card);
 			}
 		}
 		revalidate();
 		repaint();
+		revealPending();
+	}
+
+	/**
+	 * Trip id to the records it holds, worded for the boss.
+	 */
+	static Map<String, List<String>> records(LifetimeView lifetime)
+	{
+		Map<String, List<String>> byTrip = new HashMap<>();
+		if (lifetime != null)
+		{
+			Words words = lifetime.getDryness() != null ? lifetime.getDryness().getWords() : Words.KILLS;
+			for (InsightsView.Record record : lifetime.getInsights().getRecords())
+			{
+				byTrip.computeIfAbsent(record.getTripId(), id -> new ArrayList<>())
+					.add(InsightRows.recordLabel(record.getKind(), words));
+			}
+		}
+		return byTrip;
+	}
+
+	/**
+	 * Opens a trip's card and scrolls to it, now or once the card is there (older trips are paged in on request).
+	 */
+	void reveal(String tripId)
+	{
+		revealTrip = tripId;
+		expandedTrips.add(tripId);
+		revealPending();
+	}
+
+	private void revealPending()
+	{
+		if (revealTrip == null)
+		{
+			return;
+		}
+		for (Component component : cards.getComponents())
+		{
+			TripCard card = (TripCard) component;
+			if (card.getTripId().equals(revealTrip))
+			{
+				revealTrip = null;
+				card.expand();
+				// After the layout has made room for the opened card
+				SwingUtilities.invokeLater(() -> card.scrollRectToVisible(new Rectangle(0, 0, card.getWidth(), card.getHeight())));
+				return;
+			}
+		}
 	}
 
 	private void toggled(TripCard card)

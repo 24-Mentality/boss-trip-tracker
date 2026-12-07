@@ -1,6 +1,7 @@
 package com.bosstriptracker.ui;
 
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.Wrapped;
 import java.awt.Image;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
@@ -51,6 +52,7 @@ public class ShareCardExporter
 	private final ChatMessageManager chatMessageManager;
 	private final ExecutorService executor;
 	private final ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.systemDefault());
+	private final WrappedRenderer wrappedRenderer = new WrappedRenderer(ZoneId.systemDefault());
 
 	public ShareCardExporter(Client client, ItemManager itemManager, ImageCapture imageCapture,
 		ChatMessageManager chatMessageManager, ExecutorService executor)
@@ -76,7 +78,29 @@ public class ShareCardExporter
 			onMessage.accept("Log in first so there is something to share.");
 			return;
 		}
-		withIcons(card, icons -> export(renderer.render(card, icons::get, detailed), card, onMessage, onCopied));
+		withIcons(iconIds(card), icons -> export(renderer.render(card, icons::get, detailed), card.getBossName() + " share card",
+			onMessage, onCopied));
+	}
+
+	/**
+	 * Copies and saves a Wrapped card. Call on the Swing thread.
+	 */
+	public void share(Wrapped card, Consumer<String> onMessage, Runnable onCopied)
+	{
+		Set<Integer> ids = new LinkedHashSet<>();
+		for (Wrapped.BossLine boss : card.getTopBosses())
+		{
+			ids.add(boss.getIconItemId());
+		}
+		for (Wrapped.Drop drop : card.getUniques())
+		{
+			ids.add(drop.getItemId());
+		}
+		for (Wrapped.Drop drop : card.getPets())
+		{
+			ids.add(drop.getItemId());
+		}
+		withIcons(ids, icons -> export(wrappedRenderer.render(card, icons::get), card.getTitle(), onMessage, onCopied));
 	}
 
 	/**
@@ -88,7 +112,7 @@ public class ShareCardExporter
 		ShareCard card = state == null ? null : ShareCard.from(state, showName, System.currentTimeMillis());
 		if (card != null)
 		{
-			withIcons(card, icons -> save(renderer.render(card, icons::get, detailed), card.getBossName() + " share card",
+			withIcons(iconIds(card), icons -> save(renderer.render(card, icons::get, detailed), card.getBossName() + " share card",
 				card.getBossName() + " share card", "saved to your screenshots folder"));
 		}
 	}
@@ -131,13 +155,23 @@ public class ShareCardExporter
 		}
 	}
 
-	private void withIcons(ShareCard card, Consumer<Map<Integer, Image>> then)
+	private static Set<Integer> iconIds(ShareCard card)
 	{
 		Set<Integer> ids = new LinkedHashSet<>();
 		ids.add(card.getIconItemId());
 		for (ShareCard.Drop drop : card.getDrops())
 		{
 			ids.add(drop.getItemId());
+		}
+		return ids;
+	}
+
+	private void withIcons(Set<Integer> ids, Consumer<Map<Integer, Image>> then)
+	{
+		if (ids.isEmpty())
+		{
+			then.accept(new HashMap<>());
+			return;
 		}
 
 		// Icons load asynchronously; render once all are in, or after a short wait
@@ -168,7 +202,10 @@ public class ShareCardExporter
 		fallback.start();
 	}
 
-	private void export(BufferedImage image, ShareCard card, Consumer<String> onMessage, Runnable onCopied)
+	/**
+	 * @param what the image's name, in the chat message and as its file name, e.g. "Vorkath share card"
+	 */
+	private void export(BufferedImage image, String what, Consumer<String> onMessage, Runnable onCopied)
 	{
 		try
 		{
@@ -177,12 +214,12 @@ public class ShareCardExporter
 		catch (IllegalStateException e)
 		{
 			log.warn("Clipboard unavailable for the share card", e);
-			onMessage.accept("The clipboard is busy; try the camera button again.");
+			onMessage.accept("The clipboard is busy; try again.");
 			return;
 		}
 		onCopied.run();
 
-		String fileName = card.getBossName() + " share card";
+		String fileName = what;
 		try
 		{
 			executor.execute(() ->
@@ -190,8 +227,8 @@ public class ShareCardExporter
 				// The screenshot utility refuses on the login screen, and the chat isn't visible there either
 				if (client.getGameState() != GameState.LOGGED_IN)
 				{
-					SwingUtilities.invokeLater(() -> onMessage.accept("Share card copied to the clipboard. Log in to also"
-						+ " save it to your screenshots folder."));
+					SwingUtilities.invokeLater(() -> onMessage.accept("Copied to the clipboard. Log in to also save it to"
+						+ " your screenshots folder."));
 					return;
 				}
 				imageCapture.saveScreenshot(image, fileName, SCREENSHOT_FOLDER, false, false);
@@ -199,7 +236,7 @@ public class ShareCardExporter
 					.type(ChatMessageType.GAMEMESSAGE)
 					.runeLiteFormattedMessage(new ChatMessageBuilder()
 						.append(ChatColorType.HIGHLIGHT)
-						.append(card.getBossName() + " share card")
+						.append(what)
 						.append(ChatColorType.NORMAL)
 						.append(" copied to your clipboard and saved to your screenshots folder (" + SCREENSHOT_FOLDER + ").")
 						.build())

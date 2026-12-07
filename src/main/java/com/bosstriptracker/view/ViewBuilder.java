@@ -173,6 +173,7 @@ public class ViewBuilder
 			.supplyCost(TripMath.supplyCost(trip))
 			.droppedCost(TripMath.droppedCost(trip))
 			.deathCost(TripMath.deathCost(trip))
+			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.netProfit(TripMath.netProfit(trip))
 			.averageKillMs(TripMath.averageKillMs(Collections.singletonList(trip)))
 			.fastestKillMs(TripMath.fastestKillMs(Collections.singletonList(trip)))
@@ -250,7 +251,18 @@ public class ViewBuilder
 		{
 			totals.add(trip, now);
 		}
-		return lifetime(boss, history, totals, dryness(boss, history, trips, variant, allTime), allTime, includeTodayValue);
+		List<Trip> finished = new ArrayList<>();
+		for (Trip trip : trips)
+		{
+			if (!trip.isOpen())
+			{
+				finished.add(trip);
+			}
+		}
+		return lifetime(boss, history, totals, dryness(boss, history, trips, variant, allTime), allTime, includeTodayValue)
+			.toBuilder()
+			.insights(Insights.of(finished, zone))
+			.build();
 	}
 
 	/**
@@ -276,13 +288,19 @@ public class ViewBuilder
 			cache.pastTeamSize = pastTeamSize;
 			cache.openTrip = openTrip;
 			cache.closed = new LifetimeTotals(zone);
+			List<Trip> finished = new ArrayList<>();
 			for (Trip trip : filtered(history, variant))
 			{
 				if (trip != openTrip)
 				{
 					cache.closed.add(trip, now);
+					if (!trip.isOpen())
+					{
+						finished.add(trip);
+					}
 				}
 			}
+			cache.insights = Insights.of(finished, zone);
 			cache.dryness = null;
 		}
 
@@ -301,7 +319,9 @@ public class ViewBuilder
 			cache.allTime = allTime;
 			cache.openKills = openKills;
 		}
-		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue);
+		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
+			.insights(cache.insights)
+			.build();
 	}
 
 	/**
@@ -1022,6 +1042,7 @@ public class ViewBuilder
 		int pastTeamSize;
 		Trip openTrip;
 		LifetimeTotals closed;
+		InsightsView insights = InsightsView.EMPTY;
 		DrynessView dryness;
 		AllTimeCounts allTime;
 		int openKills;

@@ -3,9 +3,13 @@ package com.bosstriptracker.ui;
 import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.view.TripView;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -28,8 +32,11 @@ class TripCard extends JPanel
 	private JPanel body;
 	private boolean expanded;
 
+	/**
+	 * @param records the records this trip holds, e.g. "Most profitable trip"; empty for most trips
+	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
-		Consumer<TripCard> onToggle, Consumer<TripView> onDelete)
+		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records)
 	{
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
@@ -62,7 +69,23 @@ class TripCard extends JPanel
 
 		header.add(date, BorderLayout.WEST);
 		header.add(net, BorderLayout.EAST);
-		header.add(summary, BorderLayout.SOUTH);
+		JPanel below = new JPanel(new GridLayout(0, 1));
+		below.setOpaque(false);
+		below.add(summary);
+		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0)
+		{
+			below.add(note(deathLine(trip), UiFormat.LOSS,
+				"What dying on this trip cost: the fees paid, and an estimate of the supplies used on the attempts that"
+					+ " ended in a death (the trip's supplies by the share of its time those attempts took)."));
+		}
+		if (!records.isEmpty())
+		{
+			below.add(note(records.size() == 1 ? "Record: " + records.get(0).toLowerCase(Locale.ROOT)
+				: "Holds " + records.size() + " records", UiFormat.UNIQUE_BORDER,
+				"This trip's records for the boss (see Records on the Lifetime tab): "
+					+ String.join(", ", records).toLowerCase(Locale.ROOT) + "."));
+		}
+		header.add(below, BorderLayout.SOUTH);
 		add(header, BorderLayout.NORTH);
 
 		JPopupMenu menu = new JPopupMenu();
@@ -97,6 +120,35 @@ class TripCard extends JPanel
 		});
 
 		setExpanded(expanded);
+	}
+
+	/**
+	 * E.g. "Deaths cost 124K + about 85K supplies".
+	 */
+	static String deathLine(TripView trip)
+	{
+		return (trip.getDeaths() == 1 ? "Death cost " : "Deaths cost ") + UiFormat.gp(trip.getDeathCost())
+			+ (trip.getDeathAttemptCost() > 0 ? " + about " + UiFormat.gp(trip.getDeathAttemptCost()) + " supplies" : "");
+	}
+
+	private static JLabel note(String text, Color color, String tooltip)
+	{
+		JLabel label = new JLabel(text);
+		label.setFont(FontManager.getRunescapeSmallFont());
+		label.setForeground(color);
+		label.setToolTipText(UiFormat.tooltip(tooltip));
+		return label;
+	}
+
+	/**
+	 * Opens the card if it's closed.
+	 */
+	void expand()
+	{
+		if (!expanded)
+		{
+			setExpanded(true);
+		}
 	}
 
 	String getTripId()

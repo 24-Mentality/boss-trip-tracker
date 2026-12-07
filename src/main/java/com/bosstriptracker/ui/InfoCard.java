@@ -1,5 +1,8 @@
 package com.bosstriptracker.ui;
 
+import java.awt.Cursor;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -54,10 +57,36 @@ class InfoCard extends JPanel
 	 */
 	void setRows(List<String[]> rows)
 	{
+		setRows(rows, null);
+	}
+
+	/**
+	 * @param rows   text and an optional hover explanation for each line
+	 * @param clicks what a click on each line does (null entries do nothing); null for no clickable lines
+	 */
+	void setRows(List<String[]> rows, List<Runnable> clicks)
+	{
 		lines.removeAll();
-		for (String[] row : rows)
+		for (int i = 0; i < rows.size(); i++)
 		{
+			String[] row = rows.get(i);
 			JLabel label = new JLabel(row[0]);
+			Runnable click = clicks == null || i >= clicks.size() ? null : clicks.get(i);
+			if (click != null)
+			{
+				label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+				label.addMouseListener(new MouseAdapter()
+				{
+					@Override
+					public void mousePressed(MouseEvent e)
+					{
+						if (e.getButton() == MouseEvent.BUTTON1)
+						{
+							click.run();
+						}
+					}
+				});
+			}
 			label.setToolTipText(row[1] == null ? null : UiFormat.tooltip(row[1]));
 			label.setFont(FontManager.getRunescapeSmallFont());
 			label.setForeground(UiFormat.MUTED_TEXT.brighter());

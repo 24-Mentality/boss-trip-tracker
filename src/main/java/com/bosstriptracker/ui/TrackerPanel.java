@@ -78,7 +78,8 @@ public class TrackerPanel extends PluginPanel
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
 			actions::showMoreHistory);
-		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory));
+		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
+			tripId -> showTrip(tripId, actions));
 
 		ScrollableContent display = new ScrollableContent();
 		display.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -278,6 +279,16 @@ public class TrackerPanel extends PluginPanel
 	/**
 	 * The latest state shown, for the share card; null before the first update.
 	 */
+	/**
+	 * Opens the History tab on a finished trip, expanded; older trips are paged in first if it isn't listed yet.
+	 */
+	private void showTrip(String tripId, PanelActions actions)
+	{
+		historyTab.reveal(tripId);
+		actions.showTrip(tripId);
+		selectTab(1);
+	}
+
 	public PanelState getState()
 	{
 		return state;

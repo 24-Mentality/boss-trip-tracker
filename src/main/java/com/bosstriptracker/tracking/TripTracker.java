@@ -26,8 +26,11 @@ import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.Wrapped;
+import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.ViewBuilder;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -434,6 +437,66 @@ public class TripTracker
 		historyLimit += HISTORY_PAGE;
 		s.historyDirty = true;
 		pushState();
+	}
+
+	/**
+	 * Makes sure a finished trip of the shown boss is among the History cards, paging in older ones if needed.
+	 */
+	public void showTrip(String tripId)
+	{
+		BossHistory bossHistory = s.history == null ? null : s.history.getBosses().get(s.selectedBoss.getId());
+		if (bossHistory == null)
+		{
+			return;
+		}
+		int position = 0;
+		List<Trip> trips = bossHistory.getTrips();
+		for (int i = trips.size() - 1; i >= 0; i--)
+		{
+			Trip trip = trips.get(i);
+			if (trip.isOpen() || !VariantFilter.matches(trip, s.selectedVariant))
+			{
+				continue;
+			}
+			position++;
+			if (trip.getId().equals(tripId))
+			{
+				if (position > historyLimit)
+				{
+					historyLimit = ((position + HISTORY_PAGE - 1) / HISTORY_PAGE) * HISTORY_PAGE;
+					s.historyDirty = true;
+					pushState();
+				}
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Every boss's trips in a year or month as a Wrapped card: the period asked for or, when it has too few trips,
+	 * the one before it. Null when neither has enough, or no history is loaded. Client thread.
+	 *
+	 * @param showName whether the card carries the account's name
+	 */
+	public Wrapped wrapped(WrappedPeriod period, boolean showName)
+	{
+		if (s.history == null)
+		{
+			return null;
+		}
+		List<Wrapped.Source> sources = new ArrayList<>();
+		for (BossDefinition boss : registry.all())
+		{
+			BossHistory bossHistory = s.history.getBosses().get(boss.getId());
+			if (bossHistory != null)
+			{
+				sources.add(new Wrapped.Source(boss, bossHistory.getTrips()));
+			}
+		}
+		String name = showName ? s.history.getLastDisplayName() : null;
+		long now = System.currentTimeMillis();
+		Wrapped card = Wrapped.of(sources, period, ZoneId.systemDefault(), name, now);
+		return card != null ? card : Wrapped.of(sources, period.previous(), ZoneId.systemDefault(), name, now);
 	}
 
 	/**

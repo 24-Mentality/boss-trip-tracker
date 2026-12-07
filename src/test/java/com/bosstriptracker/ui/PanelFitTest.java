@@ -16,6 +16,7 @@ import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.GoalView;
+import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.ItemView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.LootCategory;
@@ -85,7 +86,11 @@ public class PanelFitTest
 				check(panel, "tab " + tab, problems);
 				if (tab == 0)
 				{
-					preview(panel);
+					preview(panel, "build/panel-preview.png", 420);
+				}
+				if (tab == 2)
+				{
+					preview(panel, "build/panel-lifetime-preview.png", 1500);
 				}
 				if (tab == 1)
 				{
@@ -137,17 +142,17 @@ public class PanelFitTest
 	}
 
 	/**
-	 * For looking at the layout: build/panel-preview.png (top of the Trip tab).
+	 * For looking at the layout: build/panel-preview.png (top of the Trip tab) and build/panel-lifetime-preview.png.
 	 */
-	private static void preview(TrackerPanel panel)
+	private static void preview(TrackerPanel panel, String file, int height)
 	{
-		BufferedImage image = new BufferedImage(WIDTH, 420, BufferedImage.TYPE_INT_RGB);
+		BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
 		panel.printAll(g);
 		g.dispose();
 		try
 		{
-			File out = new File("build/panel-preview.png");
+			File out = new File(file);
 			out.getParentFile().mkdirs();
 			ImageIO.write(image, "PNG", out);
 		}
@@ -448,6 +453,7 @@ public class PanelFitTest
 			.supplyCost(99_999_999_000L)
 			.droppedCost(9_999_999_000L)
 			.deathCost(9_999_999_000L)
+			.deathAttemptCost(9_999_999_000L)
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
 			.fastestKillMs(599_900L)
@@ -509,7 +515,24 @@ public class PanelFitTest
 			999, Collections.singletonList(new ItemView(ItemID.DIAMOND_NECKLACE, "Diamond necklace", 999, 0, false, false,
 			false, null, 0, null, null))));
 
+		// Every record at its widest, all held by the trip shown, and a year of months
+		List<InsightsView.Record> records = new ArrayList<>();
+		for (InsightsView.RecordKind kind : InsightsView.RecordKind.values())
+		{
+			records.add(new InsightsView.Record(kind, "trip", 1_790_000_000_000L,
+				kind == InsightsView.RecordKind.FASTEST ? 599_900L
+					: kind == InsightsView.RecordKind.MOST_KILLS || kind == InsightsView.RecordKind.DEATHLESS ? 99_999L : -12_400_000_000L));
+		}
+		List<InsightsView.Month> months = new ArrayList<>();
+		for (int month = 1; month <= 12; month++)
+		{
+			months.add(new InsightsView.Month(java.time.YearMonth.of(2026, month), 999, 99_999_000L * month, -12_400_000L * (month - 6)));
+		}
+		InsightsView insights = new InsightsView(records,
+			new InsightsView.DeathCosts(9_999, 9_999_999_000L, 9_999_999_000L, true, 123_456_789_000L), months);
+
 		LifetimeView lifetime = LifetimeView.builder()
+			.insights(insights)
 			.trips(9_999)
 			// "Tracked since 30 Sep 2026 (KC 12,345)" at its longest
 			.trackedSince(1_790_750_000_000L)
@@ -632,6 +655,16 @@ public class PanelFitTest
 
 		@Override
 		public void togglePause()
+		{
+		}
+
+		@Override
+		public void shareWrapped(boolean year)
+		{
+		}
+
+		@Override
+		public void showTrip(String tripId)
 		{
 		}
 	}

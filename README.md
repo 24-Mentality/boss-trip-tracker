@@ -27,7 +27,10 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   Collection Log at a boss and the plugin reads that page too: RuneLite's Loot Tracker forgets a
   boss a year after its last drop, and the log keeps every unique, pet and kill count. The
   larger of the two counts is shown, and the Luck card says when the page was last read.
-- **Share cards** for Discord, and optional automatic screenshots after a unique or pet.
+- **Records and costs:** each boss's record trips, what dying has cost, what the log has cost so
+  far, and supply cost and profit per kill by month.
+- **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
+  and optional automatic screenshots after a unique or pet.
 - **Kill goals** with kills per hour and time to goal, and an optional overlay box.
 
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
@@ -123,6 +126,14 @@ If something looks wrong at any boss, please open an issue.
 - **Lifetime:** totals across all trips (net profit and GP/hr from tracked trips, where costs are
   known), the Open-stomach / Take-eggs split, and a note of when tracking began (the plugin only
   knows kills from after it was installed), then:
+  - **Wrapped** (the two buttons under the totals): one image of every boss's tracked trips this
+    year (in January, last year) or this month: time fighting, kills and raids, loot, costs, net
+    profit and deaths, your most played bosses, the best boss by net GP/hr (an hour or more of
+    fighting), the best trip, the most expensive death, the driest streak (the least likely run
+    of kills without a unique) and the busiest day, then the uniques and pets. A year needs 10
+    finished trips and a month 3; with fewer, the year or month before is used. It is copied to
+    the clipboard and saved like a share card, with your name per **Show my name on share
+    cards**. Only what this plugin tracked is on it.
   - **Drop chances:** Expected / Received bars for any unique, each unique and the pet,
     using your all-time kills and drops from RuneLite's Loot Tracker (and your kill count from
     Chat Commands) when available, otherwise the kills this plugin tracked. The tooltips give
@@ -137,6 +148,19 @@ If something looks wrong at any boss, please open an issue.
   - **Eggs popped:** eggs popped per tier with their Pop option (anywhere, not just in the
     lair), pets from eggs, and your total pet chance from the eggs popped so far.
   - **Polish results:** what each type of tarnished item has polished into.
+  - **Records** (from three trips with a kill): the most profitable trip, the best net GP/hr
+    (trips of 15 minutes or more), the cheapest trip per kill, the most kills in a trip, the
+    longest run of kills without a death and the fastest kill. Click one to open that trip in
+    History, where it carries a gold **Record** line.
+  - **Cost of dying:** deaths, the fees paid, and the supplies used on the attempts that ended in
+    a death. The supplies are an estimate (the trip's supplies by the share of its time between
+    the kill before the death and the death), so they're marked "about". A trip with a death
+    shows the same on its History card.
+  - **Cost of the log:** how many of the boss's uniques you have (from the Collection Log page
+    when it has been read), what the tracked trips have spent and the hours they took, and the
+    value of the uniques those trips gave.
+  - **By month:** net profit per kill (top) and supply cost per kill (bottom) for each of the
+    last twelve months; hover a month for its figures.
   - **Data:** export the shown boss's trips as CSV, export or import the account's full
     history (every boss) as JSON (imports only add trips you don't already have; exports from
     older versions import too; files over 50 MB are refused, and anything in a file that

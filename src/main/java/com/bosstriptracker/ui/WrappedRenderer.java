@@ -1,0 +1,325 @@
+package com.bosstriptracker.ui;
+
+import com.bosstriptracker.view.Wrapped;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.IntFunction;
+import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.ui.FontManager;
+
+/**
+ * Draws a {@link Wrapped} card in the side panel's style, laid out 300 wide and drawn at twice the size (600 px) so
+ * the pixel fonts stay sharp on a phone. Sections with nothing to say are left out.
+ */
+final class WrappedRenderer
+{
+	static final int SCALE = 2;
+	static final int WIDTH = 300;
+	private static final int PAD = 8;
+	private static final int GAP = 6;
+	private static final int INNER = 8;
+	private static final int LEFT = PAD + INNER;
+	private static final int RIGHT = WIDTH - PAD - INNER;
+	private static final int BOSS_ROW = 30;
+	private static final int HIGHLIGHT_ROW = 28;
+	private static final int DROP_CELL = 44;
+	private static final int DROP_ROW = 26;
+	private static final int DROPS_PER_ROW = (RIGHT - LEFT) / DROP_CELL;
+
+	private static final Color BACKGROUND = ColorScheme.DARK_GRAY_COLOR;
+	private static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
+	private static final Color TEXT = ColorScheme.LIGHT_GRAY_COLOR;
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
+	private static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
+	private static final DateTimeFormatter CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+
+	private final Font regular = FontManager.getRunescapeFont();
+	private final Font bold = FontManager.getRunescapeBoldFont();
+	private final Font small = FontManager.getRunescapeSmallFont();
+	private final ZoneId zone;
+	/**
+	 * Texts cut short to fit in the last render; a card that fits has none.
+	 */
+	private int truncations;
+
+	WrappedRenderer(ZoneId zone)
+	{
+		this.zone = zone;
+	}
+
+	int getTruncations()
+	{
+		return truncations;
+	}
+
+	/**
+	 * One line of the highlights: a small caption, then what it was and its figure.
+	 */
+	private static final class Highlight
+	{
+		final String caption;
+		final String what;
+		final String value;
+		final Color color;
+
+		Highlight(String caption, String what, String value, Color color)
+		{
+			this.caption = caption;
+			this.what = what;
+			this.value = value;
+			this.color = color;
+		}
+	}
+
+	/**
+	 * @param icons item id to its icon; may return null for an icon that isn't available
+	 */
+	BufferedImage render(Wrapped card, IntFunction<Image> icons)
+	{
+		truncations = 0;
+		List<Highlight> highlights = highlights(card);
+		int drops = card.getUniques().size() + card.getPets().size();
+		int height = PAD + 44 + GAP + 78 + GAP
+			+ 24 + card.getTopBosses().size() * BOSS_ROW + GAP
+			+ (highlights.isEmpty() ? 0 : 22 + highlights.size() * HIGHLIGHT_ROW + GAP)
+			+ (drops == 0 ? 0 : dropsHeight(drops) + GAP)
+			+ 12 + PAD;
+		BufferedImage image = new BufferedImage(WIDTH * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = image.createGraphics();
+		try
+		{
+			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+			g.scale(SCALE, SCALE);
+			g.setColor(BACKGROUND);
+			g.fillRect(0, 0, WIDTH, height);
+
+			int y = PAD;
+			y = drawHeader(g, card, icons, y) + GAP;
+			y = drawTotals(g, card, y) + GAP;
+			y = drawBosses(g, card, icons, y) + GAP;
+			if (!highlights.isEmpty())
+			{
+				y = drawHighlights(g, highlights, y) + GAP;
+			}
+			if (drops > 0)
+			{
+				y = drawDrops(g, card, icons, y) + GAP;
+			}
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, "Boss Trip Tracker for RuneLite", PAD + 2, y + 10);
+			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT,
+				CARD_DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)), WIDTH - PAD - 2, y + 10);
+		}
+		finally
+		{
+			g.dispose();
+		}
+		return image;
+	}
+
+	private int drawHeader(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
+	{
+		card(g, y, 44);
+		g.setColor(ColorScheme.BRAND_ORANGE);
+		g.fillRect(PAD, y, 2, 44);
+		int x = LEFT;
+		if (!card.getTopBosses().isEmpty())
+		{
+			CardPaint.icon(g, icons.apply(card.getTopBosses().get(0).getIconItemId()), LEFT, y + 6, 36, 32);
+			x += 42;
+		}
+		CardPaint.text(g, bold, Color.WHITE, fit(g, bold, card.getTitle(), RIGHT - x), x, y + 19);
+		// When tracking began inside the period, the card covers less than all of it
+		String since = card.getTrackedSince() == null ? ""
+			: "Tracked since " + DAY.format(Instant.ofEpochMilli(card.getTrackedSince()).atZone(zone));
+		int sinceWidth = since.isEmpty() ? 0 : CardPaint.width(g, small, since) + 6;
+		String name = card.getPlayerName() != null ? card.getPlayerName() : "Boss Trip Tracker";
+		CardPaint.text(g, regular, card.getPlayerName() != null ? TEXT : UiFormat.MUTED_TEXT,
+			fit(g, regular, name, RIGHT - x - sinceWidth), x, y + 36);
+		if (!since.isEmpty())
+		{
+			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, since, RIGHT, y + 35);
+		}
+		return y + 44;
+	}
+
+	private int drawTotals(Graphics2D g, Wrapped card, int y)
+	{
+		card(g, y, 78);
+		String trips = String.format(Locale.ROOT, "%,d %s", card.getTrips(), card.getTrips() == 1 ? "trip" : "trips");
+		CardPaint.text(g, regular, UiFormat.MUTED_TEXT, "Time fighting:", LEFT, y + 17);
+		CardPaint.text(g, bold, Color.WHITE, hours(card.getActiveMs()), LEFT + CardPaint.width(g, regular, "Time fighting:") + 4, y + 17);
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, trips, RIGHT, y + 16);
+
+		List<String> units = new ArrayList<>();
+		for (Map.Entry<String, Integer> e : card.getUnits().entrySet())
+		{
+			units.add(String.format(Locale.ROOT, "%,d %s", e.getValue(), e.getValue() == 1
+				? e.getKey().substring(0, e.getKey().length() - 1) : e.getKey()));
+		}
+		CardPaint.text(g, regular, TEXT, fit(g, regular, units.isEmpty() ? "Nothing killed" : String.join(" · ", units), RIGHT - LEFT),
+			LEFT, y + 34);
+
+		String[] captions = {"Loot", "Costs", "Net profit", "Deaths"};
+		String[] values = {UiFormat.gp(card.getLoot()), UiFormat.gp(card.getCosts()), UiFormat.gp(card.getNet()),
+			String.format(Locale.ROOT, "%,d", card.getDeaths())};
+		int cell = (RIGHT - LEFT) / captions.length;
+		for (int i = 0; i < captions.length; i++)
+		{
+			int x = LEFT + i * cell;
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, captions[i], x, y + 52);
+			CardPaint.text(g, bold, i == 2 ? UiFormat.profitColor(card.getNet()) : TEXT, fit(g, bold, values[i], cell - 2), x, y + 68);
+		}
+		return y + 78;
+	}
+
+	private int drawBosses(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
+	{
+		int h = 24 + card.getTopBosses().size() * BOSS_ROW;
+		card(g, y, h);
+		CardPaint.text(g, bold, TEXT, "Most played", LEFT, y + 17);
+		int row = y + 22;
+		for (Wrapped.BossLine boss : card.getTopBosses())
+		{
+			CardPaint.icon(g, icons.apply(boss.getIconItemId()), LEFT, row + 3, 25, 22);
+			int x = LEFT + 30;
+			String net = UiFormat.gp(boss.getNet());
+			int netWidth = CardPaint.width(g, bold, net) + 6;
+			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.getName(), RIGHT - x - netWidth), x, row + 13);
+			CardPaint.textRight(g, bold, UiFormat.profitColor(boss.getNet()), net, RIGHT, row + 13);
+			String detail = hours(boss.getActiveMs()) + " · " + boss.getWords().count(boss.getKills())
+				+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + UiFormat.gp(boss.gpPerHour()) + "/hr" : "");
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail, RIGHT - x), x, row + 26);
+			row += BOSS_ROW;
+		}
+		return y + h;
+	}
+
+	private List<Highlight> highlights(Wrapped card)
+	{
+		List<Highlight> lines = new ArrayList<>();
+		if (card.getBestBoss() != null)
+		{
+			lines.add(new Highlight("Best boss", card.getBestBoss().getName(),
+				UiFormat.gp(card.getBestBoss().gpPerHour()) + "/hr", UiFormat.profitColor(card.getBestBoss().gpPerHour())));
+		}
+		if (card.getBestTrip() != null)
+		{
+			lines.add(new Highlight("Best trip", card.getBestTrip().getBossName() + ", " + day(card.getBestTrip().getStartedAt()),
+				UiFormat.gp(card.getBestTrip().getNet()), UiFormat.profitColor(card.getBestTrip().getNet())));
+		}
+		if (card.getWorstDeath() != null)
+		{
+			lines.add(new Highlight("Most expensive death", card.getWorstDeath().getBossName() + ", " + day(card.getWorstDeath().getAt()),
+				UiFormat.gp(-card.getWorstDeath().getCost()), UiFormat.LOSS));
+		}
+		if (card.getDriest() != null)
+		{
+			Wrapped.Streak streak = card.getDriest();
+			lines.add(new Highlight("Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",
+				streak.getBossName(), streak.getWords().count(streak.getKills()), Color.WHITE));
+		}
+		if (card.getBusiestDay() != null)
+		{
+			String unit = card.getUnits().size() == 1 ? card.getUnits().keySet().iterator().next() : "done";
+			lines.add(new Highlight("Busiest day", WEEKDAY.format(card.getBusiestDay().getDay()),
+				String.format(Locale.ROOT, "%,d %s", card.getBusiestDay().getKills(), unit), Color.WHITE));
+		}
+		return lines;
+	}
+
+	private int drawHighlights(Graphics2D g, List<Highlight> lines, int y)
+	{
+		int h = 22 + lines.size() * HIGHLIGHT_ROW;
+		card(g, y, h);
+		CardPaint.text(g, bold, TEXT, "Highlights", LEFT, y + 17);
+		int row = y + 20;
+		for (Highlight line : lines)
+		{
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 11);
+			int valueWidth = CardPaint.width(g, bold, line.value) + 6;
+			CardPaint.text(g, regular, TEXT, fit(g, regular, line.what, RIGHT - LEFT - valueWidth), LEFT, row + 25);
+			CardPaint.textRight(g, bold, line.color, line.value, RIGHT, row + 25);
+			row += HIGHLIGHT_ROW;
+		}
+		return y + h;
+	}
+
+	private static int dropsHeight(int drops)
+	{
+		return 24 + ((drops + DROPS_PER_ROW - 1) / DROPS_PER_ROW) * DROP_ROW;
+	}
+
+	private int drawDrops(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
+	{
+		List<Wrapped.Drop> drops = new ArrayList<>(card.getUniques());
+		drops.addAll(card.getPets());
+		int h = dropsHeight(drops.size());
+		card(g, y, h);
+		String title = (card.uniqueCount() > 0 ? "Uniques " + card.uniqueCount() : "")
+			+ (card.uniqueCount() > 0 && card.petCount() > 0 ? " · " : "") + (card.petCount() > 0 ? "Pets " + card.petCount() : "");
+		CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
+		for (int i = 0; i < drops.size(); i++)
+		{
+			Wrapped.Drop drop = drops.get(i);
+			int x = LEFT + (i % DROPS_PER_ROW) * DROP_CELL;
+			int rowY = y + 22 + (i / DROPS_PER_ROW) * DROP_ROW;
+			CardPaint.icon(g, icons.apply(drop.getItemId()), x, rowY, 27, 24);
+			if (drop.getCount() > 1)
+			{
+				CardPaint.text(g, small, UiFormat.UNIQUE_BORDER, "x" + drop.getCount(), x + 28, rowY + 18);
+			}
+		}
+		return y + h;
+	}
+
+	private String day(long at)
+	{
+		return DAY.format(Instant.ofEpochMilli(at).atZone(zone));
+	}
+
+	/**
+	 * "9.3" under ten, else a whole number: how many players it takes for one to be this dry.
+	 */
+	static String odds(double chance)
+	{
+		double n = 1 / chance;
+		return n < 10 ? String.format(Locale.ROOT, "%.1f", n) : String.format(Locale.ROOT, "%,d", Math.round(n));
+	}
+
+	/**
+	 * "123h 20m", or "45m" under an hour.
+	 */
+	static String hours(long ms)
+	{
+		long minutes = Math.max(0, ms / 60_000);
+		return minutes >= 60 ? String.format(Locale.ROOT, "%,dh %02dm", minutes / 60, minutes % 60) : minutes + "m";
+	}
+
+	private String fit(Graphics2D g, Font font, String text, int maxWidth)
+	{
+		String fitted = CardPaint.fit(g, font, text, maxWidth);
+		if (!fitted.equals(text))
+		{
+			truncations++;
+		}
+		return fitted;
+	}
+
+	private static void card(Graphics2D g, int y, int h)
+	{
+		g.setColor(CARD);
+		g.fillRect(PAD, y, WIDTH - 2 * PAD, h);
+	}
+}

@@ -382,26 +382,21 @@ final class ShareCardRenderer
 
 	private static void drawIcon(Graphics2D g, Image icon, int x, int y, int w, int h)
 	{
-		if (icon != null)
-		{
-			g.drawImage(icon, x, y, w, h, null);
-		}
+		CardPaint.icon(g, icon, x, y, w, h);
 	}
 
 	private static void text(Graphics2D g, Font font, Color color, String text, int x, int baseline)
 	{
-		g.setFont(font);
-		g.setColor(color);
-		g.drawString(text, x, baseline);
+		CardPaint.text(g, font, color, text, x, baseline);
 	}
 
 	private static void textRight(Graphics2D g, Font font, Color color, String text, int right, int baseline)
 	{
-		text(g, font, color, text, right - width(g, font, text), baseline);
+		CardPaint.textRight(g, font, color, text, right, baseline);
 	}
 
 	private static int width(Graphics2D g, Font font, String text)
 	{
-		return g.getFontMetrics(font).stringWidth(text);
+		return CardPaint.width(g, font, text);
 	}
 }

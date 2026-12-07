@@ -15,8 +15,11 @@ import com.bosstriptracker.ui.SectionStates;
 import com.bosstriptracker.ui.ShareCardExporter;
 import com.bosstriptracker.ui.TrackerOverlay;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.Wrapped;
+import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.ui.TrackerPanel;
 import java.awt.image.BufferedImage;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -574,6 +577,39 @@ public class BossTripTrackerPlugin extends Plugin
 			shareCardExporter.share(trackerPanel.getState(), config.shareShowName(), config.shareDetailed(),
 				message -> trackerPanel.showMessage("Share card", message, false),
 				() -> trackerPanel.showNotice("Share card copied to clipboard"));
+		}
+
+		@Override
+		public void shareWrapped(boolean year)
+		{
+			TripTracker tracker = tripTracker;
+			TrackerPanel trackerPanel = panel;
+			ShareCardExporter exporter = shareCardExporter;
+			LocalDate today = LocalDate.now();
+			WrappedPeriod period = year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today);
+			boolean showName = config.shareShowName();
+			clientThread.invokeLater(() ->
+			{
+				Wrapped card = tracker.wrapped(period, showName);
+				SwingUtilities.invokeLater(() ->
+				{
+					if (card == null)
+					{
+						trackerPanel.showMessage("Wrapped", "Not enough tracked yet: a " + (year ? "year" : "month")
+							+ " needs " + period.getMinTrips() + " finished trips across your bosses.", false);
+						return;
+					}
+					exporter.share(card, message -> trackerPanel.showMessage("Wrapped", message, false),
+						() -> trackerPanel.showNotice(card.getTitle() + " copied to clipboard"));
+				});
+			});
+		}
+
+		@Override
+		public void showTrip(String tripId)
+		{
+			TripTracker tracker = tripTracker;
+			clientThread.invokeLater(() -> tracker.showTrip(tripId));
 		}
 
 		@Override
