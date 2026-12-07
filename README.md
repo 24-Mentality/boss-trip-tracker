@@ -8,9 +8,11 @@ measures your uniques against the drop rates, trip by trip and all-time.
 
 No combat or mechanic help of any kind: it only tracks loot, supplies, costs, time and luck.
 
-<!-- Screenshots to add: docs/panel.png (the side panel on a trip) and docs/share-card.png -->
+<!-- Screenshots to add: docs/panel.png (the side panel on a trip) and docs/share-card.png.
+     The two lines below go live once the images are in the repo.
 ![The side panel during a trip](docs/panel.png)
 ![A share card](docs/share-card.png)
+-->
 
 ## Features
 
