@@ -37,6 +37,12 @@ Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and supplies; luc
 publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
+**Beta bosses:** Vardorvis, Duke Sucellus, the Whisperer, the Leviathan, Vorkath, the Phantom Muspah
+and the Fractured Archive are marked **beta** in the dropdown, and so is the Theatre of Blood's Hard
+Mode chip. They were built from game logs and the OSRS Wiki and haven't been checked through a
+whole trip in game yet, so their tracking and numbers may be off. If something looks wrong at
+any boss, please open an issue.
+
 ## Requirements
 
 - The core RuneLite **Loot Tracker** plugin must be enabled. This plugin reads loot from the
@@ -64,7 +70,9 @@ heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot Kin
 - **Boss dropdown** (top of the panel): picks the boss shown in all three tabs. Entering a
   tracked boss's area selects it; otherwise your last choice is kept, so you can browse any
   boss's trips while a trip keeps tracking in the background. A green dot marks the boss with
-  a trip in progress. Bosses with modes get a row of chips under the dropdown.
+  a trip in progress. Bosses with modes get a row of chips under the dropdown. A boss that
+  hasn't been confirmed in game yet has a "beta" tag in the list and a note under the dropdown
+  while it's shown.
 - **Kill goal** (Trip tab, under the status line): **Set kill goal** to set a kill target and
   see kills per hour, kills done and left, time to goal, and a progress bar. **Set goal** asks where to
   count from: the trip in progress (the default on a trip, so kills before you set the goal
@@ -150,7 +158,9 @@ For the Theatre of Blood: a trip is one raid, from entering the Theatre until yo
 in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging out).
 
 - A completed raid counts from the game's completion-count message, with its mode, the team
-  size at the start and the game's total completion time (which is also the raid's PB).
+  size at the start and the game's total completion time (which is also the raid's PB). Only
+  Normal Mode's messages have been seen in game: Hard and Entry Mode are taken to use the same
+  wording with their own mode name (unverified).
 - Loot is the reward from your chest, from the Loot Tracker's event. If you leave the vault
   without claiming it, it's added when you claim it from the chest by the Ver Sinhaza bank
   (the game loses it if you log out first).
@@ -315,7 +325,8 @@ For the Maggot King:
   assembler or Dizana's quiver saves 80%, an accumulator 72%, an attractor 60%; the dart
   priced is set by **Blowpipe darts**) and the Crystal halberd (one per attack; crystal
   shards are untradeable, so it shows the count at 0 gp). This applies at every supported
-  boss.
+  boss. The Sanguinesti staff, the tridents and the Crystal halberd haven't been checked
+  against the game's own charge counts yet; the others have.
 - Items you drop in the lair and don't pick up again are a "Dropped" cost. Items worth under
   100 gp each, such as empty vials, are ignored.
 - Gravestone moves paid to the aranei scout are recorded as death costs.
