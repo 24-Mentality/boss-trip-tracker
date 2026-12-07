@@ -467,6 +467,32 @@ public class DiagnosticRecorder
 			sb.append(" [opens ").append(CLICK_WINDOW_TICKS).append("-tick window]");
 		}
 		record("MENU", sb.toString());
+		if (event.getMenuAction().name().startsWith("GAME_OBJECT"))
+		{
+			recordWhere("object click");
+		}
+	}
+
+	/**
+	 * While logging everywhere: where you stand (in the template's coordinates) and how many other players are
+	 * around, never who. Tells a boss's room from a lobby in the same region (Nex's bank and chamber), and a team's
+	 * size where no message gives it.
+	 */
+	private void recordWhere(String why)
+	{
+		Player player = client.getLocalPlayer();
+		if (!enabled || !everywhere || player == null)
+		{
+			return;
+		}
+		WorldPoint at = WorldPoint.fromLocalInstance(client, player.getLocalLocation());
+		int others = -1;
+		for (Player ignored : client.getTopLevelWorldView().players())
+		{
+			others++;
+		}
+		record("WHERE", why + " at=" + at.getX() + "," + at.getY() + "," + at.getPlane()
+			+ " otherPlayers=" + Math.max(0, others));
 	}
 
 	@Subscribe
@@ -483,7 +509,10 @@ public class DiagnosticRecorder
 			+ " name=\"" + event.getName() + '"'
 			+ " sender=\"" + event.getSender() + '"'
 			+ " message=\"" + event.getMessage() + '"');
-
+		if (event.getMessage().contains("kill count is"))
+		{
+			recordWhere("kill");
+		}
 	}
 
 	@Subscribe
@@ -797,6 +826,10 @@ public class DiagnosticRecorder
 		if (isRecording() && (encounterNpcs.contains(id) || (everywhere && hasEverywhereName(npc))))
 		{
 			record("NPC", what + " id=" + id + " name=\"" + npc.getName() + "\" index=" + npc.getIndex());
+			if (everywhere && !encounterNpcs.contains(id))
+			{
+				recordWhere("npc " + what);
+			}
 		}
 	}
 
