@@ -79,6 +79,11 @@ public class DeathReplay
 	void capture(Dimension logical, List<Rectangle> hidden)
 	{
 		List<Rectangle> areas = new ArrayList<>(hidden);
+		if (!areas.isEmpty() && (logical == null || logical.width <= 0 || logical.height <= 0))
+		{
+			// Without the game's size the areas can't be placed: no picture rather than one with the chat showing
+			return;
+		}
 		drawManager.requestNextFrameListener(image -> submit(() -> add(image, logical, areas)));
 	}
 

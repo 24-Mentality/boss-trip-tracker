@@ -124,6 +124,10 @@ public class DeathReplayTest
 		Filepath file = Filepath.Unchecked.getRooted(root).joinSegment("death-recaps-1").joinSegment("recap-5.gif");
 		List<String> saved = new ArrayList<>();
 
+		// Chat to hide but no game size to place it by: no picture is asked for
+		replay.capture(null, Arrays.asList(new Rectangle(0, 338, 519, 165)));
+		assertTrue(requests.isEmpty());
+
 		// One frame is no replay
 		replay.capture(new Dimension(765, 503), Collections.emptyList());
 		requests.remove(0).accept(picture(765, 503, Color.RED));
