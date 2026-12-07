@@ -38,6 +38,7 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   to take: the point half of players would be done by, and the point nine in ten would.
 - **Setups compared:** the plugin notes which weapons your hits land with, and shows each
   setup's net GP/hr, kills per hour and cost per kill side by side.
+- **Supplies planner:** what to bring for a number of kills, from what your own trips used.
 - **Splits (beta):** mark a team trip as a split and your uniques, and your teammates', count for
   your share of their value.
 - **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and see totals for one
@@ -206,6 +207,15 @@ If something looks wrong at any boss, please open an issue.
     recorded under **Not recorded**. Click a setup to show only its trips (it's one of the
     tags in the **Trips** list). The card appears once there is something to compare. Only
     weapons are looked at: not armour, ammo, prayers or anything about the fight.
+  - **Supplies planner:** what to bring for a number of kills, from what your own trips at this
+    boss used. Each supply shows two numbers: the first covers a typical trip (half your trips
+    used that much or less per kill), the second a heavy one (nine in ten did). Potions are
+    counted as whole potions and everything is rounded up; charged weapons show charges. It
+    starts at your usual number of kills a trip: click the first line to ask for another. A
+    supply's tooltip also says how much more of it you carried in than you used, on average,
+    for trips recorded since the plugin began noting what you start a trip with. Pick a setup or
+    a tag in the **Trips** list to plan from those trips only. Shown from 5 trips with a kill;
+    the 12 costliest supplies are listed.
   - **Cost of dying:** deaths, the fees paid, and the supplies used on the attempts that ended in
     a death, from the kill before it to the death. For deaths from before this was recorded
     it's an estimate (the trip's supplies by the share of its time the attempt took) and marked

@@ -382,6 +382,7 @@ public class ViewBuilder
 			.insights(Insights.of(finished, zone))
 			.onRate(onRate(boss, rated))
 			.setups(setups.compare(finished))
+			.suppliesPlan(SuppliesPlan.of(finished, prices))
 			.logForecast(logForecast(boss, history, finished, dryness))
 			.build();
 	}
@@ -431,6 +432,7 @@ public class ViewBuilder
 			cache.insights = Insights.of(finished, zone);
 			cache.onRate = onRate(boss, rated);
 			cache.setups = setups.compare(finished);
+			cache.suppliesPlan = SuppliesPlan.of(finished, prices);
 			cache.finished = finished;
 			cache.dryness = null;
 		}
@@ -455,6 +457,7 @@ public class ViewBuilder
 			.insights(cache.insights)
 			.onRate(cache.onRate)
 			.setups(cache.setups)
+			.suppliesPlan(cache.suppliesPlan)
 			.logForecast(cache.logForecast)
 			.build();
 	}
@@ -1249,6 +1252,7 @@ public class ViewBuilder
 		InsightsView insights = InsightsView.EMPTY;
 		Valuation valuation;
 		List<Setups.Row> setups = Collections.emptyList();
+		SuppliesPlan suppliesPlan;
 		OnRateView onRate;
 		List<Trip> finished = Collections.emptyList();
 		LogForecastView logForecast;

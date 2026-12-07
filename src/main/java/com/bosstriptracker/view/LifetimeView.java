@@ -96,6 +96,10 @@ public class LifetimeView
 	 */
 	OnRateView onRate;
 	/**
+	 * What to bring, from what the shown trips used; null with too few trips.
+	 */
+	SuppliesPlan suppliesPlan;
+	/**
 	 * The setups side by side; empty when there is nothing to compare.
 	 */
 	@Builder.Default

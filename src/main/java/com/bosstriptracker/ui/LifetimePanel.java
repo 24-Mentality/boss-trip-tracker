@@ -10,6 +10,7 @@ import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.LootCategory;
 import com.bosstriptracker.view.OnRateView;
 import com.bosstriptracker.view.Setups;
+import com.bosstriptracker.view.SuppliesPlan;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.SupplyCategory;
 import com.bosstriptracker.view.TripTags;
@@ -35,6 +36,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import net.runelite.client.game.ItemManager;
@@ -77,6 +79,12 @@ class LifetimePanel extends JPanel
 	private final InfoCard polishCard = new InfoCard("Polish results");
 	private final InfoCard onRateCard = new InfoCard("GP/hr on rate");
 	private final InfoCard setupsCard = new InfoCard("Setups");
+	private final InfoCard plannerCard = new InfoCard("Supplies planner");
+	private List<Object> shownPlan;
+	/**
+	 * The kills the planner is asked about; 0 plans for a typical trip.
+	 */
+	private int plannerKills;
 	private List<Setups.Row> shownSetups;
 	private final InfoCard recordsCard = new InfoCard("Records");
 	private final InfoCard deathsCard = new InfoCard("Cost of dying");
@@ -88,6 +96,52 @@ class LifetimePanel extends JPanel
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
 	private final TagFilter tagFilter;
+	/**
+	 * Asks how many kills to plan supplies for; empty goes back to a typical trip.
+	 */
+	private void promptPlannerKills(Words words, int current)
+	{
+		Object answer = JOptionPane.showInputDialog(this, "Plan supplies for how many " + words.units() + "?\n"
+			+ "Leave empty for a typical trip.", "Supplies planner", JOptionPane.PLAIN_MESSAGE, null, null, String.valueOf(current));
+		if (answer == null)
+		{
+			return;
+		}
+		Integer kills = parsePlannerKills(answer.toString());
+		if (kills == null)
+		{
+			JOptionPane.showMessageDialog(this, "Enter a number from 1 to 9,999, or leave it empty.", "Supplies planner",
+				JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		plannerKills = kills;
+		if (view != null)
+		{
+			updateInsights(view, words);
+		}
+	}
+
+	/**
+	 * @return the kills, 0 for a typical trip, or null if the text is neither
+	 */
+	static Integer parsePlannerKills(String text)
+	{
+		String digits = text.trim().replace(",", "");
+		if (digits.isEmpty())
+		{
+			return 0;
+		}
+		try
+		{
+			int kills = Integer.parseInt(digits);
+			return kills < 1 || kills > 9_999 ? null : kills;
+		}
+		catch (NumberFormatException e)
+		{
+			return null;
+		}
+	}
+
 	private InsightsView shownInsights;
 	private OnRateView shownOnRate;
 	private List<Object> shownLog;
@@ -183,7 +237,7 @@ class LifetimePanel extends JPanel
 			add(infoCard);
 		}
 
-		for (InfoCard infoCard : new InfoCard[]{onRateCard, setupsCard, recordsCard, deathsCard, greenLogCard})
+		for (InfoCard infoCard : new InfoCard[]{onRateCard, setupsCard, plannerCard, recordsCard, deathsCard, greenLogCard})
 		{
 			add(spacer());
 			add(infoCard);
@@ -548,6 +602,17 @@ class LifetimePanel extends JPanel
 			}
 			setupsCard.setRows(InsightRows.setups(shownSetups, words,
 				getFontMetrics(FontManager.getRunescapeSmallFont())::stringWidth), setupClicks);
+		}
+		SuppliesPlan plan = view.getSuppliesPlan();
+		plannerCard.setVisible(plan != null && !plan.getLines().isEmpty());
+		List<Object> planShown = Arrays.asList(plan, plannerKills, words);
+		if (plan != null && !planShown.equals(shownPlan))
+		{
+			shownPlan = planShown;
+			int kills = plannerKills > 0 ? plannerKills : plan.getTypicalKills();
+			plannerCard.setRows(InsightRows.suppliesPlan(plan, kills, words,
+				getFontMetrics(FontManager.getRunescapeSmallFont())::stringWidth),
+				Collections.singletonList(() -> promptPlannerKills(words, kills)));
 		}
 		onRateCard.setVisible(view.getOnRate() != null && view.getTrips() > 0);
 		if (view.getOnRate() != null && !view.getOnRate().equals(shownOnRate))

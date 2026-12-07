@@ -561,6 +561,9 @@ public class PanelFitTest
 					12_400_000_000L, 12_400_000_000L * 99_999),
 				new com.bosstriptracker.view.Setups.Row(com.bosstriptracker.view.Setups.UNKNOWN, false, 9_999, 99_999,
 					100L * 3_600_000L, 12_400_000_000L, 12_400_000_000L * 99_999)))
+			.suppliesPlan(new com.bosstriptracker.view.SuppliesPlan(9_999, 9_999, Arrays.asList(
+				new com.bosstriptracker.view.SuppliesPlan.Line(1, "Extended super antifire potion(4)", 999.9, 9_999.9, 1, true, 9_999.9),
+				new com.bosstriptracker.view.SuppliesPlan.Line(2, "Ruby dragon bolts (e)", 99.9, 999.9, 1, false, null))))
 			.onRate(new com.bosstriptracker.view.OnRateView(null, 99_999, 30, 999L * 3600 * 1000, -12_400_000_000L,
 				-12_400_000_000L, -12_400_000_000L, -12_400_000_000L, 123_456_789L, 123_456_789L, 123_456_789L, 999.9, true, false))
 			.trips(9_999)
