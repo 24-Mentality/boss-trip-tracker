@@ -385,6 +385,37 @@ class SupplyAccounting
 	}
 
 	/**
+	 * What of everything carried can be used up, counted the way supply lines are: potions as doses under their
+	 * highest-dose item, everything else by item. Gear (anything worn or wieldable that doesn't stack) is left out;
+	 * ammo and runes stack, so they stay.
+	 *
+	 * @return item id to count, or null when nothing is carried
+	 */
+	Map<Integer, Long> carried(Map<Integer, Long> everything)
+	{
+		Map<Integer, Long> carried = new java.util.LinkedHashMap<>();
+		for (Map.Entry<Integer, Long> e : new java.util.TreeMap<>(everything).entrySet())
+		{
+			int itemId = e.getKey();
+			if (itemId <= 0 || e.getValue() <= 0)
+			{
+				continue;
+			}
+			PriceService.DoseInfo dose = items.doseInfo(itemId);
+			if (dose != null)
+			{
+				PriceService.FullDose full = items.fullDose(dose.getFamily(), itemId, dose.getDoses());
+				carried.merge(full.getItemId(), e.getValue() * dose.getDoses(), Long::sum);
+			}
+			else if (items.isFood(itemId) || items.isStackable(itemId) || !items.isEquipable(itemId))
+			{
+				carried.merge(itemId, e.getValue(), Long::sum);
+			}
+		}
+		return carried.isEmpty() ? null : carried;
+	}
+
+	/**
 	 * Lines for {@code moved}, with potions netted per dose against {@code against} (doses that went the other way).
 	 */
 	private List<ItemEntry> net(Map<Integer, Long> moved, Map<Integer, Long> against)

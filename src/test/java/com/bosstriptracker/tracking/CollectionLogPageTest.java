@@ -39,6 +39,8 @@ public class CollectionLogPageTest
 				new Slot(ItemID.ELDER_VENATOR_FANG, 6, true), new Slot(-1, 0, true)));
 
 		assertEquals(Collections.singletonMap(ItemID.ELDER_VENATOR_FANG, 6), page.getItems());
+		// The empty slots, in the page's order
+		assertEquals(Arrays.asList(ItemID.MAGGOTKINGPET, ItemID.CRIMSON_KISTEN), page.getMissing());
 		assertEquals(Integer.valueOf(1_007), page.getCounts().get("Maggot King kills"));
 		assertFalse(page.getCounts().containsKey("Obtained"));
 		assertFalse(page.getCounts().containsKey("Personal Best"));

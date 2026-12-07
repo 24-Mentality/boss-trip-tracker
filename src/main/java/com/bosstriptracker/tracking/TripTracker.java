@@ -134,6 +134,7 @@ public class TripTracker
 	private final Runnable onLairEntered;
 	private final AllTimeRecords allTimeRecords;
 	private final InventoryLedger ledger;
+	private final AttemptCost attemptCost = new AttemptCost();
 	private final BossRegistry registry;
 	private final RecentClicks recentClicks = new RecentClicks();
 	/**
@@ -349,6 +350,7 @@ public class TripTracker
 		loot.resetFight();
 		recentClicks.clear();
 		ledger.reset();
+		attemptCost.reset();
 		chargeCounter.reset();
 		polishTracker.reset();
 		eggTracker.reset();
@@ -873,7 +875,7 @@ public class TripTracker
 		supplies.pricesTick();
 
 		// Attacks from the previous tick are complete, including gear switched in that tick
-		chargeCounter.process(tick - 1, (type, used) -> supplies.chargesUsed(type, used, tick));
+		chargeCounter.process(tick - 1, (type, used) -> supplies.chargesUsed(type, used, tick), this::weaponHit);
 
 		// Changes are attributed to where the player was before any region change this tick
 		Map<Integer, Long> delta = ledger.poll();
@@ -883,6 +885,7 @@ public class TripTracker
 		}
 		loot.applyLootFallback(tick);
 		polishTracker.tick(tick);
+		attemptCost.tick(s.currentTrip, tick);
 		if (s.deathEndsTripAt != null)
 		{
 			// The tick you died in has been counted: the trip ends where you stand
@@ -1057,6 +1060,24 @@ public class TripTracker
 				}
 			}
 		}
+	}
+
+	/**
+	 * Your hits landed this tick with this weapon: counted on the trip, for telling setups apart later.
+	 */
+	private void weaponHit(int weaponItemId)
+	{
+		if (!s.inArea || s.currentTrip == null || s.suspendedAt != null)
+		{
+			return;
+		}
+		Map<Integer, Integer> hits = s.currentTrip.getWeaponHits();
+		if (hits == null)
+		{
+			hits = new LinkedHashMap<>();
+			s.currentTrip.setWeaponHits(hits);
+		}
+		hits.merge(weaponItemId, 1, Integer::sum);
 	}
 
 	private static ChargeCounter.Gear gear(ItemContainer worn)
@@ -1400,6 +1421,7 @@ public class TripTracker
 				s.suspendedAt != null ? s.suspendedAt : now);
 		}
 		List<Trip> trips = s.history.boss(boss.getId()).getTrips();
+		boolean newTrip = false;
 
 		if (s.currentTrip != null)
 		{
@@ -1413,6 +1435,7 @@ public class TripTracker
 			s.currentTrip.setId(UUID.randomUUID().toString());
 			s.currentTrip.setStartedAt(now);
 			trips.add(s.currentTrip);
+			newTrip = true;
 		}
 		s.tripBoss = boss;
 		s.lastEndedTrip = null;
@@ -1426,6 +1449,10 @@ public class TripTracker
 		lastPeriodicSave = now;
 
 		supplies.entered(now);
+		if (newTrip)
+		{
+			supplies.carriedIn(ledger.current());
+		}
 
 		historyChanged();
 		keeper.requestSave();
@@ -1508,6 +1535,7 @@ public class TripTracker
 	{
 		// A trip that ends where you stand (a death or a claim at the Doom of Mokhaiotl) still has its clock running
 		TripClock.stop(s.currentTrip, goal(), at);
+		attemptCost.finish(s.currentTrip);
 		s.inLairPause = null;
 		s.suspendedOutside = false;
 		s.currentTrip.setEndedAt(at);
@@ -2162,6 +2190,7 @@ public class TripTracker
 			{
 				CollectionLogSnapshot snapshot = new CollectionLogSnapshot();
 				snapshot.setReadAt(System.currentTimeMillis());
+				snapshot.setMissing(new ArrayList<>(page.getMissing()));
 				snapshot.setItems(new HashMap<>(page.getItems()));
 				snapshot.setCounts(new LinkedHashMap<>(page.getCounts()));
 				s.history.boss(boss.getId()).setCollectionLog(snapshot);

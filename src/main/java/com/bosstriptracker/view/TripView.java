@@ -40,6 +40,10 @@ public class TripView
 	 * deaths.
 	 */
 	long deathAttemptCost;
+	/**
+	 * That figure is partly an estimate: a death from before attempts were recorded.
+	 */
+	boolean deathAttemptEstimated;
 	long netProfit;
 	Long averageKillMs;
 	Long fastestKillMs;

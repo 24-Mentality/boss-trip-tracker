@@ -112,6 +112,14 @@ class InventoryLedger
 		return delta;
 	}
 
+	/**
+	 * @return everything carried right now, by item id
+	 */
+	Map<Integer, Long> current()
+	{
+		return snapshot();
+	}
+
 	private Map<Integer, Long> snapshot()
 	{
 		Map<Integer, Long> counts = new HashMap<>();

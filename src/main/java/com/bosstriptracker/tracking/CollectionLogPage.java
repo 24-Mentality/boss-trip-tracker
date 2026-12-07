@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,10 @@ public class CollectionLogPage
 	 * Item id to the count obtained; items not obtained aren't listed.
 	 */
 	Map<Integer, Integer> items;
+	/**
+	 * The item ids of the page's empty slots, in the page's order.
+	 */
+	List<Integer> missing;
 
 	/**
 	 * One item slot of the page.
@@ -79,13 +84,19 @@ public class CollectionLogPage
 			return null;
 		}
 		Map<Integer, Integer> items = new LinkedHashMap<>();
+		List<Integer> missing = new ArrayList<>();
 		for (Slot slot : slots)
 		{
 			if (slot.getItemId() > 0 && slot.isObtained())
 			{
 				items.merge(slot.getItemId(), Math.max(1, slot.getQuantity()), Integer::sum);
 			}
+			else if (slot.getItemId() > 0 && !missing.contains(slot.getItemId()))
+			{
+				missing.add(slot.getItemId());
+			}
 		}
-		return new CollectionLogPage(name, counts, items);
+		missing.removeIf(items::containsKey);
+		return new CollectionLogPage(name, counts, items, missing);
 	}
 }

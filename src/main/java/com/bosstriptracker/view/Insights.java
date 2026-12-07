@@ -185,19 +185,24 @@ public final class Insights
 				deaths++;
 				fees += death.totalCost();
 				attempts += attemptSupplyCost(trip, i);
-				estimated = true;
+				estimated |= death.getAttemptSupplyCost() == null;
 			}
 		}
 		return deaths == 0 ? null : new InsightsView.DeathCosts(deaths, fees, attempts, estimated, net);
 	}
 
 	/**
-	 * The supplies used on the attempt that ended in the trip's {@code index}th death: an estimate, the trip's
-	 * supplies by the share of its time between the kill (or death, or start) before it and the death.
+	 * The supplies used on the attempt that ended in the trip's {@code index}th death: as recorded at the death, or
+	 * for deaths from before that was recorded an estimate, the trip's supplies by the share of its time between
+	 * the kill (or death, or start) before it and the death.
 	 */
 	public static long attemptSupplyCost(Trip trip, int index)
 	{
 		DeathRecord death = trip.getDeaths().get(index);
+		if (death.getAttemptSupplyCost() != null)
+		{
+			return death.getAttemptSupplyCost();
+		}
 		long from = trip.getStartedAt();
 		for (Kill kill : trip.getKills())
 		{
@@ -218,6 +223,14 @@ public final class Insights
 		}
 		double share = Math.min(1, Math.max(0, (double) (death.getAt() - from) / whole));
 		return Math.round(TripMath.supplyCost(trip) * share);
+	}
+
+	/**
+	 * @return whether any of the trip's deaths has an estimated attempt cost
+	 */
+	public static boolean attemptEstimated(Trip trip)
+	{
+		return trip.getDeaths().stream().anyMatch(death -> death.getAttemptSupplyCost() == null);
 	}
 
 	/**

@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 import lombok.Value;
 import net.runelite.api.HitsplatID;
@@ -151,6 +152,10 @@ class ChargeCounter
 		final Set<Integer> spotAnims = new HashSet<>();
 		final Set<Integer> animations = new HashSet<>();
 		boolean animation;
+		/**
+		 * Hitsplats of the player's on an NPC, misses included.
+		 */
+		int hits;
 		int damagingHits;
 		/**
 		 * Damaging hits no bigger than a thrall's max hit.
@@ -172,6 +177,11 @@ class ChargeCounter
 	private Boolean lastAttackMelee;
 	private Integer lastMeleeAttackTick;
 	/**
+	 * The weapon worn at the player's last animation: hits land a tick or more after the attack, when another
+	 * weapon may already be worn.
+	 */
+	private int lastAnimationWeapon = -1;
+	/**
 	 * The tick the current thrall was raised, or null with no thrall out.
 	 */
 	private Integer thrallRaisedTick;
@@ -191,6 +201,7 @@ class ChargeCounter
 		pending.clear();
 		lastAttackMelee = null;
 		lastMeleeAttackTick = null;
+		lastAnimationWeapon = -1;
 		pendingScytheTick = null;
 		thrallRaisedTick = null;
 		lastCastTick.clear();
@@ -225,9 +236,10 @@ class ChargeCounter
 	 */
 	void hitsplat(int tick, int type, int amount)
 	{
+		TickEvents events = events(tick);
+		events.hits++;
 		if (amount > 0 && DAMAGE_HITSPLATS.contains(type))
 		{
-			TickEvents events = events(tick);
 			events.damagingHits++;
 			if (amount <= THRALL_MAX_HIT)
 			{
@@ -249,10 +261,30 @@ class ChargeCounter
 	 */
 	void process(int lastCompleteTick, Listener listener)
 	{
+		process(lastCompleteTick, listener, null);
+	}
+
+	/**
+	 * @param weaponHit gets a weapon's item id (as worn) once for each tick in which the player's hits landed with
+	 *                  it: the weapon worn at their last animation before that tick, else the one worn in it. A
+	 *                  thrall's hits look like the player's own and count for the weapon in use. May be null.
+	 */
+	void process(int lastCompleteTick, Listener listener, IntConsumer weaponHit)
+	{
 		while (!pending.isEmpty() && pending.firstKey() <= lastCompleteTick)
 		{
 			Map.Entry<Integer, TickEvents> entry = pending.pollFirstEntry();
-			evaluate(entry.getKey(), entry.getValue(), listener);
+			TickEvents events = entry.getValue();
+			if (weaponHit != null && events.hits > 0)
+			{
+				Map.Entry<Integer, Gear> worn = gearByTick.floorEntry(entry.getKey());
+				int weapon = lastAnimationWeapon > 0 ? lastAnimationWeapon : worn != null ? worn.getValue().getWeapon() : -1;
+				if (weapon > 0)
+				{
+					weaponHit.accept(weapon);
+				}
+			}
+			evaluate(entry.getKey(), events, listener);
 		}
 
 		// Keep only the gear in effect at the last complete tick, plus anything newer
@@ -383,6 +415,7 @@ class ChargeCounter
 
 		if (events.animation)
 		{
+			lastAnimationWeapon = gear.getWeapon();
 			lastAttackMelee = isMeleeWeapon.test(gear.getWeapon());
 			if (lastAttackMelee)
 			{

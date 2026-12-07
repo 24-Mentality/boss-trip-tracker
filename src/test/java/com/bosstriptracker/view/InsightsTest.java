@@ -1,6 +1,7 @@
 package com.bosstriptracker.view;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.model.DeathRecord;
@@ -113,6 +114,31 @@ public class InsightsTest
 		assertEquals(66_000, costs.total());
 		assertEquals(300_000 - 30_000 - 60_000 + 50_000, costs.getNetProfit());
 		assertNull(Insights.deathCosts(Arrays.asList(trip("c", T0, HOUR, 1, 1, 1, null))));
+		assertTrue(costs.isAttemptEstimated());
+		assertTrue(Insights.attemptEstimated(trip));
+	}
+
+	/**
+	 * A death recorded with what its attempt used (schema 8) shows that figure, and nothing is called an estimate
+	 * unless a death without one is in the total.
+	 */
+	@Test
+	public void aRecordedAttemptCostIsUsedAsItIs()
+	{
+		Trip trip = trip("a", T0, HOUR, 3, 100_000, 30_000, null);
+		death(trip, T0 + 50 * 60_000L, 60_000);
+		trip.getDeaths().get(0).setAttemptSupplyCost(7_777L);
+
+		assertEquals(7_777, Insights.attemptSupplyCost(trip, 0));
+		assertEquals(67_777, Insights.deathsCost(trip));
+		assertFalse(Insights.attemptEstimated(trip));
+		InsightsView.DeathCosts costs = Insights.deathCosts(Arrays.asList(trip));
+		assertEquals(7_777, costs.getAttemptSupplies());
+		assertFalse(costs.isAttemptEstimated());
+
+		// One older death beside it: the total is partly an estimate again
+		death(trip, T0 + 52 * 60_000L, 0);
+		assertTrue(Insights.deathCosts(Arrays.asList(trip)).isAttemptEstimated());
 	}
 
 	@Test

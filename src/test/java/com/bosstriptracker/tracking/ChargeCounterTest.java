@@ -1,6 +1,7 @@
 package com.bosstriptracker.tracking;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import com.google.common.collect.ImmutableSet;
 import com.bosstriptracker.model.ChargeType;
 import java.io.BufferedReader;
@@ -334,6 +335,59 @@ public class ChargeCounterTest
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.TOME_OF_FIRE));
 	}
 
+	/**
+	 * A hit belongs to the weapon it was made with, not the one worn when it lands: a spell cast with the shadow
+	 * that lands after the switch to the scythe is the shadow's. Each tick counts once, however many hits land.
+	 */
+	@Test
+	public void hitTicksGoToTheWeaponOfTheAttack()
+	{
+		Map<Integer, Integer> hits = new java.util.HashMap<>();
+		ChargeCounter counter = new ChargeCounter(MELEE::contains);
+		// Before any animation is seen, the weapon worn counts
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1));
+		counter.hitsplat(2, HitsplatID.DAMAGE_ME, 30);
+		counter.animation(5, 9493);
+		counter.gearChanged(6, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, -1));
+		counter.hitsplat(7, HitsplatID.DAMAGE_ME, 40);
+		counter.animation(8, AnimationID.SCYTHE_OF_VITUR_ATTACK);
+		counter.hitsplat(9, HitsplatID.DAMAGE_ME, 20);
+		counter.hitsplat(9, HitsplatID.DAMAGE_ME, 10);
+		counter.hitsplat(9, HitsplatID.BLOCK_ME, 0);
+		// A miss still shows the weapon in use
+		counter.animation(12, AnimationID.SCYTHE_OF_VITUR_ATTACK);
+		counter.hitsplat(13, HitsplatID.BLOCK_ME, 0);
+		// Nothing worn and no attack: no weapon to count
+		ChargeCounter unarmed = new ChargeCounter(MELEE::contains);
+		unarmed.hitsplat(3, HitsplatID.DAMAGE_ME, 1);
+		unarmed.process(20, (type, n) -> { }, weapon -> hits.merge(weapon, 1, Integer::sum));
+		assertTrue(hits.isEmpty());
+
+		counter.process(20, (type, n) -> { }, weapon -> hits.merge(weapon, 1, Integer::sum));
+
+		assertEquals(Integer.valueOf(2), hits.get(ItemID.TUMEKENS_SHADOW));
+		assertEquals(Integer.valueOf(2), hits.get(ItemID.SCYTHE_OF_VITUR));
+		assertEquals(2, hits.size());
+	}
+
+	/**
+	 * The Phosani's trip of 2026-09-28, fought with the scythe and Tumeken's shadow: both show up as the trip's
+	 * weapons, with nothing else near them.
+	 */
+	@Test
+	public void replayedPhosanisTripCountsItsWeapons() throws Exception
+	{
+		replay("charge-test-phosani.log");
+
+		// 132 scythe attacks and 135 shadow casts in that log
+		assertEquals(Integer.valueOf(133), weaponHits.get(ItemID.SCYTHE_OF_VITUR));
+		assertEquals(Integer.valueOf(134), weaponHits.get(ItemID.TUMEKENS_SHADOW));
+		int all = weaponHits.values().stream().mapToInt(Integer::intValue).sum();
+		assertTrue(all - 133 - 134 < all / 8);
+	}
+
+	private final Map<Integer, Integer> weaponHits = new java.util.HashMap<>();
+
 	private Map<ChargeType, Integer> replay(String resource) throws Exception
 	{
 		return replay(resource, Integer.MAX_VALUE);
@@ -426,7 +480,9 @@ public class ChargeCounterTest
 			}
 		}
 
-		counter.process(Integer.MAX_VALUE, (type, n) -> used.merge(type, n, Integer::sum));
+		weaponHits.clear();
+		counter.process(Integer.MAX_VALUE, (type, n) -> used.merge(type, n, Integer::sum),
+			weapon -> weaponHits.merge(weapon, 1, Integer::sum));
 		return used;
 	}
 

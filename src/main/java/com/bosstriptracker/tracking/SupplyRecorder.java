@@ -124,6 +124,27 @@ class SupplyRecorder
 	}
 
 	/**
+	 * A new trip starts carrying this: kept on the trip so that what came back unused can be worked out later.
+	 * What was used in the minute before (counted toward the trip) is put back, as it was carried for the trip too.
+	 */
+	void carriedIn(Map<Integer, Long> everything)
+	{
+		Map<Integer, Long> carried = accounting.carried(everything);
+		if (carried == null)
+		{
+			return;
+		}
+		for (ItemEntry used : s.currentTrip.getSupplies())
+		{
+			if (!used.isCharges())
+			{
+				carried.merge(used.getItemId(), used.getQuantity(), Long::sum);
+			}
+		}
+		s.currentTrip.setCarriedIn(carried);
+	}
+
+	/**
 	 * A trip starts or resumes: supplies used in the minute before count toward it.
 	 */
 	void entered(long now)

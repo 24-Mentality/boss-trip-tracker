@@ -174,6 +174,7 @@ public class ViewBuilder
 			.droppedCost(TripMath.droppedCost(trip))
 			.deathCost(TripMath.deathCost(trip))
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
+			.deathAttemptEstimated(Insights.attemptEstimated(trip))
 			.netProfit(TripMath.netProfit(trip))
 			.averageKillMs(TripMath.averageKillMs(Collections.singletonList(trip)))
 			.fastestKillMs(TripMath.fastestKillMs(Collections.singletonList(trip)))

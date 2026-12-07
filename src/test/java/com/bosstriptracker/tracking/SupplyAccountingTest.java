@@ -476,4 +476,34 @@ public class SupplyAccountingTest
 	{
 		return new SupplyReplay("supply-test-maggot-king.log", 11645).converted(ItemID.DULL_ZAROSIAN_MEDAL);
 	}
+
+	/**
+	 * What a trip starts with, kept for working out what came back unused: potions as doses of their full-dose
+	 * item, food, runes and ammo by item, and no gear.
+	 */
+	@Test
+	public void carriedCountsWhatCanBeUsedUp()
+	{
+		FakeItems items = new FakeItems()
+			.item(ItemID._4DOSEPRAYERRESTORE, "Prayer potion(4)", 9_000)
+			.item(ItemID._3DOSEPRAYERRESTORE, "Prayer potion(3)", 7_000)
+			.item(ItemID._1DOSEPRAYERRESTORE, "Prayer potion(1)", 2_500)
+			.food(ItemID.ANGLERFISH, "Anglerfish", 1_700)
+			.item(ItemID.WRATHRUNE, "Wrath rune", 300)
+			.ammo(ItemID.DRAGON_ARROW, "Dragon arrow", 1_500)
+			.gear(ItemID.TUMEKENS_SHADOW, "Tumeken's shadow", 1_000_000_000)
+			.gear(ItemID.TORVA_HELM, "Torva full helm", 300_000_000);
+		items.stackable.add(ItemID.WRATHRUNE);
+		SupplyAccounting accounting = new SupplyAccounting(items);
+
+		Map<Integer, Long> carried = accounting.carried(ImmutableMap.<Integer, Long>builder()
+			.put(ItemID._4DOSEPRAYERRESTORE, 3L).put(ItemID._3DOSEPRAYERRESTORE, 1L).put(ItemID._1DOSEPRAYERRESTORE, 2L)
+			.put(ItemID.ANGLERFISH, 8L).put(ItemID.WRATHRUNE, 4_000L).put(ItemID.DRAGON_ARROW, 566L)
+			.put(ItemID.TUMEKENS_SHADOW, 1L).put(ItemID.TORVA_HELM, 1L).build());
+
+		assertEquals(ImmutableMap.of(ItemID._4DOSEPRAYERRESTORE, 17L, ItemID.ANGLERFISH, 8L, ItemID.WRATHRUNE, 4_000L,
+			ItemID.DRAGON_ARROW, 566L), carried);
+		assertNull(accounting.carried(ImmutableMap.of(ItemID.TORVA_HELM, 1L)));
+		assertNull(accounting.carried(Collections.emptyMap()));
+	}
 }

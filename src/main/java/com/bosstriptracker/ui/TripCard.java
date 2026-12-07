@@ -75,8 +75,9 @@ class TripCard extends JPanel
 		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0)
 		{
 			below.add(note(deathLine(trip), UiFormat.LOSS,
-				"What dying on this trip cost: the fees paid, and an estimate of the supplies used on the attempts that"
-					+ " ended in a death (the trip's supplies by the share of its time those attempts took)."));
+				"What dying on this trip cost: the fees paid, and the supplies used on the attempts that ended in a death"
+					+ (trip.isDeathAttemptEstimated() ? " (an estimate for deaths from before this was recorded: the"
+					+ " trip's supplies by the share of its time those attempts took)." : ".")));
 		}
 		if (!records.isEmpty())
 		{
@@ -128,7 +129,8 @@ class TripCard extends JPanel
 	static String deathLine(TripView trip)
 	{
 		return (trip.getDeaths() == 1 ? "Death cost " : "Deaths cost ") + UiFormat.gp(trip.getDeathCost())
-			+ (trip.getDeathAttemptCost() > 0 ? " + about " + UiFormat.gp(trip.getDeathAttemptCost()) + " supplies" : "");
+			+ (trip.getDeathAttemptCost() > 0 ? " + " + (trip.isDeathAttemptEstimated() ? "about " : "")
+			+ UiFormat.gp(trip.getDeathAttemptCost()) + " supplies" : "");
 	}
 
 	private static JLabel note(String text, Color color, String tooltip)
