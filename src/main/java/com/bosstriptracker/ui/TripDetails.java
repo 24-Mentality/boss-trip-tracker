@@ -24,14 +24,25 @@ class TripDetails extends JPanel
 	private final ItemSection loot;
 	private final ItemSection supplies;
 	private final ItemSection dropped;
+	private final List<com.bosstriptracker.view.DeathRecapView> recaps;
 
 	/**
 	 * @param statePrefix "trip" for the Trip tab, "history" for History cards (which all share one state per box)
 	 */
 	TripDetails(ItemManager itemManager, SectionStates states, String statePrefix, TripView trip)
 	{
+		this(itemManager, states, statePrefix, trip, null);
+	}
+
+	/**
+	 * @param recapActions what a death recap's links do; null to leave recaps out
+	 */
+	TripDetails(ItemManager itemManager, SectionStates states, String statePrefix, TripView trip,
+		DeathRecapPanel.Actions recapActions)
+	{
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
+		recaps = recapActions == null ? java.util.Collections.emptyList() : trip.getRecaps();
 
 		loot = new ItemSection(itemManager, states, statePrefix + ".loot", false, "Loot", trip.getLoot(),
 			"No loot yet", lootStats(trip));
@@ -49,6 +60,14 @@ class TripDetails extends JPanel
 		{
 			dropped = null;
 		}
+		// The newest death first: on a raid with several, the one that ended it
+		for (int i = recaps.size() - 1; i >= 0; i--)
+		{
+			DeathRecapPanel recap = new DeathRecapPanel(recaps.get(i), recapActions);
+			recap.setAlignmentX(LEFT_ALIGNMENT);
+			add(javax.swing.Box.createVerticalStrut(4));
+			add(recap);
+		}
 	}
 
 	/**
@@ -58,7 +77,7 @@ class TripDetails extends JPanel
 	 */
 	boolean update(TripView trip)
 	{
-		if ((dropped == null) != trip.getDropped().isEmpty())
+		if ((dropped == null) != trip.getDropped().isEmpty() || !recaps.equals(trip.getRecaps()))
 		{
 			return false;
 		}

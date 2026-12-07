@@ -84,7 +84,8 @@ public class TrackerPanel extends PluginPanel
 
 		this.itemManager = itemManager;
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
-			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), () -> promptProfitGoal(actions));
+			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), () -> promptProfitGoal(actions),
+			recapActions(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
 			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag, new TripCard.SplitMenu()
 			{
@@ -105,7 +106,7 @@ public class TrackerPanel extends PluginPanel
 				{
 					promptRemoveTeamDrop(trip, actions);
 				}
-			});
+			}, recapActions(actions));
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
 			tripId -> showTrip(tripId, actions));
 
@@ -424,6 +425,24 @@ public class TrackerPanel extends PluginPanel
 	/**
 	 * @return the number of people, 0 for no split, or null if the text is neither
 	 */
+	private static DeathRecapPanel.Actions recapActions(PanelActions actions)
+	{
+		return new DeathRecapPanel.Actions()
+		{
+			@Override
+			public void shareRecap(com.bosstriptracker.view.DeathRecapView recap)
+			{
+				actions.shareRecap(recap);
+			}
+
+			@Override
+			public void showReplay(com.bosstriptracker.view.DeathRecapView recap)
+			{
+				actions.showReplay(recap);
+			}
+		};
+	}
+
 	static Integer parseSplitSize(String text)
 	{
 		String digits = text.trim();

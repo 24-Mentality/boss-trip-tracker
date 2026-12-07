@@ -73,6 +73,16 @@ public interface PanelActions
 	void shareWrapped(boolean year);
 
 	/**
+	 * Copies a death recap as an image and saves it to the screenshots folder.
+	 */
+	void shareRecap(com.bosstriptracker.view.DeathRecapView recap);
+
+	/**
+	 * Shows the folder a death's replay was saved in.
+	 */
+	void showReplay(com.bosstriptracker.view.DeathRecapView recap);
+
+	/**
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.
 	 */
 	void showTrip(String tripId);

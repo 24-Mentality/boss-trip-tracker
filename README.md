@@ -46,6 +46,9 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
   and optional automatic screenshots after a unique or pet.
 - **Kill goals** with kills per hour and time to goal, and an optional overlay box.
+- **Death recap:** after a trip you died on, a look back at the last 12 seconds: your hitpoints
+  and prayer, the hits you took and what you ate, with what the death cost. Shown only once the
+  trip is over, never during a fight.
 
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
 Desert Treasure II (Vardorvis, Duke Sucellus, the Whisperer and the Leviathan), Vorkath, the
@@ -451,6 +454,30 @@ For the Maggot King:
   were. With GE price then, the Lifetime tab can also show loot at today's prices (**Show
   today's value**).
 - Hover a supply on the Lifetime tab for how much of it a kill takes on average.
+
+### Death recap
+
+When you die on a trip, the plugin keeps what it saw over the 20 game ticks (12 seconds) before:
+your hitpoints and prayer points at the end of each tick, the prayers you had on, each hitsplat
+on you with its amount, and the food and potions you used. Once the trip has ended (at a raid,
+once the raid is over) the trip's card in History, and the Trip tab while it shows that trip,
+gets a **Death recap** box: what the death cost (the fee and the supplies used on that attempt),
+a small graph of hitpoints (red) and prayer (blue) with the damage of each tick as a bar, the
+prayers on before the death, and the list of hits, newest last. **Copy recap card** makes an
+image of it for Discord, saved like a share card.
+
+- It is a record, not a coach: it lists what happened and gives no findings, tips or warnings,
+  and nothing is drawn, said or shown while you are fighting.
+- A hit's source is only named when it's plain: poison, venom, burn and bleed say so themselves;
+  otherwise it is the one NPC whose projectile reached you in that tick, or, with no projectile,
+  the one NPC attacking you. With two candidates the line reads "source unknown". Only NPCs are
+  ever named, never a player. No attack styles, timings or animations are looked at.
+- The newest 20 recaps are kept per account, in
+  `~/.runelite/plugin-data/boss-trip-tracker/death-recaps-<account>/`, one small file each. They
+  aren't part of the history export, and deleting a trip deletes its recaps. Turn **Keep a death recap** off (Death recap settings) to
+  stop keeping them.
+- Unverified until checked in game: the source of a hit (the projectile and attacker rules were
+  built from RuneLite's API, not from a logged death).
 
 ### Data
 

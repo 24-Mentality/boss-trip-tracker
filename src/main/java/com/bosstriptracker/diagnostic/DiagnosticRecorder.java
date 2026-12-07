@@ -666,6 +666,34 @@ public class DiagnosticRecorder
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
 		Hitsplat hitsplat = event.getHitsplat();
+		if (isRecording() && event.getActor() == client.getLocalPlayer())
+		{
+			// For checking the death recap: what hit you, your hitpoints and prayer, and the NPCs it could be from
+			// (those facing you, and those whose projectiles aimed at you are in flight, with the cycles left)
+			StringBuilder facing = new StringBuilder();
+			for (NPC npc : client.getTopLevelWorldView().npcs())
+			{
+				if (npc.getInteracting() == client.getLocalPlayer())
+				{
+					facing.append(facing.length() == 0 ? "" : ", ").append(npc.getName());
+				}
+			}
+			StringBuilder projectiles = new StringBuilder();
+			for (net.runelite.api.Projectile projectile : client.getProjectiles())
+			{
+				if (projectile.getTargetActor() == client.getLocalPlayer() && projectile.getSourceActor() instanceof NPC)
+				{
+					projectiles.append(projectiles.length() == 0 ? "" : ", ").append(projectile.getSourceActor().getName())
+						.append(' ').append(projectile.getEndCycle() - client.getGameCycle());
+				}
+			}
+			record("HITME", "type=" + hitsplat.getHitsplatType()
+				+ " amount=" + hitsplat.getAmount()
+				+ " hp=" + client.getBoostedSkillLevel(net.runelite.api.Skill.HITPOINTS)
+				+ " prayer=" + client.getBoostedSkillLevel(net.runelite.api.Skill.PRAYER)
+				+ " facing=[" + facing + "] projectiles=[" + projectiles + "]");
+			return;
+		}
 		if (!isRecording() || !hitsplat.isMine() || event.getActor() == client.getLocalPlayer())
 		{
 			return;

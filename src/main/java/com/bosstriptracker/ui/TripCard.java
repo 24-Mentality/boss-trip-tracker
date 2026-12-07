@@ -28,6 +28,7 @@ class TripCard extends JPanel
 	private final ItemManager itemManager;
 	private final SectionStates sectionStates;
 	private final TripView trip;
+	private final DeathRecapPanel.Actions recapActions;
 	private final JPanel header = new JPanel(new BorderLayout());
 	private JPanel body;
 	private boolean expanded;
@@ -37,8 +38,9 @@ class TripCard extends JPanel
 	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
 		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records, Consumer<TripView> onEditTags,
-		SplitMenu splitMenu)
+		SplitMenu splitMenu, DeathRecapPanel.Actions recapActions)
 	{
+		this.recapActions = recapActions;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.trip = trip;
@@ -79,6 +81,12 @@ class TripCard extends JPanel
 				"What dying on this trip cost: the fees paid, and the supplies used on the attempts that ended in a death"
 					+ (trip.isDeathAttemptEstimated() ? " (an estimate for deaths from before this was recorded: the"
 					+ " trip's supplies by the share of its time those attempts took)." : ".")));
+		}
+		if (!trip.getRecaps().isEmpty())
+		{
+			below.add(note(trip.getRecaps().size() == 1 ? "Death recap inside" : trip.getRecaps().size() + " death recaps inside",
+				UiFormat.MUTED_TEXT, "Open the trip for a look back at the seconds before you died: your hitpoints and"
+					+ " prayer, the hits you took and what you ate."));
 		}
 		if (trip.getSplitSize() > 0)
 		{
@@ -274,7 +282,7 @@ class TripCard extends JPanel
 			TripSummaryCard card = new TripSummaryCard();
 			card.setTrip(trip, System.currentTimeMillis());
 			body.add(card, BorderLayout.NORTH);
-			body.add(new TripDetails(itemManager, sectionStates, "history", trip), BorderLayout.CENTER);
+			body.add(new TripDetails(itemManager, sectionStates, "history", trip, recapActions), BorderLayout.CENTER);
 			add(body, BorderLayout.CENTER);
 		}
 		if (body != null)

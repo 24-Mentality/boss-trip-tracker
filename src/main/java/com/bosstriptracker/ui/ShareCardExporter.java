@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.Wrapped;
 import java.awt.Image;
@@ -53,6 +54,7 @@ public class ShareCardExporter
 	private final ExecutorService executor;
 	private final ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.systemDefault());
 	private final WrappedRenderer wrappedRenderer = new WrappedRenderer(ZoneId.systemDefault());
+	private final DeathRecapRenderer recapRenderer = new DeathRecapRenderer(ZoneId.systemDefault());
 
 	public ShareCardExporter(Client client, ItemManager itemManager, ImageCapture imageCapture,
 		ChatMessageManager chatMessageManager, ExecutorService executor)
@@ -101,6 +103,14 @@ public class ShareCardExporter
 			ids.add(drop.getItemId());
 		}
 		withIcons(ids, icons -> export(wrappedRenderer.render(card, icons::get), card.getTitle(), onMessage, onCopied));
+	}
+
+	/**
+	 * Copies and saves a death recap card. Call on the Swing thread.
+	 */
+	public void share(DeathRecapView recap, Consumer<String> onMessage, Runnable onCopied)
+	{
+		export(recapRenderer.render(recap), recap.getBossName() + " death recap", onMessage, onCopied);
 	}
 
 	/**

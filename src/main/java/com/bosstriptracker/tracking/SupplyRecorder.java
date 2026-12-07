@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntConsumer;
 import java.util.function.ObjIntConsumer;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,6 +61,9 @@ class SupplyRecorder
 	 */
 	private final ObjIntConsumer<Map<Integer, Long>> gravePayments;
 	private final SupplyAccounting accounting;
+	private IntConsumer onEaten = itemId ->
+	{
+	};
 	private final Map<Integer, Long> pendingDrops = new HashMap<>();
 	/**
 	 * Worn ammo, and a worn weapon that stacks (knives, darts): your own lands on the floor and can be picked back up.
@@ -92,6 +96,14 @@ class SupplyRecorder
 		this.convertedItems = convertedItems;
 		this.gravePayments = gravePayments;
 		this.accounting = new SupplyAccounting(prices);
+	}
+
+	/**
+	 * @param onEaten told the item of each food eaten or potion drunk on a trip (a potion by its full-dose item)
+	 */
+	void setOnEaten(IntConsumer onEaten)
+	{
+		this.onEaten = onEaten;
 	}
 
 	/**
@@ -388,6 +400,10 @@ class SupplyRecorder
 			for (ItemEntry entry : used)
 			{
 				ItemEntries.merge(s.currentTrip.getSupplies(), entry);
+				if (!entry.isCharges() && (entry.isPerDose() || prices.isFood(entry.getItemId())))
+				{
+					onEaten.accept(entry.getItemId());
+				}
 			}
 			s.viewDirty = true;
 			keeper.requestSave();

@@ -56,6 +56,7 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
@@ -104,6 +105,13 @@ import net.runelite.client.game.ItemStack;
 import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.client.util.QuantityFormatter;
 import net.runelite.client.util.Text;
+import com.bosstriptracker.model.DeathRecap;
+import com.bosstriptracker.persistence.DeathRecapStore;
+import net.runelite.api.Prayer;
+import net.runelite.api.Projectile;
+import net.runelite.api.Skill;
+import net.runelite.api.events.InteractingChanged;
+import net.runelite.api.events.NpcDespawned;
 import net.runelite.http.api.loottracker.LootRecordType;
 
 /**
@@ -202,6 +210,31 @@ public class TripTracker
 	private AllTimeCounts allTimeCache;
 	private String allTimeCacheKey;
 	private List<TripView> historyViews = Collections.emptyList();
+
+	private final DeathRecapStore recapStore;
+	private final DeathRecorder deathRecorder = new DeathRecorder();
+	/**
+	 * This account's death recaps, oldest first.
+	 */
+	private List<DeathRecap> recaps = new ArrayList<>();
+	/**
+	 * Where the replays of those deaths were saved, by the time of the death.
+	 */
+	private final Map<Long, String> replays = new HashMap<>();
+	/**
+	 * The NPCs attacking or otherwise facing you, kept from their own events while on a trip.
+	 */
+	private final Set<NPC> facingMe = new HashSet<>();
+	/**
+	 * The NPCs whose projectiles aimed at you land in the tick now running.
+	 */
+	private List<String> landingOnMe = Collections.emptyList();
+	/**
+	 * A death in the tick now running: its recap is made when the tick is over.
+	 */
+	private Trip recapTrip;
+	private BossDefinition recapBoss;
+	private long recapDiedAt;
 	private List<TripTags.Count> historyTags = Collections.emptyList();
 	/**
 	 * What the finished trips since the profit goal was set have made, and what that was worked out from.
@@ -218,7 +251,7 @@ public class TripTracker
 	private int historyLimit = HISTORY_PAGE;
 
 	public TripTracker(Client client, ClientThread clientThread, BossTripTrackerConfig config,
-		PriceService prices, HistoryStore store, Gson gson, ScheduledExecutorService executor,
+		PriceService prices, HistoryStore store, DeathRecapStore recapStore, Gson gson, ScheduledExecutorService executor,
 		Consumer<PanelState> stateListener, Consumer<String> alerter, Consumer<BossDefinition> onNotableDrop,
 		Runnable onLairEntered, ConfigManager configManager, BossRegistry registry)
 	{
@@ -229,6 +262,7 @@ public class TripTracker
 		this.prices = prices;
 		this.viewBuilder = new ViewBuilder(prices);
 		this.store = store;
+		this.recapStore = recapStore;
 		this.gson = gson;
 		this.executor = executor;
 		this.stateListener = stateListener;
@@ -322,6 +356,13 @@ public class TripTracker
 		this.polishTracker = new PolishTracker(registry, prices, host);
 		this.supplies = new SupplyRecorder(s, keeper, config, prices, recentClicks, eggTracker, polishTracker, loot, raids,
 			convertedItems, this::recordGraveMovePayment);
+		supplies.setOnEaten(itemId ->
+		{
+			if (isRecapping())
+			{
+				deathRecorder.consumed(itemId);
+			}
+		});
 		for (BossDefinition boss : registry.all())
 		{
 			convertedItems.addAll(boss.getConvertedItems());
@@ -379,6 +420,10 @@ public class TripTracker
 		polishTracker.reset();
 		eggTracker.reset();
 		raids.reset();
+		deathRecorder.clear();
+		facingMe.clear();
+		landingOnMe = Collections.emptyList();
+		recapTrip = null;
 	}
 
 	/**
@@ -766,6 +811,7 @@ public class TripTracker
 				continue;
 			}
 			boss.getTrips().remove(trip);
+			forgetRecaps(recap -> recap.getTripId().equals(trip.getId()));
 			if (trip == s.currentTrip)
 			{
 				forgetCurrentTrip();
@@ -806,6 +852,8 @@ public class TripTracker
 			keeper.monthChanged(s.selectedBoss.getId(), trip);
 		}
 		boss.getTrips().clear();
+		String clearedBoss = s.selectedBoss.getId();
+		forgetRecaps(recap -> recap.getBossId().equals(clearedBoss));
 		if (s.tripBoss == s.selectedBoss)
 		{
 			forgetCurrentTrip();
@@ -1120,6 +1168,7 @@ public class TripTracker
 		loot.applyLootFallback(tick);
 		polishTracker.tick(tick);
 		attemptCost.tick(s.currentTrip, tick);
+		recapTick();
 		if (s.deathEndsTripAt != null)
 		{
 			// The tick you died in has been counted: the trip ends where you stand
@@ -1273,6 +1322,14 @@ public class TripTracker
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
 		Hitsplat hitsplat = event.getHitsplat();
+		if (event.getActor() == client.getLocalPlayer())
+		{
+			if (isRecapping())
+			{
+				deathRecorder.hit(hitsplat.getHitsplatType(), hitsplat.getAmount(), landingOnMe, facingNames());
+			}
+			return;
+		}
 		if (hitsplat.isMine() && event.getActor() instanceof NPC)
 		{
 			chargeCounter.hitsplat(client.getTickCount(), hitsplat.getHitsplatType(), hitsplat.getAmount());
@@ -1555,6 +1612,186 @@ public class TripTracker
 			&& boss.getRegions().contains(WorldPoint.fromLocalInstance(client, npc.getLocalLocation()).getRegionID()))
 		{
 			entryEvidence.seen(boss.getId(), client.getTickCount());
+		}
+	}
+
+	/**
+	 * Deleted trips take their death recaps (and replays) with them.
+	 */
+	private void forgetRecaps(Predicate<DeathRecap> gone)
+	{
+		List<Long> deaths = new ArrayList<>();
+		for (DeathRecap recap : recaps)
+		{
+			if (gone.test(recap))
+			{
+				deaths.add(recap.getDiedAt());
+			}
+		}
+		if (deaths.isEmpty())
+		{
+			return;
+		}
+		recaps.removeIf(gone);
+		deaths.forEach(replays::remove);
+		viewBuilder.setRecaps(recaps, replays);
+		recapStore.delete(s.accountHash, deaths);
+	}
+
+	/**
+	 * Whether the ticks of this trip are being kept for a death recap.
+	 */
+	private boolean isRecapping()
+	{
+		return s.inArea && s.currentTrip != null && config.deathRecap();
+	}
+
+	/**
+	 * The end of a tick, for the death recap: your hitpoints and prayer, and whose projectiles land on you next tick.
+	 */
+	private void recapTick()
+	{
+		if (!isRecapping())
+		{
+			if (!deathRecorder.isEmpty())
+			{
+				deathRecorder.clear();
+			}
+			facingMe.clear();
+			landingOnMe = Collections.emptyList();
+			recapTrip = null;
+			return;
+		}
+		deathRecorder.tick(client.getBoostedSkillLevel(Skill.HITPOINTS), client.getBoostedSkillLevel(Skill.PRAYER),
+			activePrayers());
+		if (recapTrip != null)
+		{
+			finishRecap();
+		}
+
+		List<String> landing = null;
+		Player me = client.getLocalPlayer();
+		int cycle = client.getGameCycle();
+		for (Projectile projectile : client.getProjectiles())
+		{
+			if (projectile.getTargetActor() == me && projectile.getSourceActor() instanceof NPC
+				&& projectile.getEndCycle() - cycle <= CYCLES_A_TICK)
+			{
+				if (landing == null)
+				{
+					landing = new ArrayList<>();
+				}
+				landing.add(npcName((NPC) projectile.getSourceActor()));
+			}
+		}
+		landingOnMe = landing == null ? Collections.emptyList() : landing;
+	}
+
+	/**
+	 * Client cycles (20 ms) in a game tick.
+	 */
+	private static final int CYCLES_A_TICK = 30;
+
+	private List<String> activePrayers()
+	{
+		List<String> on = null;
+		for (Prayer prayer : Prayer.values())
+		{
+			if (client.isPrayerActive(prayer))
+			{
+				if (on == null)
+				{
+					on = new ArrayList<>();
+				}
+				on.add(prayer.name());
+			}
+		}
+		return on;
+	}
+
+	private List<String> facingNames()
+	{
+		if (facingMe.isEmpty())
+		{
+			return Collections.emptyList();
+		}
+		List<String> names = new ArrayList<>();
+		for (NPC npc : facingMe)
+		{
+			names.add(npcName(npc));
+		}
+		return names;
+	}
+
+	private static String npcName(NPC npc)
+	{
+		String name = npc.getName();
+		return name == null ? null : Text.removeTags(name);
+	}
+
+	/**
+	 * You died on a trip: its last ticks become a recap, at the end of the tick when the death is happening now.
+	 */
+	private void recapDeath(Trip trip, BossDefinition boss, long diedAt, boolean atTickEnd)
+	{
+		if (!config.deathRecap() || deathRecorder.isEmpty())
+		{
+			return;
+		}
+		recapTrip = trip;
+		recapBoss = boss;
+		recapDiedAt = diedAt;
+		if (!atTickEnd)
+		{
+			// The death message, ticks after the death itself: the tick it comes in isn't over, and isn't needed
+			finishRecap();
+		}
+	}
+
+	private void finishRecap()
+	{
+		DeathRecap recap = deathRecorder.build(recapBoss.getId(), recapTrip.getId(), recapDiedAt,
+			client.getRealSkillLevel(Skill.HITPOINTS), client.getRealSkillLevel(Skill.PRAYER));
+		recapTrip = null;
+		recapBoss = null;
+		if (recap == null)
+		{
+			return;
+		}
+		recaps.add(recap);
+		while (recaps.size() > DeathRecapStore.KEEP)
+		{
+			recaps.remove(0);
+		}
+		viewBuilder.setRecaps(recaps, replays);
+		recapStore.save(s.accountHash, recap);
+		s.historyDirty = true;
+		s.viewDirty = true;
+	}
+
+	@Subscribe
+	public void onInteractingChanged(InteractingChanged event)
+	{
+		if (!(event.getSource() instanceof NPC))
+		{
+			return;
+		}
+		if (event.getTarget() != null && event.getTarget() == client.getLocalPlayer() && isRecapping())
+		{
+			facingMe.add((NPC) event.getSource());
+		}
+		else if (!facingMe.isEmpty())
+		{
+			facingMe.remove((NPC) event.getSource());
+		}
+	}
+
+	@Subscribe
+	public void onNpcDespawned(NpcDespawned event)
+	{
+		if (!facingMe.isEmpty())
+		{
+			facingMe.remove(event.getNpc());
 		}
 	}
 
@@ -1859,6 +2096,7 @@ public class TripTracker
 				DeathRecord death = new DeathRecord();
 				death.setAt(now);
 				s.currentTrip.getDeaths().add(death);
+				recapDeath(s.currentTrip, s.tripBoss, now, diedNow);
 				s.viewDirty = true;
 				keeper.requestSave();
 			}
@@ -1893,6 +2131,7 @@ public class TripTracker
 				pendingFeeEstimated = true;
 			}
 			s.currentTrip.getDeaths().add(death);
+			recapDeath(s.currentTrip, s.tripBoss, now, diedNow);
 			pendingDeath = death;
 			pendingDeathTrip = s.currentTrip;
 			pendingDeathIndex = s.currentTrip.getDeaths().size() - 1;
@@ -2132,6 +2371,20 @@ public class TripTracker
 		lastFinishedView = null;
 		s.selectedTag = null;
 		store.load(hash, result -> clientThread.invokeLater(() -> onHistoryLoaded(hash, result)));
+		recaps = new ArrayList<>();
+		viewBuilder.setRecaps(recaps, replays);
+		recapStore.load(hash, loaded -> clientThread.invokeLater(() ->
+		{
+			if (hash == s.accountHash)
+			{
+				// A death since the load began is already in the list
+				loaded.removeIf(recap -> recaps.stream().anyMatch(kept -> kept.getDiedAt() == recap.getDiedAt()));
+				loaded.addAll(recaps);
+				recaps = loaded;
+				viewBuilder.setRecaps(recaps, replays);
+				s.historyDirty = true;
+			}
+		}));
 	}
 
 	private void onHistoryLoaded(long hash, HistoryStore.LoadResult result)

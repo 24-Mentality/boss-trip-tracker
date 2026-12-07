@@ -71,6 +71,28 @@ public interface BossTripTrackerConfig extends Config
 	)
 	String screenshotSection = "screenshots";
 
+	@ConfigSection(
+		name = "Death recap",
+		description = "A look back at the seconds before a death on a trip, shown after the trip has ended",
+		position = 8,
+		closedByDefault = true
+	)
+	String deathRecapSection = "deathRecap";
+
+	@ConfigItem(
+		keyName = "deathRecap",
+		name = "Keep a death recap",
+		description = "When you die on a trip, keep your hitpoints, prayer, the hits you took and what you ate over the"
+			+ " 12 seconds before, to look at on the trip's card once the trip has ended. Nothing is shown while you"
+			+ " fight. The newest 20 are kept.",
+		section = deathRecapSection,
+		position = 0
+	)
+	default boolean deathRecap()
+	{
+		return true;
+	}
+
 	@ConfigItem(
 		keyName = "logoutGraceMinutes",
 		name = "Logout grace period",
