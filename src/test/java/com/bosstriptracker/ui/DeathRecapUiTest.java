@@ -90,6 +90,44 @@ public class DeathRecapUiTest
 		assertEquals(0, renderer.getTruncations());
 	}
 
+	/**
+	 * For looking at the panel's box: build/death-recap-panel-preview.png.
+	 */
+	@Test
+	public void thePanelShowsATypicalDeath() throws Exception
+	{
+		BufferedImage[] image = new BufferedImage[1];
+		javax.swing.SwingUtilities.invokeAndWait(() ->
+		{
+			DeathRecapPanel panel = new DeathRecapPanel(typical(), new DeathRecapPanel.Actions()
+			{
+				@Override
+				public void shareRecap(DeathRecapView recap)
+				{
+				}
+
+				@Override
+				public void showReplay(DeathRecapView recap)
+				{
+				}
+			});
+			panel.setSize(217, panel.getPreferredSize().height);
+			panel.doLayout();
+			for (java.awt.Component child : panel.getComponents())
+			{
+				child.doLayout();
+			}
+			assertTrue(panel.getPreferredSize().height > 150);
+			image[0] = new BufferedImage(217, panel.getPreferredSize().height, BufferedImage.TYPE_INT_RGB);
+			java.awt.Graphics2D g = image[0].createGraphics();
+			panel.printAll(g);
+			g.dispose();
+		});
+		File out = new File("build/death-recap-panel-preview.png");
+		out.getParentFile().mkdirs();
+		ImageIO.write(image[0], "PNG", out);
+	}
+
 	@Test
 	public void whatADeathCost()
 	{
