@@ -133,6 +133,34 @@ public class ChargeCounterTest
 	}
 
 	/**
+	 * A Whisperer kill and a Leviathan kill (2026-12-07). The bosses' hits put a graphic of their own on the player,
+	 * and a casting or launch graphic still showing a tick or two later is reported again with it: 7 times over 32
+	 * Tumeken's shadow casts (each with its attack animation), once over 4 Webweaver bow attacks (3 shots and a
+	 * special, 7 hitsplats). The Eye of Ayak's special showed its graphic twice, 5 ticks apart, each with a hit
+	 * (unverified against a Check).
+	 */
+	@Test
+	public void aCastGraphicStillShowingIsNotAnotherCast() throws Exception
+	{
+		Map<ChargeType, Integer> whisperer = replay("charge-test-whisperer.log");
+		assertEquals(Integer.valueOf(32), whisperer.get(ChargeType.TUMEKENS_SHADOW));
+		assertEquals(Integer.valueOf(2), whisperer.get(ChargeType.EYE_OF_AYAK));
+		assertEquals(Integer.valueOf(4), replay("charge-test-leviathan.log").get(ChargeType.WILDERNESS_WEAPON));
+
+		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
+		ChargeCounter counter = new ChargeCounter(MELEE::contains);
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1));
+		counter.spotAnimsChanged(5, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
+		counter.spotAnimsChanged(6, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING, 2446));
+		counter.spotAnimsChanged(7, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING, 2446));
+		counter.spotAnimsChanged(10, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
+		// The fastest of these weapons attacks every third tick
+		counter.spotAnimsChanged(13, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
+		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum));
+		assertEquals(Integer.valueOf(3), used.get(ChargeType.TUMEKENS_SHADOW));
+	}
+
+	/**
 	 * Two Phosani's Nightmare kills and a death (2026-09-28), switching between the scythe, Tumeken's shadow and
 	 * other weapons: no attack is lost to the switches. 132 scythe attacks, 7 of them missing with every hit (one more
 	 * only hit a totem, shown as a yellow hitsplat).

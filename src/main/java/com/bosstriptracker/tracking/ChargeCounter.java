@@ -2,6 +2,7 @@ package com.bosstriptracker.tracking;
 
 import com.google.common.collect.ImmutableSet;
 import com.bosstriptracker.model.ChargeType;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -96,6 +97,14 @@ class ChargeCounter
 	static final int THRALL_MAX_TICKS = 130;
 
 	/**
+	 * A casting or launch graphic stays on the player for a tick or two, and is reported again whenever another
+	 * graphic lands on them meanwhile (a boss's hit): seen 1 and 2 ticks after the cast at the Whisperer and the
+	 * Leviathan (2026-12-07), which counted 39 Tumeken's shadow charges for 32 casts. None of the weapons counted
+	 * by a graphic attacks more often than every 3 ticks, so one seen again this soon is the same cast.
+	 */
+	static final int CAST_GRAPHIC_LINGER_TICKS = 2;
+
+	/**
 	 * The crystal halberd's stab, slash and special attack (Sweep). Its spec was seen as 1203 in the Theatre of
 	 * Blood log; the others are the usual halberd animations (unverified).
 	 */
@@ -166,6 +175,10 @@ class ChargeCounter
 	 * The tick the current thrall was raised, or null with no thrall out.
 	 */
 	private Integer thrallRaisedTick;
+	/**
+	 * The tick each charge counted from a graphic was last counted.
+	 */
+	private final Map<ChargeType, Integer> lastCastTick = new EnumMap<>(ChargeType.class);
 
 	ChargeCounter(IntPredicate isMeleeWeapon)
 	{
@@ -180,6 +193,7 @@ class ChargeCounter
 		lastMeleeAttackTick = null;
 		pendingScytheTick = null;
 		thrallRaisedTick = null;
+		lastCastTick.clear();
 	}
 
 	/**
@@ -249,6 +263,21 @@ class ChargeCounter
 		}
 	}
 
+	/**
+	 * One charge for a cast or launch graphic, unless it's the graphic of a cast already counted
+	 * ({@link #CAST_GRAPHIC_LINGER_TICKS}).
+	 */
+	private void castGraphic(ChargeType type, int tick, Listener listener)
+	{
+		Integer last = lastCastTick.get(type);
+		if (last != null && tick > last && tick - last <= CAST_GRAPHIC_LINGER_TICKS)
+		{
+			return;
+		}
+		lastCastTick.put(type, tick);
+		listener.chargesUsed(type, 1);
+	}
+
 	private void evaluate(int tick, TickEvents events, Listener listener)
 	{
 		Map.Entry<Integer, Gear> gearEntry = gearByTick.floorEntry(tick);
@@ -266,12 +295,12 @@ class ChargeCounter
 		boolean fireCast = events.spotAnims.stream().anyMatch(FIRE_CAST_SPOTANIMS::contains);
 		if (fireCast && gear.getShield() == ItemID.TOME_OF_FIRE)
 		{
-			listener.chargesUsed(ChargeType.TOME_OF_FIRE, 1);
+			castGraphic(ChargeType.TOME_OF_FIRE, tick, listener);
 		}
 
 		if (events.spotAnims.stream().anyMatch(REVENANT_BOW_SPOTANIMS::contains))
 		{
-			listener.chargesUsed(ChargeType.WILDERNESS_WEAPON, 1);
+			castGraphic(ChargeType.WILDERNESS_WEAPON, tick, listener);
 		}
 
 		// A scythe attack whose hits all miss uses no charge (checked against the game's Check messages), so it's
@@ -298,27 +327,27 @@ class ChargeCounter
 		if (events.spotAnims.contains(SpotanimID.TUMEKENS_SHADOW_CASTING)
 			&& (gear.getWeapon() == ItemID.TUMEKENS_SHADOW || previousWeapon == ItemID.TUMEKENS_SHADOW))
 		{
-			listener.chargesUsed(ChargeType.TUMEKENS_SHADOW, 1);
+			castGraphic(ChargeType.TUMEKENS_SHADOW, tick, listener);
 		}
 
 		// From the wiki's Phosani's gear. The Eye of Ayak's cast graphic matched a Check exactly (52 of 52); its
 		// attack animation doesn't restart on every cast, so it's not used. The others aren't in a log yet
 		if (events.spotAnims.stream().anyMatch(SANGUINESTI_SPOTANIMS::contains) && worn(SANGUINESTI_STAVES, gear, previousWeapon))
 		{
-			listener.chargesUsed(ChargeType.SANGUINESTI_STAFF, 1);
+			castGraphic(ChargeType.SANGUINESTI_STAFF, tick, listener);
 		}
 		if (events.spotAnims.contains(SpotanimID.TOXIC_TOTS_CASTING) && worn(SWAMP_TRIDENTS, gear, previousWeapon))
 		{
-			listener.chargesUsed(ChargeType.TRIDENT_OF_THE_SWAMP, 1);
+			castGraphic(ChargeType.TRIDENT_OF_THE_SWAMP, tick, listener);
 		}
 		if (events.spotAnims.contains(SpotanimID.SLAYER_TOTS_CASTING) && worn(SEAS_TRIDENTS, gear, previousWeapon))
 		{
-			listener.chargesUsed(ChargeType.TRIDENT_OF_THE_SEAS, 1);
+			castGraphic(ChargeType.TRIDENT_OF_THE_SEAS, tick, listener);
 		}
 		if (events.spotAnims.stream().anyMatch(AYAK_SPOTANIMS::contains)
 			&& (gear.getWeapon() == ItemID.EYE_OF_AYAK || previousWeapon == ItemID.EYE_OF_AYAK))
 		{
-			listener.chargesUsed(ChargeType.EYE_OF_AYAK, 1);
+			castGraphic(ChargeType.EYE_OF_AYAK, tick, listener);
 		}
 		// One animation per shot: 5 animations for the 5 darts and 5 scales a pair of Checks showed (2026-09-29). Two
 		// more hitsplats in that log were the thrall's
