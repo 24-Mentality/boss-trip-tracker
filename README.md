@@ -37,11 +37,10 @@ Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and supplies; luc
 publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta bosses:** Vardorvis, Duke Sucellus, the Whisperer, the Leviathan, the Phantom Muspah and
-the Fractured Archive are marked **beta** in the dropdown, and so is the Theatre of Blood's Hard
-Mode chip. They were built from game logs and the OSRS Wiki and haven't been checked through a
-whole trip in game yet, so their tracking and numbers may be off. If something looks wrong at
-any boss, please open an issue.
+**Beta:** the Fractured Archive is marked **beta** in the dropdown, and so is the Theatre of
+Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and haven't been
+checked through a whole completed raid in game yet, so their tracking and numbers may be off.
+If something looks wrong at any boss, please open an issue.
 
 ## Requirements
 
@@ -228,7 +227,7 @@ the outside grace period, so walking out and back between kills keeps one trip.
   recorded as loot, not uniques: they mark progress towards the vestige.
 - The kill timer matches the game's fight clock: Vardorvis from your first hit on him (a miss
   counts), Duke Sucellus from "Duke Sucellus awakens...", the Whisperer and the Leviathan from
-  the boss appearing (the last two are the best fit to the logs and unverified).
+  the boss appearing.
 - Supplies follow the usual rules. The mushrooms, powders, salt and poisons gathered in Duke
   Sucellus' chamber are never supplies, nor is the pestle and mortar taken from its table.
   The Whisperer's Blackstone fragment changing form isn't one either.

@@ -11,7 +11,8 @@ import net.runelite.api.gameval.NpcID;
 
 /**
  * The Phantom Muspah, in its instanced cavern under Ghorrock. Regions, messages and the fight clock are from the
- * diagnostic log of 2026-10-23 (2 kills, KC 916 and 917); rates are from the OSRS Wiki.
+ * diagnostic log of 2026-10-23 (2 kills, KC 916 and 917), checked against a tracked trip on 2026-12-07 (KC 918 and
+ * 919); rates are from the OSRS Wiki.
  */
 public final class PhantomMuspahBoss extends TableBoss
 {
@@ -56,7 +57,7 @@ public final class PhantomMuspahBoss extends TableBoss
 		.build();
 
 	/**
-	 * Keys predicted from the NPC's name; RuneLite's Chat Commands lists "Phantom Muspah".
+	 * Both keys were listed on the account in the diagnostic log of 2026-12-07.
 	 */
 	private static final List<AllTimeSource> ALL_TIME = ImmutableList.of(
 		new AllTimeSource("drops_NPC_Phantom Muspah", "phantom muspah", null));
@@ -64,7 +65,6 @@ public final class PhantomMuspahBoss extends TableBoss
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Phantom Muspah")
-		.beta(true)
 		.iconItemId(ItemID.MUSPAHPET)
 		.nameNpcId(NpcID.MUSPAH)
 		// Its forms through the fight; a change between them doesn't restart the clock
@@ -86,7 +86,8 @@ public final class PhantomMuspahBoss extends TableBoss
 
 	/**
 	 * The game's clock started 5 ticks after the cavern loaded and, for the second kill, exactly 50 ticks after the
-	 * first (the wiki's respawn time): when the Muspah spawns. The spawn itself wasn't logged, so this is the best fit.
+	 * first (the wiki's respawn time): when the Muspah spawns. Exact on both kills of 2026-12-07, where the spawn was
+	 * logged (230 and 213 ticks before the kill-count messages of 2:18.00 and 2:07.80).
 	 */
 	@Override
 	public boolean isFightStartOnSpawn()
