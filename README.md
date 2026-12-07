@@ -45,6 +45,9 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   tag; set a GP target or an item to save for and watch it fill across every boss.
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
   and optional automatic screenshots after a unique or pet.
+- **All-time PvM card, from day one:** every boss RuneLite already has a kill count or loot for,
+  on one card, before you've tracked a single trip: total kills, loot, your top bosses, biggest
+  drops, best times and pets.
 - **Kill goals** with kills per hour and time to goal, and an optional overlay box.
 - **Death recap:** after a trip you died on, a look back at the last 12 seconds: your hitpoints
   and prayer, the hits you took and what you ate, with what the death cost. Shown only once the
@@ -166,14 +169,31 @@ If something looks wrong at any boss, please open an issue.
 - **Lifetime:** totals across all trips (net profit and GP/hr from tracked trips, where costs are
   known), the Open-stomach / Take-eggs split, and a note of when tracking began (the plugin only
   knows kills from after it was installed), then:
-  - **Wrapped** (the two buttons under the totals): one image of every boss's tracked trips this
-    year (in January, last year) or this month: time fighting, kills and raids, loot, costs, net
-    profit and deaths, your most played bosses, the best boss by net GP/hr (an hour or more of
-    fighting), the best trip, the most expensive death, the driest streak (the least likely run
-    of kills without a unique) and the busiest day, then the uniques and pets. A year needs 10
-    finished trips and a month 3; with fewer, the year or month before is used. It is copied to
-    the clipboard and saved like a share card, with your name per **Show my name on share
-    cards**. Only what this plugin tracked is on it.
+  - **Wrapped** (the year and month buttons under the totals): one image of every boss's tracked
+    trips this year (in January, last year) or this month: time fighting, kills and raids, loot,
+    costs, net profit and deaths, your most played bosses, the best boss by net GP/hr (an hour
+    or more of fighting), the best trip, the biggest single drop, the boss you died at most, the
+    most expensive death, the driest streak (the least likely run of kills without a unique;
+    only when fewer than one player in three goes that long) and the busiest day, then the
+    uniques and pets. A year needs 10 finished trips and a month 3; with fewer, the year or
+    month before is used. It is copied to the clipboard and saved like a share card, with your
+    name per **Show my name on share cards**. Only what this plugin tracked is on it.
+  - **All-time PvM** (the button under those): a card that needs nothing this plugin tracked, so
+    it works on the day you install it. It is made from what RuneLite's own plugins have saved
+    for the account: the kill counts, best times and pet list from Chat Commands, and the loot
+    from the Loot Tracker, for every boss and raid and not only the ones tracked here. It shows
+    your total boss kills and bosses, the loot RuneLite has at today's prices, your top five
+    bosses by loot (with loot per kill), the five you've killed most with your best time, your
+    three most valuable drops, and your pets. What it can't show, because RuneLite keeps none of
+    it: supplies, profit, time and deaths, and anything by year (the records are running totals
+    with no dates). The Loot Tracker also forgets a boss a year after its last drop and only has
+    kills made with it switched on, so a boss can read "4,342 kills · loot from 35": the loot
+    figure covers those 35. A boss counts when it has a kill count and is on the hiscores or
+    has an NPC or event loot record; skilling bosses (Wintertodt, Tempoross, Zalcano) are left
+    out, and records of players or pickpocketing are never read. Pets appear once you've opened
+    the Collection Log's pets page with Chat Commands on.
+  - **Customise...** (next to it): tick what goes on the Wrapped and all-time cards. The choice
+    is remembered.
   - **Drop chances:** Expected / Received bars for any unique, each unique and the pet,
     using your all-time kills and drops from RuneLite's Loot Tracker (and your kill count from
     Chat Commands) when available, otherwise the kills this plugin tracked. The tooltips give

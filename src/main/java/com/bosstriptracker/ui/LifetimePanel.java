@@ -16,6 +16,7 @@ import com.bosstriptracker.view.SupplyCategory;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.Words;
 import com.bosstriptracker.view.WrappedPeriod;
+import com.bosstriptracker.view.WrappedSection;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -28,8 +29,12 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -93,6 +98,8 @@ class LifetimePanel extends JPanel
 	private final MonthTrendChart monthChart = new MonthTrendChart();
 	private final JButton wrappedYear = new JButton();
 	private final JButton wrappedMonth = new JButton();
+	private final JButton wrappedAllTime = new JButton("All-time PvM");
+	private final JButton wrappedCustomise = new JButton("Customise...");
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
 	private final TagFilter tagFilter;
@@ -204,13 +211,20 @@ class LifetimePanel extends JPanel
 		card.add(footer, BorderLayout.SOUTH);
 		add(card);
 
-		JPanel wrapped = new JPanel(new GridLayout(1, 2, 4, 0));
+		JPanel wrapped = new JPanel(new GridLayout(2, 2, 4, 4));
 		wrapped.setOpaque(false);
 		wrapped.setAlignmentX(LEFT_ALIGNMENT);
 		wrapped.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
 		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
 		wrappedMonth.addActionListener(e -> actions.shareWrapped(false));
-		for (JButton button : new JButton[]{wrappedYear, wrappedMonth})
+		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
+		wrappedCustomise.addActionListener(e -> customiseWrapped());
+		wrappedAllTime.setToolTipText(UiFormat.tooltip("Every boss on one card from what RuneLite itself has saved, so it works"
+			+ " before you've tracked a trip: your kill counts, the loot the Loot Tracker has, your biggest drops, best times"
+			+ " and pets. Loot only: RuneLite keeps no supplies, time or deaths. Copied to the clipboard and saved to your"
+			+ " screenshots folder."));
+		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose what goes on the Wrapped and all-time cards."));
+		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
 		{
 			button.setFocusPainted(false);
 			button.setFont(FontManager.getRunescapeSmallFont());
@@ -550,6 +564,48 @@ class LifetimePanel extends JPanel
 	}
 
 	/**
+	 * A list of the cards' sections to tick or untick; the choice is kept.
+	 */
+	private void customiseWrapped()
+	{
+		Set<WrappedSection> hidden = actions.wrappedHidden();
+		JPanel list = new JPanel();
+		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+		Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
+		for (boolean allTime : new boolean[]{false, true})
+		{
+			JLabel heading = new JLabel(allTime ? "All-time card" : "Year and month cards");
+			heading.setFont(FontManager.getRunescapeBoldFont());
+			heading.setBorder(BorderFactory.createEmptyBorder(allTime ? 8 : 0, 0, 2, 0));
+			list.add(heading);
+			for (WrappedSection section : WrappedSection.values())
+			{
+				if (section.isAllTime() == allTime)
+				{
+					JCheckBox box = new JCheckBox(section.getLabel(), !hidden.contains(section));
+					boxes.put(section, box);
+					list.add(box);
+				}
+			}
+		}
+		int answer = JOptionPane.showConfirmDialog(this, list, "What goes on the cards", JOptionPane.OK_CANCEL_OPTION,
+			JOptionPane.PLAIN_MESSAGE);
+		if (answer != JOptionPane.OK_OPTION)
+		{
+			return;
+		}
+		Set<WrappedSection> chosen = EnumSet.noneOf(WrappedSection.class);
+		boxes.forEach((section, box) ->
+		{
+			if (!box.isSelected())
+			{
+				chosen.add(section);
+			}
+		});
+		actions.setWrappedHidden(chosen);
+	}
+
+	/**
 	 * The Wrapped buttons' labels follow the calendar; the cards under the item grids are only rebuilt on a change
 	 * (rebuilding loses their hover).
 	 */
@@ -558,8 +614,8 @@ class LifetimePanel extends JPanel
 		LocalDate today = LocalDate.now();
 		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).title());
 		UiFormat.setText(wrappedMonth, WrappedPeriod.monthFor(today).getFrom().getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
-		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, best boss and trip, driest"
-			+ " streak, uniques. Copied to the clipboard and saved to your screenshots folder.";
+		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, best boss and trip, biggest"
+			+ " drop, deaths, uniques. Copied to the clipboard and saved to your screenshots folder.";
 		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
 		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")));
 

@@ -36,6 +36,7 @@ import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.ProfitGoalView;
+import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.Splits;
@@ -153,6 +154,7 @@ public class TripTracker
 	private final Consumer<BossDefinition> onNotableDrop;
 	private final Runnable onLairEntered;
 	private final AllTimeRecords allTimeRecords;
+	private final PvmRecords pvmRecords;
 	private final InventoryLedger ledger;
 	private final AttemptCost attemptCost = new AttemptCost();
 	private final BossRegistry registry;
@@ -279,6 +281,7 @@ public class TripTracker
 		this.alerter = alerter;
 		this.onLairEntered = onLairEntered;
 		this.allTimeRecords = new AllTimeRecords(configManager, gson);
+		this.pvmRecords = new PvmRecords(configManager, gson);
 		this.keeper = new HistoryKeeper(s, store, gson, executor, clientThread, registry);
 		this.ledger = new InventoryLedger(client);
 		TrackerHost host = new Host();
@@ -759,6 +762,23 @@ public class TripTracker
 	}
 
 	/**
+	 * Every boss RuneLite has a kill count or loot for, on one card: it needs nothing this plugin tracked, so it works
+	 * on the day of install. Null when logged out or RuneLite has no boss records for the account. Client thread.
+	 *
+	 * @param showName whether the card carries the account's name
+	 */
+	public AllTimePvm allTimePvm(boolean showName)
+	{
+		if (client.getGameState() != GameState.LOGGED_IN)
+		{
+			return null;
+		}
+		String name = !showName ? null : s.history != null && s.history.getLastDisplayName() != null
+			? s.history.getLastDisplayName() : client.getLocalPlayer() != null ? client.getLocalPlayer().getName() : null;
+		return pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis());
+	}
+
+	/**
 	 * Every boss's trips in a year or month as a Wrapped card: the period asked for or, when it has too few trips,
 	 * the one before it. Null when neither has enough, or no history is loaded. Client thread.
 	 *
@@ -787,8 +807,8 @@ public class TripTracker
 		}
 		String name = showName ? s.history.getLastDisplayName() : null;
 		long now = System.currentTimeMillis();
-		Wrapped card = Wrapped.of(sources, period, ZoneId.systemDefault(), name, now);
-		return card != null ? card : Wrapped.of(sources, period.previous(), ZoneId.systemDefault(), name, now);
+		Wrapped card = Wrapped.of(sources, period, ZoneId.systemDefault(), name, now, prices::name);
+		return card != null ? card : Wrapped.of(sources, period.previous(), ZoneId.systemDefault(), name, now, prices::name);
 	}
 
 	/**

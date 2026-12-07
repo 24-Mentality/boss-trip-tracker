@@ -91,7 +91,7 @@ final class WrappedRenderer
 		List<Highlight> highlights = highlights(card);
 		int drops = card.getUniques().size() + card.getPets().size();
 		int height = PAD + 44 + GAP + 78 + GAP
-			+ 24 + card.getTopBosses().size() * BOSS_ROW + GAP
+			+ (card.getTopBosses().isEmpty() ? 0 : 24 + card.getTopBosses().size() * BOSS_ROW + GAP)
 			+ (highlights.isEmpty() ? 0 : 22 + highlights.size() * HIGHLIGHT_ROW + GAP)
 			+ (drops == 0 ? 0 : dropsHeight(drops) + GAP)
 			+ 12 + PAD;
@@ -108,7 +108,10 @@ final class WrappedRenderer
 			int y = PAD;
 			y = drawHeader(g, card, icons, y) + GAP;
 			y = drawTotals(g, card, y) + GAP;
-			y = drawBosses(g, card, icons, y) + GAP;
+			if (!card.getTopBosses().isEmpty())
+			{
+				y = drawBosses(g, card, icons, y) + GAP;
+			}
 			if (!highlights.isEmpty())
 			{
 				y = drawHighlights(g, highlights, y) + GAP;
@@ -198,7 +201,8 @@ final class WrappedRenderer
 			int netWidth = CardPaint.width(g, bold, net) + 6;
 			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.getName(), RIGHT - x - netWidth), x, row + 13);
 			CardPaint.textRight(g, bold, UiFormat.profitColor(boss.getNet()), net, RIGHT, row + 13);
-			String detail = hours(boss.getActiveMs()) + " · " + boss.getWords().count(boss.getKills())
+			String detail = hours(boss.getActiveMs()) + " · "
+				+ (boss.getKills() == 0 ? "none completed" : boss.getWords().count(boss.getKills()))
 				+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + UiFormat.gp(boss.gpPerHour()) + "/hr" : "");
 			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail, RIGHT - x), x, row + 26);
 			row += BOSS_ROW;
@@ -219,12 +223,27 @@ final class WrappedRenderer
 			lines.add(new Highlight("Best trip", card.getBestTrip().getBossName() + ", " + day(card.getBestTrip().getStartedAt()),
 				UiFormat.gp(card.getBestTrip().getNet()), UiFormat.profitColor(card.getBestTrip().getNet())));
 		}
+		if (card.getBiggestDrop() != null)
+		{
+			Wrapped.DropLine drop = card.getBiggestDrop();
+			// The boss goes in the caption when the item is named: the two don't fit on one line
+			lines.add(new Highlight(drop.getItemName() == null ? "Biggest drop" : "Biggest drop · " + drop.getBossName(),
+				drop.getItemName() == null ? drop.getBossName() : drop.getItemName(),
+				UiFormat.gp(drop.getValue()), UiFormat.profitColor(drop.getValue())));
+		}
+		if (card.getMostDeaths() != null)
+		{
+			lines.add(new Highlight("Most deaths", card.getMostDeaths().getBossName(),
+				String.format(Locale.ROOT, "%,d %s", card.getMostDeaths().getDeaths(), card.getMostDeaths().getDeaths() == 1 ? "death" : "deaths"),
+				Color.WHITE));
+		}
 		if (card.getWorstDeath() != null)
 		{
 			lines.add(new Highlight("Most expensive death", card.getWorstDeath().getBossName() + ", " + day(card.getWorstDeath().getAt()),
 				UiFormat.gp(-card.getWorstDeath().getCost()), UiFormat.LOSS));
 		}
-		if (card.getDriest() != null)
+		// An ordinary run without a unique is no highlight
+		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY)
 		{
 			Wrapped.Streak streak = card.getDriest();
 			lines.add(new Highlight("Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",

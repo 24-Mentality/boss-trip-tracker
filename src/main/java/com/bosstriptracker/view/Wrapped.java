@@ -8,15 +8,19 @@ import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
+import com.bosstriptracker.model.Valuation;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.IntFunction;
 import lombok.Builder;
 import lombok.Value;
 
@@ -25,7 +29,7 @@ import lombok.Value;
  * plugin tracked; rows with nothing to say are left null or empty and not drawn.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class Wrapped
 {
 	/**
@@ -36,6 +40,10 @@ public class Wrapped
 	 * Fighting time a boss needs in the period before its GP/hr can be the best.
 	 */
 	public static final long MIN_BEST_BOSS_MS = 3_600_000L;
+	/**
+	 * A dry streak is a highlight when at most this share of players go as long without a unique.
+	 */
+	public static final double NOTABLE_DRY = 1 / 3.0;
 
 	/**
 	 * One boss's history, for {@link #of}.
@@ -108,6 +116,31 @@ public class Wrapped
 		int kills;
 	}
 
+	/**
+	 * The most valuable single drop of the period.
+	 */
+	@Value
+	public static class DropLine
+	{
+		int itemId;
+		/**
+		 * Null when the name isn't known.
+		 */
+		String itemName;
+		String bossName;
+		long value;
+	}
+
+	/**
+	 * The boss died at most.
+	 */
+	@Value
+	public static class BossDeaths
+	{
+		String bossName;
+		int deaths;
+	}
+
 	String title;
 	/**
 	 * Null when names are turned off or unknown.
@@ -136,6 +169,8 @@ public class Wrapped
 	 */
 	List<BossLine> topBosses;
 	TripLine bestTrip;
+	DropLine biggestDrop;
+	BossDeaths mostDeaths;
 	DeathLine worstDeath;
 	Streak driest;
 	/**
@@ -157,10 +192,57 @@ public class Wrapped
 	}
 
 	/**
-	 * @param sources every boss with its trips
+	 * @return this card without the sections left off
+	 */
+	public Wrapped without(Set<WrappedSection> hidden)
+	{
+		WrappedBuilder card = toBuilder();
+		if (hidden.contains(WrappedSection.MOST_PLAYED))
+		{
+			card.topBosses(Collections.emptyList());
+		}
+		if (hidden.contains(WrappedSection.BEST_BOSS))
+		{
+			card.bestBoss(null);
+		}
+		if (hidden.contains(WrappedSection.BEST_TRIP))
+		{
+			card.bestTrip(null);
+		}
+		if (hidden.contains(WrappedSection.BIGGEST_DROP))
+		{
+			card.biggestDrop(null);
+		}
+		if (hidden.contains(WrappedSection.MOST_DEATHS))
+		{
+			card.mostDeaths(null);
+		}
+		if (hidden.contains(WrappedSection.WORST_DEATH))
+		{
+			card.worstDeath(null);
+		}
+		if (hidden.contains(WrappedSection.DRIEST_STREAK))
+		{
+			card.driest(null);
+		}
+		if (hidden.contains(WrappedSection.BUSIEST_DAY))
+		{
+			card.busiestDay(null);
+		}
+		if (hidden.contains(WrappedSection.UNIQUES))
+		{
+			card.uniques(Collections.emptyList()).pets(Collections.emptyList());
+		}
+		return card.build();
+	}
+
+	/**
+	 * @param sources   every boss with its trips
+	 * @param itemNames an item's name, for the biggest drop; may return null
 	 * @return the card, or null when the period has fewer finished trips than it needs
 	 */
-	public static Wrapped of(List<Source> sources, WrappedPeriod period, ZoneId zone, String playerName, long now)
+	public static Wrapped of(List<Source> sources, WrappedPeriod period, ZoneId zone, String playerName, long now,
+		IntFunction<String> itemNames)
 	{
 		long firstEver = Long.MAX_VALUE;
 		int trips = 0;
@@ -171,6 +253,8 @@ public class Wrapped
 		Map<String, Integer> units = new LinkedHashMap<>();
 		List<BossLine> bosses = new ArrayList<>();
 		TripLine bestTrip = null;
+		DropLine biggestDrop = null;
+		BossDeaths mostDeaths = null;
 		DeathLine worstDeath = null;
 		Streak driest = null;
 		Map<Integer, Integer> uniques = new LinkedHashMap<>();
@@ -199,6 +283,7 @@ public class Wrapped
 			long bossMs = 0;
 			long bossNet = 0;
 			int bossKills = 0;
+			int bossDeaths = 0;
 			for (Trip trip : inPeriod)
 			{
 				long net = TripMath.netProfit(trip);
@@ -209,6 +294,7 @@ public class Wrapped
 				loot += TripMath.lootValue(trip);
 				costs += TripMath.totalCost(trip);
 				deaths += trip.getDeaths().size();
+				bossDeaths += trip.getDeaths().size();
 				if (!trip.getKills().isEmpty() && (bestTrip == null || net > bestTrip.getNet()))
 				{
 					bestTrip = new TripLine(boss.getDisplayName(), trip.getStartedAt(), net);
@@ -225,6 +311,12 @@ public class Wrapped
 					killsByDay.merge(day(kill.getEndedAt(), zone), 1, Integer::sum);
 					for (ItemEntry entry : kill.getLoot())
 					{
+						long value = Valuation.RECORDED.loot(entry);
+						if (value > 0 && (biggestDrop == null || value > biggestDrop.getValue()))
+						{
+							biggestDrop = new DropLine(entry.getItemId(), itemNames.apply(entry.getItemId()),
+								boss.getDisplayName(), value);
+						}
 						if (boss.isUnique(entry.getItemId()))
 						{
 							uniques.merge(entry.getItemId(), (int) entry.getQuantity(), Integer::sum);
@@ -238,6 +330,10 @@ public class Wrapped
 				}
 			}
 			activeMs += bossMs;
+			if (bossDeaths > 0 && (mostDeaths == null || bossDeaths > mostDeaths.getDeaths()))
+			{
+				mostDeaths = new BossDeaths(boss.getDisplayName(), bossDeaths);
+			}
 			if (bossKills > 0)
 			{
 				units.merge(words.units(), bossKills, Integer::sum);
@@ -291,6 +387,8 @@ public class Wrapped
 			.bestBoss(bestBoss)
 			.topBosses(new ArrayList<>(bosses.subList(0, Math.min(TOP_BOSSES, bosses.size()))))
 			.bestTrip(bestTrip)
+			.biggestDrop(biggestDrop)
+			.mostDeaths(mostDeaths)
 			.worstDeath(worstDeath)
 			.driest(driest)
 			.uniques(drops(uniques))

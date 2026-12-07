@@ -733,6 +733,22 @@ public class PanelFitTest
 		}
 
 		@Override
+		public void shareAllTime()
+		{
+		}
+
+		@Override
+		public java.util.Set<com.bosstriptracker.view.WrappedSection> wrappedHidden()
+		{
+			return java.util.Collections.emptySet();
+		}
+
+		@Override
+		public void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden)
+		{
+		}
+
+		@Override
 		public void shareRecap(com.bosstriptracker.view.DeathRecapView recap)
 		{
 		}

@@ -73,6 +73,18 @@ public interface PanelActions
 	void shareWrapped(boolean year);
 
 	/**
+	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.
+	 */
+	void shareAllTime();
+
+	/**
+	 * @return the sections left off the Wrapped and all-time cards
+	 */
+	java.util.Set<com.bosstriptracker.view.WrappedSection> wrappedHidden();
+
+	void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden);
+
+	/**
 	 * Copies a death recap as an image and saves it to the screenshots folder.
 	 */
 	void shareRecap(com.bosstriptracker.view.DeathRecapView recap);

@@ -3,6 +3,7 @@ package com.bosstriptracker.view;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.FracturedArchiveBoss;
 import com.bosstriptracker.boss.KillContext;
@@ -52,7 +53,7 @@ public class WrappedTest
 
 		Wrapped card = Wrapped.of(Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(november, mk1, mk2)),
 			new Wrapped.Source(vorkath, Arrays.asList(v1, v2, open)), new Wrapped.Source(theatre, Collections.singletonList(raid))),
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW);
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
 
 		assertEquals("December 2026 Wrapped", card.getTitle());
 		assertEquals(5, card.getTrips());
@@ -78,6 +79,28 @@ public class WrappedTest
 		assertEquals(mk1.getStartedAt(), card.getBestTrip().getStartedAt());
 		assertEquals("Vorkath", card.getWorstDeath().getBossName());
 		assertEquals(100_000, card.getWorstDeath().getCost());
+		// The fang is the one drop worth most; the only death was at Vorkath
+		assertEquals(MaggotKingBoss.FANG, card.getBiggestDrop().getItemId());
+		assertEquals("Item " + MaggotKingBoss.FANG, card.getBiggestDrop().getItemName());
+		assertEquals("Maggot King", card.getBiggestDrop().getBossName());
+		assertEquals(40_000_000, card.getBiggestDrop().getValue());
+		assertEquals("Vorkath", card.getMostDeaths().getBossName());
+		assertEquals(1, card.getMostDeaths().getDeaths());
+
+		// Sections left off: the totals stay, the rest goes
+		Wrapped bare = card.without(java.util.EnumSet.allOf(WrappedSection.class));
+		assertEquals(card.getNet(), bare.getNet());
+		assertEquals(card.getDeaths(), bare.getDeaths());
+		assertTrue(bare.getTopBosses().isEmpty());
+		assertNull(bare.getBestBoss());
+		assertNull(bare.getBestTrip());
+		assertNull(bare.getBiggestDrop());
+		assertNull(bare.getMostDeaths());
+		assertNull(bare.getWorstDeath());
+		assertNull(bare.getDriest());
+		assertNull(bare.getBusiestDay());
+		assertEquals(0, bare.uniqueCount());
+		assertEquals("Maggot King", card.without(java.util.EnumSet.of(WrappedSection.BEST_TRIP)).getBestBoss().getName());
 		assertEquals(1, card.uniqueCount());
 		assertEquals(MaggotKingBoss.FANG, card.getUniques().get(0).getItemId());
 		assertEquals(0, card.petCount());
@@ -101,7 +124,7 @@ public class WrappedTest
 
 		Wrapped card = Wrapped.of(Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(mk, mk2)),
 			new Wrapped.Source(vorkath, Collections.singletonList(v))), WrappedPeriod.month(YearMonth.of(2026, 12)),
-			ZoneOffset.UTC, null, NOW);
+			ZoneOffset.UTC, null, NOW, id -> "Item " + id);
 		double vorkathChance = Math.pow(1 - vorkath.anyUniqueChance(KillContext.DEFAULT), 60);
 		assertEquals(vorkathChance < maggot.getChance() ? "Vorkath" : "Maggot King", card.getDriest().getBossName());
 		// Tracking began on 1 December, inside the month
@@ -125,8 +148,8 @@ public class WrappedTest
 	{
 		List<Trip> two = Arrays.asList(InsightsTest.trip("a", DEC_1, HOUR, 1, 1, 1, null), InsightsTest.trip("b", DEC_1 + DAY, HOUR, 1, 1, 1, null));
 		List<Wrapped.Source> sources = Collections.singletonList(new Wrapped.Source(vorkath, two));
-		assertNull(Wrapped.of(sources, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW));
-		assertNull(Wrapped.of(sources, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW));
+		assertNull(Wrapped.of(sources, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> null));
+		assertNull(Wrapped.of(sources, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null));
 
 		List<Trip> ten = new ArrayList<>();
 		for (int i = 0; i < 10; i++)
@@ -135,7 +158,7 @@ public class WrappedTest
 		}
 		// Ten trips with no kills, deaths or uniques: a card with only its totals
 		Wrapped thin = Wrapped.of(Collections.singletonList(new Wrapped.Source(vorkath, ten)), WrappedPeriod.year(2026),
-			ZoneOffset.UTC, null, NOW);
+			ZoneOffset.UTC, null, NOW, id -> "Item " + id);
 		assertNotNull(thin);
 		assertEquals("2026 Wrapped", thin.getTitle());
 		assertNull(thin.getBestBoss());

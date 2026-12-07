@@ -18,8 +18,10 @@ import com.bosstriptracker.ui.ShareCardExporter;
 import com.bosstriptracker.ui.TrackerOverlay;
 import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
+import com.bosstriptracker.view.WrappedSection;
 import com.bosstriptracker.ui.TrackerPanel;
 import java.awt.image.BufferedImage;
 import java.time.LocalDate;
@@ -526,6 +528,11 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Panel buttons. Runs on the Swing thread; file dialogs open here, IO runs on the executor and
 	 * history access on the client thread.
 	 */
+	/**
+	 * A hidden setting: the sections left off the Wrapped and all-time cards, by name.
+	 */
+	private static final String WRAPPED_HIDDEN_KEY = "wrappedHidden";
+
 	private class Actions implements PanelActions
 	{
 		@Override
@@ -651,9 +658,11 @@ public class BossTripTrackerPlugin extends Plugin
 			LocalDate today = LocalDate.now();
 			WrappedPeriod period = year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today);
 			boolean showName = config.shareShowName();
+			Set<WrappedSection> hidden = wrappedHidden();
 			clientThread.invokeLater(() ->
 			{
-				Wrapped card = tracker.wrapped(period, showName);
+				Wrapped tracked = tracker.wrapped(period, showName);
+				Wrapped card = tracked == null ? null : tracked.without(hidden);
 				SwingUtilities.invokeLater(() ->
 				{
 					if (card == null)
@@ -666,6 +675,52 @@ public class BossTripTrackerPlugin extends Plugin
 						() -> trackerPanel.showNotice(card.getTitle() + " copied to clipboard"));
 				});
 			});
+		}
+
+		@Override
+		public void shareAllTime()
+		{
+			TripTracker tracker = tripTracker;
+			TrackerPanel trackerPanel = panel;
+			ShareCardExporter exporter = shareCardExporter;
+			boolean showName = config.shareShowName();
+			Set<WrappedSection> hidden = wrappedHidden();
+			clientThread.invokeLater(() ->
+			{
+				AllTimePvm read = tracker.allTimePvm(showName);
+				AllTimePvm card = read == null ? null : read.without(hidden);
+				SwingUtilities.invokeLater(() ->
+				{
+					if (card == null)
+					{
+						trackerPanel.showMessage(AllTimePvm.TITLE, "Log in first. The card is made from the boss kill counts and"
+							+ " loot RuneLite's Chat Commands and Loot Tracker plugins have saved for the account, and it has none yet.",
+							false);
+						return;
+					}
+					exporter.share(card, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+						() -> trackerPanel.showNotice(AllTimePvm.TITLE + " card copied to clipboard"));
+				});
+			});
+		}
+
+		@Override
+		public Set<WrappedSection> wrappedHidden()
+		{
+			return WrappedSection.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY));
+		}
+
+		@Override
+		public void setWrappedHidden(Set<WrappedSection> hidden)
+		{
+			if (hidden.isEmpty())
+			{
+				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY);
+			}
+			else
+			{
+				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, WrappedSection.save(hidden));
+			}
 		}
 
 		@Override

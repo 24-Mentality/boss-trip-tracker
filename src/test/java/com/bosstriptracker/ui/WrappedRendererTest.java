@@ -67,6 +67,26 @@ public class WrappedRendererTest
 		assertTrue(image.getHeight() < renderer.render(full(), id -> null).getHeight() / 2);
 	}
 
+	/**
+	 * An ordinary run without a unique is no highlight; a rare one is. Sections left off aren't drawn.
+	 */
+	@Test
+	public void onlyANotableDryStreakIsAHighlight()
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped rare = full();
+		Wrapped ordinary = rare.toBuilder().driest(new Wrapped.Streak("Vorkath", 84, KILLS, 1 / 1.5)).build();
+		Wrapped none = rare.toBuilder().driest(null).build();
+		int withStreak = renderer.render(rare, id -> null).getHeight();
+		assertEquals(renderer.render(none, id -> null).getHeight(), renderer.render(ordinary, id -> null).getHeight());
+		assertTrue(withStreak > renderer.render(ordinary, id -> null).getHeight());
+
+		Wrapped bare = rare.without(java.util.EnumSet.allOf(com.bosstriptracker.view.WrappedSection.class));
+		assertTrue(bare.getTopBosses().isEmpty());
+		assertTrue(renderer.render(bare, id -> null).getHeight() < withStreak / 3);
+		assertEquals(0, renderer.getTruncations());
+	}
+
 	@Test
 	public void hoursReadAsHoursAndMinutes()
 	{
@@ -106,6 +126,8 @@ public class WrappedRendererTest
 			.bestBoss(bosses.get(1))
 			.topBosses(bosses)
 			.bestTrip(new Wrapped.TripLine("Doom of Mokhaiotl", 1_790_500_000_000L, 1_234_500_000L))
+			.biggestDrop(new Wrapped.DropLine(300, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil", 1_234_500_000L))
+			.mostDeaths(new Wrapped.BossDeaths("Thermonuclear Smoke Devil", 1_234))
 			.worstDeath(new Wrapped.DeathLine("Fractured Archive", 1_790_500_000_000L, 500_000))
 			.driest(new Wrapped.Streak("Doom of Mokhaiotl", 12_345, DELVES, 1 / 1234.5))
 			.uniques(uniques)

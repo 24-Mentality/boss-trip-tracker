@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.Wrapped;
 import java.awt.Image;
 import java.awt.Toolkit;
@@ -54,6 +55,7 @@ public class ShareCardExporter
 	private final ExecutorService executor;
 	private final ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.systemDefault());
 	private final WrappedRenderer wrappedRenderer = new WrappedRenderer(ZoneId.systemDefault());
+	private final AllTimePvmRenderer allTimeRenderer = new AllTimePvmRenderer(ZoneId.systemDefault());
 	private final DeathRecapRenderer recapRenderer = new DeathRecapRenderer(ZoneId.systemDefault());
 
 	public ShareCardExporter(Client client, ItemManager itemManager, ImageCapture imageCapture,
@@ -103,6 +105,32 @@ public class ShareCardExporter
 			ids.add(drop.getItemId());
 		}
 		withIcons(ids, icons -> export(wrappedRenderer.render(card, icons::get), card.getTitle(), onMessage, onCopied));
+	}
+
+	/**
+	 * Copies and saves the all-time card. Call on the Swing thread.
+	 */
+	public void share(AllTimePvm card, Consumer<String> onMessage, Runnable onCopied)
+	{
+		Set<Integer> ids = new LinkedHashSet<>();
+		int header = AllTimePvmRenderer.headerIcon(card);
+		if (header > 0)
+		{
+			ids.add(header);
+		}
+		for (AllTimePvm.Boss boss : card.getTopLoot())
+		{
+			if (boss.getIconItemId() > 0)
+			{
+				ids.add(boss.getIconItemId());
+			}
+		}
+		for (AllTimePvm.DropLine drop : card.getBiggestDrops())
+		{
+			ids.add(drop.getItemId());
+		}
+		ids.addAll(card.getPets());
+		withIcons(ids, icons -> export(allTimeRenderer.render(card, icons::get), AllTimePvm.TITLE, onMessage, onCopied));
 	}
 
 	/**

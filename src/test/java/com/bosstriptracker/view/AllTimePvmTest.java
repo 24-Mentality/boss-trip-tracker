@@ -1,0 +1,196 @@
+package com.bosstriptracker.view;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import com.google.common.collect.ImmutableMap;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.junit.Test;
+
+/**
+ * The shapes below are the ones seen in a real RuneLite profile (kill counts for agility laps beside bosses, a Loot
+ * Tracker record far shorter than the kill count, a boss with a kill count and no loot record); the numbers are made
+ * up.
+ */
+public class AllTimePvmTest
+{
+	private static final long NOW = 1_797_800_000_000L;
+	private static final int FANG = 100;
+	private static final int BONES = 101;
+	private static final int HILT = 102;
+	private static final int RUNE = 103;
+	private static final int PET = 104;
+
+	private static final Map<Integer, Long> PRICES = ImmutableMap.of(FANG, 90_000_000L, BONES, 5_000L, HILT, 400_000_000L,
+		RUNE, 200L);
+	private static final Map<String, String> HISCORES = ImmutableMap.<String, String>builder()
+		.put("vorkath", "Vorkath")
+		.put("kraken", "Kraken")
+		.put("nex", "Nex")
+		.put("whisperer", "The Whisperer")
+		.put("theatre of blood", "Theatre of Blood")
+		.put("theatre of blood hard mode", "Theatre of Blood: Hard Mode")
+		.put("lunar chests", "Lunar Chests")
+		.build();
+
+	private static AllTimePvm card(Map<String, Integer> killCounts, List<AllTimePvm.Record> records)
+	{
+		return AllTimePvm.of(killCounts, ImmutableMap.of("vorkath", 79.2, "theatre of blood 4 players", 963.0), records, HISCORES,
+			ImmutableMap.of("drops_NPC_Maggot King", 555), Collections.singletonList(PET),
+			id -> PRICES.getOrDefault(id, 0L), id -> "Item " + id, "Name", NOW);
+	}
+
+	private static AllTimePvm.Record npc(String name, int kills, long first, Object... drops)
+	{
+		return record(false, name, kills, first, drops);
+	}
+
+	private static AllTimePvm.Record record(boolean event, String name, int kills, long first, Object... drops)
+	{
+		Map<Integer, Integer> items = new HashMap<>();
+		for (int i = 0; i < drops.length; i += 2)
+		{
+			items.put((Integer) drops[i], (Integer) drops[i + 1]);
+		}
+		return new AllTimePvm.Record(event, name, kills, first, items);
+	}
+
+	@Test
+	public void nothingWithoutABossRecord()
+	{
+		assertNull(card(Collections.emptyMap(), Collections.emptyList()));
+		// Agility laps have counts too, and a cow has loot: neither is a boss
+		assertNull(card(ImmutableMap.of("canifis rooftop", 606, "wintertodt", 93),
+			Collections.singletonList(npc("Cow", 400, 5, BONES, 400))));
+	}
+
+	@Test
+	public void aBossIsARecordWithAKillCountOrAHiscoresBoss()
+	{
+		Map<String, Integer> killCounts = new LinkedHashMap<>();
+		killCounts.put("vorkath", 4_342);
+		killCounts.put("kraken", 735);
+		killCounts.put("canifis rooftop", 606);
+		killCounts.put("whisperer", 141);
+		killCounts.put("amoxliatl", 131);
+		AllTimePvm card = card(killCounts, Arrays.asList(
+			// The Loot Tracker forgot most of Vorkath: 35 kills of loot against a kill count of 4,342
+			npc("Vorkath", 35, 9_000, BONES, 70),
+			npc("The Whisperer", 12, 7_000, RUNE, 1_000),
+			// Not on this test's hiscores, but it has a kill count
+			npc("Amoxliatl", 77, 8_000, RUNE, 500),
+			// On the hiscores with loot, though no kill count was ever saved
+			npc("Nex", 20, 6_000, HILT, 1),
+			npc("Spiritual Mage", 15_058, 1_000, RUNE, 9_999)));
+
+		assertEquals(5, card.getBosses());
+		assertEquals(Arrays.asList("Vorkath", "Kraken", "The Whisperer", "Amoxliatl", "Nex"),
+			card.getMostKilled().stream().map(AllTimePvm.Boss::getName).collect(Collectors.toList()));
+		assertEquals(4_342 + 735 + 141 + 131 + 20, card.getKills());
+		assertEquals(35 + 12 + 77 + 20, card.getLootKills());
+		assertEquals(Long.valueOf(6_000), card.getSince());
+
+		AllTimePvm.Boss vorkath = card.getMostKilled().get(0);
+		assertEquals(Integer.valueOf(4_342), vorkath.getKillCount());
+		assertEquals(35, vorkath.getLootKills());
+		assertEquals(350_000, vorkath.getLoot());
+		assertEquals(10_000, vorkath.lootPerKill());
+		assertEquals(Double.valueOf(79.2), vorkath.getPersonalBest());
+		// No icon of its own: its most valuable drop stands in
+		assertEquals(BONES, vorkath.getIconItemId());
+
+		AllTimePvm.Boss kraken = card.getMostKilled().get(1);
+		assertEquals(0, kraken.getLootKills());
+		assertEquals(0, kraken.getIconItemId());
+		assertNull(kraken.getPersonalBest());
+
+		assertEquals(Arrays.asList("Nex", "Vorkath", "The Whisperer", "Amoxliatl"),
+			card.getTopLoot().stream().map(AllTimePvm.Boss::getName).collect(Collectors.toList()));
+		assertEquals(400_000_000L + 350_000 + 200_000 + 100_000, card.getLoot());
+	}
+
+	@Test
+	public void aBossesModesAreOneBoss()
+	{
+		AllTimePvm card = card(ImmutableMap.of("theatre of blood", 235, "theatre of blood entry mode", 1,
+			"theatre of blood hard mode", 4, "lunar chest", 15),
+			Arrays.asList(record(true, "Theatre of Blood", 238, 3_000, RUNE, 10), record(true, "Lunar Chest", 7, 4_000, RUNE, 5),
+				// A room's boss has loot but no kill count of its own
+				npc("Verzik Vitur", 67, 2_000, RUNE, 1)));
+		assertEquals(2, card.getBosses());
+		AllTimePvm.Boss theatre = card.getMostKilled().get(0);
+		assertEquals("Theatre of Blood", theatre.getName());
+		assertEquals(Integer.valueOf(240), theatre.getKillCount());
+		assertEquals(240, theatre.kills());
+		// A best time saved per team size isn't the boss's
+		assertNull(theatre.getPersonalBest());
+		assertEquals(240 + 15, card.getKills());
+	}
+
+	@Test
+	public void aBossThisPluginTracksCountsWithoutAKillCount()
+	{
+		AllTimePvm card = card(Collections.emptyMap(), Collections.singletonList(npc("Maggot King", 12, 5_000, FANG, 2, BONES, 12)));
+		assertEquals(1, card.getBosses());
+		AllTimePvm.Boss boss = card.getTopLoot().get(0);
+		assertNull(boss.getKillCount());
+		assertEquals(12, boss.kills());
+		// Its own icon, not its best drop
+		assertEquals(555, boss.getIconItemId());
+		assertEquals(180_060_000L, boss.getLoot());
+	}
+
+	@Test
+	public void theBiggestDropsAreTheDearestItemsWithTheBossThatGaveMost()
+	{
+		AllTimePvm card = card(ImmutableMap.of("vorkath", 10, "nex", 10, "kraken", 5), Arrays.asList(
+			npc("Vorkath", 10, 1, FANG, 1, BONES, 20, PET, 1),
+			npc("Nex", 10, 1, HILT, 2, FANG, 3, RUNE, 5_000)));
+		List<AllTimePvm.DropLine> drops = card.getBiggestDrops();
+		assertEquals(3, drops.size());
+		assertEquals(HILT, drops.get(0).getItemId());
+		assertEquals(2, drops.get(0).getCount());
+		assertEquals("Nex", drops.get(0).getBossName());
+		assertEquals(400_000_000L, drops.get(0).getPriceEach());
+		assertEquals(FANG, drops.get(1).getItemId());
+		assertEquals(4, drops.get(1).getCount());
+		assertEquals("Nex", drops.get(1).getBossName());
+		// The untradeable pet has no price, so it is never a "biggest drop"
+		assertEquals(BONES, drops.get(2).getItemId());
+		assertEquals(Collections.singletonList(PET), card.getPets());
+	}
+
+	@Test
+	public void sectionsCanBeLeftOff()
+	{
+		AllTimePvm card = card(ImmutableMap.of("vorkath", 10), Collections.singletonList(npc("Vorkath", 10, 1, FANG, 1)));
+		AllTimePvm bare = card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
+			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS));
+		assertTrue(bare.getTopLoot().isEmpty());
+		assertTrue(bare.getMostKilled().isEmpty());
+		assertTrue(bare.getBiggestDrops().isEmpty());
+		assertTrue(bare.getPets().isEmpty());
+		// The totals stay
+		assertEquals(10, bare.getKills());
+		assertEquals(90_000_000L, bare.getLoot());
+		assertEquals(1, card.without(EnumSet.of(WrappedSection.BEST_TRIP)).getTopLoot().size());
+	}
+
+	@Test
+	public void theChoiceOfSectionsIsSavedByName()
+	{
+		assertEquals("BEST_TRIP,ALL_TIME_PETS", WrappedSection.save(EnumSet.of(WrappedSection.ALL_TIME_PETS, WrappedSection.BEST_TRIP)));
+		assertEquals(EnumSet.of(WrappedSection.ALL_TIME_PETS, WrappedSection.BEST_TRIP),
+			WrappedSection.parse("BEST_TRIP, ALL_TIME_PETS,SOMETHING_NEWER"));
+		assertTrue(WrappedSection.parse(null).isEmpty());
+		assertTrue(WrappedSection.parse("").isEmpty());
+		assertEquals("", WrappedSection.save(EnumSet.noneOf(WrappedSection.class)));
+	}
+}
