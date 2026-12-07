@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,7 +42,11 @@ public class AllTimePvm
 		boolean event;
 		String name;
 		int kills;
+		/**
+		 * When the record's first and latest loot came; 0 if unknown.
+		 */
 		long first;
+		long last;
 		Map<Integer, Integer> drops;
 
 		/**
@@ -51,6 +56,30 @@ public class AllTimePvm
 		{
 			return "drops_" + (event ? "EVENT_" : "NPC_") + name;
 		}
+	}
+
+	/**
+	 * Everything the Loot Tracker has for one boss, its records taken together.
+	 */
+	@Value
+	public static class BossRecord
+	{
+		String name;
+		/**
+		 * 0 unless this plugin tracks the boss.
+		 */
+		int iconItemId;
+		/**
+		 * The Loot Tracker keys of the records behind it, such as "drops_NPC_Maggot King".
+		 */
+		Set<String> recordKeys;
+		int kills;
+		/**
+		 * When its first and latest loot came; 0 if unknown.
+		 */
+		long first;
+		long last;
+		Map<Integer, Integer> drops;
 	}
 
 	@Value
@@ -173,22 +202,12 @@ public class AllTimePvm
 		int iconItemId;
 		int lootKills;
 		long first = Long.MAX_VALUE;
+		long last;
+		final Set<String> recordKeys = new LinkedHashSet<>();
 		final Map<Integer, Integer> drops = new HashMap<>();
 	}
 
-	/**
-	 * @param killCounts     Chat Commands' saved counts by name: bosses, but also agility laps and the like
-	 * @param personalBests  Chat Commands' saved best times in seconds, by name
-	 * @param records        the Loot Tracker's NPC and event records
-	 * @param hiscoreBosses  the bosses on the hiscores, {@link #key} to name: what tells a boss's count from a lap count
-	 * @param supportedIcons the icon of each boss this plugin tracks, by its Loot Tracker key; these always count
-	 * @param pets           pet item ids
-	 * @param prices         an item's price today; 0 for one that can't be traded
-	 * @return the card, or null when RuneLite has no boss kill or loot for the account
-	 */
-	public static AllTimePvm of(Map<String, Integer> killCounts, Map<String, Double> personalBests, List<Record> records,
-		Map<String, String> hiscoreBosses, Map<String, Integer> supportedIcons, List<Integer> pets, IntToLongFunction prices,
-		IntFunction<String> names, String playerName, long now)
+	private static Map<String, Integer> counts(Map<String, Integer> killCounts)
 	{
 		Map<String, Integer> counts = new LinkedHashMap<>();
 		killCounts.forEach((name, count) ->
@@ -198,7 +217,16 @@ public class AllTimePvm
 				counts.merge(base(name), count, Integer::sum);
 			}
 		});
+		return counts;
+	}
 
+	/**
+	 * The Loot Tracker's records that are a boss's, by {@link #key}: one with a kill count, on the hiscores, or of a
+	 * boss this plugin tracks. A boss's records are taken together.
+	 */
+	private static Map<String, Tally> tallies(Map<String, Integer> counts, List<Record> records, Map<String, String> hiscoreBosses,
+		Map<String, Integer> supportedIcons)
+	{
 		Map<String, Tally> tallies = new LinkedHashMap<>();
 		for (Record record : records)
 		{
@@ -227,8 +255,44 @@ public class AllTimePvm
 			{
 				tally.first = Math.min(tally.first, record.getFirst());
 			}
+			tally.last = Math.max(tally.last, record.getLast());
+			tally.recordKeys.add(record.key());
 			record.getDrops().forEach((itemId, quantity) -> tally.drops.merge(itemId, quantity, Integer::sum));
 		}
+		return tallies;
+	}
+
+	/**
+	 * Each boss the Loot Tracker has loot for, whether or not this plugin tracks it; the arguments are {@link #of}'s.
+	 */
+	public static List<BossRecord> bossRecords(Map<String, Integer> killCounts, List<Record> records,
+		Map<String, String> hiscoreBosses, Map<String, Integer> supportedIcons)
+	{
+		List<BossRecord> bosses = new ArrayList<>();
+		for (Tally tally : tallies(counts(killCounts), records, hiscoreBosses, supportedIcons).values())
+		{
+			bosses.add(new BossRecord(tally.name, tally.iconItemId, Collections.unmodifiableSet(tally.recordKeys), tally.lootKills,
+				tally.first == Long.MAX_VALUE ? 0 : tally.first, tally.last, Collections.unmodifiableMap(tally.drops)));
+		}
+		return bosses;
+	}
+
+	/**
+	 * @param killCounts     Chat Commands' saved counts by name: bosses, but also agility laps and the like
+	 * @param personalBests  Chat Commands' saved best times in seconds, by name
+	 * @param records        the Loot Tracker's NPC and event records
+	 * @param hiscoreBosses  the bosses on the hiscores, {@link #key} to name: what tells a boss's count from a lap count
+	 * @param supportedIcons the icon of each boss this plugin tracks, by its Loot Tracker key; these always count
+	 * @param pets           pet item ids
+	 * @param prices         an item's price today; 0 for one that can't be traded
+	 * @return the card, or null when RuneLite has no boss kill or loot for the account
+	 */
+	public static AllTimePvm of(Map<String, Integer> killCounts, Map<String, Double> personalBests, List<Record> records,
+		Map<String, String> hiscoreBosses, Map<String, Integer> supportedIcons, List<Integer> pets, IntToLongFunction prices,
+		IntFunction<String> names, String playerName, long now)
+	{
+		Map<String, Integer> counts = counts(killCounts);
+		Map<String, Tally> tallies = tallies(counts, records, hiscoreBosses, supportedIcons);
 		for (String key : counts.keySet())
 		{
 			String name = hiscoreName(hiscoreBosses, key);

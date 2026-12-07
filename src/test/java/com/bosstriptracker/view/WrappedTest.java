@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
+import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
 import com.bosstriptracker.boss.FracturedArchiveBoss;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
@@ -19,7 +20,10 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 
 public class WrappedTest
@@ -185,6 +189,160 @@ public class WrappedTest
 		assertEquals("2025 Wrapped", WrappedPeriod.year(2026).previous().title());
 		// A trip that starts before midnight on the 31st belongs to December, whenever it ends
 		assertEquals(true, december.contains(LocalDate.of(2026, 12, 31)));
+	}
+
+	private static final int HILT = 9_001;
+	private static final int ORE = 9_002;
+	private static final int ORE_NOTE = 9_003;
+
+	private static Wrapped.Records records(AllTimePvm.BossRecord... bosses)
+	{
+		return new Wrapped.Records(Arrays.asList(bosses),
+			id -> id == MaggotKingBoss.FANG ? 90_000_000L : id == HILT ? 400_000_000L : id == ORE ? 100L : id == 995 ? 1L : 0L,
+			id -> id == ORE_NOTE ? ORE : id);
+	}
+
+	private static AllTimePvm.BossRecord record(String key, String name, int kills, long first, long last, Object... drops)
+	{
+		Map<Integer, Integer> items = new HashMap<>();
+		for (int i = 0; i < drops.length; i += 2)
+		{
+			items.put((Integer) drops[i], (Integer) drops[i + 1]);
+		}
+		return new AllTimePvm.BossRecord(name, 0, Collections.singleton(key), kills, first, last, items);
+	}
+
+	/**
+	 * Ten Maggot King trips in December (100 kills, 100,000 coins a kill, a fang, 5 noted ores), as a year needs.
+	 */
+	private List<Trip> decemberTrips()
+	{
+		List<Trip> trips = new ArrayList<>();
+		for (int i = 0; i < 10; i++)
+		{
+			trips.add(stomach(InsightsTest.trip("mk" + i, DEC_1 + i * DAY, HOUR, 10, 100_000, 0, null)));
+		}
+		trips.get(0).getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 40_000_000));
+		trips.get(0).getKills().get(1).getLoot().add(new ItemEntry(ORE_NOTE, 5, 100));
+		return trips;
+	}
+
+	/**
+	 * The boss came out this year, so RuneLite's record of it is all this year's: the card takes the 900 kills, the six
+	 * fangs and the loot it has beyond the tracked trips, at today's prices. A boss this plugin doesn't track counts
+	 * too. Time, costs and net profit stay the tracked trips'.
+	 */
+	@Test
+	public void aRecordInsideTheYearAddsWhatWasNotTracked()
+	{
+		long july = DEC_1 - 153 * DAY;
+		Wrapped.Records records = records(
+			record("drops_NPC_Maggot King", "Maggot King", 1_000, july, NOW, 995, 60_000_000, MaggotKingBoss.FANG, 7, ORE, 8),
+			record("drops_NPC_Kree'arra", "Kree'arra", 57, july + 30 * DAY, july + 60 * DAY, HILT, 1, 995, 1_000_000),
+			// Began last year, or ran on into the next: nothing says how much of it is this year's
+			record("drops_NPC_Zulrah", "Zulrah", 500, DEC_1 - 400 * DAY, NOW, HILT, 3),
+			record("drops_NPC_Yama", "Yama", 28, july, DEC_1 + 40 * DAY, HILT, 3));
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())), records,
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> "Item " + id);
+
+		long tracked = 100 * 100_000L + 40_000_000 + 500;
+		assertEquals(tracked, card.getLoot());
+		assertEquals(tracked, card.getNet());
+		assertEquals(10 * HOUR, card.getActiveMs());
+		long maggot = 50_000_000L + 6 * 90_000_000L + 3 * 100L;
+		long kree = 400_000_000L + 1_000_000L;
+		assertTrue(card.hasRecords());
+		assertEquals(maggot + kree, card.getRecordLoot());
+		assertEquals(900 + 57, card.getRecordKills());
+		assertEquals(tracked + maggot + kree, card.allLoot());
+		assertEquals(100 + 900 + 57, card.allKills());
+
+		// Seven fangs: the one tracked and the six before
+		assertEquals(1, card.getUniques().size());
+		assertEquals(MaggotKingBoss.FANG, card.getUniques().get(0).getItemId());
+		assertEquals(7, card.getUniques().get(0).getCount());
+		// The dearest single item of the year, tracked or not
+		assertEquals(HILT, card.getBiggestDrop().getItemId());
+		assertEquals("Kree'arra", card.getBiggestDrop().getBossName());
+		assertEquals(400_000_000L, card.getBiggestDrop().getValue());
+
+		assertEquals(2, card.getLootByBoss().size());
+		Wrapped.LootLine first = card.getLootByBoss().get(0);
+		assertEquals("Maggot King", first.getName());
+		assertEquals(tracked + maggot, first.getLoot());
+		assertEquals(1_000, first.getKills());
+		assertEquals(100, first.getTrackedKills());
+		assertEquals(maggotKing.getIconItemId(), first.getIconItemId());
+		Wrapped.LootLine second = card.getLootByBoss().get(1);
+		assertEquals("Kree'arra", second.getName());
+		assertEquals(kree, second.getLoot());
+		assertEquals(57, second.getKills());
+		assertEquals(0, second.getTrackedKills());
+		// No icon of its own: its dearest drop
+		assertEquals(HILT, second.getIconItemId());
+
+		assertTrue(card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getLootByBoss().isEmpty());
+		assertEquals(card.getRecordLoot(), card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getRecordLoot());
+	}
+
+	/**
+	 * A record that began mid-December holds only the kills since: the tracked ones from before it are not taken off.
+	 */
+	@Test
+	public void trackedKillsFromBeforeARecordBeganAreNotInIt()
+	{
+		// Trips 0 to 4 end before the record begins; 5 to 9 (50 kills, 5,000,000 coins) are in it
+		long began = DEC_1 + 4 * DAY + 2 * HOUR;
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())),
+			records(record("drops_NPC_Maggot King", "Maggot King", 80, began, NOW, 995, 8_000_000, MaggotKingBoss.FANG, 1)),
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+		assertEquals(30, card.getRecordKills());
+		// The record's fang isn't the tracked one (that came before it began)
+		assertEquals(3_000_000L + 90_000_000L, card.getRecordLoot());
+		assertEquals(2, card.getUniques().get(0).getCount());
+	}
+
+	/**
+	 * A record that holds nothing beyond the tracked trips, and a month the record doesn't fit in, change nothing.
+	 */
+	@Test
+	public void aRecordWithNothingNewLeavesTheCardAsItWas()
+	{
+		List<Wrapped.Source> sources = Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips()));
+		Wrapped plain = Wrapped.of(sources, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+		Wrapped same = Wrapped.of(sources,
+			records(record("drops_NPC_Maggot King", "Maggot King", 100, DEC_1, NOW, 995, 10_000_000, MaggotKingBoss.FANG, 1, ORE, 5)),
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+		assertEquals(plain, same);
+		assertTrue(same.getLootByBoss().isEmpty());
+		assertEquals(same.getLoot(), same.allLoot());
+
+		// The record began in July: December alone can't be told apart from it
+		Wrapped month = Wrapped.of(sources,
+			records(record("drops_NPC_Maggot King", "Maggot King", 1_000, DEC_1 - 153 * DAY, NOW, 995, 60_000_000)),
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> null);
+		assertEquals(0, month.getRecordLoot());
+		assertEquals(0, month.getRecordKills());
+	}
+
+	/**
+	 * The Doom's record counts claims and its trips count levels: a claim is taken as a 7-level run, as on the Luck card.
+	 */
+	@Test
+	public void aRecordsKillsAreInTheBossesOwnUnit()
+	{
+		BossDefinition doom = new DoomOfMokhaiotlBoss();
+		List<Trip> runs = new ArrayList<>();
+		for (int i = 0; i < 10; i++)
+		{
+			runs.add(InsightsTest.trip("d" + i, DEC_1 + i * DAY, HOUR, 7, 100_000, 0, null));
+		}
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(doom, runs)),
+			records(record(doom.getAllTimeSources().get(0).getLootTrackerKey(), "Doom of Mokhaiotl", 12, DEC_1, NOW, 995, 8_000_000)),
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+		assertEquals(12 * 7 - 70, card.getRecordKills());
+		assertEquals(1_000_000L, card.getRecordLoot());
+		assertEquals("delves", card.getLootByBoss().get(0).getWords().units());
 	}
 
 	private static Trip stomach(Trip trip)

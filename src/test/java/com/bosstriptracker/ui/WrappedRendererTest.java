@@ -87,6 +87,24 @@ public class WrappedRendererTest
 		assertEquals(0, renderer.getTruncations());
 	}
 
+	/**
+	 * RuneLite's records add two things to the card, and a card without them is the height it always was.
+	 */
+	@Test
+	public void recordsAddTheAllLootLinesAndLootByBoss()
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped with = full();
+		Wrapped without = with.toBuilder().recordLoot(0).recordKills(0).lootByBoss(Collections.emptyList()).build();
+		int rows = with.getLootByBoss().size();
+		assertEquals(2 * (50 + 24 + rows * 30 + 6), renderer.render(with, WrappedRendererTest::placeholderIcon).getHeight()
+			- renderer.render(without, WrappedRendererTest::placeholderIcon).getHeight());
+		assertEquals("123B of it from 123,456 kills outside tracked trips,", WrappedRenderer.recordsNote(with)[0]);
+		assertEquals("123,456 kills · 12,345 on tracked trips", WrappedRenderer.lootDetail(with.getLootByBoss().get(0)));
+		assertEquals("1,234 kills · not tracked", WrappedRenderer.lootDetail(with.getLootByBoss().get(2)));
+		assertEquals("123 raids", WrappedRenderer.lootDetail(with.getLootByBoss().get(3)));
+	}
+
 	@Test
 	public void hoursReadAsHoursAndMinutes()
 	{
@@ -123,6 +141,14 @@ public class WrappedRendererTest
 			.costs(1_234_500_000L)
 			.net(-11_111_100_000L)
 			.deaths(1_234)
+			.recordLoot(123_456_700_000L)
+			.recordKills(123_456)
+			.lootByBoss(Arrays.asList(
+				new Wrapped.LootLine("Thermonuclear Smoke Devil", 6, 123_456_700_000L, 123_456, 12_345, KILLS),
+				new Wrapped.LootLine("Doom of Mokhaiotl", 1, 12_345_600_000L, 12_345, 1_234, DELVES),
+				new Wrapped.LootLine("Chambers of Xeric Challenge Mode", 7, 1_234_500_000L, 1_234, 0, KILLS),
+				new Wrapped.LootLine("Fractured Archive", 2, 123_400_000L, 123, 123, RAIDS),
+				new Wrapped.LootLine("Phantom Muspah", 4, 1_200_000L, 12, 0, KILLS)))
 			.bestBoss(bosses.get(1))
 			.topBosses(bosses)
 			.bestTrip(new Wrapped.TripLine("Doom of Mokhaiotl", 1_790_500_000_000L, 1_234_500_000L))

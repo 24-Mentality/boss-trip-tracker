@@ -59,7 +59,7 @@ public class AllTimePvmTest
 		{
 			items.put((Integer) drops[i], (Integer) drops[i + 1]);
 		}
-		return new AllTimePvm.Record(event, name, kills, first, items);
+		return new AllTimePvm.Record(event, name, kills, first, first, items);
 	}
 
 	@Test
@@ -195,6 +195,35 @@ public class AllTimePvmTest
 			Collections.emptyList(), id -> 1_000L, id -> null, null, NOW);
 		assertEquals(Arrays.asList(FANG, BONES, HILT),
 			card.getBiggestDrops().stream().map(AllTimePvm.DropLine::getItemId).collect(Collectors.toList()));
+	}
+
+	/**
+	 * For the year card: each boss's Loot Tracker records as one, with when its loot began and last came; what isn't a
+	 * boss is left out as on the all-time card.
+	 */
+	@Test
+	public void aBossesRecordsAreTakenTogether()
+	{
+		List<AllTimePvm.BossRecord> bosses = AllTimePvm.bossRecords(ImmutableMap.of("vorkath", 10, "agility laps", 99),
+			Arrays.asList(
+				new AllTimePvm.Record(false, "Vorkath", 10, 5_000, 9_000, ImmutableMap.of(FANG, 1, BONES, 20)),
+				new AllTimePvm.Record(true, "Vorkath", 2, 3_000, 4_000, ImmutableMap.of(BONES, 4)),
+				new AllTimePvm.Record(false, "Maggot King", 7, 0, 0, ImmutableMap.of(RUNE, 3)),
+				new AllTimePvm.Record(false, "Goblin", 400, 1, 2, ImmutableMap.of(BONES, 400))),
+			HISCORES, ImmutableMap.of("drops_NPC_Maggot King", 555));
+		assertEquals(2, bosses.size());
+		AllTimePvm.BossRecord vorkath = bosses.get(0);
+		assertEquals("Vorkath", vorkath.getName());
+		assertEquals(12, vorkath.getKills());
+		assertEquals(3_000, vorkath.getFirst());
+		assertEquals(9_000, vorkath.getLast());
+		assertEquals(ImmutableMap.of(FANG, 1, BONES, 24), vorkath.getDrops());
+		assertTrue(vorkath.getRecordKeys().contains("drops_NPC_Vorkath") && vorkath.getRecordKeys().contains("drops_EVENT_Vorkath"));
+		assertEquals(0, vorkath.getIconItemId());
+		AllTimePvm.BossRecord maggot = bosses.get(1);
+		assertEquals(555, maggot.getIconItemId());
+		// No dates saved
+		assertEquals(0, maggot.getFirst());
 	}
 
 	@Test

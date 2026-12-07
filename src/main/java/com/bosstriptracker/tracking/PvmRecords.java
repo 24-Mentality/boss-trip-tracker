@@ -46,34 +46,74 @@ class PvmRecords
 	}
 
 	/**
+	 * What the two plugins have saved for the account, as {@link AllTimePvm} takes it.
+	 */
+	private static final class Saved
+	{
+		final Map<String, Integer> killCounts = new HashMap<>();
+		final Map<String, Double> personalBests = new HashMap<>();
+		final List<AllTimePvm.Record> records = new ArrayList<>();
+		final Map<String, String> hiscoreBosses = new HashMap<>();
+		final Map<String, Integer> supportedIcons = new HashMap<>();
+	}
+
+	/**
 	 * @return the all-time card, or null when no account is logged in or RuneLite has no boss records for it
 	 */
 	AllTimePvm read(List<BossDefinition> bosses, PriceService prices, String playerName, long now)
+	{
+		Saved saved = load(bosses, prices);
+		if (saved == null)
+		{
+			return null;
+		}
+		int[] pets = parse(configManager.getRSProfileConfiguration(CHAT_COMMANDS_GROUP, PETS_KEY), int[].class);
+		List<Integer> petIds = new ArrayList<>();
+		if (pets != null)
+		{
+			for (int pet : pets)
+			{
+				petIds.add(pet);
+			}
+		}
+		return AllTimePvm.of(saved.killCounts, saved.personalBests, saved.records, saved.hiscoreBosses, saved.supportedIcons,
+			Collections.unmodifiableList(petIds), prices::price, prices::name, playerName, now);
+	}
+
+	/**
+	 * @return each boss the Loot Tracker has loot for, tracked here or not; empty when no account is logged in
+	 */
+	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices)
+	{
+		Saved saved = load(bosses, prices);
+		return saved == null ? Collections.emptyList()
+			: AllTimePvm.bossRecords(saved.killCounts, saved.records, saved.hiscoreBosses, saved.supportedIcons);
+	}
+
+	private Saved load(List<BossDefinition> bosses, PriceService prices)
 	{
 		String profile = configManager.getRSProfileKey();
 		if (profile == null)
 		{
 			return null;
 		}
-		Map<String, Integer> killCounts = new HashMap<>();
+		Saved out = new Saved();
 		for (String key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.KILL_COUNT_GROUP, profile, ""))
 		{
 			Integer count = parse(configManager.getRSProfileConfiguration(AllTimeRecords.KILL_COUNT_GROUP, key), Integer.class);
 			if (count != null)
 			{
-				killCounts.put(key, count);
+				out.killCounts.put(key, count);
 			}
 		}
-		Map<String, Double> personalBests = new HashMap<>();
 		for (String key : configManager.getRSProfileConfigurationKeys(PERSONAL_BEST_GROUP, profile, ""))
 		{
 			Double seconds = parse(configManager.getRSProfileConfiguration(PERSONAL_BEST_GROUP, key), Double.class);
 			if (seconds != null && seconds > 0)
 			{
-				personalBests.put(key, seconds);
+				out.personalBests.put(key, seconds);
 			}
 		}
-		List<AllTimePvm.Record> records = new ArrayList<>();
 		for (String key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.LOOT_TRACKER_GROUP, profile, "drops_"))
 		{
 			boolean event = key.startsWith(EVENT_PREFIX);
@@ -96,37 +136,25 @@ class PvmRecords
 					drops.merge(prices.canonicalize(saved.drops[i]), saved.drops[i + 1], Integer::sum);
 				}
 			}
-			records.add(new AllTimePvm.Record(event, key.substring((event ? EVENT_PREFIX : NPC_PREFIX).length()), saved.kills,
-				saved.first, drops));
+			out.records.add(new AllTimePvm.Record(event, key.substring((event ? EVENT_PREFIX : NPC_PREFIX).length()), saved.kills,
+				saved.first, saved.last, drops));
 		}
 
-		Map<String, String> hiscoreBosses = new HashMap<>();
 		for (HiscoreSkill skill : HiscoreSkill.values())
 		{
 			if (skill.getType() == HiscoreSkillType.BOSS && !SKILLING.contains(skill))
 			{
-				hiscoreBosses.put(AllTimePvm.key(skill.getName()), skill.getName());
+				out.hiscoreBosses.put(AllTimePvm.key(skill.getName()), skill.getName());
 			}
 		}
-		Map<String, Integer> supportedIcons = new HashMap<>();
 		for (BossDefinition boss : bosses)
 		{
 			for (AllTimeSource source : boss.getAllTimeSources())
 			{
-				supportedIcons.putIfAbsent(source.getLootTrackerKey(), boss.getIconItemId());
+				out.supportedIcons.putIfAbsent(source.getLootTrackerKey(), boss.getIconItemId());
 			}
 		}
-		int[] pets = parse(configManager.getRSProfileConfiguration(CHAT_COMMANDS_GROUP, PETS_KEY), int[].class);
-		List<Integer> petIds = new ArrayList<>();
-		if (pets != null)
-		{
-			for (int pet : pets)
-			{
-				petIds.add(pet);
-			}
-		}
-		return AllTimePvm.of(killCounts, personalBests, records, hiscoreBosses, supportedIcons,
-			Collections.unmodifiableList(petIds), prices::price, prices::name, playerName, now);
+		return out;
 	}
 
 	/**

@@ -822,8 +822,13 @@ public class TripTracker
 		}
 		String name = showName ? s.history.getLastDisplayName() : null;
 		long now = System.currentTimeMillis();
-		Wrapped card = Wrapped.of(sources, period, ZoneId.systemDefault(), name, now, prices::name);
-		return card != null ? card : Wrapped.of(sources, period.previous(), ZoneId.systemDefault(), name, now, prices::name);
+		// What RuneLite's Loot Tracker has for the account, any boss: the card takes the records that fall in its period
+		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
+			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
+			: Wrapped.Records.NONE;
+		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name);
+		return card != null ? card
+			: Wrapped.of(sources, records, period.previous(), ZoneId.systemDefault(), name, now, prices::name);
 	}
 
 	/**

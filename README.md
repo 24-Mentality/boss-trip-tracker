@@ -177,7 +177,14 @@ If something looks wrong at any boss, please open an issue.
     only when fewer than one player in three goes that long) and the busiest day, then the
     uniques and pets. A year needs 10 finished trips and a month 3; with fewer, the year or
     month before is used. It is copied to the clipboard and saved like a share card, with your
-    name per **Show my name on share cards**. Only what this plugin tracked is on it.
+    name per **Show my name on share cards**. Time, costs, deaths and net profit are only what
+    this plugin tracked. Loot, kills and unique counts also take in RuneLite's Loot Tracker: when
+    its record of a boss began and last changed inside the year or month, everything in it was
+    earned then, so the card adds what that record has beyond your tracked trips (a boss that
+    came out this year, or one you first killed this year), for bosses tracked here or not. The
+    card then shows **All loot** with how much of it came from those records, at today's prices,
+    and **Loot by boss** (the top five, with how many of the kills were on tracked trips). A
+    record that began before the period is left out, because it keeps no dates for single kills.
   - **All-time PvM** (the button under those): a card that needs nothing this plugin tracked, so
     it works on the day you install it. It is made from what RuneLite's own plugins have saved
     for the account: the kill counts, best times and pet list from Chat Commands, and the loot

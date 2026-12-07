@@ -31,6 +31,11 @@ final class WrappedRenderer
 	private static final int INNER = 8;
 	private static final int LEFT = PAD + INNER;
 	private static final int RIGHT = WIDTH - PAD - INNER;
+	private static final int TOTALS = 78;
+	/**
+	 * The lines under the totals when RuneLite's records add loot.
+	 */
+	private static final int RECORDS = 50;
 	private static final int BOSS_ROW = 30;
 	private static final int HIGHLIGHT_ROW = 28;
 	private static final int DROP_CELL = 44;
@@ -90,7 +95,8 @@ final class WrappedRenderer
 		truncations = 0;
 		List<Highlight> highlights = highlights(card);
 		int drops = card.getUniques().size() + card.getPets().size();
-		int height = PAD + 44 + GAP + 78 + GAP
+		int height = PAD + 44 + GAP + totalsHeight(card) + GAP
+			+ (card.getLootByBoss().isEmpty() ? 0 : 24 + card.getLootByBoss().size() * BOSS_ROW + GAP)
 			+ (card.getTopBosses().isEmpty() ? 0 : 24 + card.getTopBosses().size() * BOSS_ROW + GAP)
 			+ (highlights.isEmpty() ? 0 : 22 + highlights.size() * HIGHLIGHT_ROW + GAP)
 			+ (drops == 0 ? 0 : dropsHeight(drops) + GAP)
@@ -108,6 +114,10 @@ final class WrappedRenderer
 			int y = PAD;
 			y = drawHeader(g, card, icons, y) + GAP;
 			y = drawTotals(g, card, y) + GAP;
+			if (!card.getLootByBoss().isEmpty())
+			{
+				y = drawLoot(g, card, icons, y) + GAP;
+			}
 			if (!card.getTopBosses().isEmpty())
 			{
 				y = drawBosses(g, card, icons, y) + GAP;
@@ -157,9 +167,14 @@ final class WrappedRenderer
 		return y + 44;
 	}
 
+	private static int totalsHeight(Wrapped card)
+	{
+		return TOTALS + (card.hasRecords() ? RECORDS : 0);
+	}
+
 	private int drawTotals(Graphics2D g, Wrapped card, int y)
 	{
-		card(g, y, 78);
+		card(g, y, totalsHeight(card));
 		String trips = String.format(Locale.ROOT, "%,d %s", card.getTrips(), card.getTrips() == 1 ? "trip" : "trips");
 		CardPaint.text(g, regular, UiFormat.MUTED_TEXT, "Time fighting:", LEFT, y + 17);
 		CardPaint.text(g, bold, Color.WHITE, hours(card.getActiveMs()), LEFT + CardPaint.width(g, regular, "Time fighting:") + 4, y + 17);
@@ -184,7 +199,70 @@ final class WrappedRenderer
 			CardPaint.text(g, small, UiFormat.MUTED_TEXT, captions[i], x, y + 52);
 			CardPaint.text(g, bold, i == 2 ? UiFormat.profitColor(card.getNet()) : TEXT, fit(g, bold, values[i], cell - 2), x, y + 68);
 		}
-		return y + 78;
+		if (!card.hasRecords())
+		{
+			return y + TOTALS;
+		}
+		// The four figures above are the tracked trips'; RuneLite's Loot Tracker has more of the period's loot
+		int top = y + TOTALS;
+		g.setColor(BACKGROUND);
+		g.fillRect(LEFT, top, RIGHT - LEFT, 1);
+		CardPaint.text(g, regular, UiFormat.MUTED_TEXT, "All loot:", LEFT, top + 17);
+		CardPaint.text(g, bold, UiFormat.profitColor(card.allLoot()), UiFormat.gp(card.allLoot()),
+			LEFT + CardPaint.width(g, regular, "All loot:") + 4, top + 17);
+		// As the busiest day: the bosses' own word when they share one
+		String unit = card.getUnits().size() <= 1 && !card.getUnits().containsKey("raids") && !card.getUnits().containsKey("delves")
+			? "kills" : "done";
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, String.format(Locale.ROOT, "%,d %s", card.allKills(), unit), RIGHT, top + 16);
+		String[] note = recordsNote(card);
+		CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, note[0], RIGHT - LEFT), LEFT, top + 31);
+		CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, note[1], RIGHT - LEFT), LEFT, top + 42);
+		return top + RECORDS;
+	}
+
+	/**
+	 * Two lines saying where the loot beyond the tracked trips comes from.
+	 */
+	static String[] recordsNote(Wrapped card)
+	{
+		return new String[]{
+			String.format(Locale.ROOT, "%s of it from %,d %s outside tracked trips,", UiFormat.gp(card.getRecordLoot()),
+				card.getRecordKills(), card.getRecordKills() == 1 ? "kill" : "kills"),
+			"from RuneLite's Loot Tracker at today's prices."};
+	}
+
+	private int drawLoot(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
+	{
+		int h = 24 + card.getLootByBoss().size() * BOSS_ROW;
+		card(g, y, h);
+		CardPaint.text(g, bold, TEXT, "Loot by boss", LEFT, y + 17);
+		int row = y + 22;
+		for (Wrapped.LootLine boss : card.getLootByBoss())
+		{
+			CardPaint.icon(g, icons.apply(boss.getIconItemId()), LEFT, row + 3, 25, 22);
+			int x = LEFT + 30;
+			String loot = UiFormat.gp(boss.getLoot());
+			int lootWidth = CardPaint.width(g, bold, loot) + 6;
+			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.getName(), RIGHT - x - lootWidth), x, row + 13);
+			CardPaint.textRight(g, bold, UiFormat.profitColor(boss.getLoot()), loot, RIGHT, row + 13);
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, lootDetail(boss), RIGHT - x), x, row + 26);
+			row += BOSS_ROW;
+		}
+		return y + h;
+	}
+
+	/**
+	 * "1,060 kills · 292 on tracked trips", "57 kills · not tracked", or just the count when every one was tracked.
+	 */
+	static String lootDetail(Wrapped.LootLine boss)
+	{
+		String count = boss.getWords().count(boss.getKills());
+		if (boss.getTrackedKills() >= boss.getKills())
+		{
+			return count;
+		}
+		return count + " · " + (boss.getTrackedKills() == 0 ? "not tracked"
+			: String.format(Locale.ROOT, "%,d on tracked trips", boss.getTrackedKills()));
 	}
 
 	private int drawBosses(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)

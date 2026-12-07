@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum WrappedSection
 {
+	LOOT_BY_BOSS("Loot by boss", false),
 	MOST_PLAYED("Most played bosses", false),
 	BEST_BOSS("Best boss by GP/hr", false),
 	BEST_TRIP("Best trip", false),

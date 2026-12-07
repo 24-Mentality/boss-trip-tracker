@@ -1,5 +1,6 @@
 package com.bosstriptracker.view;
 
+import com.bosstriptracker.boss.AllTimeSource;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.KillContext;
@@ -15,18 +16,24 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.IntFunction;
+import java.util.function.IntToLongFunction;
+import java.util.function.IntUnaryOperator;
 import lombok.Builder;
 import lombok.Value;
 
 /**
- * A year or month of every boss's tracked trips on one card: time, profit, the best and worst of it. Only what this
- * plugin tracked; rows with nothing to say are left null or empty and not drawn.
+ * A year or month of every boss's tracked trips on one card: time, profit, the best and worst of it. Time, costs,
+ * deaths and profit are only what this plugin tracked. Loot, kills and unique counts also take in what RuneLite's Loot
+ * Tracker has for a boss, tracked here or not, when that record began and ended inside the period (its loot was then
+ * all earned in it; the record has no dates for single kills). Rows with nothing to say are left null or empty and not
+ * drawn.
  */
 @Value
 @Builder(toBuilder = true)
@@ -44,6 +51,42 @@ public class Wrapped
 	 * A dry streak is a highlight when at most this share of players go as long without a unique.
 	 */
 	public static final double NOTABLE_DRY = 1 / 3.0;
+
+	/**
+	 * RuneLite's Loot Tracker records, for {@link #of}.
+	 */
+	@Value
+	public static class Records
+	{
+		public static final Records NONE = new Records(Collections.emptyList(), id -> 0, id -> id);
+
+		List<AllTimePvm.BossRecord> bosses;
+		/**
+		 * An item's price today; 0 for one that can't be traded.
+		 */
+		IntToLongFunction prices;
+		/**
+		 * A bank note to its item, as the records' drops already are.
+		 */
+		IntUnaryOperator canonical;
+	}
+
+	/**
+	 * A boss's loot in the period, tracked trips and RuneLite's record together.
+	 */
+	@Value
+	public static class LootLine
+	{
+		String name;
+		int iconItemId;
+		long loot;
+		int kills;
+		/**
+		 * How many of the kills were on tracked trips.
+		 */
+		int trackedKills;
+		Words words;
+	}
 
 	/**
 	 * One boss's history, for {@link #of}.
@@ -161,6 +204,17 @@ public class Wrapped
 	long net;
 	int deaths;
 	/**
+	 * Loot and kills outside the tracked trips, from RuneLite's Loot Tracker records that fall wholly inside the period;
+	 * the loot at today's prices. 0 when there are none.
+	 */
+	long recordLoot;
+	int recordKills;
+	/**
+	 * By loot, most first; only filled when RuneLite's records add something, else empty.
+	 */
+	@Builder.Default
+	List<LootLine> lootByBoss = Collections.emptyList();
+	/**
 	 * Highest net GP/hr among bosses with a kill and {@link #MIN_BEST_BOSS_MS} of fighting; null if none.
 	 */
 	BossLine bestBoss;
@@ -181,6 +235,24 @@ public class Wrapped
 	Day busiestDay;
 	long createdAt;
 
+	public boolean hasRecords()
+	{
+		return recordLoot > 0 || recordKills > 0;
+	}
+
+	/**
+	 * Tracked loot and the records' together.
+	 */
+	public long allLoot()
+	{
+		return loot + recordLoot;
+	}
+
+	public int allKills()
+	{
+		return units.values().stream().mapToInt(Integer::intValue).sum() + recordKills;
+	}
+
 	public int uniqueCount()
 	{
 		return uniques.stream().mapToInt(Drop::getCount).sum();
@@ -200,6 +272,10 @@ public class Wrapped
 		if (hidden.contains(WrappedSection.MOST_PLAYED))
 		{
 			card.topBosses(Collections.emptyList());
+		}
+		if (hidden.contains(WrappedSection.LOOT_BY_BOSS))
+		{
+			card.lootByBoss(Collections.emptyList());
 		}
 		if (hidden.contains(WrappedSection.BEST_BOSS))
 		{
@@ -244,6 +320,16 @@ public class Wrapped
 	public static Wrapped of(List<Source> sources, WrappedPeriod period, ZoneId zone, String playerName, long now,
 		IntFunction<String> itemNames)
 	{
+		return of(sources, Records.NONE, period, zone, playerName, now, itemNames);
+	}
+
+	/**
+	 * @param records RuneLite's Loot Tracker records; those wholly inside the period add their loot, kills and uniques
+	 */
+	public static Wrapped of(List<Source> sources, Records records, WrappedPeriod period, ZoneId zone, String playerName, long now,
+		IntFunction<String> itemNames)
+	{
+		Map<BossDefinition, Tracked> tracked = new LinkedHashMap<>();
 		long firstEver = Long.MAX_VALUE;
 		int trips = 0;
 		long activeMs = 0;
@@ -274,6 +360,8 @@ public class Wrapped
 					inPeriod.add(trip);
 				}
 			}
+			Tracked mine = new Tracked(inPeriod);
+			tracked.put(boss, mine);
 			if (inPeriod.isEmpty())
 			{
 				continue;
@@ -292,6 +380,7 @@ public class Wrapped
 				bossNet += net;
 				bossKills += trip.getKills().size();
 				loot += TripMath.lootValue(trip);
+				mine.loot += TripMath.lootValue(trip);
 				costs += TripMath.totalCost(trip);
 				deaths += trip.getDeaths().size();
 				bossDeaths += trip.getDeaths().size();
@@ -329,6 +418,7 @@ public class Wrapped
 					}
 				}
 			}
+			mine.kills = bossKills;
 			activeMs += bossMs;
 			if (bossDeaths > 0 && (mostDeaths == null || bossDeaths > mostDeaths.getDeaths()))
 			{
@@ -349,6 +439,100 @@ public class Wrapped
 		if (trips < period.getMinTrips())
 		{
 			return null;
+		}
+
+		// RuneLite's records that fall wholly inside the period: what they hold beyond the tracked trips
+		long recordLoot = 0;
+		int recordKills = 0;
+		Map<String, LootTally> lootLines = new LinkedHashMap<>();
+		tracked.forEach((boss, mine) ->
+		{
+			if (!mine.trips.isEmpty())
+			{
+				LootTally line = lootLines.computeIfAbsent(boss.getDisplayName(), LootTally::new);
+				line.iconItemId = boss.getIconItemId();
+				line.words = Words.of(boss);
+				line.loot = mine.loot;
+				line.kills = mine.kills;
+				line.trackedKills = mine.kills;
+			}
+		});
+		for (AllTimePvm.BossRecord record : records.getBosses())
+		{
+			if (record.getFirst() <= 0 || record.getLast() <= 0 || !period.contains(day(record.getFirst(), zone))
+				|| !period.contains(day(record.getLast(), zone)))
+			{
+				// Some of it may be from another year, and nothing says how much
+				continue;
+			}
+			BossDefinition boss = bossOf(record, tracked.keySet());
+			Tracked mine = boss == null ? null : tracked.get(boss);
+			String name = boss != null ? boss.getDisplayName() : record.getName();
+			LootTally line = lootLines.computeIfAbsent(name, LootTally::new);
+			if (boss != null)
+			{
+				line.iconItemId = boss.getIconItemId();
+				line.words = Words.of(boss);
+				mine.since(record.getFirst(), records.getCanonical());
+			}
+			int inRecord = record.getKills() * (boss == null ? 1 : boss.recordKillUnits());
+			int extraKills = Math.max(0, inRecord - (mine == null ? 0 : mine.poolKills));
+			if (mine != null)
+			{
+				mine.poolKills = Math.max(0, mine.poolKills - inRecord);
+			}
+			long extraLoot = 0;
+			long dearest = 0;
+			for (Map.Entry<Integer, Integer> drop : record.getDrops().entrySet())
+			{
+				int itemId = drop.getKey();
+				long had = mine == null ? 0 : mine.pool.getOrDefault(itemId, 0L);
+				long extra = Math.max(0, drop.getValue() - had);
+				if (mine != null && had > 0)
+				{
+					mine.pool.put(itemId, Math.max(0, had - drop.getValue()));
+				}
+				if (extra <= 0)
+				{
+					continue;
+				}
+				long price = records.getPrices().applyAsLong(itemId);
+				extraLoot += extra * price;
+				if (boss != null && boss.isUnique(itemId))
+				{
+					uniques.merge(itemId, (int) extra, Integer::sum);
+				}
+				if (price > dearest)
+				{
+					dearest = price;
+					if (line.iconItemId == 0 || line.fromDrop)
+					{
+						line.iconItemId = itemId;
+						line.fromDrop = true;
+					}
+				}
+				if (price > 0 && (biggestDrop == null || price > biggestDrop.getValue()))
+				{
+					biggestDrop = new DropLine(itemId, itemNames.apply(itemId), name, price);
+				}
+			}
+			line.loot += extraLoot;
+			line.kills += extraKills;
+			recordLoot += extraLoot;
+			recordKills += extraKills;
+		}
+		List<LootLine> lootByBoss = new ArrayList<>();
+		if (recordLoot > 0 || recordKills > 0)
+		{
+			for (LootTally line : lootLines.values())
+			{
+				if (line.loot > 0)
+				{
+					lootByBoss.add(new LootLine(line.name, line.iconItemId, line.loot, line.kills, line.trackedKills, line.words));
+				}
+			}
+			lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed().thenComparing(LootLine::getName));
+			lootByBoss = new ArrayList<>(lootByBoss.subList(0, Math.min(TOP_BOSSES, lootByBoss.size())));
 		}
 
 		BossLine bestBoss = null;
@@ -384,6 +568,9 @@ public class Wrapped
 			.costs(costs)
 			.net(loot - costs)
 			.deaths(deaths)
+			.recordLoot(recordLoot)
+			.recordKills(recordKills)
+			.lootByBoss(lootByBoss)
 			.bestBoss(bestBoss)
 			.topBosses(new ArrayList<>(bosses.subList(0, Math.min(TOP_BOSSES, bosses.size()))))
 			.bestTrip(bestTrip)
@@ -396,6 +583,90 @@ public class Wrapped
 			.busiestDay(busiest)
 			.createdAt(now)
 			.build();
+	}
+
+	/**
+	 * A boss's tracked trips in the period, and what of them a Loot Tracker record already holds.
+	 */
+	private static final class Tracked
+	{
+		final List<Trip> trips;
+		long loot;
+		int kills;
+		/**
+		 * The tracked kills and loot (by item, notes as their items) not yet set against a record; null until one is.
+		 */
+		Map<Integer, Long> pool;
+		int poolKills;
+
+		Tracked(List<Trip> trips)
+		{
+			this.trips = trips;
+		}
+
+		/**
+		 * Fills the pool with the tracked kills since a record began: those are the ones the record also has.
+		 */
+		void since(long first, IntUnaryOperator canonical)
+		{
+			if (pool != null)
+			{
+				return;
+			}
+			pool = new HashMap<>();
+			for (Trip trip : trips)
+			{
+				for (Kill kill : trip.getKills())
+				{
+					if (kill.getEndedAt() < first)
+					{
+						continue;
+					}
+					poolKills++;
+					for (ItemEntry entry : kill.getLoot())
+					{
+						pool.merge(canonical.applyAsInt(entry.getItemId()), entry.getQuantity(), Long::sum);
+					}
+				}
+			}
+		}
+	}
+
+	private static final class LootTally
+	{
+		final String name;
+		int iconItemId;
+		/**
+		 * The icon is the dearest drop, for a boss this plugin has no icon for.
+		 */
+		boolean fromDrop;
+		Words words = Words.KILLS;
+		long loot;
+		int kills;
+		int trackedKills;
+
+		LootTally(String name)
+		{
+			this.name = name;
+		}
+	}
+
+	/**
+	 * @return the tracked boss a Loot Tracker record belongs to, or null for a boss this plugin doesn't track
+	 */
+	private static BossDefinition bossOf(AllTimePvm.BossRecord record, Set<BossDefinition> bosses)
+	{
+		for (BossDefinition boss : bosses)
+		{
+			for (AllTimeSource source : boss.getAllTimeSources())
+			{
+				if (record.getRecordKeys().contains(source.getLootTrackerKey()))
+				{
+					return boss;
+				}
+			}
+		}
+		return null;
 	}
 
 	/**
