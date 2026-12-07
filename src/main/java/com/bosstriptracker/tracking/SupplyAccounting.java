@@ -136,7 +136,7 @@ class SupplyAccounting
 	 *
 	 * @return the dropped items and quantities
 	 */
-	Map<Integer, Long> takeDrops(Change change, RecentClicks clicks, int tick)
+	Map<Integer, Long> takeDrops(Change change, RecentClicks clicks, int tick, Set<Integer> convertedItems)
 	{
 		Map<Integer, Long> dropped = new HashMap<>();
 		for (RecentClicks.Click click : clicks.all())
@@ -149,7 +149,10 @@ class SupplyAccounting
 			if (quantity != null)
 			{
 				click.consumed = true;
-				dropped.merge(click.itemId, quantity, Long::sum);
+				if (!convertedItems.contains(click.itemId))
+				{
+					dropped.merge(click.itemId, quantity, Long::sum);
+				}
 			}
 		}
 		return dropped;

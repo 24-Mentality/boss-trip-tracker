@@ -157,6 +157,10 @@ public class ForgottenFourBossTest
 		assertTrue(duke.getConvertedItems().contains(ItemID.DUKE_SUCELLUS_MUSHROOM_3));
 		assertTrue(duke.getConvertedItems().contains(ItemID.DUKE_SUCELLUS_MUSHROOM_3_GROUND));
 		assertTrue(duke.getConvertedItems().contains(ItemID.DUKE_SUCELLUS_SALT));
+		assertTrue(duke.getConvertedItems().contains(ItemID.PESTLE_AND_MORTAR));
+		// The Whisperer's Blackstone fragment only changes form
+		assertTrue(whisperer.getConvertedItems().contains(ItemID.BLACKSTONE_FRAGMENT));
+		assertTrue(whisperer.getConvertedItems().contains(ItemID.BLACKSTONE_FRAGMENT_ACTIVE));
 		assertTrue(vardorvis.getConvertedItems().isEmpty());
 		assertFalse(duke.isAcquiredInsideFree());
 		assertFalse(duke.isDroppedSupplyUsed());

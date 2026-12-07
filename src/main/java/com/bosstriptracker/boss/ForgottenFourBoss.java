@@ -15,7 +15,8 @@ import net.runelite.api.gameval.NpcID;
 /**
  * The Forgotten Four of Desert Treasure II: Vardorvis, Duke Sucellus, the Whisperer and the Leviathan, one boss
  * each. Regions, NPCs, messages and how the fight clock runs are from the diagnostic log of 2026-10-22 (3 Vardorvis,
- * 2 Duke, 1 Whisperer and 1 Leviathan kills, no deaths); rates are from the OSRS Wiki.
+ * 2 Duke, 1 Whisperer and 1 Leviathan kills, no deaths), checked against tracked trips at all four on 2026-12-07;
+ * rates are from the OSRS Wiki.
  *
  * <p>Each boss rolls its tradeable unique table once per kill (1 in 136, 90, 64 and 96). On it: the vestige 1/8, the
  * Soulreaper axe piece 1/8, chromium ingots 3/8, Virtus 1/8 (a third each) and 2/8 gold rings. The vestige only drops
@@ -56,9 +57,11 @@ public final class ForgottenFourBoss extends TableBoss
 	private static final Pattern DUKE_AWAKENS = Pattern.compile("(?:^|@)Duke Sucellus awakens\\.\\.\\.$");
 
 	/**
-	 * Mushrooms picked, ground and mixed in Duke Sucellus' chamber to wake him: never supplies.
+	 * Mushrooms picked, ground and mixed in Duke Sucellus' chamber to wake him, and the pestle and mortar taken from
+	 * the table there and left behind: never supplies, and never a dropped item's cost.
 	 */
 	private static final Set<Integer> DUKE_INGREDIENTS = ImmutableSet.of(
+		ItemID.PESTLE_AND_MORTAR,
 		ItemID.DUKE_SUCELLUS_MUSHROOM_1, ItemID.DUKE_SUCELLUS_MUSHROOM_1_GROUND,
 		ItemID.DUKE_SUCELLUS_MUSHROOM_2, ItemID.DUKE_SUCELLUS_MUSHROOM_2_GROUND,
 		ItemID.DUKE_SUCELLUS_MUSHROOM_3, ItemID.DUKE_SUCELLUS_MUSHROOM_3_GROUND,
@@ -66,6 +69,13 @@ public final class ForgottenFourBoss extends TableBoss
 		ItemID.DUKE_SUCELLUS_SALT, ItemID.DUKE_SUCELLUS_POTION_1_2, ItemID.DUKE_SUCELLUS_POTION_1_3,
 		ItemID.DUKE_SUCELLUS_POTION_1_4, ItemID.DUKE_SUCELLUS_POTION_2_3, ItemID.DUKE_SUCELLUS_POTION_2_4,
 		ItemID.DUKE_SUCELLUS_POTION_3_4);
+
+	/**
+	 * The Blackstone fragment the Whisperer's fight is done with: activating it and coming back from the shadow realm
+	 * swap its two forms, which is never a supply.
+	 */
+	private static final Set<Integer> WHISPERER_FRAGMENTS = ImmutableSet.of(
+		ItemID.BLACKSTONE_FRAGMENT, ItemID.BLACKSTONE_FRAGMENT_ACTIVE);
 
 	private static final List<BossVariant> VARIANTS = ImmutableList.of(
 		// Unverified: no awakened kill in the logs, so there is no chip until one is recognised
@@ -84,7 +94,8 @@ public final class ForgottenFourBoss extends TableBoss
 		/**
 		 * The Whisperer and the Leviathan: the boss appearing. The game's clock began 6 ticks after "Disturb" on the
 		 * Odd Figure, 1 tick before the first attack on the Whisperer, and 2 ticks before the first attack on the
-		 * Leviathan; the NPCs weren't logged, so this is the best fit and is unverified.
+		 * Leviathan. Exact on a kill of each on 2026-12-07, where the NPCs were logged: the Odd Figure turning into
+		 * the Whisperer 263 ticks before a 2:37.80 kill, the Leviathan spawning 230 ticks before a 2:18.00 kill.
 		 */
 		SPAWN
 	}
@@ -230,7 +241,7 @@ public final class ForgottenFourBoss extends TableBoss
 			.areaNoun("Undercity")
 			.emptyStateText("No trips yet. Go to the Whisperer in the Lassar Undercity to start one.")
 			.build(),
-			FightStart.SPAWN, ImmutableSet.of(WHISPERER_APPROACH_REGION_ID), Collections.emptySet(),
+			FightStart.SPAWN, ImmutableSet.of(WHISPERER_APPROACH_REGION_ID), WHISPERER_FRAGMENTS,
 			table.luckNote("Bellator vestige"));
 	}
 

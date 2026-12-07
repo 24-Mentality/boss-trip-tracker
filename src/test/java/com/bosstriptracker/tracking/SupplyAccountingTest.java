@@ -196,6 +196,8 @@ public class SupplyAccountingTest
 		// Three anglerfish and a shark dropped for the mushrooms, the anglerfish picked back up before leaving
 		assertEquals(Long.valueOf(3), replay.dropped.get(ItemID.ANGLERFISH));
 		assertEquals(3, acquired(replay, ItemID.ANGLERFISH));
+		// The pestle and mortar taken from the chamber's table and dropped before leaving isn't a dropped supply
+		assertNull(replay.dropped.get(ItemID.PESTLE_AND_MORTAR));
 	}
 
 	/**

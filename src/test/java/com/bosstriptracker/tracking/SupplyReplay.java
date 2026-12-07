@@ -220,7 +220,7 @@ class SupplyReplay
 		}
 
 		SupplyAccounting.Change change = SupplyAccounting.Change.of(delta);
-		accounting.takeDrops(change, clicks, tick).forEach((id, q) -> dropped.merge(id, q, Long::sum));
+		accounting.takeDrops(change, clicks, tick, convertedItems).forEach((id, q) -> dropped.merge(id, q, Long::sum));
 		for (int itemId : recoverableItems)
 		{
 			change.removed.remove(itemId);

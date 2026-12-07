@@ -230,7 +230,8 @@ the outside grace period, so walking out and back between kills keeps one trip.
   counts), Duke Sucellus from "Duke Sucellus awakens...", the Whisperer and the Leviathan from
   the boss appearing (the last two are the best fit to the logs and unverified).
 - Supplies follow the usual rules. The mushrooms, powders, salt and poisons gathered in Duke
-  Sucellus' chamber are never supplies.
+  Sucellus' chamber are never supplies, nor is the pestle and mortar taken from its table.
+  The Whisperer's Blackstone fragment changing form isn't one either.
 - Dying ends the trip. Your items go to a gravestone outside the instance. The fee is
   estimated the moment you die from what you were carrying, by the gravestone's rules (per
   stack at Grand Exchange value: free under 100k, 1,000 up to 1m, 10,000 up to 10m, 100,000

@@ -289,7 +289,7 @@ class SupplyRecorder
 		// The tick you die in still counts: the death comes before that tick's changes
 		boolean diedThisTick = s.dead && tick == s.deathTick;
 		boolean trackingTrip = s.inArea && s.currentTrip != null && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
-		Map<Integer, Long> dropped = accounting.takeDrops(change, recentClicks, tick);
+		Map<Integer, Long> dropped = accounting.takeDrops(change, recentClicks, tick, convertedItems);
 		if (trackingTrip)
 		{
 			dropped.forEach((itemId, quantity) -> pendingDrops.merge(itemId, quantity, Long::sum));
