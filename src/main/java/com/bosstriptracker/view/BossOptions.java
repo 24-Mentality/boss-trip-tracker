@@ -26,7 +26,8 @@ public final class BossOptions
 		List<BossOption> options = new ArrayList<>();
 		for (BossDefinition boss : ordered)
 		{
-			options.add(new BossOption(boss.getId(), boss.getDisplayName(), boss.getIconItemId(), live.test(boss), isRaid(boss)));
+			options.add(new BossOption(boss.getId(), boss.getDisplayName(), boss.getIconItemId(), live.test(boss), isRaid(boss),
+				boss.isBeta()));
 		}
 		return options;
 	}

@@ -112,6 +112,7 @@ public final class FracturedArchiveBoss extends TableBoss
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Fractured Archive")
+		.beta(true)
 		.iconItemId(ItemID.OCELLUSPET)
 		.nameNpcId(NpcID.TFA_OCELLUS_P1)
 		.bossNpcIds(BOSS_NPCS)

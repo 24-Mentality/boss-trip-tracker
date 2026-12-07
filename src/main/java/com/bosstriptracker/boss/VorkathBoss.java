@@ -74,6 +74,7 @@ public final class VorkathBoss extends TableBoss
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Vorkath")
+		.beta(true)
 		.iconItemId(ItemID.VORKATHPET)
 		.nameNpcId(NpcID.VORKATH)
 		// The sleeping Vorkath is only poked; his spawn's death mustn't end the kill clock

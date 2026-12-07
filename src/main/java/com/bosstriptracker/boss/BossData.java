@@ -24,6 +24,12 @@ public class BossData
 	 */
 	int iconItemId;
 	/**
+	 * Built from game logs and the OSRS Wiki but not yet checked through a whole trip in game: marked "beta" in the
+	 * boss dropdown.
+	 */
+	@Builder.Default
+	boolean beta = false;
+	/**
 	 * NPC whose name the game uses in kill-count messages and Loot Tracker events.
 	 */
 	int nameNpcId;

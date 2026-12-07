@@ -64,6 +64,7 @@ public final class PhantomMuspahBoss extends TableBoss
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Phantom Muspah")
+		.beta(true)
 		.iconItemId(ItemID.MUSPAHPET)
 		.nameNpcId(NpcID.MUSPAH)
 		// Its forms through the fight; a change between them doesn't restart the clock

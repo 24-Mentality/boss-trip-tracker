@@ -31,13 +31,16 @@ import net.runelite.client.util.ImageUtil;
 
 /**
  * The boss dropdown at the top of the panel: each boss's icon and name, with a green dot for the boss whose trip
- * is in progress. Choosing a boss only changes what the tabs show.
+ * is in progress and, in the open list, a "beta" tag for bosses not yet confirmed in game (the closed dropdown has
+ * no room for it beside its arrow: the panel shows a note under it instead). Choosing a boss only changes what the
+ * tabs show.
  */
 class BossSelector extends JComboBox<BossOption>
 {
-	private static final int ICON_WIDTH = 22;
+	static final int ICON_WIDTH = 22;
 	private static final int ICON_HEIGHT = 20;
 	private static final Color LIVE = ColorScheme.PROGRESS_COMPLETE_COLOR;
+	static final String BETA_TAG = "beta";
 
 	private final ItemManager itemManager;
 	private final Map<Integer, ImageIcon> icons = new HashMap<>();
@@ -159,6 +162,7 @@ class BossSelector extends JComboBox<BossOption>
 	{
 		private final JPanel panel = new JPanel(new BorderLayout(5, 0));
 		private final JLabel name = new JLabel();
+		private final JLabel beta = new JLabel(BETA_TAG);
 		private final JLabel dot = new JLabel(new LiveDot());
 
 		Renderer()
@@ -166,8 +170,14 @@ class BossSelector extends JComboBox<BossOption>
 			panel.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
 			name.setFont(FontManager.getRunescapeFont());
 			name.setIconTextGap(5);
+			beta.setFont(FontManager.getRunescapeSmallFont());
+			beta.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+			JPanel marks = new JPanel(new BorderLayout(4, 0));
+			marks.setOpaque(false);
+			marks.add(beta, BorderLayout.CENTER);
+			marks.add(dot, BorderLayout.EAST);
 			panel.add(name, BorderLayout.CENTER);
-			panel.add(dot, BorderLayout.EAST);
+			panel.add(marks, BorderLayout.EAST);
 		}
 
 		@Override
@@ -181,6 +191,7 @@ class BossSelector extends JComboBox<BossOption>
 			{
 				name.setText("");
 				name.setIcon(null);
+				beta.setVisible(false);
 				dot.setVisible(false);
 				return panel;
 			}
@@ -191,12 +202,15 @@ class BossSelector extends JComboBox<BossOption>
 				name.setFont(FontManager.getRunescapeSmallFont());
 				name.setText(option.getName().toUpperCase());
 				name.setIcon(null);
+				beta.setVisible(false);
 				dot.setVisible(false);
 				return panel;
 			}
 			name.setFont(FontManager.getRunescapeFont());
 			name.setText(option.getName());
 			name.setIcon(icon(option.getIconItemId()));
+			// Only in the open list (index -1 is the closed dropdown, which has the arrow to fit as well)
+			beta.setVisible(option.isBeta() && index >= 0);
 			dot.setVisible(option.isLive());
 			dot.setToolTipText(option.isLive() ? "Trip in progress" : null);
 			return panel;

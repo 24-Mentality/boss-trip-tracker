@@ -33,6 +33,15 @@ public abstract class BossDefinition
 	 */
 	public abstract int getIconItemId();
 
+	/**
+	 * Built from game logs and the OSRS Wiki but not yet checked through a whole trip in game. The boss dropdown
+	 * marks it "beta" and the panel says so while it's shown.
+	 */
+	public boolean isBeta()
+	{
+		return false;
+	}
+
 	public List<BossVariant> getVariants()
 	{
 		return Collections.emptyList();

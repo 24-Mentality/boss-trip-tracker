@@ -72,6 +72,12 @@ public class TableBoss extends BossDefinition
 	}
 
 	@Override
+	public boolean isBeta()
+	{
+		return data.isBeta();
+	}
+
+	@Override
 	public List<BossVariant> getVariants()
 	{
 		return data.getVariants();

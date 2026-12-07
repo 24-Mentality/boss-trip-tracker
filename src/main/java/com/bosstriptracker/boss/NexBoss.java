@@ -78,6 +78,7 @@ public final class NexBoss extends TableBoss
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Nex")
+		.beta(true)
 		.iconItemId(ItemID.NEXPET)
 		.nameNpcId(NpcID.NEX)
 		.bossNpcIds(ImmutableSet.of(NpcID.NEX, NpcID.NEX_SPAWNING, NpcID.NEX_SOULSPLIT, NpcID.NEX_DEFLECT, NpcID.NEX_DYING))

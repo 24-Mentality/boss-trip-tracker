@@ -4,13 +4,16 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
+import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.DropKind;
 import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.boss.NightmareBoss;
+import com.bosstriptracker.boss.VorkathBoss;
 import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.view.BossOption;
+import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.GoalView;
 import com.bosstriptracker.view.ItemView;
@@ -159,6 +162,91 @@ public class PanelFitTest
 		Component header = card.getComponent(0);
 		header.dispatchEvent(new MouseEvent(header, MouseEvent.MOUSE_PRESSED, 0, 0, 1, 1, 1, false, MouseEvent.BUTTON1));
 		assertTrue(card.isExpanded());
+	}
+
+	/**
+	 * A boss not yet confirmed in game says so under the dropdown, and only while it's the boss shown.
+	 */
+	@Test
+	public void betaBossShowsItsNoteUnderTheDropdown() throws Exception
+	{
+		List<String> problems = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			panel.onActivate();
+			PanelState state = worstCaseState(PanelState.Status.IN_TRIP, false);
+			panel.update(state);
+			check(panel, "verified boss", problems);
+			assertNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:")));
+
+			BossDefinition vorkath = new VorkathBoss();
+			assertTrue(vorkath.isBeta());
+			panel.update(state.toBuilder()
+				.boss(vorkath)
+				.bosses(Collections.singletonList(new BossOption(vorkath.getId(), vorkath.getDisplayName(),
+					vorkath.getIconItemId(), true, false, true)))
+				.build());
+			check(panel, "beta boss", problems);
+			JLabel note = find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:"));
+			assertNotNull(note);
+			assertTrue(note.getWidth() > 0);
+			assertNotNull(note.getToolTipText());
+
+			panel.update(state);
+			check(panel, "verified boss again", problems);
+			assertNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:")));
+			panel.shutDown();
+		});
+		assertTrue("Labels that don't fit:\n" + String.join("\n", problems), problems.isEmpty());
+	}
+
+	/**
+	 * Every boss's row in the open dropdown list, with its trip in progress: the name, the "beta" tag and the live dot
+	 * fit at the dropdown's width, with room left for the icon (not loaded here).
+	 */
+	@Test
+	public void everyBossFitsInTheDropdownList() throws Exception
+	{
+		List<String> problems = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			panel.onActivate();
+			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
+			check(panel, "dropdown", problems);
+			BossSelector selector = find(panel, BossSelector.class);
+			assertNotNull(selector);
+			// The list is as wide as the dropdown, less its border
+			int rowWidth = selector.getWidth() - 4;
+			javax.swing.JList<BossOption> list = new javax.swing.JList<>();
+			int betas = 0;
+			for (BossOption option : BossOptions.of(BossRegistry.standard().all(), boss -> true))
+			{
+				Component row = selector.getRenderer().getListCellRendererComponent(list, option, 0, false, false);
+				row.setSize(rowWidth, row.getPreferredSize().height);
+				layout(row);
+				layout(row);
+				JLabel name = find(row, JLabel.class, l -> option.getName().equals(l.getText()));
+				assertNotNull(option.getName(), name);
+				int needed = name.getPreferredSize().width + BossSelector.ICON_WIDTH + name.getIconTextGap();
+				if (needed > name.getWidth())
+				{
+					problems.add("dropdown row \"" + option.getName() + "\" needs " + needed + "px, has " + name.getWidth() + "px");
+				}
+				JLabel tag = find(row, JLabel.class, l -> BossSelector.BETA_TAG.equals(l.getText()));
+				assertNotNull(tag);
+				assertTrue(option.getName(), tag.isVisible() == option.isBeta());
+				betas += option.isBeta() ? 1 : 0;
+
+				// The closed dropdown has its arrow to fit too: no tag there
+				selector.getRenderer().getListCellRendererComponent(list, option, -1, false, false);
+				assertTrue(option.getName(), !tag.isVisible());
+			}
+			assertTrue("no beta boss was checked", betas > 0);
+			panel.shutDown();
+		});
+		assertTrue("Rows that don't fit:\n" + String.join("\n", problems), problems.isEmpty());
 	}
 
 	@Test
@@ -324,8 +412,8 @@ public class PanelFitTest
 			.allTime(state.getLifetime().getDryness().getAllTime().toBuilder().uniques(uniques).build())
 			.build();
 		List<BossOption> bosses = Arrays.asList(
-			new BossOption(BOSS.getId(), BOSS.getDisplayName(), BOSS.getIconItemId(), false, false),
-			new BossOption(nightmare.getId(), nightmare.getDisplayName(), nightmare.getIconItemId(), true, false));
+			new BossOption(BOSS.getId(), BOSS.getDisplayName(), BOSS.getIconItemId(), false, false, false),
+			new BossOption(nightmare.getId(), nightmare.getDisplayName(), nightmare.getIconItemId(), true, false, false));
 		return state.toBuilder()
 			.boss(nightmare)
 			.bosses(bosses)
@@ -460,7 +548,7 @@ public class PanelFitTest
 		// 1 kill per hour for 12,000 hours: KPH and the time to goal are at their longest
 		GoalView goal = new GoalView(99_999, 12_345, 12_345L * 3600 * 1000, System.currentTimeMillis(), !paused, 0);
 		List<BossOption> bosses = Collections.singletonList(
-			new BossOption(BOSS.getId(), BOSS.getDisplayName(), BOSS.getIconItemId(), true, false));
+			new BossOption(BOSS.getId(), BOSS.getDisplayName(), BOSS.getIconItemId(), true, false, false));
 		return PanelState.builder()
 			.boss(BOSS)
 			.bosses(bosses)

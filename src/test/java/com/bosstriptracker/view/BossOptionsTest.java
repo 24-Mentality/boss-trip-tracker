@@ -28,6 +28,22 @@ public class BossOptionsTest
 		}
 	}
 
+	/**
+	 * The bosses marked beta: built from logs and the wiki, not yet confirmed through a trip in game. A boss leaves
+	 * this list when it has been (PROJECT_BRIEF.md, "Observed in-game").
+	 */
+	@Test
+	public void bossesNotYetConfirmedInGameAreBeta()
+	{
+		List<String> beta = BossOptions.of(BossRegistry.standard().all(), boss -> false).stream()
+			.filter(BossOption::isBeta)
+			.map(BossOption::getName)
+			.collect(Collectors.toList());
+		assertEquals(List.of("Duke Sucellus", "Leviathan", "Phantom Muspah", "Vardorvis", "Vorkath", "Whisperer",
+			"Fractured Archive"), beta);
+		assertFalse(BossOption.header("Bosses", false).isBeta());
+	}
+
 	@Test
 	public void headersAreNotBosses()
 	{

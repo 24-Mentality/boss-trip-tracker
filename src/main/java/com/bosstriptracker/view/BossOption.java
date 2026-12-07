@@ -22,10 +22,14 @@ public class BossOption
 	 * Listed under the Raids header.
 	 */
 	boolean raid;
+	/**
+	 * Not yet confirmed in game (BossDefinition#isBeta).
+	 */
+	boolean beta;
 
 	public static BossOption header(String name, boolean raid)
 	{
-		return new BossOption(null, name, 0, false, raid);
+		return new BossOption(null, name, 0, false, raid, false);
 	}
 
 	public boolean isHeader()

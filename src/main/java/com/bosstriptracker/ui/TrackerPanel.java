@@ -48,6 +48,7 @@ public class TrackerPanel extends PluginPanel
 	private final Timer noticeTimer = new Timer(3000, e -> notice.setVisible(false));
 	private final BossSelector bossSelector;
 	private final VariantChips variantChips;
+	private final JLabel betaNote = new JLabel("Beta: not yet confirmed in game");
 	private BossDefinition boss;
 	private final JLabel shareButton = new JLabel(new CameraIcon(ColorScheme.LIGHT_GRAY_COLOR));
 	private PanelState state;
@@ -148,9 +149,19 @@ public class TrackerPanel extends PluginPanel
 				}
 			}
 		});
+		betaNote.setFont(FontManager.getRunescapeSmallFont());
+		betaNote.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		betaNote.setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
+		betaNote.setToolTipText("<html>This boss was built from game logs and the OSRS Wiki, but hasn't been checked through a"
+			+ " whole trip in game yet.<br>Its tracking and numbers may be off.</html>");
+		betaNote.setVisible(false);
+		JPanel underSelector = new JPanel(new BorderLayout());
+		underSelector.setOpaque(false);
+		underSelector.add(betaNote, BorderLayout.NORTH);
+		underSelector.add(variantChips, BorderLayout.CENTER);
 		header.add(bossSelector, BorderLayout.CENTER);
 		header.add(shareButton, BorderLayout.EAST);
-		header.add(variantChips, BorderLayout.SOUTH);
+		header.add(underSelector, BorderLayout.SOUTH);
 
 		JPanel north = new JPanel(new BorderLayout());
 		north.setOpaque(false);
@@ -226,6 +237,10 @@ public class TrackerPanel extends PluginPanel
 		shareButton.setEnabled(state.getLifetime() != null);
 		bossSelector.update(state.getBosses(), boss.getId());
 		variantChips.update(boss, state.getVariant());
+		if (betaNote.isVisible() != boss.isBeta())
+		{
+			betaNote.setVisible(boss.isBeta());
+		}
 		readOnlyWarning.setVisible(state.isReadOnly());
 		corruptWarning.setVisible(state.getCorruptBackup() != null);
 		unsavedWarning.setVisible(state.isUnsaved());
