@@ -364,11 +364,22 @@ class SupplyRecorder
 			s.viewDirty = true;
 			keeper.requestSave();
 		}
-		else if (!s.inArea && !s.dead && config.countPreEntrySupplies()
+		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies()
 			&& tick - lastBankTick > CLICK_MATCH_TICKS && recentClicks.has(-1, tick, CONSUME_OPTIONS::contains))
 		{
 			preEntryUses.addLast(new PreEntryUse(now, used));
 		}
+	}
+
+	/**
+	 * Whether something eaten, drunk or cast now may belong to the next trip (it does if the trip starts within the
+	 * minute): outside any boss's area, or inside one with no trip open. The second is the Doom of Mokhaiotl's lobby
+	 * between runs, where the next run starts in place at "Delve level: 1" (a Death Charge cast there 2 seconds
+	 * before a run went uncounted on 2026-11-22).
+	 */
+	static boolean isBeforeTrip(boolean inArea, boolean tripOpen, boolean dead)
+	{
+		return !dead && (!inArea || !tripOpen);
 	}
 
 	void finalizeDrops()
