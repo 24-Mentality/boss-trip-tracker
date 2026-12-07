@@ -77,6 +77,15 @@ public abstract class BossDefinition
 		return TripModel.INSTANCE_KILLS;
 	}
 
+	/**
+	 * Whether the boss is fought alone, with nobody else on screen: only then may a death replay be made (a
+	 * picture of a team fight would show other players).
+	 */
+	public boolean isFoughtAlone()
+	{
+		return getTripModel() != TripModel.ONE_RAID;
+	}
+
 	public abstract Set<Integer> getBossNpcIds();
 
 	/**

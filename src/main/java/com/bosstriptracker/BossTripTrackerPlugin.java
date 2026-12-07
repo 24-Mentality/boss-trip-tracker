@@ -10,6 +10,7 @@ import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.persistence.DeathRecapStore;
 import com.bosstriptracker.persistence.HistoryStore;
 import com.bosstriptracker.pricing.PriceService;
+import com.bosstriptracker.tracking.DeathReplay;
 import com.bosstriptracker.tracking.TripTracker;
 import com.bosstriptracker.ui.PanelActions;
 import com.bosstriptracker.ui.SectionStates;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
@@ -121,6 +123,7 @@ public class BossTripTrackerPlugin extends Plugin
 	private ScheduledExecutorService executor;
 	private HistoryStore store;
 	private DeathRecapStore recapStore;
+	private ExecutorService replayExecutor;
 	private TripTracker tripTracker;
 	private TrackerPanel panel;
 	private NavigationButton navigationButton;
@@ -177,8 +180,15 @@ public class BossTripTrackerPlugin extends Plugin
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
 		shareCardExporter = new ShareCardExporter(client, itemManager, imageCapture, chatMessageManager, executor);
 		recapStore = new DeathRecapStore(gson, this::getPluginDirectory, executor);
+		// Death replays are scaled and encoded on a thread of their own, so a save never waits behind one
+		replayExecutor = Executors.newSingleThreadExecutor(r ->
+		{
+			Thread thread = new Thread(r, "boss-trip-tracker-replay");
+			thread.setDaemon(true);
+			return thread;
+		});
 		TripTracker tracker = new TripTracker(client, clientThread, config, new PriceService(itemManager), store,
-			recapStore, gson, executor, state ->
+			recapStore, new DeathReplay(drawManager, replayExecutor), gson, executor, state ->
 			{
 				latestState = state;
 				SwingUtilities.invokeLater(() -> trackerPanel.update(state));
@@ -401,6 +411,12 @@ public class BossTripTrackerPlugin extends Plugin
 		});
 		executor = null;
 		store = null;
+		recapStore = null;
+		if (replayExecutor != null)
+		{
+			replayExecutor.shutdownNow();
+			replayExecutor = null;
+		}
 		shareCardExporter = null;
 
 		clientToolbar.removeNavigation(navigationButton);

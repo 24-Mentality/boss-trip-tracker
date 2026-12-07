@@ -94,6 +94,33 @@ public interface BossTripTrackerConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "deathReplay",
+		name = "Save a replay GIF",
+		description = "Also keep a small picture of the game each tick and save the last 12 seconds as a GIF when you"
+			+ " die, next to the recap. Solo bosses only, never raids. Needs 'Keep a death recap'. Taking the picture"
+			+ " reads the whole game frame once a tick, which can cost a few frames per second with the GPU plugin on.",
+		section = deathRecapSection,
+		position = 1
+	)
+	default boolean deathReplay()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "deathReplayHideChat",
+		name = "Black out the chat in replays",
+		description = "Cover the chatbox and split private chat in the replay's pictures, so no one's name or message"
+			+ " ends up in a file you might share",
+		section = deathRecapSection,
+		position = 2
+	)
+	default boolean deathReplayHideChat()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "logoutGraceMinutes",
 		name = "Logout grace period",
 		description = "After logging out during a trip, the trip continues if you are back at the boss within this time",

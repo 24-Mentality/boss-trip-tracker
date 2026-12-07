@@ -100,6 +100,22 @@ public class DeathRecapStoreTest
 	}
 
 	@Test
+	public void replaysSavedWithRecapsAreFoundAgain() throws Exception
+	{
+		store.save(42, recap(1_000L));
+		store.save(42, recap(2_000L));
+		Path folder = root.resolve("death-recaps-42");
+		Files.write(folder.resolve("recap-2000.gif"), new byte[]{1});
+		// A replay whose recap is gone belongs to nothing
+		Files.write(folder.resolve("recap-3000.gif"), new byte[]{1});
+		java.util.Map<Long, String> found = new java.util.HashMap<>();
+		store.load(42, (recaps, replays) -> found.putAll(replays));
+		assertEquals(java.util.Collections.singleton(2_000L), found.keySet());
+		assertTrue(found.get(2_000L), found.get(2_000L).endsWith("recap-2000.gif"));
+		assertEquals(folder.resolve("recap-2000.gif").toString(), store.replayFile(42, 2_000L).toString());
+	}
+
+	@Test
 	public void filesThatAreNotRecapsAreLeftAlone() throws Exception
 	{
 		store.save(42, recap(5_000L));
@@ -171,7 +187,7 @@ public class DeathRecapStoreTest
 	private List<DeathRecap> load(long accountHash)
 	{
 		List<DeathRecap> loaded = new ArrayList<>();
-		store.load(accountHash, loaded::addAll);
+		store.load(accountHash, (recaps, replays) -> loaded.addAll(recaps));
 		return loaded;
 	}
 

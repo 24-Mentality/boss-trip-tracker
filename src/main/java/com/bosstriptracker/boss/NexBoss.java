@@ -26,6 +26,12 @@ public final class NexBoss extends TableBoss
 	 */
 	public static final int PRISON_REGION_ID = 11601;
 
+	@Override
+	public boolean isFoughtAlone()
+	{
+		return false;
+	}
+
 	/**
 	 * The team's chance per kill of the unique table (OSRS Wiki: "an effective 1 in 43"), and each item's share of it.
 	 */

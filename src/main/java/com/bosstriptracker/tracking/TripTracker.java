@@ -105,6 +105,7 @@ import net.runelite.client.game.ItemStack;
 import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.client.util.QuantityFormatter;
 import net.runelite.client.util.Text;
+import java.awt.Rectangle;
 import com.bosstriptracker.model.DeathRecap;
 import com.bosstriptracker.persistence.DeathRecapStore;
 import net.runelite.api.Prayer;
@@ -212,6 +213,12 @@ public class TripTracker
 	private List<TripView> historyViews = Collections.emptyList();
 
 	private final DeathRecapStore recapStore;
+	private final DeathReplay deathReplay;
+	/**
+	 * Whether replay frames are being kept, and the death whose replay is written once its last frame is in.
+	 */
+	private boolean replayRunning;
+	private long replayDiedAt;
 	private final DeathRecorder deathRecorder = new DeathRecorder();
 	/**
 	 * This account's death recaps, oldest first.
@@ -251,7 +258,8 @@ public class TripTracker
 	private int historyLimit = HISTORY_PAGE;
 
 	public TripTracker(Client client, ClientThread clientThread, BossTripTrackerConfig config,
-		PriceService prices, HistoryStore store, DeathRecapStore recapStore, Gson gson, ScheduledExecutorService executor,
+		PriceService prices, HistoryStore store, DeathRecapStore recapStore, DeathReplay deathReplay, Gson gson,
+		ScheduledExecutorService executor,
 		Consumer<PanelState> stateListener, Consumer<String> alerter, Consumer<BossDefinition> onNotableDrop,
 		Runnable onLairEntered, ConfigManager configManager, BossRegistry registry)
 	{
@@ -263,6 +271,7 @@ public class TripTracker
 		this.viewBuilder = new ViewBuilder(prices);
 		this.store = store;
 		this.recapStore = recapStore;
+		this.deathReplay = deathReplay;
 		this.gson = gson;
 		this.executor = executor;
 		this.stateListener = stateListener;
@@ -424,6 +433,8 @@ public class TripTracker
 		facingMe.clear();
 		landingOnMe = Collections.emptyList();
 		recapTrip = null;
+		replayDiedAt = 0;
+		stopReplay();
 	}
 
 	/**
@@ -1651,6 +1662,11 @@ public class TripTracker
 	 */
 	private void recapTick()
 	{
+		if (replayDiedAt != 0)
+		{
+			// The frame asked for in the tick of the death has been drawn by now
+			saveReplay();
+		}
 		if (!isRecapping())
 		{
 			if (!deathRecorder.isEmpty())
@@ -1660,10 +1676,20 @@ public class TripTracker
 			facingMe.clear();
 			landingOnMe = Collections.emptyList();
 			recapTrip = null;
+			stopReplay();
 			return;
 		}
 		deathRecorder.tick(client.getBoostedSkillLevel(Skill.HITPOINTS), client.getBoostedSkillLevel(Skill.PRAYER),
 			activePrayers());
+		if (config.deathReplay() && s.tripBoss.isFoughtAlone())
+		{
+			replayRunning = true;
+			deathReplay.capture(client.getRealDimensions(), config.deathReplayHideChat() ? chatAreas() : Collections.emptyList());
+		}
+		else
+		{
+			stopReplay();
+		}
 		if (recapTrip != null)
 		{
 			finishRecap();
@@ -1685,6 +1711,52 @@ public class TripTracker
 			}
 		}
 		landingOnMe = landing == null ? Collections.emptyList() : landing;
+	}
+
+	private void stopReplay()
+	{
+		if (replayRunning)
+		{
+			replayRunning = false;
+			deathReplay.clear();
+		}
+	}
+
+	/**
+	 * Where chat is drawn: the chatbox and split private chat, which a replay blacks out.
+	 */
+	private List<Rectangle> chatAreas()
+	{
+		List<Rectangle> areas = new ArrayList<>();
+		for (int component : new int[]{InterfaceID.Chatbox.UNIVERSE, InterfaceID.PmChat.CONTAINER})
+		{
+			Widget widget = client.getWidget(component);
+			if (widget != null && !widget.isHidden())
+			{
+				areas.add(widget.getBounds());
+			}
+		}
+		return areas;
+	}
+
+	/**
+	 * Writes the frames kept as the replay of a death, then tells the panel where it is.
+	 */
+	private void saveReplay()
+	{
+		long diedAt = replayDiedAt;
+		long hash = s.accountHash;
+		replayDiedAt = 0;
+		replayRunning = false;
+		deathReplay.finish(() -> recapStore.replayFile(hash, diedAt), path -> clientThread.invokeLater(() ->
+		{
+			if (hash == s.accountHash && recaps.stream().anyMatch(recap -> recap.getDiedAt() == diedAt))
+			{
+				replays.put(diedAt, path);
+				viewBuilder.setRecaps(recaps, replays);
+				s.historyDirty = true;
+			}
+		}));
 	}
 
 	/**
@@ -1761,7 +1833,11 @@ public class TripTracker
 		recaps.add(recap);
 		while (recaps.size() > DeathRecapStore.KEEP)
 		{
-			recaps.remove(0);
+			replays.remove(recaps.remove(0).getDiedAt());
+		}
+		if (replayRunning)
+		{
+			replayDiedAt = recap.getDiedAt();
 		}
 		viewBuilder.setRecaps(recaps, replays);
 		recapStore.save(s.accountHash, recap);
@@ -2372,11 +2448,13 @@ public class TripTracker
 		s.selectedTag = null;
 		store.load(hash, result -> clientThread.invokeLater(() -> onHistoryLoaded(hash, result)));
 		recaps = new ArrayList<>();
+		replays.clear();
 		viewBuilder.setRecaps(recaps, replays);
-		recapStore.load(hash, loaded -> clientThread.invokeLater(() ->
+		recapStore.load(hash, (loaded, loadedReplays) -> clientThread.invokeLater(() ->
 		{
 			if (hash == s.accountHash)
 			{
+				loadedReplays.forEach(replays::putIfAbsent);
 				// A death since the load began is already in the list
 				loaded.removeIf(recap -> recaps.stream().anyMatch(kept -> kept.getDiedAt() == recap.getDiedAt()));
 				loaded.addAll(recaps);

@@ -7,11 +7,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
@@ -50,11 +52,31 @@ public class DeathRecapStore
 	}
 
 	/**
-	 * Reads the account's recaps, oldest first.
+	 * Reads the account's recaps, oldest first, and where the replays saved with them are (by the time of the death).
 	 */
-	public void load(long accountHash, Consumer<List<DeathRecap>> callback)
+	public void load(long accountHash, BiConsumer<List<DeathRecap>, Map<Long, String>> callback)
 	{
-		submit(() -> callback.accept(read(accountHash)));
+		submit(() ->
+		{
+			List<DeathRecap> recaps = read(accountHash);
+			Map<Long, String> replays = new HashMap<>();
+			try
+			{
+				for (DeathRecap recap : recaps)
+				{
+					Filepath replay = replayFile(accountHash, recap.getDiedAt());
+					if (replay.isFile())
+					{
+						replays.put(recap.getDiedAt(), replay.toString());
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				log.warn("Unable to look for death replays", e);
+			}
+			callback.accept(recaps, replays);
+		});
 	}
 
 	/**

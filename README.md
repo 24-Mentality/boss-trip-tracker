@@ -48,7 +48,7 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 - **Kill goals** with kills per hour and time to goal, and an optional overlay box.
 - **Death recap:** after a trip you died on, a look back at the last 12 seconds: your hitpoints
   and prayer, the hits you took and what you ate, with what the death cost. Shown only once the
-  trip is over, never during a fight.
+  trip is over, never during a fight. Optionally with a short replay GIF at solo bosses.
 
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
 Desert Treasure II (Vardorvis, Duke Sucellus, the Whisperer and the Leviathan), Vorkath, the
@@ -478,6 +478,24 @@ image of it for Discord, saved like a share card.
   stop keeping them.
 - Unverified until checked in game: the source of a hit (the projectile and attacker rules were
   built from RuneLite's API, not from a logged death).
+
+**Replay GIF (optional, off by default).** With **Save a replay GIF** on, the plugin also keeps a
+small picture of the game (480 pixels wide) once a tick while you're on a trip at a solo boss,
+and when you die it saves the last 20 as a looping GIF next to the recap
+(`death-recaps-<account>/recap-<time>.gif`). The recap box then has a **Show replay file** link
+that opens the folder (a GIF can't be put on the clipboard as a moving image, so you attach the
+file yourself).
+
+- Solo bosses only, never the Theatre of Blood or the Fractured Archive: a picture of a team
+  fight would show other players.
+- The chatbox and split private chat are blacked out in every picture unless you turn **Black
+  out the chat in replays** off, so nobody's name or message ends up in a file you share.
+  Overlays drawn by other plugins are part of the picture.
+- The pictures live in memory only (about 10 MB) and are thrown away when the trip ends without
+  a death. Nothing is uploaded anywhere. A replay is deleted with its recap.
+- Cost: taking the picture reads the whole game frame once a tick. With the GPU plugin on that
+  can cost a few frames per second, more at 4K; scaling and saving happen on a background
+  thread. Unverified in game so far (frame rate, stretched mode, the chat mask).
 
 ### Data
 
