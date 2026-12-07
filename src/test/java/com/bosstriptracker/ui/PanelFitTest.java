@@ -24,6 +24,7 @@ import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.StatView;
 import com.bosstriptracker.view.SupplyCategory;
+import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import java.awt.Component;
 import java.awt.Graphics2D;
@@ -454,6 +455,11 @@ public class PanelFitTest
 			.droppedCost(9_999_999_000L)
 			.deathCost(9_999_999_000L)
 			.deathAttemptCost(9_999_999_000L)
+			.deathAttemptEstimated(true)
+			// As many as a trip can have, each as long and wide as a tag can be
+			.tags(Arrays.asList("WWWWWWWWWWWWWWWW", "MMMMMMMMMMMMMMMM", "Wide tag three WW", "Wide tag four WWW",
+				"Wide tag five WWW", "Wide tag six WWWW", "Wide tag seven W", "Wide tag eight W"))
+			.autoTags(Arrays.asList("Hard", "Team of 5"))
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
 			.fastestKillMs(599_900L)
@@ -578,6 +584,8 @@ public class PanelFitTest
 			.status(status)
 			.currentTrip(trip)
 			.history(Collections.singletonList(trip))
+			.tags(Arrays.asList(new TripTags.Count("WWWWWWWWWWWWWWWW", 12_345, false), new TripTags.Count("Team of 5", 9, true)))
+			.tagFilter("WWWWWWWWWWWWWWWW")
 			// "Show 50 more (12,344 older)"
 			.historyTotal(12_345)
 			.lifetime(lifetime)
@@ -593,6 +601,16 @@ public class PanelFitTest
 
 	private static class NoActions implements PanelActions
 	{
+		@Override
+		public void setTripTags(String tripId, List<String> tags)
+		{
+		}
+
+		@Override
+		public void selectTag(String tag)
+		{
+		}
+
 		@Override
 		public void showMoreHistory()
 		{

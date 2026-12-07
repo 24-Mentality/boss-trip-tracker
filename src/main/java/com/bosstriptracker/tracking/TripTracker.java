@@ -22,12 +22,14 @@ import com.bosstriptracker.model.SupplyCorrections;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.model.VariantFilter;
 import com.bosstriptracker.persistence.HistoryStore;
+import com.bosstriptracker.persistence.ImportSanitizer;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
+import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.ViewBuilder;
 import java.time.ZoneId;
@@ -190,6 +192,11 @@ public class TripTracker
 	private AllTimeCounts allTimeCache;
 	private String allTimeCacheKey;
 	private List<TripView> historyViews = Collections.emptyList();
+	private List<TripTags.Count> historyTags = Collections.emptyList();
+	/**
+	 * The shown boss's newest finished trip, whatever tag History is filtered by.
+	 */
+	private TripView lastFinishedView;
 	private int historyTotal;
 	private int historyLimit = HISTORY_PAGE;
 
@@ -414,6 +421,7 @@ public class TripTracker
 		}
 		s.selectedBoss = boss;
 		s.selectedVariant = null;
+		s.selectedTag = null;
 		historyLimit = HISTORY_PAGE;
 		config.setSelectedBoss(boss.getId());
 		historyChanged();
@@ -429,6 +437,46 @@ public class TripTracker
 		historyLimit = HISTORY_PAGE;
 		historyChanged();
 		pushState();
+	}
+
+	/**
+	 * @param tag a tag on the shown boss's trips (yours or an automatic one), or null for every trip
+	 */
+	public void selectTag(String tag)
+	{
+		s.selectedTag = tag == null || tag.trim().isEmpty() ? null : tag.trim();
+		historyLimit = HISTORY_PAGE;
+		historyChanged();
+		pushState();
+	}
+
+	/**
+	 * Replaces a trip's own tags (cleaned as an import's would be); none removes them.
+	 */
+	public void setTripTags(String tripId, List<String> tags)
+	{
+		if (s.history == null || s.readOnly)
+		{
+			return;
+		}
+		for (BossHistory boss : s.history.getBosses().values())
+		{
+			Trip trip = keeper.editable(HistoryKeeper.findTrip(boss, tripId));
+			if (trip != null)
+			{
+				trip.setTags(ImportSanitizer.cleanTags(tags));
+				if (s.selectedTag != null && boss == s.history.boss(s.selectedBoss.getId())
+					&& boss.getTrips().stream().noneMatch(t -> !t.isOpen() && TripTags.matches(s.selectedBoss, t, s.selectedTag)))
+				{
+					// The last trip with the tag shown lost it
+					s.selectedTag = null;
+				}
+				historyChanged();
+				keeper.requestSave();
+				pushState();
+				return;
+			}
+		}
 	}
 
 	/**
@@ -1385,6 +1433,7 @@ public class TripTracker
 		{
 			s.selectedBoss = boss;
 			s.selectedVariant = null;
+			s.selectedTag = null;
 			config.setSelectedBoss(boss.getId());
 			historyChanged();
 		}
@@ -1888,6 +1937,9 @@ public class TripTracker
 		pendingDeathTrip = null;
 		keeper.clearPending();
 		historyViews = Collections.emptyList();
+		historyTags = Collections.emptyList();
+		lastFinishedView = null;
+		s.selectedTag = null;
 		store.load(hash, result -> clientThread.invokeLater(() -> onHistoryLoaded(hash, result)));
 	}
 
@@ -2050,6 +2102,7 @@ public class TripTracker
 		lastPushAt = System.currentTimeMillis();
 		BossDefinition boss = s.selectedBoss;
 		viewBuilder.setPastTeamSize(config.tobPastTeamSize());
+		viewBuilder.setTagFilter(s.selectedTag);
 		BossHistory bossHistory = s.history == null ? null : s.history.boss(boss.getId());
 		// The Trip tab only shows the live trip for its own boss; others keep tracking in the background
 		boolean live = s.currentTrip != null && s.tripBoss == boss;
@@ -2059,13 +2112,18 @@ public class TripTracker
 			// Views only for the trips shown: a page at a time
 			List<TripView> views = new ArrayList<>();
 			int total = 0;
+			Trip latestFinished = null;
 			List<Trip> trips = bossHistory.getTrips();
 			for (int i = trips.size() - 1; i >= 0; i--)
 			{
 				Trip trip = trips.get(i);
 				if (!trip.isOpen() && VariantFilter.matches(trip, s.selectedVariant))
 				{
-					if (total++ < historyLimit)
+					if (latestFinished == null)
+					{
+						latestFinished = trip;
+					}
+					if (TripTags.matches(boss, trip, s.selectedTag) && total++ < historyLimit)
 					{
 						views.add(viewBuilder.trip(boss, trip));
 					}
@@ -2073,6 +2131,11 @@ public class TripTracker
 			}
 			historyViews = Collections.unmodifiableList(views);
 			historyTotal = total;
+			historyTags = TripTags.inUse(boss, trips);
+			// The Trip tab shows the last trip whatever History is filtered by
+			lastFinishedView = latestFinished == null ? null
+				: !views.isEmpty() && views.get(0).getId().equals(latestFinished.getId()) ? views.get(0)
+				: viewBuilder.trip(boss, latestFinished);
 		}
 		s.historyDirty = false;
 		s.viewDirty = false;
@@ -2093,7 +2156,7 @@ public class TripTracker
 		else
 		{
 			status = s.untrackedWorld ? PanelState.Status.UNTRACKED_WORLD : PanelState.Status.IDLE;
-			shown = historyViews.isEmpty() ? null : historyViews.get(0);
+			shown = lastFinishedView;
 		}
 
 		List<BossOption> options = BossOptions.of(registry.all(), b -> s.currentTrip != null && s.tripBoss == b);
@@ -2104,6 +2167,8 @@ public class TripTracker
 			.boss(boss)
 			.bosses(options)
 			.variant(s.selectedVariant)
+			.tags(bossHistory == null ? Collections.emptyList() : historyTags)
+			.tagFilter(s.selectedTag)
 			.status(status)
 			.currentTrip(shown)
 			.history(historyViews)

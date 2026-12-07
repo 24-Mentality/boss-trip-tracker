@@ -348,7 +348,7 @@ class HistoryKeeper
 		{
 			csv.append(column.getLabel()).append(',');
 		}
-		csv.append("deaths,pet,loot_gp,supplies_gp,dropped_gp,death_costs_gp,net_gp,gp_per_hour,avg_kill_seconds\n");
+		csv.append("deaths,pet,loot_gp,supplies_gp,dropped_gp,death_costs_gp,net_gp,gp_per_hour,avg_kill_seconds,tags\n");
 		DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 		for (Trip trip : s.history.boss(boss.getId()).getTrips())
 		{
@@ -375,10 +375,34 @@ class HistoryKeeper
 				.append(TripMath.deathCost(trip)).append(',')
 				.append(net).append(',')
 				.append(TripMath.gpPerHour(net, trip.getActiveMs())).append(',')
-				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0))
+				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0)).append(',')
+				.append(csvTags(trip.tags()))
 				.append('\n');
 		}
 		return csv.toString();
+	}
+
+	/**
+	 * A trip's own tags as one CSV field: quoted, separated by "; ". A tag that a spreadsheet would read as a formula
+	 * (a file imported from someone else can hold any text) is kept as text by a leading apostrophe.
+	 */
+	static String csvTags(List<String> tags)
+	{
+		if (tags.isEmpty())
+		{
+			return "";
+		}
+		StringBuilder field = new StringBuilder("\"");
+		for (int i = 0; i < tags.size(); i++)
+		{
+			String tag = tags.get(i).replace("\"", "\"\"");
+			if (i == 0 && !tag.isEmpty() && "=+-@".indexOf(tag.charAt(0)) >= 0)
+			{
+				field.append('\'');
+			}
+			field.append(i > 0 ? "; " : "").append(tag);
+		}
+		return field.append('"').toString();
 	}
 
 	static boolean isImportable(Trip trip, BossHistory mine)

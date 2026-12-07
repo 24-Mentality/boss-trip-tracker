@@ -10,6 +10,7 @@ import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.LootCategory;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.SupplyCategory;
+import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.Words;
 import com.bosstriptracker.view.WrappedPeriod;
 import java.awt.BorderLayout;
@@ -81,6 +82,7 @@ class LifetimePanel extends JPanel
 	private final JButton wrappedMonth = new JButton();
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
+	private final TagFilter tagFilter;
 	private InsightsView shownInsights;
 	private final JButton exportCsvButton = new JButton("Export CSV");
 	private final JButton exportJsonButton = new JButton("Export JSON");
@@ -107,8 +109,10 @@ class LifetimePanel extends JPanel
 		this.sectionStates = sectionStates;
 		this.trackedLoot = sectionStates.isOpen(TRACKED_LOOT_KEY, false);
 		this.dropChances = new DropChancesCard(itemManager, sectionStates);
+		this.tagFilter = new TagFilter(actions::selectTag);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		add(tagFilter);
 
 		JPanel card = new JPanel(new BorderLayout(0, 3));
 		card.setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -282,7 +286,7 @@ class LifetimePanel extends JPanel
 		};
 	}
 
-	void update(LifetimeView view, boolean readOnly, BossDefinition boss)
+	void update(LifetimeView view, boolean readOnly, BossDefinition boss, List<TripTags.Count> tags, String tag)
 	{
 		if (view == null)
 		{
@@ -290,6 +294,7 @@ class LifetimePanel extends JPanel
 			return;
 		}
 		setVisible(true);
+		tagFilter.update(tags, tag);
 		this.view = view;
 		this.boss = boss;
 

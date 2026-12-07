@@ -31,7 +31,7 @@ public final class ImportSanitizer
 	static final long MAX_FEE = 1_000_000_000L;
 	static final int MAX_PARTY_SIZE = 100;
 	public static final int MAX_TAGS = 8;
-	public static final int MAX_TAG_LENGTH = 24;
+	public static final int MAX_TAG_LENGTH = 16;
 	static final long MAX_GOAL = 1_000_000_000_000L;
 
 	private ImportSanitizer()

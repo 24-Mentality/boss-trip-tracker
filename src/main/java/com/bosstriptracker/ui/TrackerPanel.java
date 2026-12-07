@@ -1,6 +1,7 @@
 package com.bosstriptracker.ui;
 
 import com.bosstriptracker.boss.BossDefinition;
+import com.bosstriptracker.persistence.ImportSanitizer;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.TripView;
 import java.awt.BorderLayout;
@@ -11,6 +12,7 @@ import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -77,7 +79,7 @@ public class TrackerPanel extends PluginPanel
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
-			actions::showMoreHistory);
+			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag);
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
 			tripId -> showTrip(tripId, actions));
 
@@ -268,10 +270,11 @@ public class TrackerPanel extends PluginPanel
 				currentTab.update(state, System.currentTimeMillis());
 				break;
 			case 1:
-				historyTab.update(state.getHistory(), state.getHistoryTotal(), state.getLifetime());
+				historyTab.update(state.getHistory(), state.getHistoryTotal(), state.getLifetime(), state.getTags(),
+					state.getTagFilter());
 				break;
 			default:
-				lifetimeTab.update(state.getLifetime(), state.isReadOnly(), boss);
+				lifetimeTab.update(state.getLifetime(), state.isReadOnly(), boss, state.getTags(), state.getTagFilter());
 				break;
 		}
 	}
@@ -279,6 +282,26 @@ public class TrackerPanel extends PluginPanel
 	/**
 	 * The latest state shown, for the share card; null before the first update.
 	 */
+	/**
+	 * Asks for a trip's tags, separated by commas.
+	 */
+	private void promptTags(TripView trip, PanelActions actions)
+	{
+		Object answer = JOptionPane.showInputDialog(this, "Tags for this trip, separated by commas (up to "
+				+ ImportSanitizer.MAX_TAGS + ", " + ImportSanitizer.MAX_TAG_LENGTH + " characters each).\nLeave empty to remove them.",
+			"Trip tags", JOptionPane.PLAIN_MESSAGE, null, null, String.join(", ", trip.getTags()));
+		if (answer != null)
+		{
+			actions.setTripTags(trip.getId(), parseTags(answer.toString()));
+		}
+	}
+
+	static List<String> parseTags(String text)
+	{
+		List<String> tags = ImportSanitizer.cleanTags(java.util.Arrays.asList(text.split(",")));
+		return tags == null ? java.util.Collections.emptyList() : tags;
+	}
+
 	/**
 	 * Opens the History tab on a finished trip, expanded; older trips are paged in first if it isn't listed yet.
 	 */

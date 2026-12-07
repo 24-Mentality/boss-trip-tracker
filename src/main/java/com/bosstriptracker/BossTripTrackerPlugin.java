@@ -515,6 +515,20 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
+		public void setTripTags(String tripId, java.util.List<String> tags)
+		{
+			TripTracker tracker = tripTracker;
+			clientThread.invokeLater(() -> tracker.setTripTags(tripId, tags));
+		}
+
+		@Override
+		public void selectTag(String tag)
+		{
+			TripTracker tracker = tripTracker;
+			clientThread.invokeLater(() -> tracker.selectTag(tag));
+		}
+
+		@Override
 		public void showMoreHistory()
 		{
 			TripTracker tracker = tripTracker;

@@ -39,6 +39,13 @@ public class TripView
 	 * Supplies used on the attempts that ended in this trip's deaths (see Insights#attemptSupplyCost); 0 without
 	 * deaths.
 	 */
+	/**
+	 * Your tags for the trip, then the ones that follow from it (mode, team size); see {@link TripTags}.
+	 */
+	@Builder.Default
+	List<String> tags = Collections.emptyList();
+	@Builder.Default
+	List<String> autoTags = Collections.emptyList();
 	long deathAttemptCost;
 	/**
 	 * That figure is partly an estimate: a death from before attempts were recorded.

@@ -4,6 +4,7 @@ import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.Words;
+import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import java.awt.Component;
 import java.awt.Insets;
@@ -37,6 +38,8 @@ class HistoryPanel extends JPanel
 	private final ItemManager itemManager;
 	private final SectionStates sectionStates;
 	private final Consumer<TripView> onDelete;
+	private final Consumer<TripView> onEditTags;
+	private final TagFilter tagFilter;
 	private final Set<String> expandedTrips = new HashSet<>();
 	private final KillChartsPanel killCharts = new KillChartsPanel(LocalDate::now);
 	private final JLabel chartTitle = new JLabel();
@@ -50,11 +53,18 @@ class HistoryPanel extends JPanel
 	 */
 	private String revealTrip;
 
-	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete, Runnable onShowMore)
+	/**
+	 * @param onEditTags asks for a trip's tags
+	 * @param onSelectTag limits the trips shown to a tag; null for every trip
+	 */
+	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete, Runnable onShowMore,
+		Consumer<TripView> onEditTags, Consumer<String> onSelectTag)
 	{
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.onDelete = onDelete;
+		this.onEditTags = onEditTags;
+		this.tagFilter = new TagFilter(onSelectTag);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -79,6 +89,7 @@ class HistoryPanel extends JPanel
 		showMore.addActionListener(e -> onShowMore.run());
 
 		killCharts.setAlignmentX(LEFT_ALIGNMENT);
+		add(tagFilter);
 		add(killCharts);
 		add(chartTitle);
 		add(chart);
@@ -92,8 +103,9 @@ class HistoryPanel extends JPanel
 	 * @param total    completed trips in all, shown or not
 	 * @param lifetime the selected boss and chip's totals, for the chart and net; null before the history loads
 	 */
-	void update(List<TripView> trips, int total, LifetimeView lifetime)
+	void update(List<TripView> trips, int total, LifetimeView lifetime, List<TripTags.Count> tags, String tag)
 	{
+		tagFilter.update(tags, tag);
 		killCharts.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
 			lifetime == null ? Words.KILLS : lifetime.getDryness().getWords());
 		boolean charted = lifetime != null && !trips.isEmpty();
@@ -113,7 +125,7 @@ class HistoryPanel extends JPanel
 		count.setText(trips.isEmpty() ? "No completed trips yet."
 			: lifetime == null ? tripCount
 			: UiFormat.pair(tripCount + " · Net", UiFormat.gp(net), UiFormat.profitColor(net)));
-		count.setToolTipText(trips.isEmpty() ? null : UiFormat.tooltip("Right-click a trip to delete it."
+		count.setToolTipText(trips.isEmpty() ? null : UiFormat.tooltip("Right-click a trip to tag or delete it."
 			+ (lifetime != null ? " Net profit of these trips: " + UiFormat.fullGp(net) + "." : "")));
 
 		int hidden = total - trips.size();
@@ -130,7 +142,7 @@ class HistoryPanel extends JPanel
 			for (TripView trip : trips)
 			{
 				TripCard card = new TripCard(itemManager, sectionStates, trip, expandedTrips.contains(trip.getId()),
-					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()));
+					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()), onEditTags);
 				card.setAlignmentX(LEFT_ALIGNMENT);
 				cards.add(card);
 			}

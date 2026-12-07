@@ -47,6 +47,11 @@ public class PanelState
 	 */
 	String variant;
 	/**
+	 * The tags on the shown boss's trips, and the one History and Lifetime are filtered by (null for every trip).
+	 */
+	List<TripTags.Count> tags;
+	String tagFilter;
+	/**
 	 * Status of the shown boss: a trip for another boss keeps tracking but shows here as IDLE.
 	 */
 	Status status;

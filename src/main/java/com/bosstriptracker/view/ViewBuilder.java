@@ -63,6 +63,7 @@ public class ViewBuilder
 	 * The "Typical team size for past raids" setting, for all-time raid records that don't say the team size.
 	 */
 	private int pastTeamSize = 4;
+	private String tagFilter;
 
 	public ViewBuilder(PriceService prices)
 	{
@@ -80,6 +81,15 @@ public class ViewBuilder
 	public void setRuneIds(Set<Integer> runeIds)
 	{
 		this.runeIds = runeIds;
+	}
+
+	/**
+	 * @param tag the tag Lifetime's totals, records and charts are limited to (see {@link TripTags}); null for
+	 *            every trip. Luck always counts every kill.
+	 */
+	public void setTagFilter(String tag)
+	{
+		this.tagFilter = tag;
 	}
 
 	public void setPastTeamSize(int pastTeamSize)
@@ -173,6 +183,8 @@ public class ViewBuilder
 			.supplyCost(TripMath.supplyCost(trip))
 			.droppedCost(TripMath.droppedCost(trip))
 			.deathCost(TripMath.deathCost(trip))
+			.tags(new ArrayList<>(trip.tags()))
+			.autoTags(TripTags.automatic(boss, trip))
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.deathAttemptEstimated(Insights.attemptEstimated(trip))
 			.netProfit(TripMath.netProfit(trip))
@@ -248,13 +260,14 @@ public class ViewBuilder
 	{
 		List<Trip> trips = filtered(history, variant);
 		LifetimeTotals totals = new LifetimeTotals(zone);
-		for (Trip trip : trips)
-		{
-			totals.add(trip, now);
-		}
 		List<Trip> finished = new ArrayList<>();
 		for (Trip trip : trips)
 		{
+			if (!TripTags.matches(boss, trip, tagFilter))
+			{
+				continue;
+			}
+			totals.add(trip, now);
 			if (!trip.isOpen())
 			{
 				finished.add(trip);
@@ -279,12 +292,14 @@ public class ViewBuilder
 		boolean includeTodayValue, long now, Trip openTrip, long historyVersion)
 	{
 		boolean sameHistory = cache.boss == boss && cache.history == history && Objects.equals(cache.variant, variant)
-			&& cache.historyVersion == historyVersion && cache.pastTeamSize == pastTeamSize && cache.openTrip == openTrip;
+			&& cache.historyVersion == historyVersion && cache.pastTeamSize == pastTeamSize && cache.openTrip == openTrip
+			&& Objects.equals(cache.tag, tagFilter);
 		if (!sameHistory)
 		{
 			cache.boss = boss;
 			cache.history = history;
 			cache.variant = variant;
+			cache.tag = tagFilter;
 			cache.historyVersion = historyVersion;
 			cache.pastTeamSize = pastTeamSize;
 			cache.openTrip = openTrip;
@@ -292,7 +307,8 @@ public class ViewBuilder
 			List<Trip> finished = new ArrayList<>();
 			for (Trip trip : filtered(history, variant))
 			{
-				if (trip != openTrip)
+				// Totals, records and charts follow the tag; luck (below) is about every kill, whatever the trip's tags
+				if (trip != openTrip && TripTags.matches(boss, trip, tagFilter))
 				{
 					cache.closed.add(trip, now);
 					if (!trip.isOpen())
@@ -307,7 +323,7 @@ public class ViewBuilder
 
 		boolean openShown = openTrip != null && VariantFilter.matches(openTrip, variant);
 		LifetimeTotals totals = cache.closed;
-		if (openShown)
+		if (openShown && TripTags.matches(boss, openTrip, tagFilter))
 		{
 			totals = totals.copy();
 			totals.add(openTrip, now);
@@ -1041,6 +1057,7 @@ public class ViewBuilder
 		String variant;
 		long historyVersion = -1;
 		int pastTeamSize;
+		String tag;
 		Trip openTrip;
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;

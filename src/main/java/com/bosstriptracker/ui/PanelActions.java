@@ -23,6 +23,16 @@ public interface PanelActions
 	void deleteTrip(String tripId);
 
 	/**
+	 * Replaces a trip's own tags; an empty list removes them.
+	 */
+	void setTripTags(String tripId, java.util.List<String> tags);
+
+	/**
+	 * Limits History and Lifetime to the trips with a tag; null shows every trip.
+	 */
+	void selectTag(String tag);
+
+	/**
 	 * Shows the next page of older trips in History.
 	 */
 	void showMoreHistory();
