@@ -24,6 +24,9 @@ import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.model.VariantFilter;
 import com.bosstriptracker.persistence.HistoryStore;
 import com.bosstriptracker.persistence.ImportSanitizer;
+import com.bosstriptracker.model.Valuation;
+import com.bosstriptracker.pricing.PriceBasis;
+import com.bosstriptracker.pricing.Valuations;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
@@ -484,6 +487,9 @@ public class TripTracker
 	/**
 	 * The profit goal as shown: what the trips since it was set have made, and how far that is at the shown boss.
 	 */
+	private Valuation profitGoalValuation;
+	private Valuation shownValuation;
+
 	private ProfitGoalView profitGoal(BossDefinition boss, LifetimeView lifetime)
 	{
 		ProfitGoal goal = s.history == null ? null : s.history.getProfitGoal();
@@ -491,16 +497,19 @@ public class TripTracker
 		{
 			return null;
 		}
-		if (profitGoalVersion != s.historyVersion || profitGoalSince != goal.getStartedAt() || profitGoalOpen != s.currentTrip)
+		Valuation valuation = viewBuilder.getValuation();
+		if (profitGoalVersion != s.historyVersion || profitGoalSince != goal.getStartedAt() || profitGoalOpen != s.currentTrip
+			|| profitGoalValuation != valuation)
 		{
+			profitGoalValuation = valuation;
 			// Finished trips only change with the history; the trip in progress is added as it stands
 			profitGoalVersion = s.historyVersion;
 			profitGoalSince = goal.getStartedAt();
 			profitGoalOpen = s.currentTrip;
-			profitGoalClosed = ProfitGoalView.earned(s.history, goal.getStartedAt(), s.currentTrip);
+			profitGoalClosed = ProfitGoalView.earned(s.history, goal.getStartedAt(), s.currentTrip, valuation);
 		}
 		long earned = profitGoalClosed + (s.currentTrip != null && s.currentTrip.getStartedAt() >= goal.getStartedAt()
-			? TripMath.netProfit(s.currentTrip) : 0);
+			? TripMath.netProfit(s.currentTrip, valuation) : 0);
 		long price = goal.getItemId() > 0 ? prices.price(goal.getItemId()) : 0;
 		long perHour = lifetime == null ? 0 : TripMath.gpPerHour(lifetime.getNetProfit(), lifetime.getActiveMs());
 		int finished = lifetime == null ? 0 : lifetime.getNetPerTrip().size();
@@ -606,12 +615,13 @@ public class TripTracker
 			return null;
 		}
 		List<Wrapped.Source> sources = new ArrayList<>();
+		Valuation valuation = priceBasis();
 		for (BossDefinition boss : registry.all())
 		{
 			BossHistory bossHistory = s.history.getBosses().get(boss.getId());
 			if (bossHistory != null)
 			{
-				sources.add(new Wrapped.Source(boss, bossHistory.getTrips()));
+				sources.add(new Wrapped.Source(boss, Valuations.reprice(bossHistory.getTrips(), valuation)));
 			}
 		}
 		String name = showName ? s.history.getLastDisplayName() : null;
@@ -2163,6 +2173,21 @@ public class TripTracker
 		return pendingDeath;
 	}
 
+	/**
+	 * Settles what loot and costs are valued at from the setting and the kind of account, and tells the views.
+	 * Today's prices are read again every ten minutes.
+	 *
+	 * @return the valuation, the same object for as long as its values hold
+	 */
+	private Valuation priceBasis()
+	{
+		PriceBasis basis = config.priceBasis();
+		s.priceBasis = (basis == null ? PriceBasis.AUTOMATIC : basis).resolve(client.getVarbitValue(VarbitID.IRONMAN));
+		viewBuilder.setPriceBasis(s.priceBasis, s.priceBasis == PriceBasis.TODAY ? System.currentTimeMillis() / 600_000L : 0);
+		s.valuation = viewBuilder.getValuation();
+		return s.valuation;
+	}
+
 	private void historyChanged()
 	{
 		s.historyChanged();
@@ -2174,6 +2199,13 @@ public class TripTracker
 		BossDefinition boss = s.selectedBoss;
 		viewBuilder.setPastTeamSize(config.tobPastTeamSize());
 		viewBuilder.setTagFilter(s.selectedTag);
+		Valuation valuation = priceBasis();
+		if (valuation != shownValuation)
+		{
+			// Every card in History is valued again
+			shownValuation = valuation;
+			s.historyDirty = true;
+		}
 		BossHistory bossHistory = s.history == null ? null : s.history.boss(boss.getId());
 		// The Trip tab only shows the live trip for its own boss; others keep tracking in the background
 		boolean live = s.currentTrip != null && s.tripBoss == boss;
@@ -2235,7 +2267,8 @@ public class TripTracker
 		long now = System.currentTimeMillis();
 		boolean fighting = live && s.inArea && s.suspendedAt == null;
 		LifetimeView lifetime = bossHistory == null ? null : viewBuilder.lifetime(boss, bossHistory, s.selectedVariant,
-			allTime(boss), config.showCurrentValue(), now, live ? s.currentTrip : null, s.historyVersion);
+			allTime(boss), config.showCurrentValue() && valuation == Valuation.RECORDED, now, live ? s.currentTrip : null,
+			s.historyVersion);
 		PanelState state = PanelState.builder()
 			.boss(boss)
 			.bosses(options)
@@ -2248,6 +2281,8 @@ public class TripTracker
 			.historyTotal(historyTotal)
 			.lifetime(lifetime)
 			.profitGoal(profitGoal(boss, lifetime))
+			.valueNote(s.history == null ? null : s.priceBasis.note())
+			.lootCaption(s.priceBasis.lootCaption())
 			.goal(bossHistory == null ? null : viewBuilder.goal(bossHistory, live ? s.currentTrip : null, now, s.historyVersion))
 			.pauseText(live ? pauseText() : null)
 			.pausedInLair(live && s.inLairPause != null)

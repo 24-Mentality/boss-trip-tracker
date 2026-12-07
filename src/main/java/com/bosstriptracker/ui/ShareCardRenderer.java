@@ -305,7 +305,7 @@ final class ShareCardRenderer
 			+ (card.getTrackedFromKc() != null ? String.format(Locale.ROOT, " since KC %,d", card.getTrackedFromKc()) : "");
 		textRight(g, small, UiFormat.MUTED_TEXT, since, WIDTH - PAD - INNER, y + 16);
 		int row = y + 20;
-		String[] captions = {"Loot", "Costs", "Net profit", "Net GP/hr"};
+		String[] captions = {card.getLootCaption(), "Costs", "Net profit", "Net GP/hr"};
 		long[] values = {card.getLoot(), card.getCosts(), card.getNet(), card.getGpPerHour()};
 		int cell = (WIDTH - 2 * PAD - 2 * INNER) / captions.length;
 		for (int i = 0; i < captions.length; i++)

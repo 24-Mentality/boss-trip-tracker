@@ -18,8 +18,10 @@ import com.bosstriptracker.model.KillGoal;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripClock;
 import com.bosstriptracker.model.TripMath;
+import com.bosstriptracker.model.Valuation;
 import com.bosstriptracker.model.VariantFilter;
 import com.bosstriptracker.pricing.PriceService;
+import com.bosstriptracker.pricing.PriceBasis;
 import com.bosstriptracker.pricing.Valuations;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -29,6 +31,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -67,6 +70,10 @@ public class ViewBuilder
 	private int pastTeamSize = 4;
 	private String tagFilter;
 
+	private PriceBasis priceBasis = PriceBasis.RECORDED;
+	private long priceEpoch;
+	private Valuation valuation = Valuation.RECORDED;
+
 	public ViewBuilder(PriceService prices)
 	{
 		this.prices = prices;
@@ -92,6 +99,40 @@ public class ViewBuilder
 	public void setTagFilter(String tag)
 	{
 		this.tagFilter = tag;
+	}
+
+	/**
+	 * What loot and costs are valued at in every view built from here on.
+	 *
+	 * @param basis      a settled basis (not Automatic)
+	 * @param priceEpoch changes when today's prices should be read again
+	 */
+	public void setPriceBasis(PriceBasis basis, long priceEpoch)
+	{
+		if (basis == priceBasis && priceEpoch == this.priceEpoch)
+		{
+			return;
+		}
+		priceBasis = basis;
+		this.priceEpoch = priceEpoch;
+		valuation = basis == PriceBasis.TODAY ? Valuations.today(prices)
+			: basis == PriceBasis.HIGH_ALCH ? Valuations.highAlch(prices::alchPrice) : Valuation.RECORDED;
+	}
+
+	/**
+	 * The valuation the views are built with; a new object whenever the values it gives may have changed.
+	 */
+	public Valuation getValuation()
+	{
+		return valuation;
+	}
+
+	/**
+	 * An item's price for loot that was never priced (RuneLite's all-time record keeps quantities only).
+	 */
+	private long lootPriceNow(int itemId)
+	{
+		return valuation.loot(new ItemEntry(itemId, 1, prices.price(itemId)));
 	}
 
 	public void setPastTeamSize(int pastTeamSize)
@@ -157,8 +198,9 @@ public class ViewBuilder
 		return done;
 	}
 
-	public TripView trip(BossDefinition boss, Trip trip)
+	public TripView trip(BossDefinition boss, Trip saved)
 	{
+		Trip trip = Valuations.reprice(saved, valuation);
 		List<ItemEntry> loot = new ArrayList<>();
 		boolean pet = false;
 		for (Kill kill : trip.getKills())
@@ -211,7 +253,7 @@ public class ViewBuilder
 			return null;
 		}
 		List<ItemEntry> entries = new ArrayList<>();
-		allTime.getDrops().forEach((itemId, quantity) -> entries.add(new ItemEntry(itemId, quantity, prices.price(itemId))));
+		allTime.getDrops().forEach((itemId, quantity) -> entries.add(new ItemEntry(itemId, quantity, lootPriceNow(itemId))));
 		return items(boss, entries);
 	}
 
@@ -222,7 +264,7 @@ public class ViewBuilder
 			return Collections.emptyList();
 		}
 		List<ItemEntry> entries = new ArrayList<>();
-		allTime.getDrops().forEach((itemId, quantity) -> entries.add(new ItemEntry(itemId, quantity, prices.price(itemId))));
+		allTime.getDrops().forEach((itemId, quantity) -> entries.add(new ItemEntry(itemId, quantity, lootPriceNow(itemId))));
 		return lootCategories(boss, entries);
 	}
 
@@ -231,7 +273,7 @@ public class ViewBuilder
 		long value = 0;
 		for (Map.Entry<Integer, Integer> e : allTime.getDrops().entrySet())
 		{
-			value += e.getValue() * prices.price(e.getKey());
+			value += e.getValue() * lootPriceNow(e.getKey());
 		}
 		return value;
 	}
@@ -263,12 +305,13 @@ public class ViewBuilder
 		List<Trip> trips = filtered(history, variant);
 		LifetimeTotals totals = new LifetimeTotals(zone);
 		List<Trip> finished = new ArrayList<>();
-		for (Trip trip : trips)
+		for (Trip saved : trips)
 		{
-			if (!TripTags.matches(boss, trip, tagFilter))
+			if (!TripTags.matches(boss, saved, tagFilter))
 			{
 				continue;
 			}
+			Trip trip = Valuations.reprice(saved, valuation);
 			totals.add(trip, now);
 			if (!trip.isOpen())
 			{
@@ -279,7 +322,7 @@ public class ViewBuilder
 		return lifetime(boss, history, totals, dryness, allTime, includeTodayValue)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
-			.onRate(OnRateView.of(boss, finished, Valuations.today(prices), prices::price))
+			.onRate(onRate(boss, finished))
 			.logForecast(logForecast(boss, history, finished, dryness))
 			.build();
 	}
@@ -298,13 +341,14 @@ public class ViewBuilder
 	{
 		boolean sameHistory = cache.boss == boss && cache.history == history && Objects.equals(cache.variant, variant)
 			&& cache.historyVersion == historyVersion && cache.pastTeamSize == pastTeamSize && cache.openTrip == openTrip
-			&& Objects.equals(cache.tag, tagFilter);
+			&& Objects.equals(cache.tag, tagFilter) && cache.valuation == valuation;
 		if (!sameHistory)
 		{
 			cache.boss = boss;
 			cache.history = history;
 			cache.variant = variant;
 			cache.tag = tagFilter;
+			cache.valuation = valuation;
 			cache.historyVersion = historyVersion;
 			cache.pastTeamSize = pastTeamSize;
 			cache.openTrip = openTrip;
@@ -315,15 +359,16 @@ public class ViewBuilder
 				// Totals, records and charts follow the tag; luck (below) is about every kill, whatever the trip's tags
 				if (trip != openTrip && TripTags.matches(boss, trip, tagFilter))
 				{
-					cache.closed.add(trip, now);
-					if (!trip.isOpen())
+					Trip valued = Valuations.reprice(trip, valuation);
+					cache.closed.add(valued, now);
+					if (!valued.isOpen())
 					{
-						finished.add(trip);
+						finished.add(valued);
 					}
 				}
 			}
 			cache.insights = Insights.of(finished, zone);
-			cache.onRate = OnRateView.of(boss, finished, Valuations.today(prices), prices::price);
+			cache.onRate = onRate(boss, finished);
 			cache.finished = finished;
 			cache.dryness = null;
 		}
@@ -333,7 +378,7 @@ public class ViewBuilder
 		if (openShown && TripTags.matches(boss, openTrip, tagFilter))
 		{
 			totals = totals.copy();
-			totals.add(openTrip, now);
+			totals.add(Valuations.reprice(openTrip, valuation), now);
 		}
 
 		int openKills = openShown ? killsSignature(openTrip) : 0;
@@ -349,6 +394,17 @@ public class ViewBuilder
 			.onRate(cache.onRate)
 			.logForecast(cache.logForecast)
 			.build();
+	}
+
+	/**
+	 * GP per hour at the drop rates: at high alchemy values when that is how loot is valued, else at today's prices
+	 * whatever the trips are shown at, so that prices moving don't read as luck.
+	 */
+	private OnRateView onRate(BossDefinition boss, List<Trip> finished)
+	{
+		boolean alch = priceBasis == PriceBasis.HIGH_ALCH;
+		return OnRateView.of(boss, finished, alch ? Valuation.RECORDED : Valuations.today(prices),
+			alch ? this::lootPriceNow : prices::price, alch);
 	}
 
 	/**
@@ -463,7 +519,7 @@ public class ViewBuilder
 			.polish(polish(boss, history))
 			.loot(items(boss, totals.lootItems))
 			.lootCategories(lootCategories(boss, totals.lootItems))
-			.supplies(items(boss, totals.supplyItems))
+			.supplies(perUnit(items(boss, totals.supplyItems), totals.kills, Words.of(boss)))
 			.supplyCategories(supplyCategories(totals.supplyItems))
 			.dropped(items(boss, totals.droppedItems))
 			.allTimeLoot(allTimeLoot(boss, allTime))
@@ -1061,6 +1117,27 @@ public class ViewBuilder
 		return String.join(" + ", parts);
 	}
 
+	/**
+	 * Adds how much of each supply a kill takes on average, which is what an account that gathers its own supplies
+	 * plans by.
+	 */
+	static List<ItemView> perUnit(List<ItemView> supplies, int kills, Words words)
+	{
+		if (kills <= 0)
+		{
+			return supplies;
+		}
+		List<ItemView> noted = new ArrayList<>(supplies.size());
+		for (ItemView item : supplies)
+		{
+			double each = (double) item.getQuantity() / kills;
+			String use = (each < 0.05 ? "Less than 0.1" : "About " + String.format(Locale.ROOT, each >= 100 ? "%,.0f" : "%,.1f", each))
+				+ (item.isCharges() ? " charges" : item.isPerDose() ? " doses" : "") + " a " + words.getUnit();
+			noted.add(item.withNote(item.getNote() == null ? use : item.getNote() + " " + use + "."));
+		}
+		return noted;
+	}
+
 	private List<ItemView> items(BossDefinition boss, Collection<ItemEntry> entries)
 	{
 		return items(boss, ItemTotals.of(entries));
@@ -1107,6 +1184,7 @@ public class ViewBuilder
 		Trip openTrip;
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
+		Valuation valuation;
 		OnRateView onRate;
 		List<Trip> finished = Collections.emptyList();
 		LogForecastView logForecast;

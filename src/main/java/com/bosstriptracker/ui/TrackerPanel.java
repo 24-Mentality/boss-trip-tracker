@@ -54,6 +54,7 @@ public class TrackerPanel extends PluginPanel
 	private final BossSelector bossSelector;
 	private final VariantChips variantChips;
 	private final JLabel betaNote = new JLabel("Beta: not yet confirmed in game");
+	private final JLabel valueNote = new JLabel();
 	private BossDefinition boss;
 	private final JLabel shareButton = new JLabel(new CameraIcon(ColorScheme.LIGHT_GRAY_COLOR));
 	private PanelState state;
@@ -162,9 +163,20 @@ public class TrackerPanel extends PluginPanel
 		betaNote.setToolTipText("<html>This boss was built from game logs and the OSRS Wiki, but hasn't been checked through a"
 			+ " whole trip in game yet.<br>Its tracking and numbers may be off.</html>");
 		betaNote.setVisible(false);
+		valueNote.setFont(FontManager.getRunescapeSmallFont());
+		valueNote.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		valueNote.setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
+		valueNote.setToolTipText(UiFormat.tooltip("Set by Value items at in Configuration → Display (Automatic uses high"
+			+ " alchemy value on an ironman). With high alchemy, supplies and fees stay at the GE price recorded. Your"
+			+ " saved history keeps the recorded prices either way."));
+		valueNote.setVisible(false);
+		JPanel notes = new JPanel(new BorderLayout());
+		notes.setOpaque(false);
+		notes.add(betaNote, BorderLayout.NORTH);
+		notes.add(valueNote, BorderLayout.SOUTH);
 		JPanel underSelector = new JPanel(new BorderLayout());
 		underSelector.setOpaque(false);
-		underSelector.add(betaNote, BorderLayout.NORTH);
+		underSelector.add(notes, BorderLayout.NORTH);
 		underSelector.add(variantChips, BorderLayout.CENTER);
 		header.add(bossSelector, BorderLayout.CENTER);
 		header.add(shareButton, BorderLayout.EAST);
@@ -247,6 +259,11 @@ public class TrackerPanel extends PluginPanel
 		if (betaNote.isVisible() != boss.isBeta())
 		{
 			betaNote.setVisible(boss.isBeta());
+		}
+		UiFormat.setText(valueNote, state.getValueNote() == null ? "" : state.getValueNote());
+		if (valueNote.isVisible() != (state.getValueNote() != null))
+		{
+			valueNote.setVisible(state.getValueNote() != null);
 		}
 		readOnlyWarning.setVisible(state.isReadOnly());
 		corruptWarning.setVisible(state.getCorruptBackup() != null);

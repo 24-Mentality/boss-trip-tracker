@@ -18,6 +18,8 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 
 - **Net profit per trip:** loot minus potions, food, runes, ammo, charges (scythe, blowpipe,
   blood fury and more), dropped items and death costs, with net GP/hr.
+- **Your prices:** value everything at the GE price when it dropped, at today's GE prices, or
+  loot at high alchemy value, which ironman accounts get by default.
 - **Luck against the real drop rates:** uniques received vs expected with an exact luck tier,
   your dry streak and worst dry streak by your all-time kill count, and drop chances for each
   unique and the pet.
@@ -400,10 +402,20 @@ For the Maggot King:
   RuneLite window with the side panel that's open (**Screenshot the window**) to your
   screenshots folder, under Boss Trip Tracker. Only the RuneLite window is captured, nothing
   else on your screen.
-- Values use the GE price at the time of the drop or use. If RuneLite's prices haven't loaded
-  yet (or failed to load), items are recorded without a price and get the GE price as soon as
-  prices load. The Lifetime tab can also show loot at today's prices (**Show today's
-  value**).
+- Values are saved at the GE price at the time of the drop or use. If RuneLite's prices haven't
+  loaded yet (or failed to load), items are recorded without a price and get the GE price as
+  soon as prices load.
+- **Value items at** (Configuration → Display) picks what the panel, share cards, the overlay
+  and CSV exports show: **GE price then** (the saved price), **GE price today** (everything at
+  today's prices, potions per dose and charges by what a recharge costs now; an item with no
+  price today keeps its saved one), or **High alchemy** (loot at what High Level Alchemy gives,
+  coins as coins, while supplies and fees stay at the saved GE price). **Automatic**, the
+  default, is GE price then, and high alchemy on an ironman. A note under the boss dropdown
+  says when values aren't the saved ones, and a share card's loot is captioned "Loot (today)"
+  or "Loot (alch)". The saved history never changes: switch back and the numbers are as they
+  were. With GE price then, the Lifetime tab can also show loot at today's prices (**Show
+  today's value**).
+- Hover a supply on the Lifetime tab for how much of it a kill takes on average.
 
 ### Data
 

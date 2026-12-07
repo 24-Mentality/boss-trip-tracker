@@ -551,7 +551,7 @@ public class PanelFitTest
 			.insights(insights)
 			.logForecast(logForecast)
 			.onRate(new com.bosstriptracker.view.OnRateView(null, 99_999, 30, 999L * 3600 * 1000, -12_400_000_000L,
-				-12_400_000_000L, -12_400_000_000L, -12_400_000_000L, 123_456_789L, 123_456_789L, 123_456_789L, 999.9, true))
+				-12_400_000_000L, -12_400_000_000L, -12_400_000_000L, 123_456_789L, 123_456_789L, 123_456_789L, 999.9, true, false))
 			.trips(9_999)
 			// "Tracked since 30 Sep 2026 (KC 12,345)" at its longest
 			.trackedSince(1_790_750_000_000L)

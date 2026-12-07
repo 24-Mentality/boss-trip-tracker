@@ -4,6 +4,7 @@ import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
+import com.bosstriptracker.model.Valuation;
 import lombok.Value;
 
 /**
@@ -79,6 +80,14 @@ public class ProfitGoalView
 	 */
 	public static long earned(AccountHistory history, long since, Trip except)
 	{
+		return earned(history, since, except, Valuation.RECORDED);
+	}
+
+	/**
+	 * @param valuation what loot and costs are valued at
+	 */
+	public static long earned(AccountHistory history, long since, Trip except, Valuation valuation)
+	{
 		long earned = 0;
 		for (BossHistory boss : history.getBosses().values())
 		{
@@ -86,7 +95,7 @@ public class ProfitGoalView
 			{
 				if (trip != except && trip.getStartedAt() >= since)
 				{
-					earned += TripMath.netProfit(trip);
+					earned += TripMath.netProfit(trip, valuation);
 				}
 			}
 		}

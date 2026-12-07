@@ -77,6 +77,15 @@ public class PanelState
 	 */
 	ProfitGoalView profitGoal;
 	/**
+	 * How items are valued when not at the recorded price, for a note under the boss dropdown; else null.
+	 */
+	String valueNote;
+	/**
+	 * The caption for loot on a share card: it says so when loot isn't at the recorded price.
+	 */
+	@Builder.Default
+	String lootCaption = "Loot";
+	/**
 	 * Why the open trip's clock is stopped, e.g. "Trip paused (idle)"; null while it runs.
 	 */
 	String pauseText;

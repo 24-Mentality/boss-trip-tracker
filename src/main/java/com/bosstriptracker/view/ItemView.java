@@ -1,6 +1,7 @@
 package com.bosstriptracker.view;
 
 import lombok.Value;
+import lombok.With;
 
 @Value
 public class ItemView
@@ -24,6 +25,7 @@ public class ItemView
 	/**
 	 * A caveat shown in the tooltip, e.g. that a charge count is approximate at this boss; otherwise null.
 	 */
+	@With
 	String note;
 
 	public boolean isCharges()

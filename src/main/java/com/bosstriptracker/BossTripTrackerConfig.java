@@ -1,5 +1,6 @@
 package com.bosstriptracker;
 
+import com.bosstriptracker.pricing.PriceBasis;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
@@ -252,11 +253,27 @@ public interface BossTripTrackerConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "showCurrentValue",
-		name = "Show today's value",
-		description = "On the Lifetime tab, also show all loot valued at today's GE prices",
+		keyName = "priceBasis",
+		name = "Value items at",
+		description = "What loot and costs are valued at in the panel, on share cards, the overlay and CSV exports."
+			+ " GE price then: the price recorded when it dropped or was used. GE price today: everything at today's"
+			+ " prices. High alchemy: loot at its alch value, supplies still at the recorded GE price."
+			+ " Automatic: GE price then, or high alchemy on an ironman. Your saved history isn't changed.",
 		section = displaySection,
 		position = 1
+	)
+	default PriceBasis priceBasis()
+	{
+		return PriceBasis.AUTOMATIC;
+	}
+
+	@ConfigItem(
+		keyName = "showCurrentValue",
+		name = "Show today's value",
+		description = "On the Lifetime tab, also show all loot valued at today's GE prices (when items are valued at the"
+			+ " GE price then)",
+		section = displaySection,
+		position = 2
 	)
 	default boolean showCurrentValue()
 	{

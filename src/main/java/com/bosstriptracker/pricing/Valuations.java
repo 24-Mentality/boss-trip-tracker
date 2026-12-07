@@ -2,8 +2,13 @@ package com.bosstriptracker.pricing;
 
 import com.bosstriptracker.model.ChargeType;
 import com.bosstriptracker.model.ItemEntry;
+import com.bosstriptracker.model.Kill;
+import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.Valuation;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntToLongFunction;
+import net.runelite.api.gameval.ItemID;
 
 /**
  * The ways a saved line can be valued other than at its recorded price.
@@ -49,7 +54,14 @@ public final class Valuations
 			@Override
 			public long loot(ItemEntry entry)
 			{
-				return entry.isPending() ? 0 : entry.getQuantity() * Math.max(0, alchPrice.applyAsLong(entry.getItemId()));
+				if (entry.isPending())
+				{
+					return 0;
+				}
+				// Coins are worth themselves; anything else what the spell gives
+				long each = entry.getItemId() == ItemID.COINS ? 1
+					: entry.getItemId() == ItemID.PLATINUM ? 1_000 : Math.max(0, alchPrice.applyAsLong(entry.getItemId()));
+				return entry.getQuantity() * each;
 			}
 
 			@Override
@@ -58,6 +70,69 @@ public final class Valuations
 				return entry.totalValue();
 			}
 		};
+	}
+
+	/**
+	 * A trip as the views should show it under a valuation: a copy whose lines carry the valuation's price instead
+	 * of the recorded one, so everything that adds a trip up needs no change. The saved trip is never touched.
+	 *
+	 * @return the trip itself when values are as recorded
+	 */
+	public static Trip reprice(Trip trip, Valuation valuation)
+	{
+		if (valuation == Valuation.RECORDED || trip == null)
+		{
+			return trip;
+		}
+		Trip copy = trip.copy();
+		for (Kill kill : copy.getKills())
+		{
+			for (ItemEntry entry : kill.getLoot())
+			{
+				setValue(entry, valuation.loot(entry));
+			}
+			for (ItemEntry entry : kill.teamDrops())
+			{
+				setValue(entry, valuation.loot(entry));
+			}
+		}
+		for (ItemEntry entry : copy.getSupplies())
+		{
+			setValue(entry, valuation.cost(entry));
+		}
+		for (ItemEntry entry : copy.getDropped())
+		{
+			setValue(entry, valuation.cost(entry));
+		}
+		return copy;
+	}
+
+	public static List<Trip> reprice(List<Trip> trips, Valuation valuation)
+	{
+		if (valuation == Valuation.RECORDED)
+		{
+			return trips;
+		}
+		List<Trip> copies = new ArrayList<>(trips.size());
+		for (Trip trip : trips)
+		{
+			copies.add(reprice(trip, valuation));
+		}
+		return copies;
+	}
+
+	/**
+	 * Gives a line the price each that makes its total the value asked for (to the nearest coin per item).
+	 */
+	private static void setValue(ItemEntry entry, long value)
+	{
+		if (entry.isPending() || entry.getQuantity() <= 0)
+		{
+			return;
+		}
+		entry.setPriceEach(entry.isCharges()
+			? Math.round((double) value * entry.getChargesPerItem() / entry.getQuantity())
+			: Math.round((double) value / entry.getQuantity()));
 	}
 
 	/**

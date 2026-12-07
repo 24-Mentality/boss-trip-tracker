@@ -9,6 +9,7 @@ import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.persistence.HistoryLayout;
+import com.bosstriptracker.pricing.Valuations;
 import com.bosstriptracker.persistence.HistoryStore;
 import com.google.gson.Gson;
 import java.time.Instant;
@@ -350,12 +351,14 @@ class HistoryKeeper
 		}
 		csv.append("deaths,pet,loot_gp,supplies_gp,dropped_gp,death_costs_gp,net_gp,gp_per_hour,avg_kill_seconds,tags\n");
 		DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-		for (Trip trip : s.history.boss(boss.getId()).getTrips())
+		for (Trip saved : s.history.boss(boss.getId()).getTrips())
 		{
-			if (trip.isOpen())
+			if (saved.isOpen())
 			{
 				continue;
 			}
+			// Valued as the panel shows it (the Value items at setting)
+			Trip trip = Valuations.reprice(saved, s.valuation);
 			long net = TripMath.netProfit(trip);
 			Long averageKill = TripMath.averageKillMs(Collections.singletonList(trip));
 			csv.append(format.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()))).append(',')

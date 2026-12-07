@@ -116,6 +116,11 @@ class ShareCard
 	 */
 	String chancesSource;
 	long loot;
+	/**
+	 * "Loot", or how it is valued when not at the recorded price.
+	 */
+	@Builder.Default
+	String lootCaption = "Loot";
 	long costs;
 	long net;
 	long gpPerHour;
@@ -202,6 +207,7 @@ class ShareCard
 			.chances(DropChances.rows(dryness))
 			.chancesSource(DropChances.source(dryness))
 			.loot(lifetime.getLootValue())
+			.lootCaption(state.getLootCaption())
 			.costs(costs)
 			.net(lifetime.getNetProfit())
 			.gpPerHour(TripMath.gpPerHour(lifetime.getNetProfit(), lifetime.getActiveMs()))

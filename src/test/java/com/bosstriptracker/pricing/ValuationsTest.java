@@ -1,12 +1,15 @@
 package com.bosstriptracker.pricing;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import com.bosstriptracker.model.ChargeType;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.Valuation;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
@@ -103,6 +106,44 @@ public class ValuationsTest
 		assertEquals(2_700, TripMath.supplyCost(trip, today));
 		assertEquals(900, TripMath.droppedCost(trip, today));
 		assertEquals(24_000 - 3_600, TripMath.netProfit(trip, today));
+	}
+
+	@Test
+	public void repricedCopiesCarryTheValuationAndLeaveTheSavedTrip()
+	{
+		prices.put(ItemID.DRAGON_BONES_SUPERIOR, 12_000);
+		prices.put(ItemID.VIAL_BLOOD, 100_000);
+		prices.put(ItemID.BLOODRUNE, 250);
+		Trip trip = new Trip();
+		Kill kill = new Kill();
+		kill.getLoot().add(new ItemEntry(ItemID.DRAGON_BONES_SUPERIOR, 2, 9_000));
+		ItemEntry pending = new ItemEntry(ItemID.DRAGON_BONES_SUPERIOR, 1, 9_000);
+		pending.setPending(true);
+		kill.getLoot().add(pending);
+		trip.getKills().add(kill);
+		trip.getSupplies().add(ItemEntry.charges(ItemID.SCYTHE_OF_VITUR, 37, ChargeType.SCYTHE_OF_VITUR.getChargeItemId(), 120_000, 100));
+
+		assertSame(trip, Valuations.reprice(trip, Valuation.RECORDED));
+		assertSame(Collections.singletonList(trip).get(0), Valuations.reprice(Collections.singletonList(trip), Valuation.RECORDED).get(0));
+
+		Valuation today = Valuations.today(prices);
+		Trip valued = Valuations.reprice(trip, today);
+		assertNotSame(trip, valued);
+		// What adding the copy up plainly gives is what the valuation gives for the saved trip, to a coin a line
+		assertEquals(TripMath.lootValue(trip, today), TripMath.lootValue(valued));
+		assertEquals(TripMath.supplyCost(trip, today), TripMath.supplyCost(valued), 1);
+		assertEquals(55_500, TripMath.supplyCost(trip, today));
+		assertEquals(24_000, TripMath.lootValue(valued));
+		assertEquals(9_000, valued.getKills().get(0).getLoot().get(1).getPriceEach());
+		// The saved trip keeps its recorded prices
+		assertEquals(9_000, trip.getKills().get(0).getLoot().get(0).getPriceEach());
+		assertEquals(120_000, trip.getSupplies().get(0).getPriceEach());
+
+		Valuation alch = Valuations.highAlch(id -> 5);
+		kill.getLoot().add(new ItemEntry(ItemID.COINS, 300, 1));
+		kill.getLoot().add(new ItemEntry(ItemID.PLATINUM, 2, 1_000));
+		assertEquals(2 * 5 + 300 + 2_000, TripMath.lootValue(Valuations.reprice(trip, alch)));
+		assertEquals(TripMath.supplyCost(trip), TripMath.supplyCost(Valuations.reprice(trip, alch)));
 	}
 
 	/**

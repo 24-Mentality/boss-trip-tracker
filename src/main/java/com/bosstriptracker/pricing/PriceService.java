@@ -48,6 +48,14 @@ public class PriceService implements ItemInfo
 		return itemManager.getItemPrice(ItemID.SHARK) > 0;
 	}
 
+	/**
+	 * What High Level Alchemy gives for an item; 0 for one it can't be cast on. Client thread only.
+	 */
+	public long alchPrice(int itemId)
+	{
+		return Math.max(0, itemManager.getItemComposition(itemId).getHaPrice());
+	}
+
 	public boolean isTradeable(int itemId)
 	{
 		return itemManager.getItemComposition(itemId).isTradeable();

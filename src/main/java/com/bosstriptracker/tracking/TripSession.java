@@ -4,6 +4,8 @@ import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.Trip;
+import com.bosstriptracker.model.Valuation;
+import com.bosstriptracker.pricing.PriceBasis;
 
 /**
  * The state the tracker's parts share, all on the client thread: the boss shown, the loaded history, the trip in
@@ -92,6 +94,11 @@ class TripSession
 	boolean viewDirty = true;
 
 	boolean historyDirty = true;
+	/**
+	 * What loot and costs are valued at where they are shown or exported; the saved history keeps recorded prices.
+	 */
+	PriceBasis priceBasis = PriceBasis.RECORDED;
+	Valuation valuation = Valuation.RECORDED;
 
 	/**
 	 * Goes up whenever the history changes, so cached totals of finished trips are worked out again.

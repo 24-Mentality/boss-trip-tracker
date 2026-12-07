@@ -171,6 +171,10 @@ class ItemGrid extends JPanel
 		{
 			sb.append("<br>").append(UiFormat.fullGp(item.getTotalValue()));
 		}
+		if (item.getNote() != null)
+		{
+			sb.append("<br><i>").append(UiFormat.html(item.getNote())).append("</i>");
+		}
 		return sb.append("</html>").toString();
 	}
 

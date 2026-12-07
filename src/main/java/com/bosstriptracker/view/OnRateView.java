@@ -75,6 +75,10 @@ public class OnRateView
 	 * A followed drop has no price (untradeable): it counts as 0.
 	 */
 	boolean untradeable;
+	/**
+	 * Loot is at high alchemy values (and costs as recorded) rather than everything at today's prices.
+	 */
+	boolean highAlch;
 
 	/**
 	 * @param trips      the finished trips to go by, oldest first
@@ -82,6 +86,15 @@ public class OnRateView
 	 * @param priceToday an item's price today; 0 when it can't be traded
 	 */
 	public static OnRateView of(BossDefinition boss, List<Trip> trips, Valuation today, IntToLongFunction priceToday)
+	{
+		return of(boss, trips, today, priceToday, false);
+	}
+
+	/**
+	 * @param highAlch the trips are already valued at high alchemy, and priceToday gives alch values
+	 */
+	public static OnRateView of(BossDefinition boss, List<Trip> trips, Valuation today, IntToLongFunction priceToday,
+		boolean highAlch)
 	{
 		boolean perTrip = boss.isLootEventEndsTrip();
 		int needed = perTrip || boss.getTripModel() == TripModel.ONE_RAID ? MIN_RAIDS : MIN_KILLS;
@@ -177,12 +190,12 @@ public class OnRateView
 		return new OnRateView(null, units, needed, activeMs, Math.round(perKill * killsPerHour),
 			Math.round((perKill - RANGE * standardError) * killsPerHour),
 			Math.round((perKill + RANGE * standardError) * killsPerHour), Math.round(actual / hours),
-			Math.round(common), Math.round(drops), Math.round(cost), killsPerHour, untradeable);
+			Math.round(common), Math.round(drops), Math.round(cost), killsPerHour, untradeable, highAlch);
 	}
 
 	private static OnRateView missing(Missing why, int units, int needed, long activeMs)
 	{
-		return new OnRateView(why, units, needed, activeMs, 0, 0, 0, 0, 0, 0, 0, 0, false);
+		return new OnRateView(why, units, needed, activeMs, 0, 0, 0, 0, 0, 0, 0, 0, false, false);
 	}
 
 	/**
