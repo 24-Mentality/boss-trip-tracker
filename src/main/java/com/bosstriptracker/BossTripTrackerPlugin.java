@@ -687,10 +687,17 @@ public class BossTripTrackerPlugin extends Plugin
 			Set<WrappedSection> hidden = wrappedHidden();
 			clientThread.invokeLater(() ->
 			{
+				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
 				AllTimePvm card = read == null ? null : read.without(hidden);
 				SwingUtilities.invokeLater(() ->
 				{
+					if (!priced)
+					{
+						trackerPanel.showMessage(AllTimePvm.TITLE, "RuneLite's prices haven't loaded yet, so the loot can't be"
+							+ " valued. Try again in a moment.", false);
+						return;
+					}
 					if (card == null)
 					{
 						trackerPanel.showMessage(AllTimePvm.TITLE, "Log in first. The card is made from the boss kill counts and"

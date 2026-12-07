@@ -303,7 +303,9 @@ public class AllTimePvm
 		List<Boss> mostKilled = new ArrayList<>(bosses);
 		mostKilled.sort(Comparator.comparingInt(Boss::kills).reversed().thenComparing(Boss::getName));
 		List<DropLine> biggest = new ArrayList<>(drops.values());
-		biggest.sort(Comparator.comparingLong(DropLine::getPriceEach).reversed().thenComparing(DropLine::getItemName));
+		biggest.sort(Comparator.comparingLong(DropLine::getPriceEach).reversed()
+			.thenComparing(DropLine::getItemName, Comparator.nullsLast(Comparator.naturalOrder()))
+			.thenComparingInt(DropLine::getItemId));
 
 		return AllTimePvm.builder()
 			.playerName(playerName)

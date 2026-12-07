@@ -762,13 +762,28 @@ public class TripTracker
 	}
 
 	/**
+	 * Whether RuneLite's price list has loaded; before it has, every item is worth 0. Client thread.
+	 */
+	public boolean pricesLoaded()
+	{
+		return prices.pricesLoaded();
+	}
+
+	/**
 	 * Every boss RuneLite has a kill count or loot for, on one card: it needs nothing this plugin tracked, so it works
-	 * on the day of install. Null when logged out or RuneLite has no boss records for the account. Client thread.
+	 * on the day of install. Null when logged out, before RuneLite's prices have loaded, or when RuneLite has no boss
+	 * records for the account. Client thread.
 	 *
 	 * @param showName whether the card carries the account's name
 	 */
 	public AllTimePvm allTimePvm(boolean showName)
 	{
+		// Priced as everything else here is: ItemManager's price for the item, which takes a bank note as its item and
+		// an untradeable drop (the Elder venator fang) as the tradeable item RuneLite maps it to
+		if (!prices.pricesLoaded())
+		{
+			return null;
+		}
 		if (client.getGameState() != GameState.LOGGED_IN)
 		{
 			return null;

@@ -167,6 +167,36 @@ public class AllTimePvmTest
 		assertEquals(Collections.singletonList(PET), card.getPets());
 	}
 
+	/**
+	 * Prices come from one function, the same one the Lifetime tab uses (RuneLite's ItemManager, which prices an
+	 * untradeable drop as the tradeable item it becomes): whatever it says an item is worth is what the card shows.
+	 */
+	@Test
+	public void lootIsWhatThePriceFunctionSays()
+	{
+		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("maggot king", 10), Collections.emptyMap(),
+			Collections.singletonList(npc("Maggot King", 10, 1, FANG, 7, BONES, 10)), HISCORES,
+			ImmutableMap.of("drops_NPC_Maggot King", 555), Collections.emptyList(),
+			id -> id == FANG ? 91_000_000L : 0L, id -> null, null, NOW);
+		assertEquals(7 * 91_000_000L, card.getLoot());
+		assertEquals("Maggot King", card.getTopLoot().get(0).getName());
+		assertEquals(7 * 91_000_000L, card.getTopLoot().get(0).getLoot());
+		// An item with no name still sorts
+		assertEquals(1, card.getBiggestDrops().size());
+		assertEquals(FANG, card.getBiggestDrops().get(0).getItemId());
+		assertEquals(7, card.getBiggestDrops().get(0).getCount());
+	}
+
+	@Test
+	public void twoDropsAtOnePriceWithNoNamesSortByItem()
+	{
+		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("vorkath", 10), Collections.emptyMap(),
+			Collections.singletonList(npc("Vorkath", 10, 1, HILT, 1, FANG, 1, BONES, 1)), HISCORES, Collections.emptyMap(),
+			Collections.emptyList(), id -> 1_000L, id -> null, null, NOW);
+		assertEquals(Arrays.asList(FANG, BONES, HILT),
+			card.getBiggestDrops().stream().map(AllTimePvm.DropLine::getItemId).collect(Collectors.toList()));
+	}
+
 	@Test
 	public void sectionsCanBeLeftOff()
 	{
