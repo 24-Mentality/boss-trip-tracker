@@ -273,7 +273,10 @@ public class SupplyAccountingTest
 		.food(ItemID.SUMMER_PIE, "Summer pie", 1_200)
 		.food(ItemID.HALF_SUMMER_PIE, "Half a summer pie", 700)
 		.food(ItemID.STYMPHIKE_TARTARE, "Stymphike tartare", 3_000)
-		.food(ItemID.ANGLERFISH, "Anglerfish", 1_600);
+		.food(ItemID.ANGLERFISH, "Anglerfish", 1_600)
+		.food(ItemID.SHARK, "Shark", 800)
+		.item(ItemID._4DOSEPRAYERRESTORE, "Prayer potion(4)", 8_000)
+		.item(ItemID._3DOSEPRAYERRESTORE, "Prayer potion(3)", 6_000);
 	private final SupplyAccounting accounting = new SupplyAccounting(items);
 	private final RecentClicks clicks = new RecentClicks();
 
@@ -359,6 +362,71 @@ public class SupplyAccountingTest
 
 		assertEquals(3_000, used.get(0).totalValue());
 		assertEquals(Long.valueOf(1), change.gained.get(ItemID.STYMPHIKE_FEATHER));
+	}
+
+	/**
+	 * With the bank open, a tick's change is banking as well as use: only the item that was itself eaten or drunk
+	 * counts (2026-12-07: an Anglerfish eaten two ticks after a withdrawal, before seven of that day's trips).
+	 */
+	@Test
+	public void atTheBankOnlyWhatWasEatenOrDrunkIsUsed()
+	{
+		// Eaten in the tick a withdrawal and a deposit also landed
+		clicks.add(5, "Eat", ItemID.ANGLERFISH);
+		List<ItemEntry> used = accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -1L, ItemID.SHARK, 5L,
+			ItemID.DRAGON_ARROW, -200L)), clicks, 5);
+		assertEquals(1, used.size());
+		assertEquals(1, quantity(used, ItemID.ANGLERFISH));
+
+		// The same click doesn't explain the rest being deposited a tick later
+		assertTrue(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -7L)), clicks, 6).isEmpty());
+
+		// One eaten, the others deposited in the same tick
+		clicks.add(20, "Eat", ItemID.ANGLERFISH);
+		used = accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -8L)), clicks, 21);
+		assertEquals(1, quantity(used, ItemID.ANGLERFISH));
+
+		// A dose drunk while three-dose potions were withdrawn: one dose, not a whole potion and not none
+		clicks.add(40, "Drink", ItemID._4DOSEPRAYERRESTORE);
+		used = accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID._4DOSEPRAYERRESTORE, -1L,
+			ItemID._3DOSEPRAYERRESTORE, 3L)), clicks, 40);
+		assertEquals(1, used.size());
+		assertEquals(1, quantity(used, ItemID._4DOSEPRAYERRESTORE));
+		assertTrue(used.get(0).isPerDose());
+		assertEquals(2_000, used.get(0).totalValue());
+	}
+
+	@Test
+	public void atTheBankNothingIsUsedWithoutAnEatOrDrinkClick()
+	{
+		// A deposit, a withdrawal click on the item, and a click from too long ago
+		assertTrue(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -5L)), clicks, 5).isEmpty());
+		clicks.add(10, "Deposit-All", ItemID.ANGLERFISH);
+		assertTrue(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -5L)), clicks, 10).isEmpty());
+		clicks.add(20, "Eat", ItemID.ANGLERFISH);
+		assertTrue(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -5L)), clicks,
+			20 + RecentClicks.MATCH_TICKS + 1).isEmpty());
+		// Eating one thing while another is deposited
+		clicks.add(40, "Eat", ItemID.SHARK);
+		assertTrue(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -5L)), clicks, 40).isEmpty());
+	}
+
+	/**
+	 * Half a pie eaten at the bank still costs only the half, and its click can't count the pies deposited next.
+	 */
+	@Test
+	public void splitFoodAtTheBankCountsOnce()
+	{
+		clicks.add(5, "Eat", ItemID.SUMMER_PIE);
+		SupplyAccounting.Change change = change(ImmutableMap.of(ItemID.SUMMER_PIE, -1L, ItemID.HALF_SUMMER_PIE, 1L));
+		accounting.removeConversions(change, clicks, 5, Collections.emptySet());
+		List<ItemEntry> used = accounting.eatenOrDrunk(change, clicks, 5);
+		assertEquals(1, used.size());
+		assertEquals(500, used.get(0).totalValue());
+
+		change = change(ImmutableMap.of(ItemID.SUMMER_PIE, -3L));
+		accounting.removeConversions(change, clicks, 6, Collections.emptySet());
+		assertTrue(accounting.eatenOrDrunk(change, clicks, 6).isEmpty());
 	}
 
 	@Test

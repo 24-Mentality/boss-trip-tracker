@@ -311,7 +311,8 @@ For the Maggot King:
   pizza costs only the part eaten. Your own arrows, bolts or knives picked back up come off
   the supply line again. With **Count supplies used
   before entry** (on by default), food, potions and spells used in the 60 seconds before
-  entering are added to the trip too.
+  entering are added to the trip too, food eaten and potions drunk with the bank open
+  included (spells cast in the same moment as a deposit or withdrawal aren't).
 - Charges used during a trip count as supplies, counted from your attacks: Amulet of blood
   fury (one per damaging melee hit, priced from blood shards at 10,000 charges each), Tome
   of fire (one per fire spell, searing or burnt pages at 20 charges each, set by **Tome of

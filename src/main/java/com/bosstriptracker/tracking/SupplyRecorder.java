@@ -318,8 +318,23 @@ class SupplyRecorder
 			loot.matchPickups(gained, tick);
 		}
 
-		List<ItemEntry> used = tick <= s.ignoreDeltasUntilTick && !diedThisTick ? Collections.emptyList()
-			: accounting.consumption(change);
+		List<ItemEntry> used;
+		if (tick <= s.ignoreDeltasUntilTick && !diedThisTick)
+		{
+			used = Collections.emptyList();
+		}
+		else if (trackingTrip)
+		{
+			used = accounting.consumption(change);
+		}
+		else
+		{
+			// Outside a trip a change counts only with an Eat, Drink or Cast click behind it (below). Next to a
+			// change in the bank the rest of it may be a deposit or a withdrawal, so only what was itself clicked
+			// counts: food eaten with the bank open still belongs to the trip that starts within the minute.
+			List<ItemEntry> clicked = accounting.eatenOrDrunk(change, recentClicks, tick);
+			used = tick - lastBankTick <= CLICK_MATCH_TICKS ? clicked : accounting.consumption(change);
+		}
 		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
 		{
 			// Supply chest purchases and items picked up inside cost nothing: only use beyond them is paid for
@@ -357,7 +372,7 @@ class SupplyRecorder
 			keeper.requestSave();
 		}
 		else if (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside
-			&& tick - lastBankTick > CLICK_MATCH_TICKS && recentClicks.has(-1, tick, CONSUME_OPTIONS::contains))
+			&& recentClicks.has(-1, tick, CONSUME_OPTIONS::contains))
 		{
 			// Waiting just outside the lair: the trip is still open
 			for (ItemEntry entry : used)
@@ -368,7 +383,7 @@ class SupplyRecorder
 			keeper.requestSave();
 		}
 		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies()
-			&& tick - lastBankTick > CLICK_MATCH_TICKS && recentClicks.has(-1, tick, CONSUME_OPTIONS::contains))
+			&& recentClicks.has(-1, tick, CONSUME_OPTIONS::contains))
 		{
 			preEntryUses.addLast(new PreEntryUse(now, used));
 		}

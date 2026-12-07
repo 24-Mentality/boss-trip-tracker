@@ -32,6 +32,7 @@ class SupplyAccounting
 	static final String OPTION_POLISH = PolishTracker.OPTION_POLISH;
 	static final String OPTION_CAST = "Cast";
 	static final String OPTION_EAT = "Eat";
+	static final String OPTION_DRINK = "Drink";
 	static final String OPTION_WIELD = "Wield";
 	/**
 	 * Menu options that put charges into an item. "Use" (item on item) is the game's option; "Load" and "Add" are
@@ -252,7 +253,7 @@ class SupplyAccounting
 	{
 		for (RecentClicks.Click click : clicks.all())
 		{
-			if (tick - click.tick > RecentClicks.MATCH_TICKS || !OPTION_EAT.equals(click.option)
+			if (click.consumed || tick - click.tick > RecentClicks.MATCH_TICKS || !OPTION_EAT.equals(click.option)
 				|| change.removed.getOrDefault(click.itemId, 0L) <= 0)
 			{
 				continue;
@@ -271,6 +272,7 @@ class SupplyAccounting
 			{
 				continue;
 			}
+			click.consumed = true;
 			change.gained.remove(remainder);
 			change.removed.computeIfPresent(click.itemId, (id, q) -> q > 1 ? q - 1 : null);
 			long eaten = Math.max(0, items.price(click.itemId) - items.price(remainder));
@@ -310,6 +312,47 @@ class SupplyAccounting
 		List<ItemEntry> used = net(change.removed, change.gained);
 		used.addAll(change.usedInConversions);
 		return used;
+	}
+
+	/**
+	 * What of a tick's change was eaten or drunk, going by the clicks alone: one of each item clicked "Eat" or
+	 * "Drink" that left, a potion's next dose down taken as what it left behind. For ticks next to a change in the
+	 * bank, where the rest of the change can't be told from a deposit or a withdrawal. Each click counts once, so
+	 * the same click can't also explain a deposit of that item a tick later. Split food comes from
+	 * {@link #removeConversions}.
+	 */
+	List<ItemEntry> eatenOrDrunk(Change change, RecentClicks clicks, int tick)
+	{
+		Change clicked = new Change();
+		for (RecentClicks.Click click : clicks.all())
+		{
+			if (click.consumed || click.itemId <= 0 || tick - click.tick > RecentClicks.MATCH_TICKS
+				|| !(OPTION_EAT.equals(click.option) || OPTION_DRINK.equals(click.option))
+				|| change.removed.getOrDefault(click.itemId, 0L) <= clicked.removed.getOrDefault(click.itemId, 0L))
+			{
+				continue;
+			}
+			click.consumed = true;
+			clicked.removed.merge(click.itemId, 1L, Long::sum);
+
+			PriceService.DoseInfo dose = items.doseInfo(click.itemId);
+			if (dose == null)
+			{
+				continue;
+			}
+			for (Map.Entry<Integer, Long> e : change.gained.entrySet())
+			{
+				PriceService.DoseInfo left = items.doseInfo(e.getKey());
+				if (left != null && left.getFamily().equals(dose.getFamily()) && left.getDoses() == dose.getDoses() - 1
+					&& e.getValue() > clicked.gained.getOrDefault(e.getKey(), 0L))
+				{
+					clicked.gained.merge(e.getKey(), 1L, Long::sum);
+					break;
+				}
+			}
+		}
+		clicked.usedInConversions.addAll(change.usedInConversions);
+		return consumption(clicked);
 	}
 
 	/**
