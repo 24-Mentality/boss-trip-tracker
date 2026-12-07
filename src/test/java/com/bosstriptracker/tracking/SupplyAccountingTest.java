@@ -160,6 +160,21 @@ public class SupplyAccountingTest
 	}
 
 	/**
+	 * A death on level 4 of the Doom of Mokhaiotl (2026-12-07, 00:31). A Shark was eaten in the tick of the death: the
+	 * death is reported before that tick's inventory change, and the Shark went uncounted. Everything carried leaves 7
+	 * ticks later, at the respawn, and comes back from the grave: none of that is use.
+	 */
+	@Test
+	public void foodEatenInTheTickOfADeathIsStillUsed() throws Exception
+	{
+		SupplyReplay replay = new SupplyReplay("supply-test-doom-death.log", 5269, 13668).run();
+
+		assertEquals(1, replay.quantity(ItemID.SHARK));
+		assertEquals(1, replay.used.size());
+		assertTrue(replay.dropped.isEmpty());
+	}
+
+	/**
 	 * Two Duke Sucellus kills (2026-10-22, 22:59 to 23:07): the Arder mushrooms picked in the chamber and ground into
 	 * powder (16 mushrooms, 80 powder) are conversions, never supplies; food dropped to make room is picked back up.
 	 */

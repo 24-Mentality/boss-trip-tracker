@@ -56,6 +56,7 @@ class SupplyReplay
 	private String wipeMessage;
 	private boolean inArea;
 	private boolean dead;
+	private int deathTick = -1;
 	private int ignoreUntilTick = -1;
 	private int quiverFilledTick = -100;
 	private Consumer<SupplyAccounting.Change> beforeConsumption;
@@ -160,6 +161,7 @@ class SupplyReplay
 					{
 						// As TripTracker: after a death, changes until shortly after respawning are the death itself
 						dead = false;
+						deathTick = -1;
 						ignoreUntilTick = lineTick + 5;
 					}
 					this.inArea = inArea;
@@ -174,7 +176,9 @@ class SupplyReplay
 				case "DEATH":
 					if (deathEndsTrip && details.startsWith("local player died"))
 					{
+						// The ActorDeath event: the rest of this tick still counts
 						dead = true;
+						deathTick = lineTick;
 					}
 					break;
 				case "CHAT":
@@ -210,7 +214,7 @@ class SupplyReplay
 		now.forEach((id, q) -> delta.put(id, q - previous.getOrDefault(id, 0L)));
 		previous.forEach((id, q) -> delta.putIfAbsent(id, -q));
 		delta.values().removeIf(q -> q == 0);
-		if (delta.isEmpty() || !inArea || dead || tick <= ignoreUntilTick)
+		if (delta.isEmpty() || !inArea || !DeathRules.countsSupplies(dead, deathTick, tick) || tick <= ignoreUntilTick)
 		{
 			return;
 		}

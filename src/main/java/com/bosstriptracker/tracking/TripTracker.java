@@ -256,7 +256,7 @@ public class TripTracker
 			@Override
 			public void markDead(long now)
 			{
-				TripTracker.this.markDead(now);
+				TripTracker.this.markDead(now, false);
 			}
 
 			@Override
@@ -335,6 +335,8 @@ public class TripTracker
 	private void resetSession()
 	{
 		s.dead = false;
+		s.deathTick = -1;
+		s.deathEndsTripAt = null;
 		s.ignoreDeltasUntilTick = -1;
 		graveWindowEndTick = -1;
 		supplies.reset();
@@ -808,7 +810,7 @@ public class TripTracker
 		supplies.pricesTick();
 
 		// Attacks from the previous tick are complete, including gear switched in that tick
-		chargeCounter.process(tick - 1, supplies::chargesUsed);
+		chargeCounter.process(tick - 1, (type, used) -> supplies.chargesUsed(type, used, tick));
 
 		// Changes are attributed to where the player was before any region change this tick
 		Map<Integer, Long> delta = ledger.poll();
@@ -818,6 +820,11 @@ public class TripTracker
 		}
 		loot.applyLootFallback(tick);
 		polishTracker.tick(tick);
+		if (s.deathEndsTripAt != null)
+		{
+			// The tick you died in has been counted: the trip ends where you stand
+			endTripAtDeath(tick, s.deathEndsTripAt);
+		}
 
 		int region = WorldPoint.fromLocalInstance(client, player.getLocalLocation()).getRegionID();
 		BossDefinition regionBoss = s.untrackedWorld ? null : registry.forRegion(region);
@@ -1061,7 +1068,7 @@ public class TripTracker
 
 		if (ChatPatterns.isDeathMessage(message))
 		{
-			markDead(now);
+			markDead(now, false);
 			return;
 		}
 		if (ChatPatterns.isPetMessage(message))
@@ -1110,6 +1117,7 @@ public class TripTracker
 			// Still in the area after a claim or a death there (the Doom of Mokhaiotl's lobby): a new run begins,
 			// with nothing left over from the last one's death (only entering or leaving the area clears it otherwise)
 			s.dead = false;
+			s.deathTick = -1;
 			s.ignoreDeltasUntilTick = -1;
 			s.inLairPause = null;
 			lastActivityAt = now;
@@ -1192,7 +1200,7 @@ public class TripTracker
 		Actor actor = event.getActor();
 		if (actor == client.getLocalPlayer())
 		{
-			markDead(System.currentTimeMillis());
+			markDead(System.currentTimeMillis(), true);
 		}
 		else if (actor instanceof NPC && bossNpcIds.contains(((NPC) actor).getId()))
 		{
@@ -1304,6 +1312,8 @@ public class TripTracker
 		}
 
 		s.dead = false;
+		s.deathTick = -1;
+		s.deathEndsTripAt = null;
 		s.ignoreDeltasUntilTick = -1;
 		pendingDeath = null;
 		graveWindowEndTick = -1;
@@ -1367,6 +1377,8 @@ public class TripTracker
 		if (s.dead)
 		{
 			s.dead = false;
+			s.deathTick = -1;
+			s.deathEndsTripAt = null;
 			s.ignoreDeltasUntilTick = tick + POST_DEATH_IGNORE_TICKS;
 		}
 
@@ -1399,6 +1411,11 @@ public class TripTracker
 
 	private void suspendTrip(long now)
 	{
+		if (s.deathEndsTripAt != null)
+		{
+			// Logged out in the tick of a death that ends the trip on the spot
+			endTripAtDeath(client.getTickCount(), s.deathEndsTripAt);
+		}
 		loot.fightEnded();
 		s.inArea = false;
 		s.areaBoss = null;
@@ -1474,6 +1491,7 @@ public class TripTracker
 			return;
 		}
 		s.dead = true;
+		s.deathTick = -1;
 		loot.fightEnded();
 		s.ignoreDeltasUntilTick = Integer.MAX_VALUE;
 	}
@@ -1492,7 +1510,11 @@ public class TripTracker
 		pendingDeathIndex = s.currentTrip.getDeaths().indexOf(death);
 	}
 
-	private void markDead(long now)
+	/**
+	 * @param diedNow the death itself (the ActorDeath event), ticks before the respawn, rather than a message that
+	 *                comes with the respawn: only then is the rest of this tick still counted
+	 */
+	private void markDead(long now, boolean diedNow)
 	{
 		if (s.dead || !s.inArea)
 		{
@@ -1513,11 +1535,14 @@ public class TripTracker
 		}
 		if (!DeathRules.isNewDeath(s.currentTrip != null, s.areaBoss.isDeathRespawnInside()))
 		{
-			// The death message after the ActorDeath event, for a death that already ended the trip
+			// The death message after the ActorDeath event, for a death that already ended the trip. It comes with the
+			// respawn, when everything carried leaves for the grave: never use, whatever was clicked just before
+			s.ignoreDeltasUntilTick = Math.max(s.ignoreDeltasUntilTick, client.getTickCount() + POST_DEATH_IGNORE_TICKS);
 			return;
 		}
 		int tick = client.getTickCount();
 		s.dead = true;
+		s.deathTick = diedNow ? tick : -1;
 		loot.fightEnded();
 		s.ignoreDeltasUntilTick = Integer.MAX_VALUE;
 		if (s.currentTrip != null)
@@ -1543,14 +1568,32 @@ public class TripTracker
 			if (s.tripBoss.isDeathRespawnInside())
 			{
 				// You respawn inside the area (the Doom of Mokhaiotl's lobby), so leaving won't end the trip: it ends
-				// now, and the items vanishing and coming back from the grave are outside any trip
-				s.dead = false;
-				s.ignoreDeltasUntilTick = tick + POST_DEATH_IGNORE_TICKS;
-				endTrip(TripEndReason.DEATH, now);
+				// here, and the items vanishing and coming back from the grave are outside any trip
+				if (diedNow)
+				{
+					// At the end of this tick, so that what was eaten or used in it is still on the trip
+					s.deathEndsTripAt = now;
+					s.viewDirty = true;
+					keeper.requestSave();
+					return;
+				}
+				endTripAtDeath(tick, now);
 				return;
 			}
 			s.viewDirty = true;
 			keeper.requestSave();
+		}
+	}
+
+	private void endTripAtDeath(int tick, long diedAt)
+	{
+		s.deathEndsTripAt = null;
+		s.dead = false;
+		s.deathTick = -1;
+		s.ignoreDeltasUntilTick = tick + POST_DEATH_IGNORE_TICKS;
+		if (s.currentTrip != null)
+		{
+			endTrip(TripEndReason.DEATH, diedAt);
 		}
 	}
 

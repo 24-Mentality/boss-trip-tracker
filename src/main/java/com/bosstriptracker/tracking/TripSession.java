@@ -69,6 +69,19 @@ class TripSession
 
 	boolean dead;
 
+	/**
+	 * The tick the death was reported in, while {@link #dead} and only when the report was the death itself (the
+	 * ActorDeath event, ticks before the respawn): what is eaten or used in that tick still counts
+	 * ({@link DeathRules#countsSupplies}). -1 otherwise.
+	 */
+	int deathTick = -1;
+
+	/**
+	 * When you died, where a death ends the trip on the spot (the Doom of Mokhaiotl): the trip is closed at the end
+	 * of that tick, once its container changes have been counted. Null otherwise.
+	 */
+	Long deathEndsTripAt;
+
 	int ignoreDeltasUntilTick = -1;
 
 	boolean viewDirty = true;

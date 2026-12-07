@@ -178,9 +178,9 @@ class SupplyRecorder
 	/**
 	 * Charges used in the lair are supplies, priced from the item that recharges them.
 	 */
-	void chargesUsed(ChargeType type, int used)
+	void chargesUsed(ChargeType type, int used, int tick)
 	{
-		if (!s.inArea || s.currentTrip == null || s.dead)
+		if (!s.inArea || s.currentTrip == null || !DeathRules.countsSupplies(s.dead, s.deathTick, tick))
 		{
 			return;
 		}
@@ -286,7 +286,9 @@ class SupplyRecorder
 
 		gravePayments.accept(removed, tick);
 
-		boolean trackingTrip = s.inArea && s.currentTrip != null && !s.dead;
+		// The tick you die in still counts: the death comes before that tick's changes
+		boolean diedThisTick = s.dead && tick == s.deathTick;
+		boolean trackingTrip = s.inArea && s.currentTrip != null && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
 		Map<Integer, Long> dropped = accounting.takeDrops(change, recentClicks, tick);
 		if (trackingTrip)
 		{
@@ -316,7 +318,8 @@ class SupplyRecorder
 			loot.matchPickups(gained, tick);
 		}
 
-		List<ItemEntry> used = tick <= s.ignoreDeltasUntilTick ? Collections.emptyList() : accounting.consumption(change);
+		List<ItemEntry> used = tick <= s.ignoreDeltasUntilTick && !diedThisTick ? Collections.emptyList()
+			: accounting.consumption(change);
 		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
 		{
 			// Supply chest purchases and items picked up inside cost nothing: only use beyond them is paid for

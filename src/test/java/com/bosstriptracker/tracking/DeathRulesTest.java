@@ -25,4 +25,24 @@ public class DeathRulesTest
 		assertTrue(DeathRules.isNewDeath(true, false));
 		assertTrue(DeathRules.isNewDeath(false, false));
 	}
+
+	/**
+	 * Doom of Mokhaiotl, 2026-12-07: the ActorDeath event at tick 3010, a Shark leaving the inventory later in that
+	 * tick, and everything else leaving at the respawn in tick 3017.
+	 */
+	@Test
+	public void theTickOfTheDeathStillCountsAndNothingAfterIt()
+	{
+		assertTrue(DeathRules.countsSupplies(false, -1, 3009));
+		assertTrue(DeathRules.countsSupplies(true, 3010, 3010));
+		assertFalse(DeathRules.countsSupplies(true, 3010, 3011));
+		assertFalse(DeathRules.countsSupplies(true, 3010, 3017));
+	}
+
+	@Test
+	public void aDeathKnownOnlyFromItsMessageCountsNothing()
+	{
+		// "Oh dear, you are dead!" comes with the respawn, in the tick everything carried leaves
+		assertFalse(DeathRules.countsSupplies(true, -1, 3017));
+	}
 }
