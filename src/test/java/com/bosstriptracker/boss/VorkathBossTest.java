@@ -20,7 +20,7 @@ public class VorkathBossTest
 	private final BossDefinition boss = registry.byId(VorkathBoss.ID);
 
 	@Test
-	public void theIslandAndUngael()
+	public void ungaelAndTheRellekkaDock()
 	{
 		assertSame(boss, registry.forRegion(9023));
 		assertNull(registry.forRegion(10553));

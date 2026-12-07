@@ -37,8 +37,8 @@ Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and supplies; luc
 publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta bosses:** Vardorvis, Duke Sucellus, the Whisperer, the Leviathan, Vorkath, the Phantom Muspah
-and the Fractured Archive are marked **beta** in the dropdown, and so is the Theatre of Blood's Hard
+**Beta bosses:** Vardorvis, Duke Sucellus, the Whisperer, the Leviathan, the Phantom Muspah and
+the Fractured Archive are marked **beta** in the dropdown, and so is the Theatre of Blood's Hard
 Mode chip. They were built from game logs and the OSRS Wiki and haven't been checked through a
 whole trip in game yet, so their tracking and numbers may be off. If something looks wrong at
 any boss, please open an issue.
@@ -247,12 +247,12 @@ the outside grace period, so walking out and back between kills keeps one trip.
   ("Vardorvis (Awakened)", three times the table rate) and have no chip until one is seen.
   RuneLite keeps one loot record per boss, so past awakened kills count at the normal rate.
 
-For Vorkath: a trip runs from landing on his island until you sail off or die; Ungael (where
-Torfinn's boat lands) is the waiting area. Kills come from the kill-count message and loot from
+For Vorkath: a trip runs from landing on Ungael until you leave or die; the dock in Rellekka
+(where Torfinn's boat leaves from) is the waiting area. Kills come from the kill-count message and loot from
 the Loot Tracker's event (the drop lands on the floor). The kill timer starts at your first hit
 on him, which matched the game's fight clock within 1.2 seconds on the logged kills. Dying
-sends your items to Torfinn's deathbank for 100,000 coins (OSRS Wiki): that fee is recorded at
-death and replaced by the payment message if one appears (unverified: no death in the logs).
+sends your items to Torfinn for 100,000 coins: that fee is recorded at death, and the payment
+message you get when collecting from him would replace it if it ever differed.
 Luck: Dragonbone necklace 1/1,000, Skeletal and Draconic visage 1/5,000 each; Vorki 1/3,000;
 Jar of decay as a tertiary. Vorkath's head is loot, not a unique.
 

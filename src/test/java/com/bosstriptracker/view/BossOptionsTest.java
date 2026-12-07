@@ -39,7 +39,7 @@ public class BossOptionsTest
 			.filter(BossOption::isBeta)
 			.map(BossOption::getName)
 			.collect(Collectors.toList());
-		assertEquals(List.of("Duke Sucellus", "Leviathan", "Phantom Muspah", "Vardorvis", "Vorkath", "Whisperer",
+		assertEquals(List.of("Duke Sucellus", "Leviathan", "Phantom Muspah", "Vardorvis", "Whisperer",
 			"Fractured Archive"), beta);
 		assertFalse(BossOption.header("Bosses", false).isBeta());
 	}

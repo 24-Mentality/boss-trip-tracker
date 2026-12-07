@@ -10,25 +10,28 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 
 /**
- * Vorkath, on his island off Ungael. Regions, messages and the fight clock are from the diagnostic log of 2026-10-23
- * (2 kills, KC 4,339 and 4,340); rates are from the OSRS Wiki.
+ * Vorkath, on Ungael. Regions, messages and the fight clock are from the diagnostic log of 2026-10-23 (2 kills, KC
+ * 4,339 and 4,340), checked against a tracked trip with a death on 2026-12-07 (KC 4,341 and 4,342); rates are from
+ * the OSRS Wiki.
  */
 public final class VorkathBoss extends TableBoss
 {
 	public static final String ID = "vorkath";
 	/**
-	 * Vorkath's island (the log reports it as not instanced) and Ungael, where Torfinn's boat lands.
+	 * Ungael, from the beach where Torfinn's boat lands to Vorkath's arena (the log reports it as not instanced), and
+	 * the dock in Rellekka the boat leaves from.
 	 */
 	public static final int ISLAND_REGION_ID = 9023;
-	public static final int UNGAEL_REGION_ID = 10553;
+	public static final int RELLEKKA_DOCK_REGION_ID = 10553;
 
 	public static final double DRAGONBONE_NECKLACE_RATE = 1 / 1_000.0;
 	public static final double VISAGE_RATE = 1 / 5_000.0;
 	public static final double PET_RATE = 1 / 3_000.0;
 	public static final double JAR_RATE = 1 / 3_000.0;
 	/**
-	 * Items lost dying are kept by Torfinn for 100,000 coins (OSRS Wiki). Unverified: no death in the logs, so the
-	 * fee is recorded at death and replaced by a bank payment message if one is seen.
+	 * Items lost dying are kept by Torfinn for 100,000 coins. Recorded at death; the bank payment message seen when
+	 * collecting from him in Rellekka ("Payment has been taken from your bank: 100,000 x Coins", 2026-12-07) would
+	 * replace it if it ever differed.
 	 */
 	public static final long DEATH_FEE = 100_000;
 
@@ -67,20 +70,19 @@ public final class VorkathBoss extends TableBoss
 		.build();
 
 	/**
-	 * Keys predicted from the NPC's name; RuneLite's Chat Commands lists "Vorkath".
+	 * Both keys were listed on the account in the diagnostic log of 2026-12-07.
 	 */
 	private static final List<AllTimeSource> ALL_TIME = ImmutableList.of(new AllTimeSource("drops_NPC_Vorkath", "vorkath", null));
 
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Vorkath")
-		.beta(true)
 		.iconItemId(ItemID.VORKATHPET)
 		.nameNpcId(NpcID.VORKATH)
 		// The sleeping Vorkath is only poked; his spawn's death mustn't end the kill clock
 		.bossNpcIds(ImmutableSet.of(NpcID.VORKATH))
 		.regions(ImmutableSet.of(ISLAND_REGION_ID))
-		.waitingRegions(ImmutableSet.of(UNGAEL_REGION_ID))
+		.waitingRegions(ImmutableSet.of(RELLEKKA_DOCK_REGION_ID))
 		.drops(DROPS)
 		.allTimeSources(ALL_TIME)
 		.lootCategories(LOOT_CATEGORIES)
