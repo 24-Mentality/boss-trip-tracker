@@ -48,18 +48,22 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButtonMenuItem;
+import javax.swing.SwingConstants;
 import javax.swing.plaf.basic.BasicButtonUI;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.components.materialtabs.MaterialTab;
+import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 import net.runelite.client.util.ImageUtil;
 
 
 /**
- * The Home page: the account across every boss, laid out like the all-time card, from now outward. The share card
- * buttons, the totals and the profit goal; this week and month and the newest trips; this year and the drops of the
- * month, year and all-time; the all-time card's own lists (bosses by loot and by kills, the most valuable drops, the
- * highlights with the luckiest and driest boss, pets); and every boss's icon, ticked when it opens the panel on entry.
- * Figures that only cover what this plugin tracked are marked with an asterisk. Each section folds away.
+ * The Home page: the account across every boss, laid out like the all-time card. The share card buttons and the
+ * account's totals, then two tabs. All-time (shown first): the all-time card's own lists from RuneLite's records
+ * (bosses by loot and by kills, the most valuable drops, the highlights with the drop of all-time and the luckiest and
+ * driest boss, pets) and every boss's icon, ticked when it opens the panel on entry. Recent, from now outward: the
+ * profit goal, this week and month, the newest trips, this year and its best drops. Figures that only cover what this
+ * plugin tracked are marked with an asterisk. Each section folds away.
  */
 class HomePanel extends JPanel
 {
@@ -89,6 +93,11 @@ class HomePanel extends JPanel
 	private final Consumer<String> onShowBoss;
 	private final JLabel status = new JLabel();
 	private final JPanel content = column();
+	static final int ALL_TIME_TAB = 0;
+	static final int RECENT_TAB = 1;
+	private final JPanel allTimePage = column();
+	private final JPanel recentPage = column();
+	private final MaterialTabGroup homeTabs;
 	private final IconBox headerIcon = new IconBox(BIG_W, BIG_H);
 	private final JLabel playerName = new ClippedLabel();
 	private final JLabel trackedNote = new JLabel();
@@ -186,14 +195,52 @@ class HomePanel extends JPanel
 		add(shareCard());
 		add(spacer());
 		add(content);
-
 		content.add(header());
-		content.add(spacer());
+
+		// Two tabs under the account's header: RuneLite's all-time records first, then what the tracked trips say lately
+		JPanel tabDisplay = new JPanel(new BorderLayout());
+		tabDisplay.setOpaque(false);
+		tabDisplay.setAlignmentX(LEFT_ALIGNMENT);
+		homeTabs = new MaterialTabGroup(tabDisplay);
+		homeTabs.setLayout(new GridLayout(1, 0));
+		homeTabs.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
+		homeTabs.setOpaque(false);
+		homeTabs.setAlignmentX(LEFT_ALIGNMENT);
+		String[] names = {"All-time", "Recent"};
+		JPanel[] pages = {allTimePage, recentPage};
+		for (int i = 0; i < names.length; i++)
+		{
+			MaterialTab tab = new MaterialTab(names[i], homeTabs, pages[i]);
+			tab.setHorizontalAlignment(SwingConstants.CENTER);
+			tab.setToolTipText(i == ALL_TIME_TAB
+				? "Every boss on the account, from RuneLite's own records: bosses by loot and by kills, drops, highlights, pets"
+				: "Your tracked trips lately: the profit goal, this week and month, recent trips, this year");
+			homeTabs.addTab(tab);
+		}
+		homeTabs.select(homeTabs.getTab(ALL_TIME_TAB));
+		content.add(homeTabs);
+		content.add(tabDisplay);
+
+		// All-time: the all-time card's own lists, then the bosses (and which open the panel on entry)
+		addSection(allTimePage, lootCard, lootRows);
+		addSection(allTimePage, killedCard, killedRows);
+		addSection(allTimePage, dropsCard, dropRows);
+		dropTiles.setOpaque(false);
+		dropTiles.setAlignmentX(LEFT_ALIGNMENT);
+		dropsCard.body.add(dropTiles);
+		dropsCard.body.add(dropsLayout());
+		addSection(allTimePage, highlightsCard, highlightRows);
+		petGrid.setOpaque(false);
+		petGrid.setAlignmentX(LEFT_ALIGNMENT);
+		addSection(allTimePage, petsCard, petGrid);
+		allTimePage.add(spacer());
+		allTimePage.add(bossesCard());
+
+		// Recent, from now outward: the goal, this week and month, the newest trips, this year and its best drops
+		recentPage.add(spacer());
 		profitGoalCard.setAlignmentX(LEFT_ALIGNMENT);
 		profitGoalCard.setFold(fold("home.goal", profitGoalCard::setFolded));
-		content.add(profitGoalCard);
-
-		// From now outward: this week and month and the latest trips, then this year, then all-time, then the setting
+		recentPage.add(profitGoalCard);
 		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
 		{
 			@Override
@@ -206,27 +253,11 @@ class HomePanel extends JPanel
 		periods.setAlignmentX(LEFT_ALIGNMENT);
 		periods.add(week);
 		periods.add(month);
-		addSection(new Section("home.periods", "This week and month"), periods);
-		addSection(recentCard, recentRows);
-
-		content.add(spacer());
-		content.add(yearCard());
-		// The drop of the month, the year and all-time: the bridge from the periods to the all-time lists
-		addSection(bestCard, bestRows);
-
-		addSection(lootCard, lootRows);
-		addSection(killedCard, killedRows);
-		addSection(dropsCard, dropRows);
-		dropTiles.setOpaque(false);
-		dropTiles.setAlignmentX(LEFT_ALIGNMENT);
-		dropsCard.body.add(dropTiles);
-		dropsCard.body.add(dropsLayout());
-		addSection(highlightsCard, highlightRows);
-		petGrid.setOpaque(false);
-		petGrid.setAlignmentX(LEFT_ALIGNMENT);
-		addSection(petsCard, petGrid);
-		content.add(spacer());
-		content.add(bossesCard());
+		addSection(recentPage, new Section("home.periods", "This week and month"), periods);
+		addSection(recentPage, recentCard, recentRows);
+		recentPage.add(spacer());
+		recentPage.add(yearCard());
+		addSection(recentPage, bestCard, bestRows);
 
 		for (JLabel foot : new JLabel[]{trackedFoot, recordsFoot})
 		{
@@ -243,14 +274,22 @@ class HomePanel extends JPanel
 		recordsFoot.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 0));
 	}
 
-	private void addSection(Section card, JPanel rows)
+	private void addSection(JPanel page, Section card, JPanel rows)
 	{
 		// The gap goes with the card: see show()
 		JPanel gap = spacer();
 		card.putClientProperty("gap", gap);
 		card.body.add(rows);
-		content.add(gap);
-		content.add(card);
+		page.add(gap);
+		page.add(card);
+	}
+
+	/**
+	 * Shows one of Home's tabs: {@link #ALL_TIME_TAB} or {@link #RECENT_TAB}.
+	 */
+	void selectTab(int index)
+	{
+		homeTabs.select(homeTabs.getTab(index));
 	}
 
 	/**
@@ -872,15 +911,6 @@ class HomePanel extends JPanel
 		bestRows.removeAll();
 		addBest(home, "Drop of the month", home.getDropOfMonth(), "this calendar month");
 		addBest(home, "Drop of the year", home.getDropOfYear(), "this calendar year");
-		AllTimePvm.DropLine ever = home.getAllTime() == null ? null : home.getAllTime().getTopDrop();
-		if (ever != null)
-		{
-			String name = ever.getItemName() == null ? "Item" : ever.getItemName();
-			addHighlight(bestRows, AllTimePvmRenderer.TOP_DROP_CAPTION, UiFormat.gp(ever.getPriceEach()), UiFormat.profitColor(ever.getPriceEach()),
-				itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
-				name + ": the drop worth most apiece today among everything RuneLite's Loot Tracker has recorded for you, "
-					+ UiFormat.fullGp(ever.getPriceEach()) + ". From " + ever.getBossName() + ".", bossClick(home, ever.getBossName()));
-		}
 		show(bestCard, bestRows.getComponentCount() > 0);
 	}
 
@@ -953,11 +983,21 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * The all-time card's highlights, in its order: your luckiest and driest boss, then the rest.
+	 * The drop of all-time, then the all-time card's highlights in its order: your luckiest and driest boss, then the rest.
 	 */
 	private void updateHighlights(HomeView home)
 	{
 		highlightRows.removeAll();
+		// The drop of all-time first: the all-time card closes with it
+		AllTimePvm.DropLine ever = home.getAllTime() == null ? null : home.getAllTime().getTopDrop();
+		if (ever != null)
+		{
+			String name = ever.getItemName() == null ? "Item" : ever.getItemName();
+			addHighlight(highlightRows, AllTimePvmRenderer.TOP_DROP_CAPTION, UiFormat.gp(ever.getPriceEach()),
+				UiFormat.profitColor(ever.getPriceEach()), itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
+				name + ": the drop worth most apiece today among everything RuneLite's Loot Tracker has recorded for you, "
+					+ UiFormat.fullGp(ever.getPriceEach()) + ". From " + ever.getBossName() + ".", bossClick(home, ever.getBossName()));
+		}
 		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
 		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
 		if (home.getAllTime() != null)

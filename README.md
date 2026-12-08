@@ -112,7 +112,7 @@ If something looks wrong at any boss, please open an issue.
   while it's shown.
 - **Home** (the dropdown's first entry, and what the panel shows when you open it from the
   sidebar, unless a trip is in progress: then that boss's Trip tab): your account across every
-  boss, from top to bottom:
+  boss. At the top:
   - **Share PvM Wrapped cards:** the **2026**, month, **All-time** and **Customize** buttons
     (described below).
   - **Folding:** every section has an eye at the right of its heading that folds it down to the
@@ -131,44 +131,50 @@ If something looks wrong at any boss, please open an issue.
     this plugin has been installed and running while you bossed (the line under the page says
     since when). Everything unmarked is all-time, from RuneLite's records. The share cards
     have no asterisks: they say "All kills" and "All loot" where RuneLite's records are added.
-  - **Profit goal:** **Set a goal** takes an amount ("250m", "1.5b") or an item's name,
-    which sets the goal at that item's price now. It counts the net profit of every boss's
-    trips from the moment you set it, the trip in progress included. The bar says how far
-    along you are; the line under it what is left and about how many trips and hours that is
-    at the net profit per trip and per hour of the boss you last had shown. It is drawn with a
-    pile of coins, or with the item you're saving for. **Change** sets a new one or clears it.
-    It can also be a row of the overlay.
-  - **This week and month:** since Monday and this month: kills (raids and delves counted in), net
-    profit and net GP/hr of the trips tracked in them.
-  - **Recent trips:** your last five finished trips at any boss, each with the boss's icon,
-    the day, its kills, how long it took and its net profit. Click one to open it in History
-    (its boss is selected for you).
-  - **This year:** net profit, PvM time, trips and deaths of the trips tracked this calendar
-    year, with **Kills** and **All loot** for the year. Once the year has ten tracked trips
-    and you're logged in, those two also take in RuneLite's Loot Tracker records that began
-    and ended inside the year, as the year's Wrapped card counts them; until then they are the
-    tracked trips' kills (marked \*) and net GP/hr.
-  - **Best drops:** the **Drop of the month**, the **Drop of the year** and the **Drop of
-    all-time**, as the cards close with them (below). The month's and the year's show once
-    that card can be made (3 finished trips this month, 10 this year).
-  - **Top bosses by loot, Most killed, Most valuable drops, Highlights** and **Pets:** the
-    all-time card's own lists, from RuneLite's records, for every boss on the account: the
-    five bosses with most loot (kills and loot per kill, with a bar against the first), the five
-    killed most with your best time, the six drops that came to most (how many, the price
-    each and the boss), the boss with most loot per kill and the drop you've had most of, and
-    your pets. The drops show as tiles to start with (the icon with how many on its corner,
-    what they came to, the name and the boss), two to a row; **View as list** under them shows
-    a list instead and **View as tiles** brings the tiles back. That choice is Home's own: the
-    cards have theirs under **Customize**. Hover a line for the detail, including what the plugin itself tracked at that
-    boss; click a boss this plugin tracks to show it on the Lifetime tab.
-    Highlights opens with your luckiest and driest boss among those tracked here, all-time, by
-    the share of players with the same kills who are as lucky or as dry (each left out while
-    no boss stands out that way).
-  - **Bosses:** every boss's icon; hover one for its name. A green tick on an icon means the
-    boss opens the panel on its Trip tab when you walk into its area (a green dot: a trip is
-    in progress). Click an icon to tick or untick it. A boss without the tick is still tracked:
-    the panel is just left as it was (closed, or on whatever you had open), which suits a raid
-    where you'd rather keep another plugin's panel up.
+  - **Two tabs** under the totals: **All-time** (shown first) is RuneLite's own records for every
+    boss on the account; **Recent** is your tracked trips lately. The tab you pick stays chosen
+    until the client restarts.
+  - **All-time tab:**
+    - **Top bosses by loot, Most killed, Most valuable drops, Highlights** and **Pets:** the
+      all-time card's own lists, from RuneLite's records, for every boss on the account: the
+      five bosses with most loot (kills and loot per kill, with a bar against the first), the five
+      killed most with your best time, the six drops that came to most (how many, the price
+      each and the boss), the boss with most loot per kill and the drop you've had most of, and
+      your pets. The drops show as tiles to start with (the icon with how many on its corner,
+      what they came to, the name and the boss), two to a row; **View as list** under them shows
+      a list instead and **View as tiles** brings the tiles back. That choice is Home's own: the
+      cards have theirs under **Customize**. Hover a line for the detail, including what the plugin itself tracked at that
+      boss; click a boss this plugin tracks to show it on the Lifetime tab.
+      Highlights opens with the **Drop of all-time** (the item worth most apiece today, as the
+      all-time card closes with it), then your luckiest and driest boss among those tracked
+      here, all-time, by the share of players with the same kills who are as lucky or as dry
+      (each left out while no boss stands out that way).
+    - **Bosses:** every boss's icon; hover one for its name. A green tick on an icon means the
+      boss opens the panel on its Trip tab when you walk into its area (a green dot: a trip is
+      in progress). Click an icon to tick or untick it. A boss without the tick is still tracked:
+      the panel is just left as it was (closed, or on whatever you had open), which suits a raid
+      where you'd rather keep another plugin's panel up.
+  - **Recent tab,** from now outward:
+    - **Profit goal:** **Set a goal** takes an amount ("250m", "1.5b") or an item's name,
+      which sets the goal at that item's price now. It counts the net profit of every boss's
+      trips from the moment you set it, the trip in progress included. The bar says how far
+      along you are; the line under it what is left and about how many trips and hours that is
+      at the net profit per trip and per hour of the boss you last had shown. It is drawn with a
+      pile of coins, or with the item you're saving for. **Change** sets a new one or clears it.
+      It can also be a row of the overlay.
+    - **This week and month:** since Monday and this month: kills (raids and delves counted in), net
+      profit and net GP/hr of the trips tracked in them.
+    - **Recent trips:** your last five finished trips at any boss, each with the boss's icon,
+      the day, its kills, how long it took and its net profit. Click one to open it in History
+      (its boss is selected for you).
+    - **This year:** net profit, PvM time, trips and deaths of the trips tracked this calendar
+      year, with **Kills** and **All loot** for the year. Once the year has ten tracked trips
+      and you're logged in, those two also take in RuneLite's Loot Tracker records that began
+      and ended inside the year, as the year's Wrapped card counts them; until then they are the
+      tracked trips' kills (marked \*) and net GP/hr.
+    - **Best drops:** the **Drop of the month** and the **Drop of the year**, as their cards close
+      with them (below). Each shows once its card can be made (3 finished trips this month, 10
+      this year).
   - **Wrapped** (the year and month buttons under **Share PvM Wrapped cards**): one image of every boss's tracked
     trips this year (in January, last year) or this month. Right-click the month button to
     pick another month with 3 or more finished trips; the button then names that month until

@@ -93,24 +93,26 @@ public class PanelFitTest
 			panel.showHome();
 			check(panel, "home", problems);
 			preview(panel, "build/panel-home-preview.png", 2400);
-			// The account's own name heads the page, and the all-time card's lists are on it
+			// The account's own name heads the page; the All-time tab is shown first, with the all-time card's lists
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
-			for (String title : new String[]{"Top bosses by loot", "Most killed", "Best drops", "Drop of the month", "Drop of the year",
-				"Drop of all-time", "Most valuable drops", "View as list", "Highlights", "Luckiest boss", "Driest boss", "Pets: 62", "Recent trips*", "Bosses",
-				"This year · 2026", "This week and month", "Share PvM Wrapped cards"})
-			{
-				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
-			}
-			// From now outward: the week and month and the newest trips, then this year, then all-time, then the bosses
-			int last = -1;
-			for (String title : new String[]{"Share PvM Wrapped cards", "This week and month", "Recent trips*", "This year · 2026",
-				"Best drops", "Top bosses by loot", "Most killed", "Most valuable drops", "Highlights", "Luckiest boss", "Pets: 62", "Bosses"})
-			{
-				JLabel label = find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText()));
-				int y = SwingUtilities.convertPoint(label, 0, 0, panel).y;
-				assertTrue(title + " comes after the section before it", y > last);
-				last = y;
-			}
+			String[] allTime = {"Share PvM Wrapped cards", "Top bosses by loot", "Most killed", "Most valuable drops", "View as list",
+				"Highlights", "Drop of all-time", "Luckiest boss", "Driest boss", "Pets: 62", "Bosses"};
+			String[] recent = {"Share PvM Wrapped cards", "This week and month", "Recent trips*", "This year · 2026", "Best drops",
+				"Drop of the month", "Drop of the year"};
+			inOrder(panel, allTime);
+			// Nothing of the Recent tab until it is chosen
+			assertNull(find(panel, ProfitGoalCard.class, c -> shown(c, panel)));
+			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Recent trips*".equals(l.getText())));
+			HomePanel home = find(panel, HomePanel.class);
+			home.selectTab(HomePanel.RECENT_TAB);
+			check(panel, "home, recent", problems);
+			preview(panel, "build/panel-home-recent-preview.png", 1600);
+			inOrder(panel, recent);
+			assertNotNull(find(panel, ProfitGoalCard.class, c -> shown(c, panel)));
+			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Top bosses by loot".equals(l.getText())));
+			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
+			check(panel, "home, recent, no goal", problems);
+			home.selectTab(HomePanel.ALL_TIME_TAB);
 			// Home starts with the most valuable drops as tiles; as a list, the link offers the tiles back
 			actions.setHomeDropsAsTiles(false);
 			panel.update(worstCaseState(PanelState.Status.IDLE, false));
@@ -118,11 +120,12 @@ public class PanelFitTest
 			preview(panel, "build/panel-home-list-preview.png", 2400);
 			assertNotNull(find(panel, JLabel.class, l -> shown(l, panel) && "View as tiles".equals(l.getText())));
 			actions.setHomeDropsAsTiles(true);
-			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
-			check(panel, "home, no goal", problems);
 			// Before RuneLite's records can be read: no all-time lists, and the year from tracked trips alone
 			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().home(worstCaseHome(false)).playerName(null).build());
 			check(panel, "home, no records", problems);
+			home.selectTab(HomePanel.RECENT_TAB);
+			check(panel, "home, recent, no records", problems);
+			home.selectTab(HomePanel.ALL_TIME_TAB);
 			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Most killed".equals(l.getText())));
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Your PvM".equals(l.getText())));
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
@@ -421,8 +424,10 @@ public class PanelFitTest
 			MaterialTabGroup tabs = find(panel, MaterialTabGroup.class);
 			assertTrue(!tabs.isVisible());
 			// The profit goal and the Wrapped buttons are the account's: on Home only
+			find(panel, HomePanel.class).selectTab(HomePanel.RECENT_TAB);
 			assertNotNull(find(panel, ProfitGoalCard.class));
 			assertNotNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
+			find(panel, HomePanel.class).selectTab(HomePanel.ALL_TIME_TAB);
 
 			// Entering a boss's area with the panel opened for you: its Trip tab
 			panel.showTripTab();
@@ -524,6 +529,22 @@ public class PanelFitTest
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Each title is shown, and below the one before it.
+	 */
+	private static void inOrder(Component panel, String... titles)
+	{
+		int last = -1;
+		for (String title : titles)
+		{
+			JLabel label = find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText()));
+			assertNotNull(title, label);
+			int y = SwingUtilities.convertPoint(label, 0, 0, panel).y;
+			assertTrue(title + " comes after the title before it", y > last);
+			last = y;
+		}
 	}
 
 	private static <T> T find(Component component, Class<T> type)
