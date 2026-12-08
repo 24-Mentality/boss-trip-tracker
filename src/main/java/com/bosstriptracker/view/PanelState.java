@@ -79,7 +79,7 @@ public class PanelState
 	 */
 	ProfitGoalView profitGoal;
 	/**
-	 * The Home tab: the account across every boss; null while no history is loaded.
+	 * The Home page: the account across every boss; null while no history is loaded.
 	 */
 	HomeView home;
 	/**

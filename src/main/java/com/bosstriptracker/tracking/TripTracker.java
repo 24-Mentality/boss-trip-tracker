@@ -155,7 +155,7 @@ public class TripTracker
 	 * A unique or pet came in, for the automatic screenshots.
 	 */
 	private final Consumer<BossDefinition> onNotableDrop;
-	private final Runnable onLairEntered;
+	private final java.util.function.Consumer<BossDefinition> onLairEntered;
 	private final AllTimeRecords allTimeRecords;
 	private final PvmRecords pvmRecords;
 	private final InventoryLedger ledger;
@@ -219,13 +219,13 @@ public class TripTracker
 	 */
 	private long recordsVersion;
 	/**
-	 * The Home tab, worked out again only when the history, RuneLite's records, the prices used or the day change.
+	 * The Home page, worked out again only when the history, RuneLite's records, the prices used or the day change.
 	 */
 	private HomeView homeCache;
 	private String homeCacheKey;
 	private Valuation homeValuation;
 	/**
-	 * RuneLite's records could be read when the Home tab was last worked out (logged in, prices loaded).
+	 * RuneLite's records could be read when the Home page was last worked out (logged in, prices loaded).
 	 */
 	private boolean homeReadable;
 	private List<TripView> historyViews = Collections.emptyList();
@@ -281,7 +281,7 @@ public class TripTracker
 		PriceService prices, HistoryStore store, DeathRecapStore recapStore, DeathReplay deathReplay, Gson gson,
 		ScheduledExecutorService executor,
 		Consumer<PanelState> stateListener, Consumer<String> alerter, Consumer<BossDefinition> onNotableDrop,
-		Runnable onLairEntered, ConfigManager configManager, BossRegistry registry)
+		java.util.function.Consumer<BossDefinition> onLairEntered, ConfigManager configManager, BossRegistry registry)
 	{
 		this.onNotableDrop = onNotableDrop;
 		this.client = client;
@@ -1242,7 +1242,7 @@ public class TripTracker
 				}
 			}
 		}
-		// Another boss's record: the Home tab's totals take it in. A Loot Tracker record only counts when the game keeps
+		// Another boss's record: the Home page's totals take it in. A Loot Tracker record only counts when the game keeps
 		// a kill count under its name, which it doesn't for the monsters killed between bosses
 		if (!AllTimeRecords.LOOT_TRACKER_GROUP.equals(group) || hasKillCount(key))
 		{
@@ -1389,7 +1389,7 @@ public class TripTracker
 			s.inArea = true;
 			s.areaBoss = regionBoss;
 			enterLair(regionBoss, now);
-			onLairEntered.run();
+			onLairEntered.accept(regionBoss);
 		}
 
 		if (!s.inArea && s.currentTrip != null && s.suspendedAt != null)
@@ -1430,7 +1430,7 @@ public class TripTracker
 		prune(tick, now);
 		if (homeCache != null && !homeReadable && prices.pricesLoaded())
 		{
-			// RuneLite's prices arrive a little after login: the Home tab's boss kills and loot can be read now
+			// RuneLite's prices arrive a little after login: the Home page's boss kills and loot can be read now
 			s.viewDirty = true;
 		}
 		// At most once a second: charges and supplies change on almost every tick in a fight
@@ -3082,7 +3082,7 @@ public class TripTracker
 	}
 
 	/**
-	 * The Home tab: the account across every boss, from the finished trips as they are shown and RuneLite's records.
+	 * The Home page: the account across every boss, from the finished trips as they are shown and RuneLite's records.
 	 * Null while no history is loaded.
 	 */
 	private HomeView home(Valuation valuation)

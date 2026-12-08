@@ -137,13 +137,16 @@ public class HomeViewTest
 			ImmutableMap.of("vorkath", "Vorkath"), Collections.emptyMap(), ImmutableMap.of("drops_EVENT_Fractured Archive", 555),
 			Collections.emptyList(), id -> 1_000_000L, id -> "Item " + id, null, NOW, luck);
 
-		HomeView home = HomeView.of(Collections.emptyList(), records, ZoneOffset.UTC, NOW);
+		// Vorkath is tracked here, with no trip yet; the Maggot King isn't among the bosses given
+		HomeView home = HomeView.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.emptyList())), records,
+			ZoneOffset.UTC, NOW);
 		assertEquals(0, home.getTrips());
 		assertEquals(Integer.valueOf(42), home.getBossKills());
 		assertEquals(Integer.valueOf(2), home.getBosses());
 		assertEquals(Long.valueOf(4_000_000), home.getAllLoot());
 		assertEquals(Long.valueOf(5_000), home.getLootSince());
-		assertEquals(new HomeView.Luck("Vorkath", 3, 0.6, 0.03), home.getLuckiest());
-		assertEquals(new HomeView.Luck("Maggot King", 2, 5.2, 0.04), home.getDriest());
+		// A luck line knows its boss, for the icon and the click, when it is one tracked here
+		assertEquals(new HomeView.Luck(vorkath.getId(), "Vorkath", vorkath.getIconItemId(), 3, 0.6, 0.03), home.getLuckiest());
+		assertEquals(new HomeView.Luck(null, "Maggot King", 0, 2, 5.2, 0.04), home.getDriest());
 	}
 }

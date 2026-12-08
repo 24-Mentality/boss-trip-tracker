@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -46,6 +47,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 import org.junit.Test;
 
 /**
@@ -84,14 +86,17 @@ public class PanelFitTest
 			// As when the panel is opened in the sidebar
 			panel.onActivate();
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
+			// The Home page, with every line at its widest and no goal set, then with one
+			panel.showHome();
+			check(panel, "home", problems);
+			preview(panel, "build/panel-home-preview.png", 1240);
+			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
+			check(panel, "home, no goal", problems);
+			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
 			{
 				panel.selectTab(tab);
 				check(panel, "tab " + tab, problems);
-				if (tab == TrackerPanel.HOME)
-				{
-					preview(panel, "build/panel-home-preview.png", 640);
-				}
 				if (tab == TrackerPanel.TRIP)
 				{
 					preview(panel, "build/panel-preview.png", 420);
@@ -190,6 +195,7 @@ public class PanelFitTest
 			panel.onActivate();
 			PanelState state = worstCaseState(PanelState.Status.IN_TRIP, false);
 			panel.update(state);
+			panel.selectTab(TrackerPanel.TRIP);
 			check(panel, "verified boss", problems);
 			assertNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:")));
 
@@ -205,6 +211,10 @@ public class PanelFitTest
 			assertNotNull(note);
 			assertTrue(note.getWidth() > 0);
 			assertNotNull(note.getToolTipText());
+			// The note is the boss's: not on the Home page
+			panel.showHome();
+			assertNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:")));
+			panel.selectTab(TrackerPanel.TRIP);
 
 			panel.update(state);
 			check(panel, "verified boss again", problems);
@@ -227,6 +237,8 @@ public class PanelFitTest
 			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
 			panel.onActivate();
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
+			// On a boss's page, where the dropdown shares its row with the share card button
+			panel.selectTab(TrackerPanel.TRIP);
 			check(panel, "dropdown", problems);
 			BossSelector selector = find(panel, BossSelector.class);
 			assertNotNull(selector);
@@ -234,7 +246,9 @@ public class PanelFitTest
 			int rowWidth = selector.getWidth() - 4;
 			javax.swing.JList<BossOption> list = new javax.swing.JList<>();
 			int betas = 0;
-			for (BossOption option : BossOptions.of(BossRegistry.standard().all(), boss -> true))
+			List<BossOption> rows = new ArrayList<>(BossOptions.of(BossRegistry.standard().all(), boss -> true));
+			rows.add(0, BossOption.home());
+			for (BossOption option : rows)
 			{
 				Component row = selector.getRenderer().getListCellRendererComponent(list, option, 0, false, false);
 				row.setSize(rowWidth, row.getPreferredSize().height);
@@ -272,10 +286,9 @@ public class PanelFitTest
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			assertNull(find(panel, TripDetails.class));
 
-			// Opened on the Home tab: the Trip tab's boxes and the History tab's cards wait until they're shown
+			// Opened with a trip in progress: on its Trip tab. The History tab's cards wait until they're shown
 			panel.onActivate();
-			assertNull(find(panel, TripDetails.class));
-			panel.selectTab(TrackerPanel.TRIP);
+			assertNull(find(panel, HomePanel.class));
 			assertNotNull(find(panel, TripDetails.class));
 			assertNull(find(panel, TripCard.class));
 			panel.selectTab(TrackerPanel.HISTORY);
@@ -294,38 +307,86 @@ public class PanelFitTest
 	}
 
 	/**
-	 * The panel opens on Home. Entering a boss's area shows the Trip tab from there, but doesn't take you off History
-	 * or Lifetime unless the panel is being opened for you.
+	 * Home is a page of its own, first in the dropdown: opening the panel shows it, with no boss's tabs, share card
+	 * button or chips; choosing a boss, or entering one's area, shows that boss's tabs in its place.
 	 */
 	@Test
-	public void enteringABossShowsTheTripTabFromHome() throws Exception
+	public void homeIsItsOwnPageInTheDropdown() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() ->
 		{
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			List<String> chosen = new ArrayList<>();
+			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions()
+			{
+				@Override
+				public void selectBoss(String bossId)
+				{
+					chosen.add(bossId);
+				}
+			}, BOSS);
+			BossSelector selector = find(panel, BossSelector.class);
+			// Before anything is known the dropdown already says Home
+			assertTrue(((BossOption) selector.getSelectedItem()).isHome());
+
+			// No trip in progress: opened on Home
+			PanelState idle = worstCaseState(PanelState.Status.IDLE, false).toBuilder()
+				.bosses(Collections.singletonList(new BossOption(BOSS.getId(), BOSS.getDisplayName(), BOSS.getIconItemId(), false, false,
+					false)))
+				.build();
+			panel.update(idle);
 			panel.onActivate();
-			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
+			assertTrue(panel.isHomeShown());
 			assertNotNull(find(panel, HomePanel.class));
 			assertNull(find(panel, TripSummaryCard.class));
-			panel.showTripTabFromHome();
-			assertNotNull(find(panel, TripSummaryCard.class));
-
-			panel.selectTab(TrackerPanel.LIFETIME);
-			panel.showTripTabFromHome();
-			assertNull(find(panel, TripSummaryCard.class));
-			panel.showTripTab();
-			assertNotNull(find(panel, TripSummaryCard.class));
-
-			// The profit goal is the account's: on Home, no longer on the Trip tab
-			assertNull(find(panel, ProfitGoalCard.class));
-			panel.selectTab(TrackerPanel.HOME);
+			assertTrue(((BossOption) selector.getSelectedItem()).isHome());
+			assertTrue(selector.getItemAt(0).isHome());
+			MaterialTabGroup tabs = find(panel, MaterialTabGroup.class);
+			assertTrue(!tabs.isVisible());
+			// The profit goal and the Wrapped buttons are the account's: on Home only
 			assertNotNull(find(panel, ProfitGoalCard.class));
-			// The Wrapped buttons moved with it
 			assertNotNull(find(panel, JButton.class, b -> "Customise...".equals(b.getText())));
+
+			// Entering a boss's area with the panel opened for you: its Trip tab
+			panel.showTripTab();
+			assertTrue(!panel.isHomeShown());
+			assertNull(find(panel, HomePanel.class));
+			assertNotNull(find(panel, TripSummaryCard.class));
+			assertTrue(tabs.isVisible());
+			assertEquals(BOSS.getId(), ((BossOption) selector.getSelectedItem()).getId());
+			assertNull(find(panel, ProfitGoalCard.class));
 			panel.selectTab(TrackerPanel.LIFETIME);
 			assertNull(find(panel, JButton.class, b -> "Customise...".equals(b.getText())));
 			// Lifetime says what RuneLite's records have for the boss beside the tracked totals
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("All-time: KC 12,345")));
+
+			// Choosing Home in the dropdown, then the boss again
+			selector.setSelectedIndex(0);
+			assertTrue(panel.isHomeShown());
+			assertNotNull(find(panel, HomePanel.class));
+			chosen.clear();
+			for (int i = 0; i < selector.getItemCount(); i++)
+			{
+				if (BOSS.getId().equals(selector.getItemAt(i).getId()))
+				{
+					selector.setSelectedIndex(i);
+				}
+			}
+			assertTrue(!panel.isHomeShown());
+			assertEquals(Collections.singletonList(BOSS.getId()), chosen);
+			// Back on the tab it was left on
+			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("All-time: KC 12,345")));
+
+			// Closed and opened again from the sidebar: Home, whatever was shown before
+			panel.onDeactivate();
+			panel.onActivate();
+			assertTrue(panel.isHomeShown());
+
+			// Unless a trip is in progress: then that boss's Trip tab
+			panel.onDeactivate();
+			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
+			panel.onActivate();
+			assertTrue(!panel.isHomeShown());
+			assertNotNull(find(panel, TripSummaryCard.class));
 			panel.shutDown();
 		});
 	}
@@ -517,8 +578,8 @@ public class PanelFitTest
 			.month(period)
 			.recentTrips(recent)
 			.topBosses(top)
-			.luckiest(new HomeView.Luck(longest, 9_999, 6_004.4, 1))
-			.driest(new HomeView.Luck(longest, 9_999, 6_004.4, 1))
+			.luckiest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
+			.driest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
 			.build();
 	}
 
@@ -723,6 +784,23 @@ public class PanelFitTest
 
 	private static class NoActions implements PanelActions
 	{
+		@Override
+		public boolean openPanelOnEntry()
+		{
+			return true;
+		}
+
+		@Override
+		public java.util.Set<String> panelOnEntryOff()
+		{
+			return Collections.emptySet();
+		}
+
+		@Override
+		public void setPanelOnEntryOff(java.util.Set<String> bossIds)
+		{
+		}
+
 		@Override
 		public com.bosstriptracker.view.CardShape wrappedShape()
 		{

@@ -62,9 +62,11 @@ public class ProfitGoalTest
 		assertEquals(47.52, goal.getHoursToGo(), 1e-9);
 		// 30.86 trips: 31
 		assertEquals(Long.valueOf(31), goal.getTripsToGo());
-		assertEquals("12.4M / 250M", plain(ProfitGoalCard.title(goal)).replace("Profit goal: ", ""));
+		assertEquals("12.4M / 250M", ProfitGoalCard.figure(goal));
+		assertEquals("Profit goal", ProfitGoalCard.heading(goal));
+		assertEquals("Profit goal", ProfitGoalCard.heading(null));
 		assertEquals("237M to go", ProfitGoalCard.toGo(goal));
-		assertEquals("About 31 trips · 48 h here", ProfitGoalCard.pace(goal));
+		assertEquals("About 31 trips · 48 h", ProfitGoalCard.pace(goal));
 
 		// A boss that loses money never gets there; a loss so far is no progress
 		ProfitGoalView losing = new ProfitGoalView(1_000_000, 0, null, -50_000, 1, 0, 0, "Vorkath");
@@ -79,10 +81,10 @@ public class ProfitGoalTest
 		assertEquals(1, reached.getProgress(), 0);
 		assertEquals("Reached, by 300K", ProfitGoalCard.toGo(reached));
 		assertNull(ProfitGoalCard.pace(reached));
-		assertTrue(plain(ProfitGoalCard.title(reached)).startsWith("Saving for"));
-		assertEquals("About 9,999+ trips · 9,999+ h here",
+		assertEquals("Saving for", ProfitGoalCard.heading(reached));
+		assertEquals("About 9,999+ trips · 9,999+ h",
 			ProfitGoalCard.pace(new ProfitGoalView(999_999_999_999L, 0, null, 0, 1, 1_234, 1_234, "Vorkath")));
-		assertEquals("About 1 trip · 0.5 h here",
+		assertEquals("About 1 trip · 0.5 h",
 			ProfitGoalCard.pace(new ProfitGoalView(1_000_000, 0, null, 0, 1, 2_000_000, 1_000_000, "Vorkath")));
 	}
 
@@ -104,11 +106,6 @@ public class ProfitGoalTest
 		item.setName(name);
 		item.setPrice(1_000);
 		return item;
-	}
-
-	private static String plain(String html)
-	{
-		return html.replaceAll("<[^>]+>", "");
 	}
 
 	private static Trip trip(long startedAt, long loot, long supplies)

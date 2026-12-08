@@ -12,14 +12,15 @@ import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.components.ProgressBar;
 
 /**
- * The account's profit goal, under the kill goal: what the trips since it was set have made against a GP target or
- * an item's price, and how many trips and hours the rest is at the boss shown. Without a goal, one quiet line to set
- * one.
+ * The account's profit goal on the Home page: what the trips since it was set have made against a GP target or an
+ * item's price, drawn with a pile of coins or the item saved for, and how many trips and hours the rest is at the
+ * boss last shown. Without a goal, a link to set one.
  */
 class ProfitGoalCard extends JPanel
 {
@@ -28,20 +29,29 @@ class ProfitGoalCard extends JPanel
 	 * Beyond this many trips or hours the exact figure says nothing more.
 	 */
 	private static final long FAR = 9_999;
+	/**
+	 * How many coins the icon of a plain GP goal shows: the largest pile the game draws.
+	 */
+	private static final int COIN_PILE = 10_000;
 
-	private final JLabel title = new JLabel();
+	private final ItemIcons icons;
+	private final HomePanel.IconBox icon = new HomePanel.IconBox(27, 24);
+	private final JLabel heading = new JLabel("Profit goal");
+	private final JLabel figure = new JLabel();
 	private final JLabel change = link("Change");
 	private final JLabel toGo = new JLabel();
 	private final JLabel pace = new JLabel();
+	private final JLabel paceAt = new JLabel();
 	private final ProgressBar progress = new ProgressBar();
-	private final JPanel body = new JPanel(new BorderLayout(0, 3));
+	private final JPanel details = new JPanel(new BorderLayout(0, 3));
 	private final JLabel setLink = link("Set a profit goal");
 
-	ProfitGoalCard(Runnable onSet)
+	ProfitGoalCard(ItemIcons icons, Runnable onSet)
 	{
-		setLayout(new BorderLayout());
-		setOpaque(false);
-		setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+		this.icons = icons;
+		setLayout(new BorderLayout(0, 4));
+		setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
 
 		MouseAdapter set = new MouseAdapter()
 		{
@@ -59,12 +69,20 @@ class ProfitGoalCard extends JPanel
 			+ " every boss's trips from now on."));
 		change.addMouseListener(set);
 		change.setToolTipText(UiFormat.tooltip("Change or remove the profit goal."));
+		change.setVerticalAlignment(JLabel.TOP);
 
-		title.setFont(FontManager.getRunescapeSmallFont());
-		title.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		JPanel top = new JPanel(new BorderLayout(4, 0));
+		heading.setFont(FontManager.getRunescapeBoldFont());
+		heading.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		figure.setFont(FontManager.getRunescapeFont());
+		JPanel names = new JPanel(new GridLayout(0, 1));
+		names.setOpaque(false);
+		names.add(heading);
+		names.add(figure);
+		names.add(setLink);
+		JPanel top = new JPanel(new BorderLayout(6, 0));
 		top.setOpaque(false);
-		top.add(title, BorderLayout.CENTER);
+		top.add(icon, BorderLayout.WEST);
+		top.add(names, BorderLayout.CENTER);
 		top.add(change, BorderLayout.EAST);
 
 		progress.setBackground(BAR_BACKGROUND);
@@ -75,37 +93,44 @@ class ProfitGoalCard extends JPanel
 
 		JPanel lines = new JPanel(new GridLayout(0, 1));
 		lines.setOpaque(false);
-		for (JLabel label : new JLabel[]{toGo, pace})
+		for (JLabel label : new JLabel[]{toGo, pace, paceAt})
 		{
 			label.setFont(FontManager.getRunescapeSmallFont());
 			label.setForeground(UiFormat.MUTED_TEXT);
 			lines.add(label);
 		}
 
-		body.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		body.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
-		body.add(top, BorderLayout.NORTH);
-		body.add(progress, BorderLayout.CENTER);
-		body.add(lines, BorderLayout.SOUTH);
+		details.setOpaque(false);
+		details.add(progress, BorderLayout.NORTH);
+		details.add(lines, BorderLayout.CENTER);
 
-		add(setLink, BorderLayout.NORTH);
-		add(body, BorderLayout.CENTER);
+		add(top, BorderLayout.NORTH);
+		add(details, BorderLayout.CENTER);
 		setGoal(null);
 	}
 
 	void setGoal(ProfitGoalView goal)
 	{
 		setLink.setVisible(goal == null);
-		body.setVisible(goal != null);
+		figure.setVisible(goal != null);
+		change.setVisible(goal != null);
+		details.setVisible(goal != null);
+		icon.set(icons, goal == null || goal.getItemId() <= 0 ? ItemID.COINS : goal.getItemId(),
+			goal == null || goal.getItemId() <= 0 ? COIN_PILE : 1);
+		UiFormat.setText(heading, heading(goal));
 		if (goal == null)
 		{
 			return;
 		}
-		UiFormat.setText(title, title(goal));
-		title.setToolTipText(UiFormat.tooltip((goal.getItemName() != null ? goal.getItemName() + " at today's price: "
+		UiFormat.setText(figure, figure(goal));
+		UiFormat.setForeground(figure, UiFormat.profitColor(goal.getEarned()));
+		String help = UiFormat.tooltip((goal.getItemName() != null ? goal.getItemName() + " at today's price: "
 			: "Profit goal: ") + UiFormat.fullGp(goal.getTarget()) + ". Counted from " + UiFormat.dateTime(goal.getStartedAt())
 			+ ": the net profit (loot less supplies and death costs) of every boss's trips started since then, "
-			+ UiFormat.fullGp(goal.getEarned()) + " so far."));
+			+ UiFormat.fullGp(goal.getEarned()) + " so far.");
+		UiFormat.setToolTip(heading, help);
+		UiFormat.setToolTip(figure, help);
+		UiFormat.setToolTip(icon, help);
 		progress.setMaximumValue(1000);
 		progress.setValue((int) Math.round(goal.getProgress() * 1000));
 		progress.setCenterLabel(String.format(Locale.ROOT, "%.1f%%", goal.getProgress() * 100));
@@ -114,18 +139,33 @@ class ProfitGoalCard extends JPanel
 		toGo.setForeground(goal.isReached() ? UiFormat.PROFIT : UiFormat.MUTED_TEXT);
 		String paceText = pace(goal);
 		pace.setVisible(paceText != null);
+		paceAt.setVisible(paceText != null);
 		if (paceText != null)
 		{
 			UiFormat.setText(pace, paceText);
-			pace.setToolTipText(UiFormat.tooltip("At your tracked net profit per trip and per hour of fighting at "
-				+ goal.getBossName() + ". Pick another boss in the dropdown to see it there."));
+			UiFormat.setText(paceAt, "at " + goal.getBossName() + "'s pace");
+			String paceHelp = UiFormat.tooltip("At your tracked net profit per trip and per hour of fighting at "
+				+ goal.getBossName() + ", the boss last shown. Pick another in the dropdown, then come back Home, to see it"
+				+ " at that one's.");
+			UiFormat.setToolTip(pace, paceHelp);
+			UiFormat.setToolTip(paceAt, paceHelp);
 		}
 	}
 
-	static String title(ProfitGoalView goal)
+	/**
+	 * "Profit goal", or "Saving for" when the goal is an item.
+	 */
+	static String heading(ProfitGoalView goal)
 	{
-		return UiFormat.pair(goal.getItemName() != null ? "Saving for" : "Profit goal",
-			UiFormat.gp(goal.getEarned()) + " / " + UiFormat.gp(goal.getTarget()), UiFormat.profitColor(goal.getEarned()));
+		return goal != null && goal.getItemName() != null ? "Saving for" : "Profit goal";
+	}
+
+	/**
+	 * "132M / 1B": what has been made of the target.
+	 */
+	static String figure(ProfitGoalView goal)
+	{
+		return UiFormat.gp(goal.getEarned()) + " / " + UiFormat.gp(goal.getTarget());
 	}
 
 	static String toGo(ProfitGoalView goal)
@@ -135,7 +175,7 @@ class ProfitGoalCard extends JPanel
 	}
 
 	/**
-	 * "About 31 trips · 42 h here"; null once reached or while the shown boss has no positive rate.
+	 * "About 31 trips · 42 h"; null once reached or while the shown boss has no positive rate.
 	 */
 	static String pace(ProfitGoalView goal)
 	{
@@ -156,7 +196,7 @@ class ProfitGoalCard extends JPanel
 			text += (trips != null ? " · " : "") + (hours > FAR ? String.format(Locale.ROOT, "%,d+", FAR)
 				: hours < 10 ? String.format(Locale.ROOT, "%.1f", hours) : String.format(Locale.ROOT, "%,.0f", hours)) + " h";
 		}
-		return text + " here";
+		return text;
 	}
 
 	private static JLabel link(String text)

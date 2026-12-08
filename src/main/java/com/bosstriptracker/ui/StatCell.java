@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Font;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import net.runelite.client.ui.ColorScheme;
@@ -17,6 +18,14 @@ class StatCell extends JPanel
 
 	StatCell(String caption, boolean emphasised)
 	{
+		this(caption, emphasised ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
+	}
+
+	/**
+	 * @param valueFont what the value is set in
+	 */
+	StatCell(String caption, Font valueFont)
+	{
 		super(new BorderLayout());
 		setOpaque(false);
 
@@ -25,7 +34,7 @@ class StatCell extends JPanel
 		this.caption.setForeground(UiFormat.MUTED_TEXT);
 		add(this.caption, BorderLayout.NORTH);
 
-		value.setFont(emphasised ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
+		value.setFont(valueFont);
 		value.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		add(value, BorderLayout.CENTER);
 	}

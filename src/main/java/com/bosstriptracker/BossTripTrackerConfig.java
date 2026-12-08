@@ -308,7 +308,8 @@ public interface BossTripTrackerConfig extends Config
 	@ConfigItem(
 		keyName = "openPanelOnEntry",
 		name = "Open panel on entry",
-		description = "Open this plugin's side panel on the Trip tab when you enter a tracked boss's area",
+		description = "Open this plugin's side panel on the boss's Trip tab when you enter a tracked boss's area."
+			+ " Which bosses do is chosen on the panel's Home page (Opens on entry: Change).",
 		section = displaySection,
 		position = 0
 	)
@@ -402,7 +403,7 @@ public interface BossTripTrackerConfig extends Config
 		description = "The first row. Goal stats are hidden while no goal is set, trip stats while no trip is shown."
 			+ " Current kill counts from the boss spawning, like the game's Fight duration, and shows the last kill's"
 			+ " time between kills. Luck status is the tier from the Luck card. Profit goal is how far along the goal set"
-			+ " on the Home tab is.",
+			+ " on the Home page is.",
 		section = overlaySection,
 		position = 1
 	)

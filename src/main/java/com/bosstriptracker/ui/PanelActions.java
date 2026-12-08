@@ -11,6 +11,18 @@ public interface PanelActions
 	void selectBoss(String bossId);
 
 	/**
+	 * @return whether the "Open panel on entry" setting is on at all
+	 */
+	boolean openPanelOnEntry();
+
+	/**
+	 * @return the ids of the bosses that don't open the panel when their area is entered
+	 */
+	java.util.Set<String> panelOnEntryOff();
+
+	void setPanelOnEntryOff(java.util.Set<String> bossIds);
+
+	/**
 	 * @param variant variant id, or null for All
 	 */
 	void selectVariant(String variant);

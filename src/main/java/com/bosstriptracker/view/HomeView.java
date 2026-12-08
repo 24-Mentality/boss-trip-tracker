@@ -11,12 +11,14 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.Builder;
 import lombok.Value;
 
 /**
- * The Home tab: the account across every boss. Time, trips, profit and deaths come from the trips this plugin tracked
+ * The Home page: the account across every boss. Time, trips, profit and deaths come from the trips this plugin tracked
  * (finished ones); boss kills and all loot from what RuneLite's Chat Commands and Loot Tracker have saved, which go
  * back further and take in bosses this plugin doesn't track.
  */
@@ -86,7 +88,12 @@ public class HomeView
 	@Value
 	public static class Luck
 	{
+		/**
+		 * Null (and no icon) when the boss isn't one tracked here.
+		 */
+		String bossId;
 		String bossName;
+		int iconItemId;
 		long received;
 		double expected;
 		double tail;
@@ -149,9 +156,11 @@ public class HomeView
 		long[] month = new long[4];
 		List<TripLine> recent = new ArrayList<>();
 		List<BossLine> bosses = new ArrayList<>();
+		Map<String, BossDefinition> byName = new HashMap<>();
 		for (Wrapped.Source source : sources)
 		{
 			BossDefinition boss = source.getBoss();
+			byName.put(boss.getDisplayName(), boss);
 			Words words = Words.of(boss);
 			int bossTrips = 0;
 			int bossKills = 0;
@@ -205,11 +214,11 @@ public class HomeView
 			{
 				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST)
 				{
-					luckiest = new Luck(line.getName(), line.getAmount(), line.getExpected(), line.getTail());
+					luckiest = luck(line, byName.get(line.getName()));
 				}
 				else if (line.getKind() == AllTimePvm.Highlight.Kind.DRIEST)
 				{
-					driest = new Luck(line.getName(), line.getAmount(), line.getExpected(), line.getTail());
+					driest = luck(line, byName.get(line.getName()));
 				}
 			}
 		}
@@ -231,5 +240,11 @@ public class HomeView
 			.luckiest(luckiest)
 			.driest(driest)
 			.build();
+	}
+
+	private static Luck luck(AllTimePvm.Highlight line, BossDefinition boss)
+	{
+		return new Luck(boss == null ? null : boss.getId(), line.getName(), boss == null ? 0 : boss.getIconItemId(), line.getAmount(),
+			line.getExpected(), line.getTail());
 	}
 }

@@ -30,10 +30,10 @@ import net.runelite.client.util.AsyncBufferedImage;
 import net.runelite.client.util.ImageUtil;
 
 /**
- * The boss dropdown at the top of the panel: each boss's icon and name, with a green dot for the boss whose trip
- * is in progress and, in the open list, a "beta" tag for bosses not yet confirmed in game (the closed dropdown has
- * no room for it beside its arrow: the panel shows a note under it instead). Choosing a boss only changes what the
- * tabs show.
+ * The dropdown at the top of the panel: Home first, then each boss's icon and name, with a green dot for the boss
+ * whose trip is in progress and, in the open list, a "beta" tag for bosses not yet confirmed in game (the closed
+ * dropdown has no room for it beside its arrow: the panel shows a note under it instead). Choosing an entry only
+ * changes what the panel shows.
  */
 class BossSelector extends JComboBox<BossOption>
 {
@@ -60,7 +60,8 @@ class BossSelector extends JComboBox<BossOption>
 		setFocusable(false);
 		setMaximumRowCount(16);
 		setRenderer(new Renderer());
-		setToolTipText("Boss shown in the Trip, History and Lifetime tabs. Entering a boss's area selects it.");
+		setToolTipText(UiFormat.tooltip("Home is your account across every boss. A boss shows its Trip, History and"
+			+ " Lifetime tabs."));
 		addActionListener(e ->
 		{
 			BossOption option = (BossOption) getSelectedItem();
@@ -85,6 +86,8 @@ class BossSelector extends JComboBox<BossOption>
 			chosen = option;
 			onSelect.accept(option.getId());
 		});
+		// Before the first state arrives there is still something to show
+		update(java.util.Collections.emptyList(), BossOption.HOME_ID);
 	}
 
 	void update(List<BossOption> options, String selectedId)
@@ -97,9 +100,10 @@ class BossSelector extends JComboBox<BossOption>
 				shown = options;
 				setModel(new DefaultComboBoxModel<>(withHeaders(options).toArray(new BossOption[0])));
 			}
-			for (BossOption option : options)
+			for (int i = 0; i < getItemCount(); i++)
 			{
-				if (option.getId().equals(selectedId) && getSelectedItem() != option)
+				BossOption option = getItemAt(i);
+				if (!option.isHeader() && option.getId().equals(selectedId) && getSelectedItem() != option)
 				{
 					setSelectedItem(option);
 					chosen = option;
@@ -113,21 +117,18 @@ class BossSelector extends JComboBox<BossOption>
 	}
 
 	/**
-	 * Bosses and raids under their own headers, when there are both.
+	 * Home first, then the bosses and raids, under their own headers when there are both.
 	 */
 	static List<BossOption> withHeaders(List<BossOption> options)
 	{
 		boolean anyRaid = options.stream().anyMatch(BossOption::isRaid);
 		boolean anyBoss = options.stream().anyMatch(o -> !o.isRaid());
-		if (!anyRaid || !anyBoss)
-		{
-			return options;
-		}
 		List<BossOption> rows = new ArrayList<>();
+		rows.add(BossOption.home());
 		Boolean lastRaid = null;
 		for (BossOption option : options)
 		{
-			if (lastRaid == null || lastRaid != option.isRaid())
+			if (anyRaid && anyBoss && (lastRaid == null || lastRaid != option.isRaid()))
 			{
 				rows.add(BossOption.header(option.isRaid() ? "Raids" : "Bosses", option.isRaid()));
 				lastRaid = option.isRaid();

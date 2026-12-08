@@ -23,9 +23,10 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 - **Luck against the real drop rates:** uniques received vs expected with an exact luck tier,
   your dry streak and worst dry streak by your all-time kill count, and drop chances for each
   unique and the pet.
-- **Home:** your account across every boss on one tab: time, trips, net profit and deaths from
-  tracked trips, every boss kill and all the loot RuneLite has saved, this week and month, your
-  latest trips, the bosses that made most, your luckiest and driest boss, and your profit goal.
+- **Home:** your account across every boss on one page, first in the dropdown: the share
+  card buttons, time, trips, net profit and deaths from tracked trips, every boss kill and all
+  the loot RuneLite has saved, your profit goal, this week and month, your latest trips, the
+  bosses that made most and your luckiest and driest boss, each with its boss's icon.
 - **History:** kills per day, week, month and year, a yearly heatmap, your best day (PB) per
   period, a profit chart and a card for every trip.
 - **Lifetime:** totals, all-time loot from RuneLite's Loot Tracker, supplies by category. Open the
@@ -101,15 +102,17 @@ If something looks wrong at any boss, please open an issue.
   kills, weeks from Monday), and your luck status (the Luck card's tier); rows 2 and 3 can also show nothing. With a goal set there is an optional progress bar.
   Turn it on with **Show overlay** in Configuration → Overlay and pick its rows there. Hold
   Alt and drag the box to move it. By default it only shows during a trip.
-- **Boss dropdown** (top of the panel): picks the boss shown in the Trip, History and Lifetime
-  tabs (Home is every boss together). Entering a
-  tracked boss's area selects it; otherwise your last choice is kept, so you can browse any
-  boss's trips while a trip keeps tracking in the background. A green dot marks the boss with
-  a trip in progress. Bosses with modes get a row of chips under the dropdown. A boss that
+- **Dropdown** (top of the panel): **Home** first, then every boss. Home is your account
+  across every boss, on one page; a boss shows its own Trip, History and Lifetime tabs.
+  Entering a tracked boss's area selects it (see **Opens on entry** under Home); otherwise your
+  last choice is kept, so you can browse any boss's trips while a trip keeps tracking in the
+  background. A green dot marks the boss with a trip in progress. Bosses with modes get a row of chips under the dropdown. A boss that
   hasn't been confirmed in game yet has a "beta" tag in the list and a note under the dropdown
   while it's shown.
-- **Home** (the first tab, shown when the panel opens; entering a boss's area switches to
-  **Trip**): your account across every boss.
+- **Home** (the dropdown's first entry, and what the panel shows when you open it from the
+  sidebar, unless a trip is in progress: then that boss's Trip tab): your account across every
+  boss, from top to bottom:
+  - **Share cards:** the Wrapped, all-time and Customise buttons (described below).
   - **Totals:** PvM time, trips, deaths and net profit over every finished trip this plugin
     tracked, then **Boss kills** and **All loot** from RuneLite's own records (Chat Commands'
     kill counts and the Loot Tracker's loot, at today's prices). Those two count every kill on
@@ -120,17 +123,25 @@ If something looks wrong at any boss, please open an issue.
     which sets the goal at that item's price now. It counts the net profit of every boss's
     trips from the moment you set it, the trip in progress included, and shows how far along
     you are and about how many trips and hours are left at the net profit per trip and per
-    hour of the boss in the dropdown. **Change** sets a new one or clears it. It can also be a
-    row of the overlay.
+    hour of the boss you last had shown. It is drawn with a pile of coins, or with the item
+    you're saving for. **Change** sets a new one or clears it. It can also be a row of the
+    overlay.
   - **This week** (from Monday) and **This month:** kills (raids and delves counted in), net
     profit and net GP/hr of the trips tracked in them.
-  - **Recent trips:** your last five finished trips at any boss, with kills and net profit.
-    Click one to open it in History (its boss is selected for you).
-  - **Top bosses by profit:** the five bosses your tracked trips made most at, with net GP/hr.
-    Click one to show that boss on the Lifetime tab.
+  - **Recent trips:** your last five finished trips at any boss, each with the boss's icon,
+    the day, its kills, how long it took and its net profit. Click one to open it in History
+    (its boss is selected for you).
+  - **Top bosses by profit:** the five bosses your tracked trips made most at, with trips and
+    net GP/hr, and a bar for how each compares with the first. Click one to show that boss on
+    the Lifetime tab.
   - **Luck on uniques:** your luckiest and driest boss among those tracked here, all-time, by
     the share of players with the same kills who are as lucky or as dry. Left out while no
     boss stands out either way.
+  - **Bosses:** every boss's icon; click one to show that boss. Under them, **Opens on entry**
+    says how many bosses open the panel on their Trip tab when you walk into their area;
+    **Change** lists the bosses to tick or untick. A boss you untick is still tracked: the
+    panel is just left as it was (closed, or on whatever you had open), which suits a raid
+    where you'd rather keep another plugin's panel up.
   - **Wrapped** (the year and month buttons under **Share cards**): one image of every boss's tracked
     trips this year (in January, last year) or this month. The top block has the icon of the
     boss you fought longest, the card's name ("OSRS: 2026 Wrapped") and yours, and beside them the totals, each a
@@ -353,7 +364,8 @@ If something looks wrong at any boss, please open an issue.
     If the history file can't be read, it's kept aside and the panel tells you its name.
 
 The panel opens on the Trip tab automatically when you enter a tracked boss's area
-(Configuration → Display → **Open panel on entry**; on by default).
+(Configuration → Display → **Open panel on entry**; on by default). Which bosses do that is
+your choice: Home → Bosses → **Opens on entry: Change**.
 
 ### How trips are counted
 

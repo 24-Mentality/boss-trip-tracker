@@ -17,6 +17,7 @@ import com.bosstriptracker.ui.SectionStates;
 import com.bosstriptracker.ui.ShareCardExporter;
 import com.bosstriptracker.ui.TrackerOverlay;
 import com.bosstriptracker.view.DeathRecapView;
+import com.bosstriptracker.view.PanelOnEntry;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.tracking.WiseOldMan;
 import com.bosstriptracker.view.AllTimePvm;
@@ -527,9 +528,9 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Called on the client thread when the player enters a tracked boss's area.
 	 */
-	private void lairEntered()
+	private void lairEntered(BossDefinition boss)
 	{
-		boolean open = config.openPanelOnEntry();
+		boolean open = PanelOnEntry.opens(config.openPanelOnEntry(), panelOnEntryOff(), boss.getId());
 		NavigationButton button = navigationButton;
 		TrackerPanel trackerPanel = panel;
 		SwingUtilities.invokeLater(() ->
@@ -538,17 +539,18 @@ public class BossTripTrackerPlugin extends Plugin
 			{
 				return;
 			}
+			// Otherwise the panel is left as it is: opened by hand during the trip, it shows the trip
 			if (open)
 			{
 				clientToolbar.openPanel(button);
 				trackerPanel.showTripTab();
 			}
-			else
-			{
-				// Not opened for you, but the trip is what you'd look for there now
-				trackerPanel.showTripTabFromHome();
-			}
 		});
+	}
+
+	private Set<String> panelOnEntryOff()
+	{
+		return PanelOnEntry.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY));
 	}
 
 	/**
@@ -607,6 +609,11 @@ public class BossTripTrackerPlugin extends Plugin
 	 * A hidden setting: those cards' shape, by name; unset for a wide card.
 	 */
 	private static final String WRAPPED_SHAPE_KEY = "wrappedShape";
+	/**
+	 * A hidden setting: the ids of the bosses that don't open the panel when their area is entered; unset when every
+	 * boss does.
+	 */
+	private static final String PANEL_ON_ENTRY_OFF_KEY = "panelOnEntryOff";
 
 	private class Actions implements PanelActions
 	{
@@ -699,6 +706,32 @@ public class BossTripTrackerPlugin extends Plugin
 		{
 			TripTracker tracker = tripTracker;
 			clientThread.invokeLater(() -> tracker.selectBoss(bossId));
+		}
+
+		@Override
+		public boolean openPanelOnEntry()
+		{
+			return config.openPanelOnEntry();
+		}
+
+		@Override
+		public Set<String> panelOnEntryOff()
+		{
+			return BossTripTrackerPlugin.this.panelOnEntryOff();
+		}
+
+		@Override
+		public void setPanelOnEntryOff(Set<String> bossIds)
+		{
+			String saved = PanelOnEntry.save(bossIds);
+			if (saved.isEmpty())
+			{
+				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY);
+			}
+			else
+			{
+				configManager.setConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY, saved);
+			}
 		}
 
 		@Override

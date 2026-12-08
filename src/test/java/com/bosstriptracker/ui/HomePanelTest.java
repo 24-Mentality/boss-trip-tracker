@@ -4,12 +4,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.ItemView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.Words;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import org.junit.Test;
 
 public class HomePanelTest
@@ -25,29 +28,64 @@ public class HomePanelTest
 		assertEquals("1,234h 0m", HomePanel.hours(1_234 * 3_600_000L));
 	}
 
+	/**
+	 * The header's figure has a third of the width: from a hundred hours on it gives the hours alone.
+	 */
 	@Test
-	public void aTripsLineSaysItsBossesWordAndItsNet()
+	public void theHeadersTimeDropsTheMinutesOnceItIsLong()
 	{
-		HomeView.TripLine raid = new HomeView.TripLine("t", "fractured_archive", "Fractured Archive", 0, 1, 1, RAIDS, 1_500_000, -125_000);
-		assertEquals("1 raid: -125K", plain(HomePanel.recentValue(raid)));
-		HomeView.TripLine kills = new HomeView.TripLine("t", "vorkath", "Vorkath", 0, 1, 12, Words.KILLS, 1_500_000, 1_250_000);
-		assertEquals("12 kills: 1.25M", plain(HomePanel.recentValue(kills)));
+		assertEquals("48m", HomePanel.hoursShort(48 * 60_000L));
+		assertEquals("99h 59m", HomePanel.hoursShort(99 * 3_600_000L + 59 * 60_000L));
+		assertEquals("100h", HomePanel.hoursShort(100 * 3_600_000L + 59 * 60_000L));
+		assertEquals("1,234h", HomePanel.hoursShort(1_234 * 3_600_000L));
 	}
 
 	@Test
-	public void aBossesLineIsWhatItMadeAndItsRate()
+	public void aTripsLineSaysItsBossesWordAndHowLongItTook()
+	{
+		HomeView.TripLine raid = new HomeView.TripLine("t", "fractured_archive", "Fractured Archive", 0, 1, 1, RAIDS, 1_500_000, -125_000);
+		assertEquals("1 raid · 25m", HomePanel.tripDetail(raid));
+		HomeView.TripLine kills = new HomeView.TripLine("t", "vorkath", "Vorkath", 0, 1, 12, Words.KILLS, 3_900_000, 1_250_000);
+		assertEquals("12 kills · 1h 5m", HomePanel.tripDetail(kills));
+	}
+
+	@Test
+	public void aBossesLineIsHowOftenAndItsRate()
 	{
 		HomeView.BossLine boss = new HomeView.BossLine("vorkath", "Vorkath", 0, 12, 300, Words.KILLS, 20 * 3_600_000L, 460_000_000);
-		assertEquals("460M · 23M/hr", HomePanel.bossValue(boss));
+		assertEquals("12 trips · 23M/hr", HomePanel.bossDetail(boss));
 		// No time tracked: no rate to divide by
-		assertEquals("-2M · 0/hr", HomePanel.bossValue(new HomeView.BossLine("v", "V", 0, 1, 0, Words.KILLS, 0, -2_000_000)));
+		assertEquals("1 trip · 0/hr", HomePanel.bossDetail(new HomeView.BossLine("v", "V", 0, 1, 0, Words.KILLS, 0, -2_000_000)));
 	}
 
 	@Test
 	public void luckIsAShareOfPlayersNeverUnderOnePercent()
 	{
-		assertEquals("Top 8%", HomePanel.share("Top", new HomeView.Luck("Vorkath", 4, 1.6, 0.083)));
-		assertEquals("Driest 1%", HomePanel.share("Driest", new HomeView.Luck("Vorkath", 0, 9.0, 0.0001)));
+		HomeView.Luck lucky = new HomeView.Luck("vorkath", "Vorkath", 0, 4, 1.6, 0.083);
+		assertEquals("Top 8%", HomePanel.share("Top", lucky));
+		assertEquals("4 uniques, 1.6 expected", HomePanel.luckDetail(lucky));
+		HomeView.Luck dry = new HomeView.Luck("vorkath", "Vorkath", 0, 1, 9.0, 0.0001);
+		assertEquals("Driest 1%", HomePanel.share("Driest", dry));
+		assertEquals("1 unique, 9.0 expected", HomePanel.luckDetail(dry));
+	}
+
+	/**
+	 * The line under the bosses' icons says how many of them open the panel when their area is entered.
+	 */
+	@Test
+	public void theEntryLineCountsTheBossesThatOpenThePanel()
+	{
+		List<BossOption> bosses = Arrays.asList(new BossOption("vorkath", "Vorkath", 0, false, false, false),
+			new BossOption("fractured_archive", "Fractured Archive", 0, false, true, true),
+			new BossOption("doom", "Doom of Mokhaiotl", 0, true, false, false));
+		assertEquals("Opens on entry: every boss", HomePanel.entryNote(true, Collections.emptySet(), bosses));
+		assertEquals("Opens on entry: 2 of 3", HomePanel.entryNote(true, Collections.singleton("fractured_archive"), bosses));
+		// A boss switched off that is no longer listed doesn't count against the ones that are
+		assertEquals("Opens on entry: every boss", HomePanel.entryNote(true, Collections.singleton("gone"), bosses));
+		assertEquals("Opens on entry: 0 of 3", HomePanel.entryNote(true, new java.util.HashSet<>(Arrays.asList("vorkath",
+			"fractured_archive", "doom")), bosses));
+		// The setting itself off: no boss opens it, whatever is ticked
+		assertEquals("Opens on entry: off", HomePanel.entryNote(false, Collections.emptySet(), bosses));
 	}
 
 	/**
@@ -80,10 +118,5 @@ public class HomePanelTest
 	private static LifetimeView.LifetimeViewBuilder lifetime(DrynessView.AllTime allTime)
 	{
 		return LifetimeView.builder().dryness(DrynessView.builder().allTime(allTime).words(RAIDS).build());
-	}
-
-	private static String plain(String html)
-	{
-		return html.replaceAll("<[^>]+>", "");
 	}
 }
