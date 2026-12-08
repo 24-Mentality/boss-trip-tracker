@@ -655,7 +655,7 @@ public class BossTripTrackerPlugin extends Plugin
 			TrackerPanel trackerPanel = panel;
 			shareCardExporter.share(trackerPanel.getState(), config.shareShowName(), config.shareDetailed(),
 				message -> trackerPanel.showMessage("Share card", message, false),
-				() -> trackerPanel.showNotice("Share card copied to clipboard"));
+				trackerPanel::showNotice);
 		}
 
 		@Override
@@ -682,7 +682,7 @@ public class BossTripTrackerPlugin extends Plugin
 						return;
 					}
 					exporter.share(card, shape, message -> trackerPanel.showMessage("Wrapped", message, false),
-						() -> trackerPanel.showNotice(card.getTitle() + " copied to clipboard"));
+						trackerPanel::showNotice);
 				});
 			});
 		}
@@ -717,7 +717,7 @@ public class BossTripTrackerPlugin extends Plugin
 						return;
 					}
 					exporter.share(card, shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
-						() -> trackerPanel.showNotice(AllTimePvm.TITLE + " card copied to clipboard"));
+						trackerPanel::showNotice);
 				});
 			});
 		}
@@ -767,7 +767,7 @@ public class BossTripTrackerPlugin extends Plugin
 		{
 			TrackerPanel trackerPanel = panel;
 			shareCardExporter.share(recap, message -> trackerPanel.showMessage("Death recap", message, false),
-				() -> trackerPanel.showNotice("Death recap copied to clipboard"));
+				trackerPanel::showNotice);
 		}
 
 		@Override

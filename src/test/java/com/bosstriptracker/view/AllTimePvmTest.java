@@ -158,17 +158,35 @@ public class AllTimePvmTest
 			npc("Vorkath", 10, 1, FANG, 1, BONES, 20, PET, 1),
 			npc("Nex", 10, 1, HILT, 2, FANG, 3, RUNE, 5_000)));
 		List<AllTimePvm.DropLine> drops = card.getBiggestDrops();
-		assertEquals(3, drops.size());
+		// The untradeable pet has no price, so it is never a "biggest drop"
+		assertEquals(4, drops.size());
 		assertEquals(HILT, drops.get(0).getItemId());
 		assertEquals(2, drops.get(0).getCount());
 		assertEquals("Nex", drops.get(0).getBossName());
 		assertEquals(400_000_000L, drops.get(0).getPriceEach());
+		assertEquals(800_000_000L, drops.get(0).total());
 		assertEquals(FANG, drops.get(1).getItemId());
 		assertEquals(4, drops.get(1).getCount());
+		assertEquals(360_000_000L, drops.get(1).total());
 		assertEquals("Nex", drops.get(1).getBossName());
-		// The untradeable pet has no price, so it is never a "biggest drop"
-		assertEquals(BONES, drops.get(2).getItemId());
+		// Supplies come after any drop worth a million, however much they add up to
+		assertTrue(drops.get(2).getPriceEach() < AllTimePvm.NOTABLE_DROP && drops.get(2).total() >= drops.get(3).total());
 		assertEquals(Collections.singletonList(PET), card.getPets());
+	}
+
+	/**
+	 * Ranked by what all of an item came to: seven fangs beat one hilt worth more than any one of them.
+	 */
+	@Test
+	public void dropsAreRankedByWhatAllOfThemCameTo()
+	{
+		AllTimePvm card = card(ImmutableMap.of("vorkath", 10, "nex", 10), Arrays.asList(
+			npc("Vorkath", 10, 1, FANG, 7),
+			npc("Nex", 10, 1, HILT, 1, RUNE, 2_000_000)));
+		List<AllTimePvm.DropLine> drops = card.getBiggestDrops();
+		assertEquals(Arrays.asList(FANG, HILT, RUNE), drops.stream().map(AllTimePvm.DropLine::getItemId).collect(Collectors.toList()));
+		assertEquals(630_000_000L, drops.get(0).total());
+		assertEquals(5, AllTimePvm.DROPS);
 	}
 
 	/**
@@ -254,9 +272,9 @@ public class AllTimePvmTest
 	{
 		// With no choice made, the highlights that are off until ticked are left off and nothing else
 		Set<WrappedSection> defaults = WrappedSection.defaults();
-		assertTrue(defaults.contains(WrappedSection.LUCK) && defaults.contains(WrappedSection.RICHEST_BOSS)
-			&& defaults.contains(WrappedSection.FASTEST_KILL));
-		assertTrue(!defaults.contains(WrappedSection.BUSIEST_DAY) && !defaults.contains(WrappedSection.WORST_DEATH)
+		assertTrue(defaults.contains(WrappedSection.LUCK) && defaults.contains(WrappedSection.DRIEST_STREAK)
+			&& defaults.contains(WrappedSection.MOST_DEATHS));
+		assertTrue(!defaults.contains(WrappedSection.FAVOURITE_WEAPON) && !defaults.contains(WrappedSection.SUPPLY_BILL)
 			&& !defaults.contains(WrappedSection.BEST_TRIP) && !defaults.contains(WrappedSection.ALL_TIME_PETS));
 		assertEquals(defaults, WrappedSection.parse(null));
 		assertEquals(defaults, WrappedSection.parse(""));
@@ -275,6 +293,8 @@ public class AllTimePvmTest
 		older.add(WrappedSection.BEST_TRIP);
 		older.add(WrappedSection.ALL_TIME_PETS);
 		assertEquals(older, WrappedSection.parse("BEST_TRIP,ALL_TIME_PETS"));
+		// A highlight this version no longer has is passed over
+		assertEquals(defaults, WrappedSection.parse("BUSIEST_DAY,+FASTEST_KILL,WORST_DEATH"));
 	}
 
 	/**

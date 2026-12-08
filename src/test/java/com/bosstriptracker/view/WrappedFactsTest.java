@@ -87,11 +87,6 @@ public class WrappedFactsTest
 	public void speedAndStreaks()
 	{
 		List<Wrapped.Fact> facts = december();
-		Wrapped.Fact fastest = fact(facts, WrappedSection.FASTEST_KILL);
-		assertEquals("Maggot King", fastest.getName());
-		assertEquals(61_200L, fastest.getAmount());
-		assertEquals("kill", fastest.getWords().getUnit());
-		assertEquals(Long.valueOf(first.getKills().get(7).getEndedAt()), fastest.getAt());
 		// Vorkath's 20 without a death beat the Maggot King's ten and four more before one
 		Wrapped.Fact deathless = fact(facts, WrappedSection.DEATHLESS_RUN);
 		assertEquals("Vorkath", deathless.getName());
@@ -105,23 +100,6 @@ public class WrappedFactsTest
 		assertEquals("Vorkath", biggest.getName());
 		assertEquals(20, biggest.getAmount());
 		assertEquals(Long.valueOf(dragon.getStartedAt()), biggest.getAt());
-	}
-
-	/**
-	 * The second fang came three kills after the first; the first has no known start, so it can't be the luckiest.
-	 */
-	@Test
-	public void theLuckiestDropIsTheOneSoonestAfterTheLast()
-	{
-		Wrapped.Fact luckiest = fact(december(), WrappedSection.LUCKIEST_DROP);
-		double rate = maggotKing.anyUniqueChance(KillContext.of(first.getKills().get(0)));
-		assertEquals(MaggotKingBoss.FANG, luckiest.getItemId());
-		assertEquals("Maggot King", luckiest.getDetail());
-		assertEquals(3, luckiest.getAmount());
-		assertEquals(1 - Math.pow(1 - rate, 3), luckiest.getChance(), 1e-12);
-
-		first.getKills().get(5).getLoot().removeIf(e -> e.getItemId() == MaggotKingBoss.FANG);
-		assertNull(fact(december(), WrappedSection.LUCKIEST_DROP));
 	}
 
 	@Test
@@ -148,15 +126,11 @@ public class WrappedFactsTest
 		Wrapped.Fact rate = fact(facts, WrappedSection.BEST_TRIP_RATE);
 		assertEquals("Maggot King", rate.getName());
 		assertEquals(firstNet, rate.getAmount());
-		Wrapped.Fact worst = fact(facts, WrappedSection.WORST_TRIP);
-		assertEquals("Vorkath", worst.getName());
-		assertEquals(200_000L - 400_000L, worst.getAmount());
-		// 113,500 over 20 kills against 400,000 over 20
-		Wrapped.Fact cheapest = fact(facts, WrappedSection.CHEAPEST_BOSS);
-		assertEquals("Maggot King", cheapest.getName());
-		assertEquals(5_675, cheapest.getAmount());
-		// One month has no best month
-		assertNull(fact(facts, WrappedSection.BEST_MONTH));
+		// One month has no best month: its most profitable day stands in that place
+		Wrapped.Fact month = fact(facts, WrappedSection.BEST_MONTH);
+		assertEquals(WrappedFacts.DAY_OF_MONTH, month.getDetail());
+		assertEquals(bestDay.getDay(), month.getDay());
+		assertEquals(bestDay.getAmount(), month.getAmount());
 	}
 
 	@Test
@@ -167,6 +141,7 @@ public class WrappedFactsTest
 			Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(november, first, second)), sources.get(1)),
 			WrappedPeriod.year(2026), ZoneOffset.UTC, id -> null, id -> false);
 		Wrapped.Fact month = fact(facts, WrappedSection.BEST_MONTH);
+		assertNull(month.getDetail());
 		assertEquals(LocalDate.of(2026, 12, 1), month.getDay());
 		assertEquals(TripMath.netProfit(first) + TripMath.netProfit(second) + TripMath.netProfit(dragon), month.getAmount());
 	}
@@ -195,19 +170,10 @@ public class WrappedFactsTest
 		Wrapped.Fact weapon = fact(facts, WrappedSection.FAVOURITE_WEAPON);
 		assertEquals(WHIP, weapon.getItemId());
 		assertEquals(0.75, weapon.getChance(), 1e-12);
-		// Vorkath's 20 kills were all between 05:00 and 06:00
-		Wrapped.Fact hour = fact(facts, WrappedSection.BUSIEST_HOUR);
-		assertEquals(Integer.valueOf(5), hour.getHour());
-		assertEquals(20, hour.getAmount());
-		// The 3rd: an hour at the Maggot King and half an hour at Vorkath
-		Wrapped.Fact longest = fact(facts, WrappedSection.LONGEST_DAY);
-		assertEquals(LocalDate.of(2026, 12, 3), longest.getDay());
-		assertEquals(HOUR + HOUR / 2, longest.getAmount());
 	}
 
 	/**
-	 * A fact with nothing behind it is left out: no supplies, deaths, uniques, weapons or kill times here, and one
-	 * boss has nothing to be cheaper than.
+	 * A fact with nothing behind it is left out: no supplies, uniques or weapons here.
 	 */
 	@Test
 	public void nothingToSayIsLeftOut()
@@ -215,9 +181,8 @@ public class WrappedFactsTest
 		Trip plain = InsightsTest.trip("p", DEC_1 + DAY, HOUR, 3, 100_000, 0, null);
 		List<Wrapped.Fact> facts = WrappedFacts.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.singletonList(plain))),
 			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, id -> null, id -> false);
-		for (WrappedSection section : new WrappedSection[]{WrappedSection.FASTEST_KILL, WrappedSection.LUCKIEST_DROP,
-			WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED, WrappedSection.FAVOURITE_WEAPON,
-			WrappedSection.WORST_TRIP, WrappedSection.CHEAPEST_BOSS, WrappedSection.BEST_MONTH, WrappedSection.LUCK})
+		for (WrappedSection section : new WrappedSection[]{WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL,
+			WrappedSection.CHARGES_USED, WrappedSection.FAVOURITE_WEAPON, WrappedSection.LUCK})
 		{
 			assertNull(section.name(), fact(facts, section));
 		}

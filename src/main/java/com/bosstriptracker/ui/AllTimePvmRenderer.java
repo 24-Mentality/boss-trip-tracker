@@ -33,8 +33,7 @@ final class AllTimePvmRenderer
 	private static final int INNER = 8;
 	private static final int LEFT = PAD + INNER;
 	private static final int RIGHT = WIDTH - PAD - INNER;
-	private static final int HEADER = 44;
-	private static final int TOTALS = 62;
+	private static final int TOTALS = 44;
 	private static final int NOTE_LINE = 11;
 	/**
 	 * Marks a figure that a footnote explains.
@@ -65,6 +64,7 @@ final class AllTimePvmRenderer
 	private final Font regular = FontManager.getRunescapeFont();
 	private final Font bold = FontManager.getRunescapeBoldFont();
 	private final Font small = FontManager.getRunescapeSmallFont();
+	private final CardHeader header = new CardHeader(regular, bold, small);
 	private final ZoneId zone;
 	/**
 	 * Texts cut short to fit in the last render; a card that fits has none.
@@ -177,7 +177,8 @@ final class AllTimePvmRenderer
 		try
 		{
 			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP)
-				: CardColumns.wide(heights, GAP, WIDTH - PAD, PAD, columns -> around(notes(measuring, card, width(columns)).size()));
+				: CardColumns.wide(heights, GAP, WIDTH - PAD, PAD,
+					columns -> around(notes(measuring, card, width(columns)).size(), columns));
 			notes = notes(measuring, card, width(layout.getColumns()));
 		}
 		finally
@@ -185,7 +186,7 @@ final class AllTimePvmRenderer
 			measuring.dispose();
 		}
 		int width = width(layout.getColumns());
-		int height = layout.getHeight() + around(notes.size());
+		int height = layout.getHeight() + around(notes.size(), layout.getColumns());
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
 		try
@@ -196,8 +197,8 @@ final class AllTimePvmRenderer
 			g.setColor(BACKGROUND);
 			g.fillRect(0, 0, width, height);
 
-			drawHeader(g, card, icons, sprites, PAD, width);
-			int top = PAD + HEADER + GAP;
+			truncations += header.draw(g, header(card, icons, sprites), PAD, width, layout.getColumns());
+			int top = PAD + CardHeader.height(layout.getColumns()) + GAP;
 			int[] y = new int[layout.getColumns()];
 			for (int i = 0; i < blocks.size(); i++)
 			{
@@ -222,8 +223,8 @@ final class AllTimePvmRenderer
 				foot += NOTE_LINE;
 			}
 			foot += 3;
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, "Boss Trip Tracker for RuneLite", PAD + 2, foot + 10);
-			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, date(card.getCreatedAt()), width - PAD - 2, foot + 10);
+			CardPaint.brand(g, bold, small, PAD + 2, foot + 13);
+			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, date(card.getCreatedAt()), width - PAD - 2, foot + 13);
 		}
 		finally
 		{
@@ -240,9 +241,9 @@ final class AllTimePvmRenderer
 	/**
 	 * What a card is taller than its sections: the header above them, the notes and the last line below.
 	 */
-	private static int around(int noteLines)
+	private static int around(int noteLines, int columns)
 	{
-		return PAD + HEADER + GAP + GAP + noteLines * NOTE_LINE + 3 + 12 + PAD;
+		return PAD + CardHeader.height(columns) + GAP + GAP + noteLines * NOTE_LINE + 3 + CardPaint.BRAND_LINE + PAD;
 	}
 
 	/**
@@ -267,32 +268,20 @@ final class AllTimePvmRenderer
 	}
 
 	/**
-	 * @param width the whole card's: the header runs across every column
+	 * The header: the boss killed most, the player, and how many kills of how many bosses the card covers.
 	 */
-	private void drawHeader(Graphics2D g, AllTimePvm card, IntFunction<Image> icons, IntFunction<Image> sprites, int y, int width)
+	private CardHeader.Content header(AllTimePvm card, IntFunction<Image> icons, IntFunction<Image> sprites)
 	{
-		g.setColor(CARD);
-		g.fillRect(PAD, y, width - 2 * PAD, HEADER);
-		g.setColor(ColorScheme.BRAND_ORANGE);
-		g.fillRect(PAD, y, 2, HEADER);
-		int right = width - PAD - INNER;
-		int x = LEFT;
+		CardHeader.Content content = new CardHeader.Content();
 		AllTimePvm.Boss boss = headerBoss(card);
-		if (boss != null)
-		{
-			CardPaint.icon(g, CardPaint.bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId()), LEFT, y + 6, 36, 32);
-			x += 42;
-		}
-		CardPaint.text(g, bold, Color.WHITE, fit(g, bold, AllTimePvm.TITLE, right - x), x, y + 19);
-		String since = card.getSince() == null ? "" : "Loot since " + date(card.getSince());
-		int sinceWidth = since.isEmpty() ? 0 : CardPaint.width(g, small, since) + 6;
-		String name = card.getPlayerName() != null ? card.getPlayerName() : "Boss Trip Tracker";
-		CardPaint.text(g, regular, card.getPlayerName() != null ? TEXT : UiFormat.MUTED_TEXT,
-			fit(g, regular, name, right - x - sinceWidth), x, y + 36);
-		if (!since.isEmpty())
-		{
-			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, since, right, y + 35);
-		}
+		content.picture = boss == null ? null : CardPaint.bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId());
+		content.title = AllTimePvm.TITLE;
+		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
+		content.named = card.getPlayerName() != null;
+		content.note = card.getSince() == null ? "" : "Loot since " + date(card.getSince());
+		content.captions = new String[]{"Boss kills", "Bosses"};
+		content.values = new String[]{number(card.getKills()), number(card.getBosses())};
+		return content;
 	}
 
 	/**
@@ -316,19 +305,14 @@ final class AllTimePvmRenderer
 	private void drawTotals(Graphics2D g, AllTimePvm card, int y)
 	{
 		card(g, y, TOTALS);
-		CardPaint.text(g, regular, UiFormat.MUTED_TEXT, "Boss kills:", LEFT, y + 17);
-		CardPaint.text(g, bold, Color.WHITE, number(card.getKills()), LEFT + CardPaint.width(g, regular, "Boss kills:") + 4, y + 17);
-		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, number(card.getBosses()) + (card.getBosses() == 1 ? " boss" : " bosses"),
-			RIGHT, y + 16);
-
 		String[] captions = {"Loot", "Kills with loot", "Pets"};
 		String[] values = {UiFormat.gp(card.getLoot()), number(card.getLootKills()), number(card.getPets().size())};
 		int cell = (RIGHT - LEFT) / captions.length;
 		for (int i = 0; i < captions.length; i++)
 		{
 			int x = LEFT + i * cell;
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, captions[i], x, y + 36);
-			CardPaint.text(g, bold, i == 0 ? UiFormat.profitColor(card.getLoot()) : TEXT, fit(g, bold, values[i], cell - 2), x, y + 52);
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, captions[i], x, y + 16);
+			CardPaint.text(g, bold, i == 0 ? UiFormat.profitColor(card.getLoot()) : TEXT, fit(g, bold, values[i], cell - 2), x, y + 33);
 		}
 	}
 
@@ -390,7 +374,8 @@ final class AllTimePvmRenderer
 		{
 			CardPaint.icon(g, icons.apply(drop.getItemId()), LEFT, row + 3, 25, 22);
 			int x = LEFT + 30;
-			String price = UiFormat.gp(drop.getPriceEach());
+			// What all of them came to, not the price of one
+			String price = UiFormat.gp(drop.total());
 			int priceWidth = CardPaint.width(g, bold, price) + 6;
 			String count = drop.getCount() > 1 ? " x" + number(drop.getCount()) : "";
 			int countWidth = count.isEmpty() ? 0 : CardPaint.width(g, regular, count);
@@ -400,9 +385,9 @@ final class AllTimePvmRenderer
 			{
 				CardPaint.text(g, regular, UiFormat.UNIQUE_BORDER, count, x + CardPaint.width(g, regular, name), row + 13);
 			}
-			CardPaint.textRight(g, bold, UiFormat.profitColor(drop.getPriceEach()), price, RIGHT, row + 13);
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, drop.getBossName() + (drop.getCount() > 1 ? " · each" : ""), RIGHT - x),
-				x, row + 26);
+			CardPaint.textRight(g, bold, UiFormat.profitColor(drop.total()), price, RIGHT, row + 13);
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, drop.getBossName()
+				+ (drop.getCount() > 1 ? " · " + UiFormat.gp(drop.getPriceEach()) + " each" : ""), RIGHT - x), x, row + 26);
 			row += BOSS_ROW;
 		}
 	}

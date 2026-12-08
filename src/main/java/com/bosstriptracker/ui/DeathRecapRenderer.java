@@ -63,7 +63,7 @@ class DeathRecapRenderer
 		String cost = DeathRecapPanel.costLine(recap);
 		int header = 34 + (cost == null ? 0 : ROW);
 		int events = 6 + ROW + (from > 0 ? ROW : 0) + Math.max(1, shown) * ROW + 6;
-		int height = PAD + header + 6 + GRAPH_HEIGHT + 18 + ROW + 6 + events + 6 + 12 + PAD;
+		int height = PAD + header + 6 + GRAPH_HEIGHT + 18 + ROW + 6 + events + 6 + CardPaint.BRAND_LINE + PAD;
 		BufferedImage image = new BufferedImage(WIDTH * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
 		try
@@ -121,7 +121,7 @@ class DeathRecapRenderer
 				row += ROW;
 			}
 			y += events + 6;
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, "Boss Trip Tracker for RuneLite", PAD + 2, y + 10);
+			CardPaint.brand(g, bold, small, PAD + 2, y + 13);
 		}
 		finally
 		{

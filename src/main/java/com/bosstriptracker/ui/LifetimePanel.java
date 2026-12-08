@@ -225,8 +225,8 @@ class LifetimePanel extends JPanel
 		wrappedCustomise.addActionListener(e -> customiseWrapped());
 		wrappedAllTime.setToolTipText(UiFormat.tooltip("Every boss on one card from what RuneLite itself has saved, so it works"
 			+ " before you've tracked a trip: your kill counts, the loot the Loot Tracker has, your most valuable drops, best times"
-			+ " and pets. Loot only: RuneLite keeps no supplies, time or deaths. Copied to the clipboard and saved to your"
-			+ " screenshots folder."));
+			+ " and pets. Loot only: RuneLite keeps no supplies, time or deaths. Saved to your screenshots folder, in"
+			+ " Boss Trip Tracker/Wrapped, and copied to the clipboard."));
 		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the Wrapped and all-time cards and what goes on them."));
 		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
 		{
@@ -660,7 +660,8 @@ class LifetimePanel extends JPanel
 		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).title());
 		UiFormat.setText(wrappedMonth, WrappedPeriod.monthFor(today).getFrom().getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
 		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, your most profitable boss and"
-			+ " trip, most valuable drop, deaths, uniques. Copied to the clipboard and saved to your screenshots folder.";
+			+ " trip, most valuable drop, uniques. Saved to your screenshots folder, in Boss Trip Tracker/Wrapped, and copied to"
+			+ " the clipboard.";
 		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
 		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")));
 

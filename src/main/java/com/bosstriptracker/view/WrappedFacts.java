@@ -33,9 +33,9 @@ final class WrappedFacts
 	 */
 	static final long MIN_RATE_MS = 15 * 60_000L;
 	/**
-	 * Kills a boss needs before its cost or loot per kill is compared with another's.
+	 * The detail of a {@link WrappedSection#BEST_MONTH} fact that is a month card's most profitable day.
 	 */
-	static final int MIN_COMPARED_KILLS = 10;
+	static final String DAY_OF_MONTH = "day";
 
 	private WrappedFacts()
 	{
@@ -44,18 +44,11 @@ final class WrappedFacts
 	static List<Wrapped.Fact> of(List<Wrapped.Source> sources, WrappedPeriod period, ZoneId zone, IntFunction<String> names,
 		IntPredicate food)
 	{
-		Wrapped.Fact fastest = null;
 		Wrapped.Fact deathless = null;
 		Wrapped.Fact biggestTrip = null;
-		Wrapped.Fact luckiest = null;
-		Wrapped.Fact worstTrip = null;
 		Wrapped.Fact bestRate = null;
-		Wrapped.Fact cheapest = null;
-		int compared = 0;
 		Map<LocalDate, Long> netByDay = new TreeMap<>();
-		Map<LocalDate, Long> msByDay = new TreeMap<>();
 		Map<YearMonth, Long> netByMonth = new TreeMap<>();
-		int[] killsByHour = new int[24];
 		Map<Double, Integer> chances = new HashMap<>();
 		int received = 0;
 		Map<Integer, long[]> eaten = new HashMap<>();
@@ -77,14 +70,7 @@ final class WrappedFacts
 				}
 			}
 			all.sort(Comparator.comparingLong(Trip::getStartedAt));
-			Wrapped.Fact early = luckiest(boss, all, period, zone, names);
-			if (early != null && (luckiest == null || early.getChance() < luckiest.getChance()))
-			{
-				luckiest = early;
-			}
 
-			int bossKills = 0;
-			long bossCost = 0;
 			int run = 0;
 			int bestRun = 0;
 			for (Trip trip : all)
@@ -96,20 +82,12 @@ final class WrappedFacts
 				}
 				long net = TripMath.netProfit(trip);
 				int kills = trip.getKills().size();
-				bossKills += kills;
-				bossCost += TripMath.totalCost(trip);
 				netByDay.merge(day, net, Long::sum);
 				netByMonth.merge(YearMonth.from(day), net, Long::sum);
-				msByDay.merge(day, trip.getActiveMs(), Long::sum);
 				if (kills > 0 && (biggestTrip == null || kills > biggestTrip.getAmount()))
 				{
 					biggestTrip = Wrapped.Fact.builder().section(WrappedSection.BIGGEST_TRIP).name(name).at(trip.getStartedAt())
 						.amount(kills).words(words).build();
-				}
-				if (net < 0 && (worstTrip == null || net < worstTrip.getAmount()))
-				{
-					worstTrip = Wrapped.Fact.builder().section(WrappedSection.WORST_TRIP).name(name).at(trip.getStartedAt())
-						.amount(net).build();
 				}
 				if (kills > 0 && trip.getActiveMs() >= MIN_RATE_MS)
 				{
@@ -126,13 +104,6 @@ final class WrappedFacts
 				for (Kill kill : trip.getKills())
 				{
 					events.add(new long[]{kill.getEndedAt(), 1});
-					killsByHour[Instant.ofEpochMilli(kill.getEndedAt()).atZone(zone).getHour()]++;
-					if (kill.getDurationMs() != null && kill.getDurationMs() > 0
-						&& (fastest == null || kill.getDurationMs() < fastest.getAmount()))
-					{
-						fastest = Wrapped.Fact.builder().section(WrappedSection.FASTEST_KILL).name(name).at(kill.getEndedAt())
-							.amount(kill.getDurationMs()).words(words).build();
-					}
 					double rate = rate(boss, kill);
 					if (rate > 0)
 					{
@@ -181,20 +152,9 @@ final class WrappedFacts
 			{
 				deathless = Wrapped.Fact.builder().section(WrappedSection.DEATHLESS_RUN).name(name).amount(bestRun).words(words).build();
 			}
-			if (bossKills >= MIN_COMPARED_KILLS && bossCost > 0)
-			{
-				compared++;
-				long each = Math.round((double) bossCost / bossKills);
-				if (cheapest == null || each < cheapest.getAmount())
-				{
-					cheapest = Wrapped.Fact.builder().section(WrappedSection.CHEAPEST_BOSS).name(name).amount(each).words(words).build();
-				}
-			}
 		}
 
 		List<Wrapped.Fact> facts = new ArrayList<>();
-		add(facts, fastest);
-		add(facts, luckiest);
 		add(facts, deathless);
 		Map.Entry<LocalDate, Long> bestDay = max(netByDay);
 		if (bestDay != null && bestDay.getValue() > 0)
@@ -230,12 +190,13 @@ final class WrappedFacts
 			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(bestMonth.getKey().atDay(1))
 				.amount(bestMonth.getValue()).build());
 		}
-		add(facts, bestRate);
-		add(facts, worstTrip);
-		if (compared > 1)
+		else if (!period.isYear() && bestDay != null && bestDay.getValue() > 0)
 		{
-			add(facts, cheapest);
+			// A month has no best month: its most profitable day stands in that place
+			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail(DAY_OF_MONTH).day(bestDay.getKey())
+				.amount(bestDay.getValue()).build());
 		}
+		add(facts, bestRate);
 		add(facts, biggestTrip);
 		Map.Entry<Integer, Long> bill = max(bills);
 		if (bill != null && bill.getValue() > 0)
@@ -256,70 +217,7 @@ final class WrappedFacts
 			facts.add(Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).itemId(weapon.getKey())
 				.name(names.apply(weapon.getKey())).amount(weapon.getValue()).chance((double) weapon.getValue() / hits).build());
 		}
-		int hour = -1;
-		for (int i = 0; i < 24; i++)
-		{
-			if (killsByHour[i] > 0 && (hour < 0 || killsByHour[i] > killsByHour[hour]))
-			{
-				hour = i;
-			}
-		}
-		if (hour >= 0)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.BUSIEST_HOUR).hour(hour).amount(killsByHour[hour]).build());
-		}
-		Map.Entry<LocalDate, Long> longest = max(msByDay);
-		if (longest != null && longest.getValue() > 0)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.LONGEST_DAY).day(longest.getKey()).amount(longest.getValue()).build());
-		}
 		return facts;
-	}
-
-	/**
-	 * The unique that came soonest after the one before it, against the drop rate: the first one tracked has no
-	 * known start, so it never counts. Its chance is that of a unique within that many kills.
-	 */
-	private static Wrapped.Fact luckiest(BossDefinition boss, List<Trip> trips, WrappedPeriod period, ZoneId zone,
-		IntFunction<String> names)
-	{
-		if (!boss.hasPublishedRates())
-		{
-			return null;
-		}
-		Wrapped.Fact best = null;
-		boolean seen = false;
-		int run = 0;
-		double none = 1;
-		for (Trip trip : trips)
-		{
-			for (Kill kill : trip.getKills())
-			{
-				double rate = rate(boss, kill);
-				if (rate <= 0)
-				{
-					continue;
-				}
-				run++;
-				none *= 1 - rate;
-				ItemEntry unique = kill.getLoot().stream().filter(e -> boss.isUnique(e.getItemId())).findFirst().orElse(null);
-				if (unique == null)
-				{
-					continue;
-				}
-				double chance = 1 - none;
-				if (seen && period.contains(day(kill.getEndedAt(), zone)) && (best == null || chance < best.getChance()))
-				{
-					best = Wrapped.Fact.builder().section(WrappedSection.LUCKIEST_DROP).itemId(unique.getItemId())
-						.name(names.apply(unique.getItemId())).detail(boss.getDisplayName()).amount(run).words(Words.of(boss))
-						.chance(chance).build();
-				}
-				seen = true;
-				run = 0;
-				none = 1;
-			}
-		}
-		return best;
 	}
 
 	/**

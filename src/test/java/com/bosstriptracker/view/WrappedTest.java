@@ -85,8 +85,6 @@ public class WrappedTest
 		assertEquals((42_000_000 - 400_000) / 2, card.getBestBoss().gpPerHour());
 		assertEquals("Maggot King", card.getBestTrip().getBossName());
 		assertEquals(mk1.getStartedAt(), card.getBestTrip().getStartedAt());
-		assertEquals("Vorkath", card.getWorstDeath().getBossName());
-		assertEquals(100_000, card.getWorstDeath().getCost());
 		// The fang is the one drop worth most; the only death was at Vorkath
 		assertEquals(MaggotKingBoss.FANG, card.getBiggestDrop().getItemId());
 		assertEquals("Item " + MaggotKingBoss.FANG, card.getBiggestDrop().getItemName());
@@ -104,17 +102,28 @@ public class WrappedTest
 		assertNull(bare.getBestTrip());
 		assertNull(bare.getBiggestDrop());
 		assertNull(bare.getMostDeaths());
-		assertNull(bare.getWorstDeath());
 		assertNull(bare.getDriest());
-		assertNull(bare.getBusiestDay());
+		assertTrue(bare.getLootByBoss().isEmpty());
+		// The header keeps the boss fought longest
+		assertEquals(vorkath.getIconItemId(), bare.getIconItemId());
 		assertEquals(0, bare.uniqueCount());
 		assertEquals("Maggot King", card.without(java.util.EnumSet.of(WrappedSection.BEST_TRIP)).getBestBoss().getName());
 		assertEquals(1, card.uniqueCount());
 		assertEquals(MaggotKingBoss.FANG, card.getUniques().get(0).getItemId());
 		assertEquals(0, card.petCount());
-		// Vorkath's 60 kills on the 5th
-		assertEquals(LocalDate.of(2026, 12, 5), card.getBusiestDay().getDay());
-		assertEquals(60, card.getBusiestDay().getKills());
+		// A unique is listed with its name, its boss and what it was worth when it dropped
+		Wrapped.Drop fang = card.getUniques().get(0);
+		assertEquals("Item " + MaggotKingBoss.FANG, fang.getItemName());
+		assertEquals("Maggot King", fang.getBossName());
+		assertEquals(1, fang.getCount());
+		assertEquals(40_000_000, fang.getValue());
+		assertEquals(40_000_000, card.uniqueValue());
+		// Loot by boss needs no Loot Tracker record: the tracked trips' own, most first, none of it marked
+		assertEquals("Maggot King", card.getLootByBoss().get(0).getName());
+		assertTrue(card.getLootByBoss().stream().noneMatch(Wrapped.LootLine::hasRecordLoot));
+		assertEquals(card.getLoot(), card.getLootByBoss().stream().mapToLong(Wrapped.LootLine::getLoot).sum());
+		// Kills and raids are one count in the header
+		assertEquals(card.getUnits().values().stream().mapToInt(Integer::intValue).sum(), card.trackedKills());
 	}
 
 	@Test
@@ -171,9 +180,7 @@ public class WrappedTest
 		assertEquals("2026 Wrapped", thin.getTitle());
 		assertNull(thin.getBestBoss());
 		assertNull(thin.getBestTrip());
-		assertNull(thin.getWorstDeath());
 		assertNull(thin.getDriest());
-		assertNull(thin.getBusiestDay());
 		assertEquals(0, thin.getUnits().size());
 		assertEquals(-50_000, thin.getNet());
 	}
@@ -265,6 +272,10 @@ public class WrappedTest
 		assertEquals(1, card.getUniques().size());
 		assertEquals(MaggotKingBoss.FANG, card.getUniques().get(0).getItemId());
 		assertEquals(7, card.getUniques().get(0).getCount());
+		// The tracked one at the price recorded for it, the six before at today's
+		assertEquals(card.getUniques().get(0).getValue(), card.uniqueValue());
+		assertTrue(card.uniqueValue() > 6 * 90_000_000L);
+		assertEquals("Maggot King", card.getUniques().get(0).getBossName());
 		// The dearest single item of the year, tracked or not
 		assertEquals(HILT, card.getBiggestDrop().getItemId());
 		assertEquals("Kree'arra", card.getBiggestDrop().getBossName());
@@ -289,10 +300,6 @@ public class WrappedTest
 		Wrapped.Fact fresh = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.NEW_BOSSES).findFirst().get();
 		assertEquals(Arrays.asList("Maggot King", "Kree'arra", "Yama"), fresh.getNames());
 		assertEquals(3, fresh.getAmount());
-		// Loot per kill, among bosses with ten or more kills
-		Wrapped.Fact richest = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.RICHEST_BOSS).findFirst().get();
-		assertEquals("Kree'arra", richest.getName());
-		assertEquals(Math.round(kree / 57.0), richest.getAmount());
 		// The facts come in the sections' order, and unticking one takes it off
 		List<WrappedSection> order = new ArrayList<>();
 		card.getFacts().forEach(f -> order.add(f.getSection()));
@@ -357,7 +364,8 @@ public class WrappedTest
 		assertEquals(plain, same.toBuilder().facts(plain.getFacts()).build());
 		assertTrue(same.getFacts().stream().anyMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
 		assertTrue(plain.getFacts().stream().noneMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
-		assertTrue(same.getLootByBoss().isEmpty());
+		assertEquals(1, same.getLootByBoss().size());
+		assertTrue(!same.getLootByBoss().get(0).hasRecordLoot());
 		assertEquals(same.getLoot(), same.allLoot());
 
 		// The record began in July: December alone can't be told apart from it

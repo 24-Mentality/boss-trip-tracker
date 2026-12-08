@@ -448,7 +448,7 @@ public interface BossTripTrackerConfig extends Config
 	@ConfigItem(
 		keyName = "screenshotShareCard",
 		name = "Save share card",
-		description = "After a unique or pet, save the share card to your screenshots folder (Boss Trip Tracker)",
+		description = "After a unique or pet, save the share card to your screenshots folder (Boss Trip Tracker, under the boss's name)",
 		section = screenshotSection,
 		position = 0
 	)
@@ -461,7 +461,7 @@ public interface BossTripTrackerConfig extends Config
 		keyName = "screenshotWindow",
 		name = "Screenshot the window",
 		description = "After a unique or pet, save an image of the whole RuneLite window, with the side panel that's"
-			+ " open (e.g. this plugin's), to your screenshots folder (Boss Trip Tracker)",
+			+ " open (e.g. this plugin's), to your screenshots folder (Boss Trip Tracker, under the boss's name)",
 		section = screenshotSection,
 		position = 1
 	)

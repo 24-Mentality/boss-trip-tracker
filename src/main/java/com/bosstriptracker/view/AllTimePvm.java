@@ -25,7 +25,12 @@ import lombok.Value;
 public class AllTimePvm
 {
 	public static final int TOP = 5;
-	public static final int DROPS = 3;
+	public static final int DROPS = 5;
+	/**
+	 * What one of an item has to be worth to be listed among the most valuable drops: below it are supplies and
+	 * resources, which add up over thousands of kills without any one of them being a drop to remember.
+	 */
+	public static final long NOTABLE_DROP = 1_000_000L;
 	public static final String TITLE = "All-time PvM";
 
 	/**
@@ -136,6 +141,14 @@ public class AllTimePvm
 		int count;
 		long priceEach;
 		String bossName;
+
+		/**
+		 * What all of them are worth today.
+		 */
+		public long total()
+		{
+			return count * priceEach;
+		}
 	}
 
 	/**
@@ -389,8 +402,10 @@ public class AllTimePvm
 		topLoot.sort(Comparator.comparingLong(Boss::getLoot).reversed().thenComparing(Boss::getName));
 		List<Boss> mostKilled = new ArrayList<>(bosses);
 		mostKilled.sort(Comparator.comparingInt(Boss::kills).reversed().thenComparing(Boss::getName));
+		// By what all of an item came to; a drop worth remembering before any amount of supplies
 		List<DropLine> biggest = new ArrayList<>(drops.values());
-		biggest.sort(Comparator.comparingLong(DropLine::getPriceEach).reversed()
+		biggest.sort(Comparator.comparing((DropLine drop) -> drop.getPriceEach() < NOTABLE_DROP)
+			.thenComparing(Comparator.comparingLong(DropLine::total).reversed())
 			.thenComparing(DropLine::getItemName, Comparator.nullsLast(Comparator.naturalOrder()))
 			.thenComparingInt(DropLine::getItemId));
 

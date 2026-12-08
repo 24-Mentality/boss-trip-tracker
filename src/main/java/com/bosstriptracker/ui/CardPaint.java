@@ -7,12 +7,20 @@ import java.awt.Image;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
+import net.runelite.client.ui.ColorScheme;
 
 /**
  * Drawing helpers shared by the images the plugin makes (the share card, the Wrapped card).
  */
 final class CardPaint
 {
+	static final String BRAND = "Boss Trip Tracker";
+	private static final String BRAND_NOTE = "for RuneLite";
+	/**
+	 * How tall the line {@link #brand} draws is.
+	 */
+	static final int BRAND_LINE = 16;
+
 	private CardPaint()
 	{
 	}
@@ -30,6 +38,37 @@ final class CardPaint
 		g.setFont(font);
 		g.setColor(color);
 		g.drawString(text, x, baseline);
+	}
+
+	/**
+	 * Text at a whole multiple of its size, which keeps the pixel fonts sharp.
+	 */
+	static void textScaled(Graphics2D g, Font font, Color color, String text, int x, int baseline, int scale)
+	{
+		Graphics2D scaled = (Graphics2D) g.create();
+		try
+		{
+			scaled.translate(x, baseline);
+			scaled.scale(scale, scale);
+			text(scaled, font, color, text, 0, 0);
+		}
+		finally
+		{
+			scaled.dispose();
+		}
+	}
+
+	/**
+	 * The line every card ends with: the plugin's name, set apart from the note beside it.
+	 *
+	 * @return how wide it was drawn
+	 */
+	static int brand(Graphics2D g, Font bold, Font small, int x, int baseline)
+	{
+		text(g, bold, ColorScheme.BRAND_ORANGE, BRAND, x, baseline);
+		int width = width(g, bold, BRAND) + 5;
+		text(g, small, UiFormat.MUTED_TEXT, BRAND_NOTE, x + width, baseline);
+		return width + width(g, small, BRAND_NOTE);
 	}
 
 	static void textRight(Graphics2D g, Font font, Color color, String text, int right, int baseline)

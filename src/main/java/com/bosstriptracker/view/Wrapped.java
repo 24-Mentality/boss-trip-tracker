@@ -4,7 +4,6 @@ import com.bosstriptracker.boss.AllTimeSource;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.KillContext;
-import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.LuckTier;
@@ -22,7 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.IntToLongFunction;
@@ -58,6 +56,10 @@ public class Wrapped
 	 * something to say. More would make the image too tall to read once shared.
 	 */
 	public static final int MAX_HIGHLIGHTS = 8;
+	/**
+	 * The uniques a card lists by name with what they were worth; any more are counted.
+	 */
+	public static final int TOP_UNIQUES = 5;
 	/**
 	 * A record's kills can run this far short of the kill count and the boss still be new in the period.
 	 */
@@ -135,10 +137,6 @@ public class Wrapped
 		Long at;
 		LocalDate day;
 		/**
-		 * An hour of the day, 0 to 23.
-		 */
-		Integer hour;
-		/**
 		 * Its figure: coins, a count or milliseconds.
 		 */
 		long amount;
@@ -185,14 +183,6 @@ public class Wrapped
 		long net;
 	}
 
-	@Value
-	public static class DeathLine
-	{
-		String bossName;
-		long at;
-		long cost;
-	}
-
 	/**
 	 * The least likely run of kills without a unique.
 	 */
@@ -208,18 +198,27 @@ public class Wrapped
 		double chance;
 	}
 
+	/**
+	 * A unique or pet received in the period.
+	 */
 	@Value
 	public static class Drop
 	{
 		int itemId;
+		/**
+		 * Null when the name isn't known.
+		 */
+		String itemName;
+		/**
+		 * The boss it came from; null for a pet.
+		 */
+		String bossName;
 		int count;
-	}
-
-	@Value
-	public static class Day
-	{
-		LocalDate day;
-		int kills;
+		/**
+		 * What all of them were worth: at the price recorded for those on tracked trips, at today's for those only
+		 * RuneLite's Loot Tracker has. 0 for a pet.
+		 */
+		long value;
 	}
 
 	/**
@@ -273,7 +272,7 @@ public class Wrapped
 	long recordLoot;
 	int recordKills;
 	/**
-	 * By loot, most first; only filled when RuneLite's records add something, else empty.
+	 * By loot, most first: the tracked trips', and what RuneLite's records add to them.
 	 */
 	@Builder.Default
 	List<LootLine> lootByBoss = Collections.emptyList();
@@ -293,14 +292,16 @@ public class Wrapped
 	TripLine bestTrip;
 	DropLine biggestDrop;
 	BossDeaths mostDeaths;
-	DeathLine worstDeath;
 	Streak driest;
 	/**
-	 * Uniques received, most valuable bosses' first as tracked; then {@link #pets}.
+	 * Uniques received, those worth most in all first; then {@link #pets}.
 	 */
 	List<Drop> uniques;
 	List<Drop> pets;
-	Day busiestDay;
+	/**
+	 * The icon of the boss fought longest, for the card's header; 0 for none. It stays when "Most played" is left off.
+	 */
+	int iconItemId;
 	long createdAt;
 
 	public boolean hasRecords()
@@ -316,9 +317,22 @@ public class Wrapped
 		return loot + recordLoot;
 	}
 
+	/**
+	 * Everything completed on tracked trips, whatever each boss counts in.
+	 */
+	public int trackedKills()
+	{
+		return units.values().stream().mapToInt(Integer::intValue).sum();
+	}
+
 	public int allKills()
 	{
-		return units.values().stream().mapToInt(Integer::intValue).sum() + recordKills;
+		return trackedKills() + recordKills;
+	}
+
+	public long uniqueValue()
+	{
+		return uniques.stream().mapToLong(Drop::getValue).sum();
 	}
 
 	public int uniqueCount()
@@ -348,7 +362,10 @@ public class Wrapped
 		List<Fact> kept = new ArrayList<>();
 		for (Fact fact : facts)
 		{
-			if (!hidden.contains(fact.getSection()))
+			// A month card's most profitable day stands in for the month; not twice when the day is ticked as well
+			boolean repeated = fact.getSection() == WrappedSection.BEST_MONTH && WrappedFacts.DAY_OF_MONTH.equals(fact.getDetail())
+				&& !hidden.contains(WrappedSection.BEST_DAY);
+			if (!hidden.contains(fact.getSection()) && !repeated)
 			{
 				kept.add(fact);
 			}
@@ -370,17 +387,9 @@ public class Wrapped
 		{
 			card.mostDeaths(null);
 		}
-		if (hidden.contains(WrappedSection.WORST_DEATH))
-		{
-			card.worstDeath(null);
-		}
 		if (hidden.contains(WrappedSection.DRIEST_STREAK))
 		{
 			card.driest(null);
-		}
-		if (hidden.contains(WrappedSection.BUSIEST_DAY))
-		{
-			card.busiestDay(null);
 		}
 		if (hidden.contains(WrappedSection.UNIQUES))
 		{
@@ -425,11 +434,9 @@ public class Wrapped
 		TripLine bestTrip = null;
 		DropLine biggestDrop = null;
 		BossDeaths mostDeaths = null;
-		DeathLine worstDeath = null;
 		Streak driest = null;
-		Map<Integer, Integer> uniques = new LinkedHashMap<>();
+		Map<Integer, UniqueTally> uniques = new LinkedHashMap<>();
 		Map<Integer, Integer> pets = new LinkedHashMap<>();
-		Map<LocalDate, Integer> killsByDay = new TreeMap<>();
 
 		for (Source source : sources)
 		{
@@ -472,16 +479,8 @@ public class Wrapped
 				{
 					bestTrip = new TripLine(boss.getDisplayName(), trip.getStartedAt(), net);
 				}
-				for (DeathRecord death : trip.getDeaths())
-				{
-					if (death.totalCost() > 0 && (worstDeath == null || death.totalCost() > worstDeath.getCost()))
-					{
-						worstDeath = new DeathLine(boss.getDisplayName(), death.getAt(), death.totalCost());
-					}
-				}
 				for (Kill kill : trip.getKills())
 				{
-					killsByDay.merge(day(kill.getEndedAt(), zone), 1, Integer::sum);
 					for (ItemEntry entry : kill.getLoot())
 					{
 						long value = Valuation.RECORDED.loot(entry);
@@ -492,7 +491,8 @@ public class Wrapped
 						}
 						if (boss.isUnique(entry.getItemId()))
 						{
-							uniques.merge(entry.getItemId(), (int) entry.getQuantity(), Integer::sum);
+							uniques.computeIfAbsent(entry.getItemId(), UniqueTally::new)
+								.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
 						}
 					}
 					ExpectedDrop pet = boss.getPet();
@@ -588,7 +588,7 @@ public class Wrapped
 				extraLoot += extra * price;
 				if (boss != null && boss.isUnique(itemId))
 				{
-					uniques.merge(itemId, (int) extra, Integer::sum);
+					uniques.computeIfAbsent(itemId, UniqueTally::new).add(name, (int) extra, extra * price);
 				}
 				if (price > dearest)
 				{
@@ -633,40 +633,19 @@ public class Wrapped
 			}
 			facts.add(Fact.builder().section(WrappedSection.NEW_BOSSES).names(names).amount(names.size()).build());
 		}
-		LootTally richest = null;
-		int rich = 0;
-		for (LootTally line : lootLines.values())
-		{
-			if (line.kills >= WrappedFacts.MIN_COMPARED_KILLS && line.loot > 0)
-			{
-				rich++;
-				if (richest == null || line.loot * richest.kills > richest.loot * line.kills)
-				{
-					richest = line;
-				}
-			}
-		}
-		if (rich > 1)
-		{
-			facts.add(Fact.builder().section(WrappedSection.RICHEST_BOSS).name(richest.name)
-				.amount(Math.round((double) richest.loot / richest.kills)).words(richest.words).build());
-		}
 		facts.sort(Comparator.comparing(Fact::getSection));
 
 		List<LootLine> lootByBoss = new ArrayList<>();
-		if (recordLoot > 0 || recordKills > 0)
+		for (LootTally line : lootLines.values())
 		{
-			for (LootTally line : lootLines.values())
+			if (line.loot > 0)
 			{
-				if (line.loot > 0)
-				{
-					lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.trackedKills,
-						line.words));
-				}
+				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.trackedKills,
+					line.words));
 			}
-			lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed().thenComparing(LootLine::getName));
-			lootByBoss = new ArrayList<>(lootByBoss.subList(0, Math.min(TOP_BOSSES, lootByBoss.size())));
 		}
+		lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed().thenComparing(LootLine::getName));
+		lootByBoss = new ArrayList<>(lootByBoss.subList(0, Math.min(TOP_BOSSES, lootByBoss.size())));
 
 		BossLine bestBoss = null;
 		for (BossLine boss : bosses)
@@ -678,14 +657,14 @@ public class Wrapped
 			}
 		}
 		bosses.sort(Comparator.comparingLong(BossLine::getActiveMs).reversed());
-		Day busiest = null;
-		for (Map.Entry<LocalDate, Integer> e : killsByDay.entrySet())
+		List<Drop> received = new ArrayList<>();
+		for (UniqueTally unique : uniques.values())
 		{
-			if (busiest == null || e.getValue() > busiest.getKills())
-			{
-				busiest = new Day(e.getKey(), e.getValue());
-			}
+			received.add(new Drop(unique.itemId, itemNames.apply(unique.itemId), unique.bossName, unique.count, unique.value));
 		}
+		received.sort(Comparator.comparingLong(Drop::getValue).reversed());
+		List<Drop> petDrops = new ArrayList<>();
+		pets.forEach((itemId, count) -> petDrops.add(new Drop(itemId, itemNames.apply(itemId), null, count, 0)));
 		Map<String, Integer> sortedUnits = new LinkedHashMap<>();
 		units.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
 			.forEach(e -> sortedUnits.put(e.getKey(), e.getValue()));
@@ -710,11 +689,10 @@ public class Wrapped
 			.bestTrip(bestTrip)
 			.biggestDrop(biggestDrop)
 			.mostDeaths(mostDeaths)
-			.worstDeath(worstDeath)
 			.driest(driest)
-			.uniques(drops(uniques))
-			.pets(drops(pets))
-			.busiestDay(busiest)
+			.uniques(received)
+			.pets(petDrops)
+			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId())
 			.createdAt(now)
 			.build();
 	}
@@ -762,6 +740,32 @@ public class Wrapped
 						pool.merge(canonical.applyAsInt(entry.getItemId()), entry.getQuantity(), Long::sum);
 					}
 				}
+			}
+		}
+	}
+
+	/**
+	 * One unique's count and worth in the period, from whichever bosses gave it.
+	 */
+	private static final class UniqueTally
+	{
+		final int itemId;
+		String bossName;
+		int count;
+		long value;
+
+		UniqueTally(int itemId)
+		{
+			this.itemId = itemId;
+		}
+
+		void add(String boss, int quantity, long worth)
+		{
+			count += quantity;
+			value += worth;
+			if (bossName == null)
+			{
+				bossName = boss;
 			}
 		}
 	}
@@ -843,13 +847,6 @@ public class Wrapped
 			}
 		}
 		return worstRun == 0 ? null : new Streak(boss.getDisplayName(), worstRun, Words.of(boss), worstChance);
-	}
-
-	private static List<Drop> drops(Map<Integer, Integer> counts)
-	{
-		List<Drop> drops = new ArrayList<>();
-		counts.forEach((itemId, count) -> drops.add(new Drop(itemId, count)));
-		return drops;
 	}
 
 	private static LocalDate day(long at, ZoneId zone)

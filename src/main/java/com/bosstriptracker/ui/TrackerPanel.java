@@ -164,7 +164,7 @@ public class TrackerPanel extends PluginPanel
 		header.setBorder(BorderFactory.createEmptyBorder(6, 5, 0, 5));
 		shareButton.setDisabledIcon(new CameraIcon(UiFormat.MUTED_TEXT.darker()));
 		shareButton.setToolTipText("Share card: copies an image of this boss's stats to your clipboard, ready to paste"
-			+ " into Discord, and saves it to your screenshots folder");
+			+ " into Discord, and saves it to your screenshots folder, in Boss Trip Tracker under the boss's name");
 		shareButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		shareButton.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 2));
 		shareButton.setEnabled(false);

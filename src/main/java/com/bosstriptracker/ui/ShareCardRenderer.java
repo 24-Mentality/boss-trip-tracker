@@ -351,14 +351,14 @@ final class ShareCardRenderer
 
 	private static int footer()
 	{
-		return 12;
+		return CardPaint.BRAND_LINE;
 	}
 
 	private void drawFooter(Graphics2D g, ShareCard card, int y)
 	{
-		text(g, small, UiFormat.MUTED_TEXT, "Boss Trip Tracker for RuneLite", PAD + 2, y + 10);
+		CardPaint.brand(g, bold, small, PAD + 2, y + 13);
 		textRight(g, small, UiFormat.MUTED_TEXT, CARD_DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)),
-			WIDTH - PAD - 2, y + 10);
+			WIDTH - PAD - 2, y + 13);
 	}
 
 	// ---- Drawing helpers ----

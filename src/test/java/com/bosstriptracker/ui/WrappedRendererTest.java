@@ -1,6 +1,7 @@
 package com.bosstriptracker.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.Wrapped;
@@ -189,9 +190,6 @@ public class WrappedRendererTest
 		LocalDate day = LocalDate.of(2026, 9, 23);
 		String boss = "Thermonuclear Smoke Devil";
 		return Arrays.asList(
-			Wrapped.Fact.builder().section(WrappedSection.FASTEST_KILL).name(boss).at(at).amount(3_723_400L).words(DELVES).build(),
-			Wrapped.Fact.builder().section(WrappedSection.LUCKIEST_DROP).name("Tumeken's shadow (uncharged)").detail(boss)
-				.amount(12_345).words(DELVES).chance(1 / 1234.5).build(),
 			Wrapped.Fact.builder().section(WrappedSection.DEATHLESS_RUN).name(boss).amount(12_345).words(DELVES).build(),
 			Wrapped.Fact.builder().section(WrappedSection.BEST_DAY).day(day).amount(1_234_500_000L).build(),
 			Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).name("Extended super antifire").amount(123_456)
@@ -202,15 +200,10 @@ public class WrappedRendererTest
 			Wrapped.Fact.builder().section(WrappedSection.LUCK).amount(1_234).chance(1_234.5).tier(LuckTier.LUCKY_AS_RUCK).build(),
 			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build(),
 			Wrapped.Fact.builder().section(WrappedSection.BEST_TRIP_RATE).name(boss).at(at).amount(1_234_500_000L).build(),
-			Wrapped.Fact.builder().section(WrappedSection.WORST_TRIP).name(boss).at(at).amount(-123_400_000L).build(),
-			Wrapped.Fact.builder().section(WrappedSection.CHEAPEST_BOSS).name(boss).amount(1_234_500L).words(DELVES).build(),
 			Wrapped.Fact.builder().section(WrappedSection.BIGGEST_TRIP).name(boss).at(at).amount(1_234).words(DELVES).build(),
 			Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).name("Extended super antifire").amount(1_234_500_000L).build(),
 			Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).name("Scythe of vitur").amount(1_234_567).build(),
-			Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).name("Tumeken's shadow").amount(9).chance(1).build(),
-			Wrapped.Fact.builder().section(WrappedSection.BUSIEST_HOUR).hour(23).amount(12_345).build(),
-			Wrapped.Fact.builder().section(WrappedSection.LONGEST_DAY).day(day).amount(23 * 3_600_000L + 59 * 60_000L).build(),
-			Wrapped.Fact.builder().section(WrappedSection.RICHEST_BOSS).name(boss).amount(1_234_500_000L).words(DELVES).build());
+			Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).name("Tumeken's shadow").amount(9).chance(1).build());
 	}
 
 	/**
@@ -220,11 +213,13 @@ public class WrappedRendererTest
 	public void eachHighlightFits()
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
-		Wrapped bare = full().toBuilder().bestBoss(null).bestTrip(null).biggestDrop(null).mostDeaths(null).worstDeath(null)
-			.driest(null).busiestDay(null).build();
+		Wrapped bare = full().toBuilder().bestBoss(null).bestTrip(null).biggestDrop(null).mostDeaths(null).driest(null).build();
 		int none = tall(renderer, bare, WrappedRendererTest::placeholderIcon).getHeight();
-		List<Wrapped.Fact> facts = everyFact();
-		assertEquals(18, facts.size());
+		List<Wrapped.Fact> facts = new ArrayList<>(everyFact());
+		// A month card's most profitable day, in the place of a year card's month
+		facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail("day").day(LocalDate.of(2026, 9, 23))
+			.amount(-1_234_500_000L).build());
+		assertEquals(12, facts.size());
 		for (Wrapped.Fact fact : facts)
 		{
 			BufferedImage image = tall(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
@@ -249,42 +244,55 @@ public class WrappedRendererTest
 		List<String> captions = renderer.highlightCaptions(g, all);
 		assertEquals(Wrapped.MAX_HIGHLIGHTS, captions.size());
 		List<String> onToStartWith = Arrays.asList("Most profitable boss per hour", "Most profitable trip",
-			"Most valuable drop · Thermonuclear Smoke Devil", "Luckiest drop · 12,345 delves after the one before",
-			"Driest streak · 1 in 1,235 go this long without a unique", "Most deaths at one boss", "Most expensive death",
-			"Busiest day · kills, delves and raids");
+			"Most valuable drop · Thermonuclear Smoke Devil", "Most profitable month", "Most used food or potion",
+			"Most spent on one supply", "Most charges used", "Most used weapon");
 		assertEquals(onToStartWith, captions);
 		// With only what is ticked by default, the card is the same: the ones on to start with fill it
 		assertEquals(onToStartWith, renderer.highlightCaptions(g, all.without(WrappedSection.defaults())));
 
 		// Unticking the ones above lets the next through
 		Set<WrappedSection> hidden = EnumSet.of(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BIGGEST_DROP,
-			WrappedSection.LUCKIEST_DROP, WrappedSection.DRIEST_STREAK, WrappedSection.MOST_DEATHS, WrappedSection.WORST_DEATH,
-			WrappedSection.BUSIEST_DAY);
+			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
+			WrappedSection.FAVOURITE_WEAPON);
 		captions = renderer.highlightCaptions(g, all.without(hidden));
-		assertEquals(Arrays.asList("Fastest delve", "Longest run without dying", "Most profitable day",
-			"First killed in September 2026 · 12 bosses", "Luck on uniques · 1234.5 expected", "Most profitable month",
-			"Highest GP/hr on a trip", "Most delves in one trip · 27 Sep"), captions);
+		assertEquals(Arrays.asList("Driest streak · 1 in 1,235 go this long without a unique", "Most deaths at one boss",
+			"Longest run without dying", "Most profitable day", "First killed in September 2026 · 12 bosses",
+			"Luck on uniques · 1234.5 expected", "Highest GP/hr on a trip", "Most delves in one trip · 27 Sep"), captions);
 		// And those are off until ticked
 		assertTrue(renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden)).isEmpty());
 		g.dispose();
 	}
 
+	/**
+	 * A month card's most profitable day stands where a year card has its most profitable month; ticking the day
+	 * itself doesn't list it twice.
+	 */
 	@Test
-	public void whatTheBossesCountInIsSaidInFull()
+	public void aMonthCardsBestDayStandsInForTheMonth()
 	{
-		assertEquals("kills", WrappedRenderer.unitWords(Collections.emptyList()));
-		assertEquals("delves", WrappedRenderer.unitWords(Collections.singletonList("delves")));
-		assertEquals("kills and delves", WrappedRenderer.unitWords(Arrays.asList("kills", "delves")));
-		assertEquals("kills, delves and raids", WrappedRenderer.unitWords(Arrays.asList("kills", "delves", "raids")));
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		LocalDate day = LocalDate.of(2026, 9, 23);
+		Wrapped month = full().toBuilder().facts(Arrays.asList(
+			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail("day").day(day).amount(1_234_500L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_DAY).day(day).amount(1_234_500L).build())).build();
+		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
+		List<String> captions = renderer.highlightCaptions(g, month.without(WrappedSection.defaults()));
+		assertEquals(1, Collections.frequency(captions, "Most profitable day"));
+		assertTrue(!captions.contains("Most profitable month"));
+		Set<WrappedSection> ticked = WrappedSection.defaults();
+		ticked.remove(WrappedSection.BEST_DAY);
+		assertEquals(1, Collections.frequency(renderer.highlightCaptions(g, month.without(ticked)), "Most profitable day"));
+		g.dispose();
 	}
 
 	@Test
-	public void hoursOfTheDayReadOnATwelveHourClock()
+	public void aLongMonthIsSaidShorterWhenTheHeaderNeedsTheRoom()
 	{
-		assertEquals("12 am", WrappedRenderer.hour(0));
-		assertEquals("9 am", WrappedRenderer.hour(9));
-		assertEquals("12 pm", WrappedRenderer.hour(12));
-		assertEquals("11 pm", WrappedRenderer.hour(23));
+		assertEquals("Dec 2026", WrappedRenderer.shortPeriod("December 2026"));
+		assertEquals("Sep 2026", WrappedRenderer.shortPeriod("September 2026"));
+		assertNull(WrappedRenderer.shortPeriod("May 2026"));
+		assertNull(WrappedRenderer.shortPeriod("2026"));
+		assertNull(WrappedRenderer.shortPeriod("All-time PvM"));
 	}
 
 	@Test
@@ -310,7 +318,8 @@ public class WrappedRendererTest
 		List<Wrapped.Drop> uniques = new ArrayList<>();
 		for (int i = 0; i < 9; i++)
 		{
-			uniques.add(new Wrapped.Drop(100 + i, i % 3 + 1));
+			uniques.add(new Wrapped.Drop(100 + i, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil", i % 3 + 7,
+				1_234_500_000L - i));
 		}
 		return Wrapped.builder()
 			.title("September 2026 Wrapped")
@@ -336,11 +345,10 @@ public class WrappedRendererTest
 			.bestTrip(new Wrapped.TripLine("Doom of Mokhaiotl", 1_790_500_000_000L, 1_234_500_000L))
 			.biggestDrop(new Wrapped.DropLine(300, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil", 1_234_500_000L))
 			.mostDeaths(new Wrapped.BossDeaths("Thermonuclear Smoke Devil", 1_234))
-			.worstDeath(new Wrapped.DeathLine("Fractured Archive", 1_790_500_000_000L, 500_000))
 			.driest(new Wrapped.Streak("Doom of Mokhaiotl", 12_345, DELVES, 1 / 1234.5))
 			.uniques(uniques)
-			.pets(Collections.singletonList(new Wrapped.Drop(200, 1)))
-			.busiestDay(new Wrapped.Day(LocalDate.of(2026, 9, 23), 1_234))
+			.pets(Collections.singletonList(new Wrapped.Drop(200, "Smolcano", null, 1, 0)))
+			.iconItemId(1)
 			.createdAt(NOW)
 			.build();
 	}
