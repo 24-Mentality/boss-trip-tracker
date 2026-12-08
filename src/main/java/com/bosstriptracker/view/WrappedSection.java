@@ -26,9 +26,11 @@ public enum WrappedSection
 	MOST_DEATHS("Most deaths at one boss", Kind.HIGHLIGHT, true),
 	RANK_GAINED("Most hiscore ranks gained (Wise Old Man)", Kind.HIGHLIGHT, true),
 	BEST_RANK("Best hiscore rank (Wise Old Man)", Kind.HIGHLIGHT, true),
-	KC_MILESTONE("Kill count milestone passed", Kind.HIGHLIGHT, true),
+	// These three in this order, so a year's card and a month's fill a spare place with the same kind of line: most
+	// months pass no round kill count
 	NEW_LOG_SLOTS("New collection log slots", Kind.HIGHLIGHT, true),
 	RETURN_ON_SUPPLIES("Loot for every GP spent", Kind.HIGHLIGHT, true),
+	KC_MILESTONE("Kill count milestone passed", Kind.HIGHLIGHT, true),
 	MOST_OF_ONE_UNIQUE("Most of one unique", Kind.HIGHLIGHT, false),
 	POTIONS_DRUNK("Potions drunk and food eaten", Kind.HIGHLIGHT, false),
 	BEST_WEEKDAY("Most profitable weekday", Kind.HIGHLIGHT, false),

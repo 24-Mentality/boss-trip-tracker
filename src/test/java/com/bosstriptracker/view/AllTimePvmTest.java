@@ -362,7 +362,7 @@ public class AllTimePvmTest
 			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
 			WrappedSection.LUCK, WrappedSection.MOST_DEATHS), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
 		assertEquals(9, Wrapped.MAX_HIGHLIGHTS);
-		assertEquals(Arrays.asList(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.KC_MILESTONE,
-			WrappedSection.NEW_LOG_SLOTS, WrappedSection.RETURN_ON_SUPPLIES), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
+		assertEquals(Arrays.asList(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.NEW_LOG_SLOTS,
+			WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.KC_MILESTONE), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}
 }

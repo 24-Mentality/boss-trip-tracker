@@ -31,6 +31,7 @@ import com.bosstriptracker.pricing.PriceBasis;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
+import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.ProfitGoalView;
@@ -42,6 +43,7 @@ import com.bosstriptracker.view.Splits;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.ViewBuilder;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,6 +52,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -211,6 +214,20 @@ public class TripTracker
 	 */
 	private AllTimeCounts allTimeCache;
 	private String allTimeCacheKey;
+	/**
+	 * Goes up whenever RuneLite's records may have changed, so what is worked out from all of them is read again.
+	 */
+	private long recordsVersion;
+	/**
+	 * The Home tab, worked out again only when the history, RuneLite's records, the prices used or the day change.
+	 */
+	private HomeView homeCache;
+	private String homeCacheKey;
+	private Valuation homeValuation;
+	/**
+	 * RuneLite's records could be read when the Home tab was last worked out (logged in, prices loaded).
+	 */
+	private boolean homeReadable;
 	private List<TripView> historyViews = Collections.emptyList();
 
 	private final DeathRecapStore recapStore;
@@ -810,7 +827,45 @@ public class TripTracker
 	private AllTimeCounts everything(BossDefinition boss, BossHistory bossHistory)
 	{
 		AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), null), boss.recordKillUnits());
-		return CollectionLogMerge.merge(record, bossHistory == null ? null : bossHistory.getCollectionLog(), boss, null);
+		return SharedLogDrops.add(CollectionLogMerge.merge(record, bossHistory == null ? null : bossHistory.getCollectionLog(), boss, null),
+			sharedLogDrops(boss));
+	}
+
+	/**
+	 * Every boss with drops that several Collection Log pages list, as {@link SharedLogDrops} reads them.
+	 */
+	private List<SharedLogDrops.Page> sharedLogPages()
+	{
+		List<SharedLogDrops.Page> pages = new ArrayList<>();
+		for (BossDefinition other : registry.all())
+		{
+			if (!SharedLogDrops.hasShared(other))
+			{
+				continue;
+			}
+			BossHistory history = s.history == null ? null : s.history.getBosses().get(other.getId());
+			Integer killCount = null;
+			for (AllTimeSource source : other.getAllTimeSources())
+			{
+				Integer saved = allTimeRecords.killCount(source.getKillCountKey());
+				if (saved != null)
+				{
+					killCount = killCount == null ? saved : Integer.valueOf(killCount + saved);
+				}
+			}
+			pages.add(new SharedLogDrops.Page(other, AllTimeRecords.inUnits(allTimeRecords.read(other.getAllTimeSources(), null),
+				other.recordKillUnits()), killCount, history == null ? null : history.getCollectionLog()));
+		}
+		return pages;
+	}
+
+	/**
+	 * What the Collection Log has of a boss's shared drops beyond every Loot Tracker record, when this boss is where it
+	 * most likely dropped; null for a boss with no such drops.
+	 */
+	private Map<Integer, Integer> sharedLogDrops(BossDefinition boss)
+	{
+		return SharedLogDrops.hasShared(boss) ? SharedLogDrops.credit(sharedLogPages()).get(boss.getId()) : null;
 	}
 
 	/**
@@ -1187,6 +1242,24 @@ public class TripTracker
 				}
 			}
 		}
+		// Another boss's record: the Home tab's totals take it in. A Loot Tracker record only counts when the game keeps
+		// a kill count under its name, which it doesn't for the monsters killed between bosses
+		if (!AllTimeRecords.LOOT_TRACKER_GROUP.equals(group) || hasKillCount(key))
+		{
+			s.viewDirty = true;
+		}
+	}
+
+	private boolean hasKillCount(String lootTrackerKey)
+	{
+		for (String prefix : new String[]{"drops_NPC_", "drops_EVENT_"})
+		{
+			if (lootTrackerKey.startsWith(prefix))
+			{
+				return allTimeRecords.killCount(lootTrackerKey.substring(prefix.length()).toLowerCase(Locale.ROOT)) != null;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -1355,6 +1428,11 @@ public class TripTracker
 		}
 
 		prune(tick, now);
+		if (homeCache != null && !homeReadable && prices.pricesLoaded())
+		{
+			// RuneLite's prices arrive a little after login: the Home tab's boss kills and loot can be read now
+			s.viewDirty = true;
+		}
 		// At most once a second: charges and supplies change on almost every tick in a fight
 		if ((s.viewDirty || s.historyDirty) && now - lastPushAt >= PUSH_INTERVAL_MS)
 		{
@@ -2879,6 +2957,7 @@ public class TripTracker
 			.historyTotal(historyTotal)
 			.lifetime(lifetime)
 			.profitGoal(profitGoal(boss, lifetime))
+			.home(home(valuation))
 			.valueNote(s.history == null ? null : s.priceBasis.note())
 			.lootCaption(s.priceBasis.lootCaption())
 			.uniqueNames(uniqueNames(boss))
@@ -2902,16 +2981,37 @@ public class TripTracker
 	{
 		BossHistory history = s.history == null ? null : s.history.getBosses().get(boss.getId());
 		CollectionLogSnapshot log = history == null ? null : history.getCollectionLog();
-		String key = boss.getId() + "/" + s.selectedVariant + "/" + (log == null ? 0 : log.getReadAt());
+		// A boss whose drops are on other bosses' pages too reads those pages as well
+		boolean shared = s.selectedVariant == null && SharedLogDrops.hasShared(boss);
+		String key = boss.getId() + "/" + s.selectedVariant + "/" + (log == null ? 0 : log.getReadAt())
+			+ (shared ? "/" + sharedLogReadAt() : "");
 		if (!key.equals(allTimeCacheKey))
 		{
 			// The Collection Log page fills in what the Loot Tracker has lost (it forgets a boss a year after the last drop)
 			AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), s.selectedVariant),
 				boss.recordKillUnits());
-			allTimeCache = CollectionLogMerge.merge(record, log, boss, s.selectedVariant);
+			AllTimeCounts merged = CollectionLogMerge.merge(record, log, boss, s.selectedVariant);
+			allTimeCache = shared ? SharedLogDrops.add(merged, sharedLogDrops(boss)) : merged;
 			allTimeCacheKey = key;
 		}
 		return allTimeCache;
+	}
+
+	/**
+	 * When the pages with drops shared between bosses were read, as one number that changes when any is read again.
+	 */
+	private long sharedLogReadAt()
+	{
+		long readAt = 0;
+		for (BossDefinition other : registry.all())
+		{
+			BossHistory history = s.history == null || !SharedLogDrops.hasShared(other) ? null : s.history.getBosses().get(other.getId());
+			if (history != null && history.getCollectionLog() != null)
+			{
+				readAt = 31 * readAt + history.getCollectionLog().getReadAt();
+			}
+		}
+		return readAt;
 	}
 
 	/**
@@ -2978,6 +3078,47 @@ public class TripTracker
 	private void allTimeRecordsInvalid()
 	{
 		allTimeCacheKey = null;
+		recordsVersion++;
+	}
+
+	/**
+	 * The Home tab: the account across every boss, from the finished trips as they are shown and RuneLite's records.
+	 * Null while no history is loaded.
+	 */
+	private HomeView home(Valuation valuation)
+	{
+		if (s.history == null)
+		{
+			return null;
+		}
+		boolean readable = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded();
+		String key = s.historyVersion + "/" + recordsVersion + "/" + readable + "/" + LocalDate.now();
+		if (homeCache == null || !key.equals(homeCacheKey) || homeValuation != valuation)
+		{
+			List<Wrapped.Source> sources = new ArrayList<>();
+			for (BossDefinition boss : registry.all())
+			{
+				BossHistory bossHistory = s.history.getBosses().get(boss.getId());
+				if (bossHistory == null)
+				{
+					continue;
+				}
+				List<Trip> shown = new ArrayList<>();
+				for (Trip trip : bossHistory.getTrips())
+				{
+					if (!trip.isOpen())
+					{
+						shown.add(viewBuilder.shown(boss, trip));
+					}
+				}
+				sources.add(new Wrapped.Source(boss, shown));
+			}
+			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, ZoneId.systemDefault(), System.currentTimeMillis());
+			homeCacheKey = key;
+			homeValuation = valuation;
+			homeReadable = readable;
+		}
+		return homeCache;
 	}
 
 	private String pauseText()

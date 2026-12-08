@@ -15,6 +15,11 @@ import net.runelite.client.ui.ColorScheme;
 final class CardPaint
 {
 	static final String BRAND = "Boss Trip Tracker";
+	/**
+	 * Before the name of a Wrapped or all-time card where it is drawn, so the image says which game it is about wherever
+	 * it is pasted. Not part of the card's file name: a colon can't be in one.
+	 */
+	static final String TITLE_PREFIX = "OSRS: ";
 	private static final String BRAND_NOTE = "for RuneLite";
 	/**
 	 * How tall the line {@link #brand} draws is.

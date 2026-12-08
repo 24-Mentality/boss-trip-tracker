@@ -16,6 +16,7 @@ import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.GoalView;
+import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.ItemView;
 import com.bosstriptracker.view.LifetimeView;
@@ -27,6 +28,7 @@ import com.bosstriptracker.view.SupplyCategory;
 import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
+import com.bosstriptracker.view.Words;
 import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
@@ -82,19 +84,23 @@ public class PanelFitTest
 			// As when the panel is opened in the sidebar
 			panel.onActivate();
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
-			for (int tab = 0; tab < 3; tab++)
+			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
 			{
 				panel.selectTab(tab);
 				check(panel, "tab " + tab, problems);
-				if (tab == 0)
+				if (tab == TrackerPanel.HOME)
+				{
+					preview(panel, "build/panel-home-preview.png", 640);
+				}
+				if (tab == TrackerPanel.TRIP)
 				{
 					preview(panel, "build/panel-preview.png", 420);
 				}
-				if (tab == 2)
+				if (tab == TrackerPanel.LIFETIME)
 				{
 					preview(panel, "build/panel-lifetime-preview.png", 1500);
 				}
-				if (tab == 1)
+				if (tab == TrackerPanel.HISTORY)
 				{
 					// An expanded History card: its boxes are a little narrower than the Trip tab's
 					expand(find(panel, TripCard.class));
@@ -104,7 +110,7 @@ public class PanelFitTest
 
 			// Paused states change button and status text
 			panel.update(worstCaseState(PanelState.Status.AFK_PAUSED, true));
-			panel.selectTab(0);
+			panel.selectTab(TrackerPanel.TRIP);
 			check(panel, "paused", problems);
 
 			// The profit card collapsed to net profit and net GP/hr
@@ -115,16 +121,16 @@ public class PanelFitTest
 
 			// The Nightmare: eight uniques and the pet on the luck card, variant chips under the dropdown
 			panel.update(nightmareState(worstCaseState(PanelState.Status.IN_TRIP, false)));
-			for (int tab = 0; tab < 3; tab++)
+			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
 			{
 				panel.selectTab(tab);
 				check(panel, "nightmare tab " + tab, problems);
 			}
-			panel.selectTab(0);
+			panel.selectTab(TrackerPanel.TRIP);
 
 			// The Theatre of Blood: a raid's History card and the team dry streak row, on both luck cards
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false, true));
-			for (int tab = 0; tab < 3; tab++)
+			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
 			{
 				panel.selectTab(tab);
 				check(panel, "raid tab " + tab, problems);
@@ -266,11 +272,13 @@ public class PanelFitTest
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			assertNull(find(panel, TripDetails.class));
 
-			// Opened on the Trip tab: the History tab's cards wait until it's shown
+			// Opened on the Home tab: the Trip tab's boxes and the History tab's cards wait until they're shown
 			panel.onActivate();
+			assertNull(find(panel, TripDetails.class));
+			panel.selectTab(TrackerPanel.TRIP);
 			assertNotNull(find(panel, TripDetails.class));
 			assertNull(find(panel, TripCard.class));
-			panel.selectTab(1);
+			panel.selectTab(TrackerPanel.HISTORY);
 			assertNotNull(find(panel, TripCard.class));
 
 			// "Show 50 more (12,344 older)" fits at sidebar width (with room for the button's own margins)
@@ -282,6 +290,43 @@ public class PanelFitTest
 			assertTrue(showMore.getText(), showMore.getFontMetrics(showMore.getFont()).stringWidth(showMore.getText()) + 30
 				<= showMore.getParent().getWidth());
 			panel.onDeactivate();
+		});
+	}
+
+	/**
+	 * The panel opens on Home. Entering a boss's area shows the Trip tab from there, but doesn't take you off History
+	 * or Lifetime unless the panel is being opened for you.
+	 */
+	@Test
+	public void enteringABossShowsTheTripTabFromHome() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			panel.onActivate();
+			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
+			assertNotNull(find(panel, HomePanel.class));
+			assertNull(find(panel, TripSummaryCard.class));
+			panel.showTripTabFromHome();
+			assertNotNull(find(panel, TripSummaryCard.class));
+
+			panel.selectTab(TrackerPanel.LIFETIME);
+			panel.showTripTabFromHome();
+			assertNull(find(panel, TripSummaryCard.class));
+			panel.showTripTab();
+			assertNotNull(find(panel, TripSummaryCard.class));
+
+			// The profit goal is the account's: on Home, no longer on the Trip tab
+			assertNull(find(panel, ProfitGoalCard.class));
+			panel.selectTab(TrackerPanel.HOME);
+			assertNotNull(find(panel, ProfitGoalCard.class));
+			// The Wrapped buttons moved with it
+			assertNotNull(find(panel, JButton.class, b -> "Customise...".equals(b.getText())));
+			panel.selectTab(TrackerPanel.LIFETIME);
+			assertNull(find(panel, JButton.class, b -> "Customise...".equals(b.getText())));
+			// Lifetime says what RuneLite's records have for the boss beside the tracked totals
+			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("All-time: KC 12,345")));
+			panel.shutDown();
 		});
 	}
 
@@ -426,6 +471,54 @@ public class PanelFitTest
 			.bosses(bosses)
 			.variant(NightmareBoss.PHOSANI)
 			.lifetime(state.getLifetime().toBuilder().dryness(dryness).choiceSummary("").polish(Collections.<PolishView>emptyList()).build())
+			.build();
+	}
+
+	/**
+	 * Every line of the Home tab at its widest: the longest boss name, the largest figures, a loss everywhere.
+	 */
+	private static HomeView worstCaseHome()
+	{
+		String longest = "";
+		Words words = Words.KILLS;
+		for (BossDefinition boss : BossRegistry.standard().all())
+		{
+			if (boss.getDisplayName().length() >= longest.length())
+			{
+				longest = boss.getDisplayName();
+			}
+			if (Words.of(boss).units().length() > words.units().length())
+			{
+				words = Words.of(boss);
+			}
+		}
+		List<HomeView.TripLine> recent = new ArrayList<>();
+		List<HomeView.BossLine> top = new ArrayList<>();
+		for (int i = 0; i < HomeView.RECENT_TRIPS; i++)
+		{
+			recent.add(new HomeView.TripLine("trip", BOSS.getId(), longest, BOSS.getIconItemId(), 1_790_000_000_000L, 999, words,
+				12L * 3_600_000, -12_400_000_000L));
+			top.add(new HomeView.BossLine(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 99_999, words, 999L * 3_600_000,
+				-12_400_000_000L));
+		}
+		HomeView.Period period = new HomeView.Period(9_999, 99_999, -12_400_000_000L, 12_600_000L);
+		return HomeView.builder()
+			.trips(99_999)
+			.kills(999_999)
+			.activeMs(9_999L * 3_600_000 + 59 * 60_000)
+			.net(-12_400_000_000L)
+			.deaths(99_999)
+			.trackedSince(1_790_750_000_000L)
+			.bossKills(999_999)
+			.bosses(99)
+			.allLoot(123_456_789_000L)
+			.lootSince(1_785_447_588_633L)
+			.week(period)
+			.month(period)
+			.recentTrips(recent)
+			.topBosses(top)
+			.luckiest(new HomeView.Luck(longest, 9_999, 6_004.4, 1))
+			.driest(new HomeView.Luck(longest, 9_999, 6_004.4, 1))
 			.build();
 	}
 
@@ -614,6 +707,7 @@ public class PanelFitTest
 			// Far behind a huge target, at a boss that makes little: the longest lines
 			.profitGoal(new ProfitGoalView(999_999_999_999L, 22486, "Scythe of vitur (uncharged)", -12_400_000_000L,
 				1_790_000_000_000L, 1_234, 1_234, "Phantom Muspah"))
+			.home(worstCaseHome())
 			// "Show 50 more (12,344 older)"
 			.historyTotal(12_345)
 			.lifetime(lifetime)

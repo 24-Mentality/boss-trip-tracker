@@ -529,18 +529,24 @@ public class BossTripTrackerPlugin extends Plugin
 	 */
 	private void lairEntered()
 	{
-		if (!config.openPanelOnEntry())
-		{
-			return;
-		}
+		boolean open = config.openPanelOnEntry();
 		NavigationButton button = navigationButton;
 		TrackerPanel trackerPanel = panel;
 		SwingUtilities.invokeLater(() ->
 		{
-			if (button != null && trackerPanel != null)
+			if (button == null || trackerPanel == null)
+			{
+				return;
+			}
+			if (open)
 			{
 				clientToolbar.openPanel(button);
 				trackerPanel.showTripTab();
+			}
+			else
+			{
+				// Not opened for you, but the trip is what you'd look for there now
+				trackerPanel.showTripTabFromHome();
 			}
 		});
 	}

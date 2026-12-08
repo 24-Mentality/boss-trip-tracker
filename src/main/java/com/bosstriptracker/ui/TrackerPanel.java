@@ -10,6 +10,7 @@ import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -38,13 +39,23 @@ import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 
 /**
- * Side panel with the boss dropdown and the Trip, History and Lifetime tabs pinned at the top, and the selected
- * tab scrolling below.
+ * Side panel with the boss dropdown and the Home, Trip, History and Lifetime tabs pinned at the top, and the
+ * selected tab scrolling below. Home is the account across every boss; the other three show the boss in the dropdown.
  * All methods run on the Swing thread.
  */
 public class TrackerPanel extends PluginPanel
 {
+	/**
+	 * The tabs by position.
+	 */
+	static final int HOME = 0;
+	static final int TRIP = 1;
+	static final int HISTORY = 2;
+	static final int LIFETIME = 3;
+	static final int TABS = 4;
+
 	private final ItemManager itemManager;
+	private final HomePanel homeTab;
 	private final CurrentTripPanel currentTab;
 	private final HistoryPanel historyTab;
 	private final LifetimePanel lifetimeTab;
@@ -69,9 +80,9 @@ public class TrackerPanel extends PluginPanel
 	private boolean active;
 	private int selectedTab;
 	/**
-	 * Tabs (Trip, History, Lifetime) that haven't been shown the latest state yet.
+	 * Tabs that haven't been shown the latest state yet.
 	 */
-	private final boolean[] staleTabs = {true, true, true};
+	private final boolean[] staleTabs = {true, true, true, true};
 	private boolean staleHeader = true;
 
 	public TrackerPanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, BossDefinition initialBoss)
@@ -83,9 +94,14 @@ public class TrackerPanel extends PluginPanel
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
 		this.itemManager = itemManager;
+		homeTab = new HomePanel(actions, () -> promptProfitGoal(actions), (bossId, tripId) -> showTrip(bossId, tripId, actions),
+			bossId ->
+			{
+				actions.selectBoss(bossId);
+				selectTab(LIFETIME);
+			});
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
-			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), () -> promptProfitGoal(actions),
-			recapActions(actions));
+			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), recapActions(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
 			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag, new TripCard.SplitMenu()
 			{
@@ -115,13 +131,15 @@ public class TrackerPanel extends PluginPanel
 		display.setBorder(BorderFactory.createEmptyBorder(4, 5, 5, 5));
 
 		MaterialTabGroup tabs = new MaterialTabGroup(display);
-		// The default wrapping row hides the third tab at sidebar width; equal columns always fit
-		tabs.setLayout(new GridLayout(1, 0));
+		// The default wrapping row hides the last tabs at sidebar width. One row, each tab as wide as its name needs
+		// and the room left over shared between them, fits all four
+		tabs.setLayout(new BoxLayout(tabs, BoxLayout.X_AXIS));
 		tabs.setBorder(BorderFactory.createEmptyBorder(4, 2, 2, 2));
-		MaterialTab current = new MaterialTab("Trip", tabs, currentTab);
-		MaterialTab history = new MaterialTab("History", tabs, historyTab);
-		MaterialTab lifetime = new MaterialTab("Lifetime", tabs, lifetimeTab);
-		MaterialTab[] allTabs = {current, history, lifetime};
+		MaterialTab home = new NarrowTab("Home", tabs, homeTab);
+		MaterialTab current = new NarrowTab("Trip", tabs, currentTab);
+		MaterialTab history = new NarrowTab("History", tabs, historyTab);
+		MaterialTab lifetime = new NarrowTab("Lifetime", tabs, lifetimeTab);
+		MaterialTab[] allTabs = {home, current, history, lifetime};
 		for (int i = 0; i < allTabs.length; i++)
 		{
 			int index = i;
@@ -135,7 +153,8 @@ public class TrackerPanel extends PluginPanel
 			});
 			tabs.addTab(allTabs[i]);
 		}
-		tabs.select(current);
+		// The account first; entering a boss's area shows its trip (showTripTab)
+		tabs.select(home);
 		tabGroup = tabs;
 		tripTab = current;
 
@@ -309,10 +328,13 @@ public class TrackerPanel extends PluginPanel
 		staleTabs[selectedTab] = false;
 		switch (selectedTab)
 		{
-			case 0:
+			case HOME:
+				homeTab.update(state);
+				break;
+			case TRIP:
 				currentTab.update(state, System.currentTimeMillis());
 				break;
-			case 1:
+			case HISTORY:
 				historyTab.update(state.getHistory(), state.getHistoryTotal(), state.getLifetime(), state.getTags(),
 					state.getTagFilter());
 				break;
@@ -511,7 +533,31 @@ public class TrackerPanel extends PluginPanel
 	{
 		historyTab.reveal(tripId);
 		actions.showTrip(tripId);
-		selectTab(1);
+		selectTab(HISTORY);
+	}
+
+	/**
+	 * The same from the Home tab, where the trip can be any boss's: that boss is shown first, with every one of its
+	 * trips (no chip or tag left filtering them).
+	 */
+	private void showTrip(String bossId, String tripId, PanelActions actions)
+	{
+		if (state != null && state.getBoss().getId().equals(bossId))
+		{
+			if (state.getVariant() != null)
+			{
+				actions.selectVariant(null);
+			}
+			if (state.getTagFilter() != null)
+			{
+				actions.selectTag(null);
+			}
+		}
+		else
+		{
+			actions.selectBoss(bossId);
+		}
+		showTrip(tripId, actions);
 	}
 
 	public PanelState getState()
@@ -533,7 +579,18 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * Selects a tab by position (0 Trip, 1 History, 2 Lifetime).
+	 * Shows the Trip tab if the panel is on Home; History and Lifetime are left as they are (you chose them).
+	 */
+	public void showTripTabFromHome()
+	{
+		if (selectedTab == HOME)
+		{
+			showTripTab();
+		}
+	}
+
+	/**
+	 * Selects a tab by position ({@link #HOME}, {@link #TRIP}, {@link #HISTORY}, {@link #LIFETIME}).
 	 */
 	void selectTab(int index)
 	{
@@ -707,6 +764,43 @@ public class TrackerPanel extends PluginPanel
 		if (choice == JOptionPane.YES_OPTION)
 		{
 			onClearHistory.run();
+		}
+	}
+
+	/**
+	 * A tab with less room beside its name than RuneLite's own, so that four fit across the sidebar.
+	 */
+	private static class NarrowTab extends MaterialTab
+	{
+		private static final int SIDE = 5;
+
+		NarrowTab(String name, MaterialTabGroup group, JPanel content)
+		{
+			super(name, group, content);
+			// The client's default label font, set here so the width is the same wherever it is measured
+			setFont(FontManager.getRunescapeFont());
+		}
+
+		@Override
+		public Insets getInsets()
+		{
+			return getInsets(new Insets(0, 0, 0, 0));
+		}
+
+		@Override
+		public Insets getInsets(Insets insets)
+		{
+			Insets own = super.getInsets(insets);
+			own.left = Math.min(own.left, SIDE);
+			own.right = Math.min(own.right, SIDE);
+			return own;
+		}
+
+		@Override
+		public Dimension getMaximumSize()
+		{
+			// Takes its share of whatever the row has left over
+			return new Dimension(Short.MAX_VALUE, getPreferredSize().height);
 		}
 	}
 

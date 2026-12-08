@@ -23,6 +23,9 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 - **Luck against the real drop rates:** uniques received vs expected with an exact luck tier,
   your dry streak and worst dry streak by your all-time kill count, and drop chances for each
   unique and the pet.
+- **Home:** your account across every boss on one tab: time, trips, net profit and deaths from
+  tracked trips, every boss kill and all the loot RuneLite has saved, this week and month, your
+  latest trips, the bosses that made most, your luckiest and driest boss, and your profit goal.
 - **History:** kills per day, week, month and year, a yearly heatmap, your best day (PB) per
   period, a profit chart and a card for every trip.
 - **Lifetime:** totals, all-time loot from RuneLite's Loot Tracker, supplies by category. Open the
@@ -30,8 +33,11 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   boss a year after its last drop, and the log keeps every unique, pet and kill count. The
   larger of the two counts is shown, and the Luck card says when the page was last read. (The
   Virtus pieces and Chromium ingot are on all four Forgotten Four pages with one shared count,
-  so for those each boss keeps the Loot Tracker's own count; a slot the log has filled still
-  counts as had on the **Cost of the log** card and its forecast.)
+  so for those each boss keeps the Loot Tracker's own count. When the log holds more of one
+  than the four Loot Tracker records together, the rest dropped on kills the Loot Tracker no
+  longer has; where can't be known, so it is put down to the boss it most likely came from:
+  the one with the most kills missing from its record, weighed by its drop rate. A slot the
+  log has filled still counts as had on the **Cost of the log** card and its forecast.)
 - **Records and costs:** each boss's record trips, what dying has cost, what the log has cost so
   far, and supply cost and profit per kill by month.
 - **GP/hr on rate:** what a boss pays you per hour with average luck (your own common loot,
@@ -44,7 +50,8 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 - **Splits (beta):** mark a team trip as a split and your uniques, and your teammates', count for
   your share of their value.
 - **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and see totals for one
-  tag; set a GP target or an item to save for and watch it fill across every boss.
+  tag; set a GP target or an item to save for and watch it fill across every boss, on the Home
+  tab or as a row of the overlay.
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
   and optional automatic screenshots after a unique or pet. Optionally, your own boss hiscore
   ranks on the Wrapped and all-time cards, looked up on Wise Old Man (off by default).
@@ -89,16 +96,129 @@ If something looks wrong at any boss, please open an issue.
 - **Overlay** (off by default): a small box on the game screen built like RuneLite's XP
   tracker box, with the boss icon and up to three rows, each picked from one list: kill goal
   stats (KPH, TTG, KC done or left), trip stats (current KC, trip time, trip KC, avg KC,
-  PB), the trip's net profit or net GP/hr, your KC today, this week or this month (tracked
+  PB), the trip's net profit or net GP/hr, your profit goal ("412M / 1B · 41%", whatever the
+  boss; hidden while no goal is set), your KC today, this week or this month (tracked
   kills, weeks from Monday), and your luck status (the Luck card's tier); rows 2 and 3 can also show nothing. With a goal set there is an optional progress bar.
   Turn it on with **Show overlay** in Configuration → Overlay and pick its rows there. Hold
   Alt and drag the box to move it. By default it only shows during a trip.
-- **Boss dropdown** (top of the panel): picks the boss shown in all three tabs. Entering a
+- **Boss dropdown** (top of the panel): picks the boss shown in the Trip, History and Lifetime
+  tabs (Home is every boss together). Entering a
   tracked boss's area selects it; otherwise your last choice is kept, so you can browse any
   boss's trips while a trip keeps tracking in the background. A green dot marks the boss with
   a trip in progress. Bosses with modes get a row of chips under the dropdown. A boss that
   hasn't been confirmed in game yet has a "beta" tag in the list and a note under the dropdown
   while it's shown.
+- **Home** (the first tab, shown when the panel opens; entering a boss's area switches to
+  **Trip**): your account across every boss.
+  - **Totals:** PvM time, trips, deaths and net profit over every finished trip this plugin
+    tracked, then **Boss kills** and **All loot** from RuneLite's own records (Chat Commands'
+    kill counts and the Loot Tracker's loot, at today's prices). Those two count every kill on
+    the account, on any client and from before the plugin was installed, for bosses tracked
+    here or not, so they are far larger than the tracked figures; they show "-" until you're
+    logged in and RuneLite's prices have loaded. Hover a label for what it counts.
+  - **Profit goal:** **Set a profit goal** takes an amount ("250m", "1.5b") or an item's name,
+    which sets the goal at that item's price now. It counts the net profit of every boss's
+    trips from the moment you set it, the trip in progress included, and shows how far along
+    you are and about how many trips and hours are left at the net profit per trip and per
+    hour of the boss in the dropdown. **Change** sets a new one or clears it. It can also be a
+    row of the overlay.
+  - **This week** (from Monday) and **This month:** kills (raids and delves counted in), net
+    profit and net GP/hr of the trips tracked in them.
+  - **Recent trips:** your last five finished trips at any boss, with kills and net profit.
+    Click one to open it in History (its boss is selected for you).
+  - **Top bosses by profit:** the five bosses your tracked trips made most at, with net GP/hr.
+    Click one to show that boss on the Lifetime tab.
+  - **Luck on uniques:** your luckiest and driest boss among those tracked here, all-time, by
+    the share of players with the same kills who are as lucky or as dry. Left out while no
+    boss stands out either way.
+  - **Wrapped** (the year and month buttons under **Share cards**): one image of every boss's tracked
+    trips this year (in January, last year) or this month. The top block has the icon of the
+    boss you fought longest, the card's name ("OSRS: 2026 Wrapped") and yours, and beside them the totals, each a
+    small label over its figure, the same eight on a year's card and a month's: PvM time spent,
+    kills (raids and delves counted in), trips and all loot, then loot, costs, deaths and net
+    profit. Under it: one list of your bosses by loot (the top six), each with
+    its kills and, for tracked trips, the time fighting and net GP/hr (from an hour of
+    fighting); up to nine highlights; and your five most valuable uniques (how many of each
+    and what they came to, under **Total Uniques**) and your pets. The highlights on to start
+    with are the most profitable boss per hour (an hour or more of fighting), the most
+    profitable trip, the most valuable single drop, the most profitable month (on a month card,
+    the month's most profitable day), the most used food or potion, the most spent on one
+    supply, the most charges used, your luck on uniques (with where that puts you: "top
+    5%" or "driest 12%" of players with the same kills) and the boss you died at most. Five
+    more are on and wait in line, taking a place when one of the first nine has nothing to say
+    or would repeat another, in the same order on a year's card and a month's: the
+    boss you climbed most hiscore ranks at and your best hiscore rank (both need **Hiscore
+    ranks from Wise Old Man**, below), new Collection Log slots (uniques and pets you had
+    never had before), the loot for every GP spent, and the highest round kill count you
+    passed (1,000 at the Maggot King). More can be ticked under **Customise...**: the unique you
+    received most often, potions drunk and food eaten, the most profitable weekday, your most
+    used weapon (trips tracked since version 1.2), the driest streak (the least likely run of
+    kills without a unique; only when fewer than one player in three goes that long), the
+    longest run of kills without dying, the most profitable day, the
+    bosses first killed in the period, the highest GP/hr on a trip and the most kills in one
+    trip. Two highlights never tell the same story: when the most was spent on the item the
+    most charges were used of, or the best day is the best trip's day, the later one gives its
+    place to the next in line. A year needs 10 finished trips
+    and a month 3; with fewer, the year or month before is used. It is copied to the clipboard
+    and saved in "Boss Trip Tracker/Wrapped" in your screenshots folder (the all-time card
+    too), with your name per **Show my name on share cards**. Time,
+    costs, deaths and net profit are only what this plugin tracked. Loot, kills and unique
+    counts also take in RuneLite's Loot Tracker: when its record of a boss began and last
+    changed inside the year or month, everything in it was earned then, so the card adds what
+    that record has beyond your tracked trips (a boss that came out this year, or one you first
+    killed this year), for bosses tracked here or not. **Kills** and **All loot** in the top
+    block are those larger figures and carry an asterisk, as do **Loot by boss** and **Total
+    Uniques**, on every card whether or not a record added anything to it (on a month's it
+    usually didn't: **All loot** then equals **Loot**), so a year's card and a month's read the
+    same; one footnote at the bottom says what the mark means and that everything unmarked
+    covers tracked trips only. Under it the card says when tracking began, if that was inside the period, and
+    what your tracked loot is valued at: the GE price when it dropped unless **Value items
+    at** is set otherwise. That is why a boss's loot here can differ from the all-time card,
+    which is all at today's prices. A record that began
+    before the period is left out, because it keeps no dates for single kills. A new
+    Collection Log slot is only claimed when RuneLite's records and the boss's Collection Log
+    page hold no more of the item than your tracked trips do.
+  - **All-time PvM Wrapped** (the **All-time PvM** button under those; titled "OSRS: All-time PvM
+    Wrapped"): a card that needs nothing this plugin tracked, so
+    it works on the day you install it. It is made from what RuneLite's own plugins have saved
+    for the account: the kill counts, best times and pet list from Chat Commands, and the loot
+    from the Loot Tracker, for every boss and raid and not only the ones tracked here. It shows
+    your total boss kills and bosses, the loot RuneLite has at today's prices (the footnote says
+    since when), your top five
+    bosses by loot (with loot per kill), the five you've killed most with your best time, the
+    five drops that came to the most (how many you've had and their total, for drops worth 1M
+    or more each), up to five highlights, and your pets. The highlights: your luckiest and
+    driest boss among those tracked here (uniques received against expected, and the share of
+    players with the same kills who are as lucky or as dry), the boss with the most loot per
+    kill (20 kills with loot or more), the valuable drop you've had most often, and your best
+    hiscore rank when **Hiscore ranks from Wise Old Man** is on. What it can't show, because RuneLite keeps none of
+    it: supplies, profit, time and deaths, and anything by year (the records are running totals
+    with no dates). The Loot Tracker also forgets a boss a year after its last drop and only has
+    kills made with it switched on, so a boss's loot can be from far fewer kills than its kill
+    count: its kills are then marked with an asterisk and a footnote says so. A boss counts when
+    it has a kill count and is on the hiscores or has an NPC or event loot record; skilling
+    bosses (Wintertodt, Tempoross, Zalcano) are left out, and records of players or
+    pickpocketing are never read. Pets appear once you've opened the Collection Log's pets page
+    with Chat Commands on.
+  - **Boss icons on those cards:** a boss tracked here has this plugin's icon; any other boss
+    has its icon from the game's hiscores, or its most valuable drop if it isn't on them. If an
+    icon hasn't loaded when a card is made, the panel says so and the card can be made again.
+  - **Customise...** (next to it): choose the cards' shape and tick what goes on them. The
+    choice is remembered. **Wide** (the default) puts the sections side by side, close to the
+    shape a chat app such as Discord shows a picture in before it is clicked, so the card can
+    be read in the chat; **Tall** is one long column, as a phone shows a picture. A year or
+    month card lists the first nine ticked highlights that have something new to show, in the
+    order of the list, so untick one to let the next through.
+  - **Hiscore ranks from Wise Old Man** (a setting, off to start with): for the two rank
+    highlights, the plugin asks wiseoldman.net, a third-party tracker, for your own account's
+    boss ranks when you make a Wrapped or all-time card: where you stand now and, for a year
+    or month, how many places you climbed. Your account name is sent in the request, and like
+    any website the server sees your IP address; RuneLite shows its usual warning when you
+    turn the setting on. Nothing else is sent, your account there is never updated or created
+    (it has to be tracked there already, and the ranks are as fresh as its last update
+    there), and nobody else is ever looked up. With the setting off the plugin makes no
+    network requests at all. The game's hiscores give a rank and not how many players are
+    ranked, so the card shows the rank and the places climbed rather than a "top X%".
 - **Kill goal** (Trip tab, under the status line): **Set kill goal** to set a kill target and
   see kills per hour, kills done and left, time to goal, and a progress bar. **Set goal** asks where to
   count from: the trip in progress (the default on a trip, so kills before you set the goal
@@ -107,11 +227,6 @@ If something looks wrong at any boss, please open an issue.
   without dealing damage they pause (the idle time isn't counted) and restart on your next
   hit. **Pause** stops them straight away; it resumes when you press it again or, with
   **Auto-resume when I attack** on, when you next damage the boss.
-- **Profit goal** (Trip tab, under the kill goal): **Set a profit goal** takes an amount ("250m",
-  "1.5b") or an item's name, which sets the goal at that item's price now. It counts the net
-  profit of every boss's trips from the moment you set it, the trip in progress included, and
-  shows how far along you are and about how many trips and hours are left at the shown boss's
-  net profit per trip and per hour. **Change** sets a new one or clears it.
 - **Luck** (Trip tab, under the kill goal): uniques received vs expected with a luck tier, kills
   since your last unique, kills until the next unique is due on average (or how far past it you
   are, in red as Overdue; each kill is still the same chance), the rate and a count of each
@@ -173,94 +288,12 @@ If something looks wrong at any boss, please open an issue.
   plugin works out itself: the mode, **Solo** or **Team of N** where the team size is
   known, and the trip's setup (see **Setups** on the Lifetime tab). Your tags are a column in the CSV export; they're never put on a share card.
 - **Lifetime:** totals across all trips (net profit and GP/hr from tracked trips, where costs are
-  known), the Open-stomach / Take-eggs split, and a note of when tracking began (the plugin only
-  knows kills from after it was installed), then:
-  - **Wrapped** (the year and month buttons under the totals): one image of every boss's tracked
-    trips this year (in January, last year) or this month. The top block has the icon of the
-    boss you fought longest, the card's name and yours, and beside them the totals, each a
-    small label over its figure, the same eight on a year's card and a month's: PvM time spent,
-    kills (raids and delves counted in), trips and all loot, then loot, costs, deaths and net
-    profit. Under it: one list of your bosses by loot (the top six), each with
-    its kills and, for tracked trips, the time fighting and net GP/hr (from an hour of
-    fighting); up to nine highlights; and your five most valuable uniques (how many of each
-    and what they came to, under **Total Uniques**) and your pets. The highlights on to start
-    with are the most profitable boss per hour (an hour or more of fighting), the most
-    profitable trip, the most valuable single drop, the most profitable month (on a month card,
-    the month's most profitable day), the most used food or potion, the most spent on one
-    supply, the most charges used, your luck on uniques (with where that puts you: "top
-    5%" or "driest 12%" of players with the same kills) and the boss you died at most. Five
-    more are on and wait in line, taking a place when one of the first nine has nothing to say
-    or would repeat another: the
-    boss you climbed most hiscore ranks at and your best hiscore rank (both need **Hiscore
-    ranks from Wise Old Man**, below), the highest round kill count you passed (1,000 at the
-    Maggot King), new Collection Log slots (uniques and pets you had never had before), and
-    the loot for every GP spent. More can be ticked under **Customise...**: the unique you
-    received most often, potions drunk and food eaten, the most profitable weekday, your most
-    used weapon (trips tracked since version 1.2), the driest streak (the least likely run of
-    kills without a unique; only when fewer than one player in three goes that long), the
-    longest run of kills without dying, the most profitable day, the
-    bosses first killed in the period, the highest GP/hr on a trip and the most kills in one
-    trip. Two highlights never tell the same story: when the most was spent on the item the
-    most charges were used of, or the best day is the best trip's day, the later one gives its
-    place to the next in line. A year needs 10 finished trips
-    and a month 3; with fewer, the year or month before is used. It is copied to the clipboard
-    and saved in "Boss Trip Tracker/Wrapped" in your screenshots folder (the all-time card
-    too), with your name per **Show my name on share cards**. Time,
-    costs, deaths and net profit are only what this plugin tracked. Loot, kills and unique
-    counts also take in RuneLite's Loot Tracker: when its record of a boss began and last
-    changed inside the year or month, everything in it was earned then, so the card adds what
-    that record has beyond your tracked trips (a boss that came out this year, or one you first
-    killed this year), for bosses tracked here or not. **Kills** and **All loot** in the top
-    block are those larger figures and carry an asterisk on every card, as does **Loot by
-    boss** when a record adds to it; a footnote at the bottom says what the mark means, or
-    that no record added anything to this card (a month's usually: **All loot** then equals
-    **Loot**). The same footnote says when tracking began, if that was inside the period, and
-    what your tracked loot is valued at: the GE price when it dropped unless **Value items
-    at** is set otherwise. That is why a boss's loot here can differ from the all-time card,
-    which is all at today's prices. A record that began
-    before the period is left out, because it keeps no dates for single kills. A new
-    Collection Log slot is only claimed when RuneLite's records and the boss's Collection Log
-    page hold no more of the item than your tracked trips do.
-  - **All-time PvM Wrapped** (the **All-time PvM** button under those): a card that needs nothing this plugin tracked, so
-    it works on the day you install it. It is made from what RuneLite's own plugins have saved
-    for the account: the kill counts, best times and pet list from Chat Commands, and the loot
-    from the Loot Tracker, for every boss and raid and not only the ones tracked here. It shows
-    your total boss kills and bosses, the loot RuneLite has at today's prices (the footnote says
-    since when), your top five
-    bosses by loot (with loot per kill), the five you've killed most with your best time, the
-    five drops that came to the most (how many you've had and their total, for drops worth 1M
-    or more each), up to five highlights, and your pets. The highlights: your luckiest and
-    driest boss among those tracked here (uniques received against expected, and the share of
-    players with the same kills who are as lucky or as dry), the boss with the most loot per
-    kill (20 kills with loot or more), the valuable drop you've had most often, and your best
-    hiscore rank when **Hiscore ranks from Wise Old Man** is on. What it can't show, because RuneLite keeps none of
-    it: supplies, profit, time and deaths, and anything by year (the records are running totals
-    with no dates). The Loot Tracker also forgets a boss a year after its last drop and only has
-    kills made with it switched on, so a boss's loot can be from far fewer kills than its kill
-    count: its kills are then marked with an asterisk and a footnote says so. A boss counts when
-    it has a kill count and is on the hiscores or has an NPC or event loot record; skilling
-    bosses (Wintertodt, Tempoross, Zalcano) are left out, and records of players or
-    pickpocketing are never read. Pets appear once you've opened the Collection Log's pets page
-    with Chat Commands on.
-  - **Boss icons on those cards:** a boss tracked here has this plugin's icon; any other boss
-    has its icon from the game's hiscores, or its most valuable drop if it isn't on them. If an
-    icon hasn't loaded when a card is made, the panel says so and the card can be made again.
-  - **Customise...** (next to it): choose the cards' shape and tick what goes on them. The
-    choice is remembered. **Wide** (the default) puts the sections side by side, close to the
-    shape a chat app such as Discord shows a picture in before it is clicked, so the card can
-    be read in the chat; **Tall** is one long column, as a phone shows a picture. A year or
-    month card lists the first nine ticked highlights that have something new to show, in the
-    order of the list, so untick one to let the next through.
-  - **Hiscore ranks from Wise Old Man** (a setting, off to start with): for the two rank
-    highlights, the plugin asks wiseoldman.net, a third-party tracker, for your own account's
-    boss ranks when you make a Wrapped or all-time card: where you stand now and, for a year
-    or month, how many places you climbed. Your account name is sent in the request, and like
-    any website the server sees your IP address; RuneLite shows its usual warning when you
-    turn the setting on. Nothing else is sent, your account there is never updated or created
-    (it has to be tracked there already, and the ranks are as fresh as its last update
-    there), and nobody else is ever looked up. With the setting off the plugin makes no
-    network requests at all. The game's hiscores give a rank and not how many players are
-    ranked, so the card shows the rank and the places climbed rather than a "top X%".
+  known), the Open-stomach / Take-eggs split, a note of when tracking began (the plugin only
+  knows kills from after it was installed), and an **All-time** line with the boss's kill count
+  and loot from RuneLite's own records ("All-time: KC 2 · 1.24M loot"). That line counts every
+  kill on the account whether or not this plugin saw it: raids completed on the official
+  client, or before the plugin was installed, are in it though the totals above (which need a
+  tracked trip for time and costs) don't have them. Then:
   - **Drop chances:** Expected / Received bars for any unique, each unique and the pet,
     using your all-time kills and drops from RuneLite's Loot Tracker (and your kill count from
     Chat Commands) when available, otherwise the kills this plugin tracked. The tooltips give

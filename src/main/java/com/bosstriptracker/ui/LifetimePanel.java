@@ -2,7 +2,6 @@ package com.bosstriptracker.ui;
 
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.GreenLogView;
 import com.bosstriptracker.view.InsightsView;
@@ -15,9 +14,6 @@ import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.SupplyCategory;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.Words;
-import com.bosstriptracker.view.WrappedPeriod;
-import com.bosstriptracker.view.Wrapped;
-import com.bosstriptracker.view.WrappedSection;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -25,26 +21,17 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.time.LocalDate;
-import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JRadioButton;
 import javax.swing.SwingConstants;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
@@ -76,6 +63,7 @@ class LifetimePanel extends JPanel
 	private final JLabel details = new JLabel();
 	private final JLabel todayValue = new JLabel();
 	private final JLabel trackedNote = new JLabel();
+	private final JLabel allTimeNote = new JLabel();
 	private final JPanel lootHolder = holder();
 	private final JPanel suppliesHolder = holder();
 	private final JLabel trackedSwitch = switchLabel("Tracked");
@@ -90,10 +78,6 @@ class LifetimePanel extends JPanel
 	private final InfoCard recordsCard = new InfoCard("Records");
 	private final InfoCard deathsCard = new InfoCard("Cost of dying");
 	private final InfoCard greenLogCard = new InfoCard("Cost of the log");
-	private final JButton wrappedYear = new JButton();
-	private final JButton wrappedMonth = new JButton();
-	private final JButton wrappedAllTime = new JButton("All-time PvM");
-	private final JButton wrappedCustomise = new JButton("Customise...");
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
 	private final TagFilter tagFilter;
@@ -148,7 +132,7 @@ class LifetimePanel extends JPanel
 
 		JPanel footer = new JPanel(new GridLayout(0, 1, 0, 0));
 		footer.setOpaque(false);
-		for (JLabel label : new JLabel[]{trackedNote, details, todayValue})
+		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details, todayValue})
 		{
 			label.setFont(FontManager.getRunescapeSmallFont());
 			label.setForeground(UiFormat.MUTED_TEXT);
@@ -158,28 +142,6 @@ class LifetimePanel extends JPanel
 		card.add(grid, BorderLayout.CENTER);
 		card.add(footer, BorderLayout.SOUTH);
 		add(card);
-
-		JPanel wrapped = new JPanel(new GridLayout(2, 2, 4, 4));
-		wrapped.setOpaque(false);
-		wrapped.setAlignmentX(LEFT_ALIGNMENT);
-		wrapped.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
-		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
-		wrappedMonth.addActionListener(e -> actions.shareWrapped(false));
-		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
-		wrappedCustomise.addActionListener(e -> customiseWrapped());
-		wrappedAllTime.setToolTipText(UiFormat.tooltip("Every boss on one card from what RuneLite itself has saved, so it works"
-			+ " before you've tracked a trip: your kill counts, the loot the Loot Tracker has, your most valuable drops, best times"
-			+ " and pets. Loot only: RuneLite keeps no supplies, time or deaths. Saved to your screenshots folder, in"
-			+ " Boss Trip Tracker/Wrapped, and copied to the clipboard."));
-		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the Wrapped and all-time cards and what goes on them."));
-		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
-		{
-			button.setFocusPainted(false);
-			button.setFont(FontManager.getRunescapeSmallFont());
-			button.setMargin(new Insets(2, 2, 2, 2));
-			wrapped.add(button);
-		}
-		add(wrapped);
 
 		add(title("Drop chances"));
 		dropChances.setAlignmentX(LEFT_ALIGNMENT);
@@ -347,6 +309,14 @@ class LifetimePanel extends JPanel
 		trackedNote.setText(trackedSince(view));
 		trackedNote.setToolTipText(UiFormat.tooltip(trackedHelp(view, "These totals")));
 
+		String allTime = allTime(view);
+		allTimeNote.setVisible(allTime != null);
+		if (allTime != null)
+		{
+			allTimeNote.setText(allTime);
+			allTimeNote.setToolTipText(UiFormat.tooltip(allTimeHelp(view, words)));
+		}
+
 		String pets = view.getPets() > 0 ? "Pets " + view.getPets() : "";
 		details.setText(view.getChoiceSummary().isEmpty() ? pets
 			: view.getChoiceSummary() + (pets.isEmpty() ? "" : " · " + pets));
@@ -485,6 +455,34 @@ class LifetimePanel extends JPanel
 			+ (firstKc != null ? String.format(Locale.ROOT, " (KC %,d)", firstKc) : "");
 	}
 
+	/**
+	 * "All-time: KC 2 · 1.24M loot": what RuneLite's own records have for the boss, which count every kill on the
+	 * account, tracked here or not. Null when it has none.
+	 */
+	static String allTime(LifetimeView view)
+	{
+		DrynessView.AllTime record = view.getDryness().getAllTime();
+		if (record == null || (record.getKillCount() == null && record.getLootKills() <= 0))
+		{
+			return null;
+		}
+		int kills = record.getKillCount() != null ? Math.max(record.getKillCount(), record.getLootKills()) : record.getLootKills();
+		return String.format(Locale.ROOT, "All-time: KC %,d", kills)
+			+ (view.getAllTimeLoot() != null ? " · " + UiFormat.gp(view.getAllTimeLootValue()) + " loot" : "");
+	}
+
+	private static String allTimeHelp(LifetimeView view, Words words)
+	{
+		DrynessView.AllTime record = view.getDryness().getAllTime();
+		return "From RuneLite's own records for this account, which count every " + words.getUnit() + " on any client and from"
+			+ " before this plugin was installed: the game's kill count"
+			+ (record.getKillCount() != null ? String.format(Locale.ROOT, " (%,d, Chat Commands)", record.getKillCount()) : "")
+			+ " and the loot of " + String.format(Locale.ROOT, "%,d", record.getLootKills()) + " " + view.getDryness().getWords().units()
+			+ " in the Loot Tracker at today's prices"
+			+ (record.getCollectionLogReadAt() != null ? ", with your Collection Log page" : "")
+			+ ". The totals above only count the trips this plugin tracked.";
+	}
+
 	private static String trackedHelp(LifetimeView view, String what)
 	{
 		Integer firstKc = view.getDryness().getFirstTrackedKc();
@@ -507,103 +505,10 @@ class LifetimePanel extends JPanel
 	}
 
 	/**
-	 * A list of the cards' sections to tick or untick; the choice is kept.
-	 */
-	private void customiseWrapped()
-	{
-		Set<WrappedSection> hidden = actions.wrappedHidden();
-		JPanel list = new JPanel();
-		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-		JLabel shapeHeading = new JLabel("Shape");
-		shapeHeading.setFont(FontManager.getRunescapeBoldFont());
-		shapeHeading.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
-		shapeHeading.setAlignmentX(LEFT_ALIGNMENT);
-		list.add(shapeHeading);
-		JRadioButton wide = new JRadioButton("Wide: sections side by side, to read in a chat's preview",
-			actions.wrappedShape() == CardShape.WIDE);
-		JRadioButton tall = new JRadioButton("Tall: one long column, as a phone shows it", actions.wrappedShape() == CardShape.TALL);
-		ButtonGroup shapes = new ButtonGroup();
-		for (JRadioButton shape : new JRadioButton[]{wide, tall})
-		{
-			shapes.add(shape);
-			shape.setAlignmentX(LEFT_ALIGNMENT);
-			list.add(shape);
-		}
-		Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
-		for (WrappedSection.Kind kind : WrappedSection.Kind.values())
-		{
-			String title = kind == WrappedSection.Kind.SECTION ? "Year and month cards"
-				: kind == WrappedSection.Kind.HIGHLIGHT ? "Their highlights" : "All-time card";
-			JLabel heading = new JLabel(title);
-			heading.setFont(FontManager.getRunescapeBoldFont());
-			heading.setBorder(BorderFactory.createEmptyBorder(8, 0, 2, 0));
-			heading.setAlignmentX(LEFT_ALIGNMENT);
-			list.add(heading);
-			if (kind == WrappedSection.Kind.HIGHLIGHT)
-			{
-				JLabel note = new JLabel("A card lists the first " + Wrapped.MAX_HIGHLIGHTS + " ticked that have something new to show.");
-				note.setFont(FontManager.getRunescapeSmallFont());
-				note.setAlignmentX(LEFT_ALIGNMENT);
-				list.add(note);
-			}
-			// The highlights are many: two columns, read down the first and then the second
-			List<JCheckBox> group = new ArrayList<>();
-			for (WrappedSection section : WrappedSection.values())
-			{
-				if (section.getKind() == kind)
-				{
-					JCheckBox box = new JCheckBox(section.getLabel(), !hidden.contains(section));
-					boxes.put(section, box);
-					group.add(box);
-				}
-			}
-			int columns = kind == WrappedSection.Kind.HIGHLIGHT ? 2 : 1;
-			int rows = (group.size() + columns - 1) / columns;
-			JPanel grid = new JPanel(new GridLayout(rows, columns, 8, 0));
-			grid.setAlignmentX(LEFT_ALIGNMENT);
-			for (int row = 0; row < rows; row++)
-			{
-				for (int column = 0; column < columns; column++)
-				{
-					int index = column * rows + row;
-					grid.add(index < group.size() ? group.get(index) : new JLabel());
-				}
-			}
-			list.add(grid);
-		}
-		int answer = JOptionPane.showConfirmDialog(this, list, "What goes on the cards", JOptionPane.OK_CANCEL_OPTION,
-			JOptionPane.PLAIN_MESSAGE);
-		if (answer != JOptionPane.OK_OPTION)
-		{
-			return;
-		}
-		Set<WrappedSection> chosen = EnumSet.noneOf(WrappedSection.class);
-		boxes.forEach((section, box) ->
-		{
-			if (!box.isSelected())
-			{
-				chosen.add(section);
-			}
-		});
-		actions.setWrappedHidden(chosen);
-		actions.setWrappedShape(tall.isSelected() ? CardShape.TALL : CardShape.WIDE);
-	}
-
-	/**
-	 * The Wrapped buttons' labels follow the calendar; the cards under the item grids are only rebuilt on a change
-	 * (rebuilding loses their hover).
+	 * The cards under the item grids are only rebuilt on a change (rebuilding loses their hover).
 	 */
 	private void updateInsights(LifetimeView view, Words words)
 	{
-		LocalDate today = LocalDate.now();
-		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).title());
-		UiFormat.setText(wrappedMonth, WrappedPeriod.monthFor(today).getFrom().getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
-		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, your most profitable boss and"
-			+ " trip, most valuable drop, uniques. Saved to your screenshots folder, in Boss Trip Tracker/Wrapped, and copied to"
-			+ " the clipboard.";
-		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
-		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")));
-
 		InsightsView insights = view.getInsights();
 		GreenLogView greenLog = GreenLogView.of(view);
 		greenLogCard.setVisible(greenLog != null && view.getTrips() > 0);

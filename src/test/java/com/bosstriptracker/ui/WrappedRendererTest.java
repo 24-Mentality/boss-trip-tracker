@@ -96,28 +96,28 @@ public class WrappedRendererTest
 	}
 
 	/**
-	 * RuneLite's records mark the loot by boss. Every card has the footnote saying what the marked figures are, with
-	 * records to add or without, so the header reads the same on each.
+	 * A card reads the same with Loot Tracker records to add or without: the same marks, the same footnote, the same
+	 * height, so a year's card and a month's can be held side by side.
 	 */
 	@Test
-	public void recordsMarkTheLootByBossAndAddAFootnote()
+	public void aCardReadsTheSameWithRecordsOrWithout()
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped with = full();
 		Wrapped without = with.toBuilder().recordLoot(0).recordKills(0).build();
-		int added = (tall(renderer, with, WrappedRendererTest::placeholderIcon).getHeight()
-			- tall(renderer, without, WrappedRendererTest::placeholderIcon).getHeight()) / 2;
-		// The footnote with records is a line or two longer than the one without, and nothing else differs
-		assertTrue(added == 11 || added == 22);
+		assertEquals(tall(renderer, with, WrappedRendererTest::placeholderIcon).getHeight(),
+			tall(renderer, without, WrappedRendererTest::placeholderIcon).getHeight());
+		assertEquals(0, renderer.getTruncations());
+		assertEquals(renderer.render(with, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight(),
+			renderer.render(without, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight());
 		assertEquals(0, renderer.getTruncations());
 		// When tracking began and what the tracked loot is valued at are said under it, not in the header
 		assertEquals("Tracked since 27 Sep. Tracked loot at the GE price when it dropped.", renderer.basis(with));
 		assertEquals("Tracked loot at the GE price when it dropped.", renderer.basis(with.toBuilder().trackedSince(null).build()));
 		assertEquals("", renderer.basis(with.toBuilder().trackedSince(null).valuedAt(null).build()));
-		assertEquals("Loot by boss*", WrappedRenderer.lootTitle(with));
-		// Every kill of every boss on a tracked trip: nothing to mark
-		assertEquals("Loot by boss", WrappedRenderer.lootTitle(with.toBuilder()
-			.lootByBoss(Collections.singletonList(with.getLootByBoss().get(3))).build()));
+		// The list of bosses is marked on every card, as the header's kills and loot are
+		assertEquals("Loot by boss*", WrappedRenderer.LOOT_TITLE);
+		assertTrue(WrappedRenderer.RECORDS_NOTE.startsWith("* "));
 	}
 
 	/**
@@ -289,7 +289,7 @@ public class WrappedRendererTest
 		captions = renderer.highlightCaptions(g, all.without(hidden));
 		List<String> inReserve = Arrays.asList("Most hiscore ranks gained · now rank 1,234,567",
 			"Best hiscore rank · rank 1,234,567",
-			"Kill count milestone passed", "New collection log slots · 12", "Loot for every GP spent");
+			"New collection log slots · 12", "Loot for every GP spent", "Kill count milestone passed");
 		List<String> next = new ArrayList<>(inReserve);
 		next.addAll(Arrays.asList("Most of one unique · Thermonuclear Smoke Devil", "Potions drunk · 1,234,567 doses",
 			"Most profitable weekday", "Most used weapon"));
@@ -385,6 +385,9 @@ public class WrappedRendererTest
 		assertNull(WrappedRenderer.shortTitle("May 2026 Wrapped"));
 		assertNull(WrappedRenderer.shortTitle("2026 Wrapped"));
 		assertNull(WrappedRenderer.shortTitle("All-time PvM Wrapped"));
+		// The drawn title says which game the card is about; the card's own name, which names its file, has no colon
+		assertEquals("OSRS: ", CardPaint.TITLE_PREFIX);
+		assertTrue(!full().getTitle().contains(":"));
 	}
 
 	@Test

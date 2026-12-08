@@ -401,7 +401,8 @@ public interface BossTripTrackerConfig extends Config
 		name = "Row 1",
 		description = "The first row. Goal stats are hidden while no goal is set, trip stats while no trip is shown."
 			+ " Current kill counts from the boss spawning, like the game's Fight duration, and shows the last kill's"
-			+ " time between kills. Luck status is the tier from the Luck card.",
+			+ " time between kills. Luck status is the tier from the Luck card. Profit goal is how far along the goal set"
+			+ " on the Home tab is.",
 		section = overlaySection,
 		position = 1
 	)

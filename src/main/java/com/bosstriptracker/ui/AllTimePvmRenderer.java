@@ -289,7 +289,7 @@ final class AllTimePvmRenderer
 		CardHeader.Content content = new CardHeader.Content();
 		AllTimePvm.Boss boss = headerBoss(card);
 		content.picture = boss == null ? null : CardPaint.bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId());
-		content.title = AllTimePvm.TITLE;
+		content.title = CardPaint.TITLE_PREFIX + AllTimePvm.TITLE;
 		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
 		content.named = card.getPlayerName() != null;
 		content.captions = new String[]{"Boss kills", "Bosses", "Loot", "Kills with loot", "Pets"};

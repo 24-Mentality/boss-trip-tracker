@@ -43,11 +43,12 @@ final class WrappedRenderer
 	 * Marks a figure that the footnote explains.
 	 */
 	private static final String NOTED = "*";
-	private static final String RECORDS_NOTE = NOTED + " Also counts what RuneLite's Loot Tracker recorded outside this plugin's tracked"
-		+ " trips, at today's prices, for bosses it only has loot from within this period. PvM time, costs, deaths and net profit"
-		+ " cover tracked trips only.";
-	private static final String NO_RECORDS_NOTE = NOTED + " Also counts what RuneLite's Loot Tracker recorded outside this plugin's"
-		+ " tracked trips, for bosses it only has loot from within this period: none on this card.";
+	/**
+	 * The same on every card, whether or not the Loot Tracker adds anything to it, so a year's card and a month's read alike.
+	 */
+	static final String RECORDS_NOTE = NOTED + " Also counts what RuneLite's Loot Tracker recorded outside this plugin's tracked"
+		+ " trips, at today's prices, for bosses it only has loot from within this period. Everything else covers tracked trips"
+		+ " only.";
 	private static final int BOSS_ROW = 30;
 	private static final int HIGHLIGHT_ROW = 36;
 	/**
@@ -223,7 +224,7 @@ final class WrappedRenderer
 	private List<String> notes(Graphics2D g, Wrapped card, int width)
 	{
 		List<String> lines = new ArrayList<>(
-			CardPaint.wrap(g, small, card.hasRecords() ? RECORDS_NOTE : NO_RECORDS_NOTE, width - 2 * PAD - 4));
+			CardPaint.wrap(g, small, RECORDS_NOTE, width - 2 * PAD - 4));
 		String basis = basis(card);
 		if (!basis.isEmpty())
 		{
@@ -306,8 +307,9 @@ final class WrappedRenderer
 	{
 		CardHeader.Content content = new CardHeader.Content();
 		content.picture = card.getIconItemId() > 0 ? icons.apply(card.getIconItemId()) : null;
-		content.title = card.getTitle();
-		content.titleShort = shortTitle(card.getTitle());
+		content.title = CardPaint.TITLE_PREFIX + card.getTitle();
+		String brief = shortTitle(card.getTitle());
+		content.titleShort = brief == null ? null : CardPaint.TITLE_PREFIX + brief;
 		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
 		content.named = card.getPlayerName() != null;
 
@@ -363,7 +365,7 @@ final class WrappedRenderer
 	private void drawLoot(Graphics2D g, Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites, int y)
 	{
 		card(g, y, 24 + card.getLootByBoss().size() * BOSS_ROW);
-		CardPaint.text(g, bold, TEXT, lootTitle(card), LEFT, y + 17);
+		CardPaint.text(g, bold, TEXT, LOOT_TITLE, LEFT, y + 17);
 		int row = y + 22;
 		for (Wrapped.LootLine boss : card.getLootByBoss())
 		{
@@ -379,12 +381,10 @@ final class WrappedRenderer
 	}
 
 	/**
-	 * Marked for the footnote when some of the loot is the Loot Tracker's.
+	 * Marked for the footnote on every card, as the header's kills and loot are: the list takes in what the Loot Tracker
+	 * has whether or not it adds a boss to this one.
 	 */
-	static String lootTitle(Wrapped card)
-	{
-		return "Loot by boss" + (card.getLootByBoss().stream().anyMatch(Wrapped.LootLine::hasRecordLoot) ? NOTED : "");
-	}
+	static final String LOOT_TITLE = "Loot by boss" + NOTED;
 
 	/**
 	 * "1,060 kills · 11h 16m · 42.6M/hr": what was done there, and for a boss on tracked trips the time it took and
@@ -622,7 +622,8 @@ final class WrappedRenderer
 	private void drawDrops(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
 	{
 		card(g, y, dropsHeight(card));
-		String title = (card.uniqueCount() > 0 ? "Total Uniques: " + card.uniqueCount() : "")
+		// The count takes in the Loot Tracker's uniques too, so it is marked as the other such figures are
+		String title = (card.uniqueCount() > 0 ? "Total Uniques" + NOTED + ": " + card.uniqueCount() : "")
 			+ (card.uniqueCount() > 0 && card.petCount() > 0 ? " · " : "") + (card.petCount() > 0 ? "Pets: " + card.petCount() : "");
 		CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
 		if (card.uniqueValue() > 0)

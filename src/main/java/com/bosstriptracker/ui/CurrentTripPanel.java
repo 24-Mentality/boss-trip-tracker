@@ -29,15 +29,12 @@ class CurrentTripPanel extends JPanel
 	private TripView shownDetails;
 	private TripDetails details;
 
-	private final ProfitGoalCard profitGoalCard;
 	private final DeathRecapPanel.Actions recapActions;
 
 	CurrentTripPanel(ItemManager itemManager, SectionStates sectionStates, Runnable onSetGoal,
-		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, Runnable onSetProfitGoal,
-		DeathRecapPanel.Actions recapActions)
+		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, DeathRecapPanel.Actions recapActions)
 	{
 		this.recapActions = recapActions;
-		this.profitGoalCard = new ProfitGoalCard(onSetProfitGoal);
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.goalCard = new GoalCard(itemManager, onSetGoal, onPause,
@@ -66,8 +63,6 @@ class CurrentTripPanel extends JPanel
 		// What's happening first, then the goal and luck
 		add(status);
 		add(goalCard);
-		profitGoalCard.setAlignmentX(LEFT_ALIGNMENT);
-		add(profitGoalCard);
 		luckHolder.setOpaque(false);
 		luckHolder.setAlignmentX(LEFT_ALIGNMENT);
 		luckHolder.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
@@ -88,8 +83,6 @@ class CurrentTripPanel extends JPanel
 		goalCard.setVisible(state.getLifetime() != null);
 		goalCard.setPauseState(state.isPausedInLair(), state.isCanPause());
 		goalCard.setGoal(state.getGoal(), now);
-		profitGoalCard.setVisible(state.getLifetime() != null);
-		profitGoalCard.setGoal(state.getProfitGoal());
 		summary.setPaused(state.getPauseText() != null);
 		summary.setKillStartedAt(state.getKillStartedAt());
 		luckHolder.setVisible(state.getLifetime() != null);
