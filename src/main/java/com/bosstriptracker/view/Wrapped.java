@@ -57,7 +57,7 @@ public class Wrapped
 	 * The most highlights a card lists: the first this many, in {@link WrappedSection}'s order, that are ticked and have
 	 * something to say. More would make the image too tall to read once shared.
 	 */
-	public static final int MAX_HIGHLIGHTS = 8;
+	public static final int MAX_HIGHLIGHTS = 9;
 	/**
 	 * The uniques a card lists by name with what they were worth; any more are counted.
 	 */
@@ -303,6 +303,11 @@ public class Wrapped
 	 * When tracking began, if that was inside the period (the card then covers less than all of it); else null.
 	 */
 	Long trackedSince;
+	/**
+	 * What the tracked trips' loot is valued at, as a sentence without its full stop ("Tracked loot at the GE price when
+	 * it dropped"), for the footnote; null to leave it unsaid.
+	 */
+	String valuedAt;
 	int trips;
 	long activeMs;
 	/**
@@ -336,10 +341,6 @@ public class Wrapped
 	TripLine bestTrip;
 	DropLine biggestDrop;
 	BossDeaths mostDeaths;
-	/**
-	 * The boss died at most, for the header's deaths; it stays when the highlight of it is left off.
-	 */
-	BossDeaths deathsAt;
 	Streak driest;
 	/**
 	 * Uniques received, those worth most in all first; then {@link #pets}.
@@ -391,6 +392,14 @@ public class Wrapped
 	public int petCount()
 	{
 		return pets.stream().mapToInt(Drop::getCount).sum();
+	}
+
+	/**
+	 * @return this card saying what its tracked loot is valued at
+	 */
+	public Wrapped withValuedAt(String valuedAt)
+	{
+		return toBuilder().valuedAt(valuedAt).build();
 	}
 
 	/**
@@ -882,7 +891,6 @@ public class Wrapped
 			.bestTrip(bestTrip)
 			.biggestDrop(biggestDrop)
 			.mostDeaths(mostDeaths)
-			.deathsAt(mostDeaths)
 			.driest(driest)
 			.uniques(received)
 			.pets(petDrops)

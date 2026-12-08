@@ -96,8 +96,8 @@ public class WrappedRendererTest
 	}
 
 	/**
-	 * RuneLite's records mark the loot by boss and add a footnote saying what the marked figures are; the header takes
-	 * the larger kill count and all the loot without growing.
+	 * RuneLite's records mark the loot by boss. Every card has the footnote saying what the marked figures are, with
+	 * records to add or without, so the header reads the same on each.
 	 */
 	@Test
 	public void recordsMarkTheLootByBossAndAddAFootnote()
@@ -107,11 +107,13 @@ public class WrappedRendererTest
 		Wrapped without = with.toBuilder().recordLoot(0).recordKills(0).build();
 		int added = (tall(renderer, with, WrappedRendererTest::placeholderIcon).getHeight()
 			- tall(renderer, without, WrappedRendererTest::placeholderIcon).getHeight()) / 2;
-		// Two to four lines of footnote, and nothing else
-		int noteLines = (added - 3) / 11;
-		assertEquals(noteLines * 11 + 3, added);
-		assertTrue(noteLines >= 2 && noteLines <= 4);
+		// The footnote with records is a line or two longer than the one without, and nothing else differs
+		assertTrue(added == 11 || added == 22);
 		assertEquals(0, renderer.getTruncations());
+		// When tracking began and what the tracked loot is valued at are said under it, not in the header
+		assertEquals("Tracked since 27 Sep. Tracked loot at the GE price when it dropped.", renderer.basis(with));
+		assertEquals("Tracked loot at the GE price when it dropped.", renderer.basis(with.toBuilder().trackedSince(null).build()));
+		assertEquals("", renderer.basis(with.toBuilder().trackedSince(null).valuedAt(null).build()));
 		assertEquals("Loot by boss*", WrappedRenderer.lootTitle(with));
 		// Every kill of every boss on a tracked trip: nothing to mark
 		assertEquals("Loot by boss", WrappedRenderer.lootTitle(with.toBuilder()
@@ -259,10 +261,10 @@ public class WrappedRendererTest
 	}
 
 	/**
-	 * A card lists eight highlights at most: the first eight, in the sections' order, that are there.
+	 * A card lists nine highlights at most: the first nine, in the sections' order, that are there.
 	 */
 	@Test
-	public void aCardListsTheFirstEightHighlights() throws Exception
+	public void aCardListsTheFirstNineHighlights() throws Exception
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped all = full().toBuilder().facts(everyFact()).build();
@@ -274,7 +276,8 @@ public class WrappedRendererTest
 		assertEquals(Wrapped.MAX_HIGHLIGHTS, captions.size());
 		List<String> onToStartWith = Arrays.asList("Most profitable boss per hour", "Most profitable trip",
 			"Most valuable drop · Thermonuclear Smoke Devil", "Most profitable month", "Most used food or potion",
-			"Most spent on one supply", "Most charges used", "Luck on uniques · 1234.5 expected · top 1%");
+			"Most spent on one supply", "Most charges used", "Luck on uniques · 1234.5 expected · top 1%",
+			"Most deaths at one boss");
 		assertEquals(onToStartWith, captions);
 		// With only what is ticked by default, the card is the same: the ones on to start with fill it
 		assertEquals(onToStartWith, renderer.highlightCaptions(g, all.without(WrappedSection.defaults())));
@@ -282,14 +285,14 @@ public class WrappedRendererTest
 		// Unticking the ones above lets the next through
 		Set<WrappedSection> hidden = EnumSet.of(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BIGGEST_DROP,
 			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
-			WrappedSection.LUCK);
+			WrappedSection.LUCK, WrappedSection.MOST_DEATHS);
 		captions = renderer.highlightCaptions(g, all.without(hidden));
 		List<String> inReserve = Arrays.asList("Most hiscore ranks gained · now rank 1,234,567",
 			"Best hiscore rank · rank 1,234,567",
 			"Kill count milestone passed", "New collection log slots · 12", "Loot for every GP spent");
 		List<String> next = new ArrayList<>(inReserve);
 		next.addAll(Arrays.asList("Most of one unique · Thermonuclear Smoke Devil", "Potions drunk · 1,234,567 doses",
-			"Most profitable weekday"));
+			"Most profitable weekday", "Most used weapon"));
 		assertEquals(next, captions);
 		// The first five of those are on to start with, so one that drops out above has another to take its place
 		assertEquals(inReserve, renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden)));
@@ -298,7 +301,7 @@ public class WrappedRendererTest
 			WrappedSection.NEW_LOG_SLOTS, WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.MOST_OF_ONE_UNIQUE,
 			WrappedSection.POTIONS_DRUNK, WrappedSection.BEST_WEEKDAY));
 		assertEquals(Arrays.asList("Most used weapon", "Driest streak · 1 in 1,235 go this long without a unique",
-			"Most deaths at one boss", "Longest run without dying", "Most profitable day",
+			"Longest run without dying", "Most profitable day",
 			"First killed in September 2026 · 12 bosses", "Highest GP/hr on a trip", "Most delves in one trip · 25 Sep"),
 			renderer.highlightCaptions(g, all.without(hidden)));
 		assertTrue(renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden)).isEmpty());
@@ -344,33 +347,34 @@ public class WrappedRendererTest
 			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name("Maggot King").amount(1_000).words(KILLS).build())).build();
 		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
 		assertEquals(Arrays.asList("Most profitable boss per hour", "Most profitable trip",
-			"Most valuable drop · Thermonuclear Smoke Devil", "Most spent on one supply", "Kill count milestone passed"),
+			"Most valuable drop · Thermonuclear Smoke Devil", "Most spent on one supply", "Most deaths at one boss",
+			"Kill count milestone passed"),
 			renderer.highlightCaptions(g, card.without(WrappedSection.defaults())));
 		g.dispose();
 	}
 
 	/**
 	 * The header is one block at the card's ordinary text size: the totals beside the name on a wide card, under it
-	 * on a card one column wide. A year says how many trips; a month doesn't.
+	 * on a card one column wide. A year's and a month's hold the same eight totals, whatever they come to.
 	 */
 	@Test
 	public void theHeaderHoldsTheTotalsBesideTheNameOnAWideCard()
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped month = full().toBuilder().title("December 2026 Wrapped").trips(16).activeMs(148 * 60_000L).loot(136_000_000L)
-			.costs(3_500_000L).net(132_500_000L).deaths(3).deathsAt(new Wrapped.BossDeaths("Doom of Mokhaiotl", 2))
+			.costs(3_500_000L).net(132_500_000L).deaths(3)
 			.recordLoot(0).recordKills(0).build();
 		int wideMonth = renderer.render(month, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight();
 		assertEquals(0, renderer.getTruncations());
 		int tallMonth = tall(renderer, month, WrappedRendererTest::placeholderIcon).getHeight();
 		assertEquals(0, renderer.getTruncations());
-		// A year's header has one figure more and is no taller for it, wide or tall
+		// A year's header is the month's, wide or tall
 		Wrapped year = month.toBuilder().title("2026 Wrapped").year(true).build();
 		assertEquals(wideMonth, renderer.render(year, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight());
 		assertEquals(tallMonth, tall(renderer, year, WrappedRendererTest::placeholderIcon).getHeight());
-		// The boss died at most is a line under the deaths; without it the header is that line shorter
+		// Nothing hangs under a figure: a card without a death is no shorter
 		Wrapped deathless = month.toBuilder().deaths(0).build();
-		assertEquals(tallMonth - 2 * 10, tall(renderer, deathless, WrappedRendererTest::placeholderIcon).getHeight());
+		assertEquals(tallMonth, tall(renderer, deathless, WrappedRendererTest::placeholderIcon).getHeight());
 	}
 
 	@Test
@@ -380,7 +384,7 @@ public class WrappedRendererTest
 		assertEquals("Sep 2026 Wrapped", WrappedRenderer.shortTitle("September 2026 Wrapped"));
 		assertNull(WrappedRenderer.shortTitle("May 2026 Wrapped"));
 		assertNull(WrappedRenderer.shortTitle("2026 Wrapped"));
-		assertNull(WrappedRenderer.shortTitle("All-time PvM"));
+		assertNull(WrappedRenderer.shortTitle("All-time PvM Wrapped"));
 	}
 
 	@Test
@@ -440,7 +444,7 @@ public class WrappedRendererTest
 			.bestTrip(new Wrapped.TripLine("Doom of Mokhaiotl", 1_790_500_000_000L, 1_234_500_000L, LocalDate.of(2026, 9, 27)))
 			.biggestDrop(new Wrapped.DropLine(300, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil", 1_234_500_000L))
 			.mostDeaths(new Wrapped.BossDeaths("Thermonuclear Smoke Devil", 1_234))
-			.deathsAt(new Wrapped.BossDeaths("Thermonuclear Smoke Devil", 1_234))
+			.valuedAt("Tracked loot at the GE price when it dropped")
 			.driest(new Wrapped.Streak("Doom of Mokhaiotl", 12_345, DELVES, 1 / 1234.5))
 			.uniques(uniques)
 			.pets(Collections.singletonList(new Wrapped.Drop(200, "Smolcano", null, 1, 0)))

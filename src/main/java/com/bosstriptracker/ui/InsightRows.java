@@ -5,7 +5,6 @@ import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.LogForecastView;
 import com.bosstriptracker.view.OnRateView;
 import com.bosstriptracker.view.Setups;
-import com.bosstriptracker.view.SuppliesPlan;
 import com.bosstriptracker.view.Words;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -196,48 +195,6 @@ final class InsightRows
 				tip});
 		}
 		return rows;
-	}
-
-	/**
-	 * What to bring for a number of kills: the kills asked for (a click changes them), then a row a supply.
-	 *
-	 * @param kills the kills to plan for
-	 * @param width the width of a text in the card's font
-	 */
-	static List<String[]> suppliesPlan(SuppliesPlan plan, int kills, Words words, ToIntFunction<String> width)
-	{
-		List<String[]> rows = new ArrayList<>();
-		rows.add(new String[]{"<html><font color='#a5a5a5'>For</font> " + colored(words.count(kills), Color.WHITE)
-			+ " <font color='#dc8a00'>(change)</font></html>",
-			"What your own trips say to bring for this many " + words.units() + ", from " + plan.getTrips() + " trips with a "
-				+ words.getUnit() + ": the first number covers a typical trip (half used this much or less per "
-				+ words.getUnit() + "), the second a heavy one (nine in ten did). Potions are whole potions. Pick a tag or a"
-				+ " setup in the Trips list above to plan for those trips only. Click to plan for another number."});
-		for (SuppliesPlan.Line line : plan.getLines())
-		{
-			long typical = line.typical(kills);
-			long heavy = line.heavy(kills);
-			String amount = (typical == heavy ? String.format(Locale.ROOT, "%,d", heavy)
-				: String.format(Locale.ROOT, "%,d to %,d", typical, heavy)) + (line.isCharges() ? " charges" : "");
-			String name = line.getName();
-			while (name.length() > 1 && width.applyAsInt((name.equals(line.getName()) ? name : name + "...") + ": " + amount)
-				> SETUP_NAME_WIDTH)
-			{
-				name = name.substring(0, name.length() - 1).trim();
-			}
-			String unit = line.isCharges() ? " charges" : line.getDosesEach() > 1 ? " doses" : "";
-			rows.add(new String[]{UiFormat.pair(name.equals(line.getName()) ? name : name + "...", amount),
-				line.getName() + ": a typical trip used " + perKill(line.getTypicalPerKill()) + unit + " a " + words.getUnit()
-					+ ", a heavy one " + perKill(line.getHeavyPerKill()) + "."
-					+ (line.getBroughtHome() == null ? "" : " You carried in " + perKill(line.getBroughtHome()) + unit
-					+ " more than you used, on average.")});
-		}
-		return rows;
-	}
-
-	private static String perKill(double amount)
-	{
-		return String.format(Locale.ROOT, amount >= 100 ? "%,.0f" : amount >= 10 ? "%,.1f" : "%,.2f", amount);
 	}
 
 	private static String colored(String text, Color color)

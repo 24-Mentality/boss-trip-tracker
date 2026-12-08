@@ -42,8 +42,8 @@ final class AllTimePvmRenderer
 	/**
 	 * What the card is made from, so nobody reads the loot as profit.
 	 */
-	private static final String SOURCE_NOTE = "From RuneLite's Loot Tracker and Chat Commands. Loot at today's prices, before supplies"
-		+ " and other costs.";
+	private static final String SOURCE_NOTE = "From RuneLite's Loot Tracker%s and Chat Commands. Loot at today's prices, before"
+		+ " supplies and other costs.";
 	private static final String PARTIAL_NOTE = NOTED + " RuneLite's Loot Tracker recorded only some of these kills. The loot shown is"
 		+ " from those.";
 	/**
@@ -253,11 +253,19 @@ final class AllTimePvmRenderer
 	}
 
 	/**
+	 * Where the card's figures are from and, when the Loot Tracker's oldest record is known, since when its loot is.
+	 */
+	String source(AllTimePvm card)
+	{
+		return String.format(Locale.ROOT, SOURCE_NOTE, card.getSince() == null ? "" : " (loot since " + date(card.getSince()) + ")");
+	}
+
+	/**
 	 * The lines under the sections: where the card's figures are from, and what the ones marked {@link #NOTED} are.
 	 */
 	private List<String> notes(Graphics2D g, AllTimePvm card, int width)
 	{
-		List<String> lines = new ArrayList<>(CardPaint.wrap(g, small, SOURCE_NOTE, width - 2 * PAD - 4));
+		List<String> lines = new ArrayList<>(CardPaint.wrap(g, small, source(card), width - 2 * PAD - 4));
 		if (card.getTopLoot().stream().anyMatch(AllTimePvmRenderer::partial))
 		{
 			lines.addAll(CardPaint.wrap(g, small, PARTIAL_NOTE, width - 2 * PAD - 4));
@@ -284,7 +292,6 @@ final class AllTimePvmRenderer
 		content.title = AllTimePvm.TITLE;
 		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
 		content.named = card.getPlayerName() != null;
-		content.note = card.getSince() == null ? "" : "Loot since " + date(card.getSince());
 		content.captions = new String[]{"Boss kills", "Bosses", "Loot", "Kills with loot", "Pets"};
 		content.values = new String[]{number(card.getKills()), number(card.getBosses()), UiFormat.gp(card.getLoot()),
 			number(card.getLootKills()), number(card.getPets().size())};

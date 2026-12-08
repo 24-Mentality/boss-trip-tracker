@@ -44,6 +44,20 @@ public class AllTimePvmRendererTest
 	}
 
 	/**
+	 * Since when the Loot Tracker has the loot is said with the card's sources, under the sections, not in the header.
+	 */
+	@Test
+	public void theFootnoteSaysSinceWhenTheLootIs()
+	{
+		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
+		assertEquals("From RuneLite's Loot Tracker (loot since 27 Jul 2023) and Chat Commands. Loot at today's prices, before"
+			+ " supplies and other costs.", renderer.source(full()));
+		assertEquals("From RuneLite's Loot Tracker and Chat Commands. Loot at today's prices, before supplies and other costs.",
+			renderer.source(full().toBuilder().since(null).build()));
+		assertEquals("All-time PvM Wrapped", AllTimePvm.TITLE);
+	}
+
+	/**
 	 * Laid out wide, the same card is as wide as its columns and keeps more of its size in a chat's preview.
 	 */
 	@Test

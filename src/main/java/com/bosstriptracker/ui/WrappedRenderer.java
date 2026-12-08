@@ -43,8 +43,11 @@ final class WrappedRenderer
 	 * Marks a figure that the footnote explains.
 	 */
 	private static final String NOTED = "*";
-	private static final String RECORDS_NOTE = NOTED + " Includes loot RuneLite's Loot Tracker recorded outside this plugin's tracked trips,"
-		+ " at today's prices. Time, costs, net profit and deaths cover tracked trips only.";
+	private static final String RECORDS_NOTE = NOTED + " Also counts what RuneLite's Loot Tracker recorded outside this plugin's tracked"
+		+ " trips, at today's prices, for bosses it only has loot from within this period. PvM time, costs, deaths and net profit"
+		+ " cover tracked trips only.";
+	private static final String NO_RECORDS_NOTE = NOTED + " Also counts what RuneLite's Loot Tracker recorded outside this plugin's"
+		+ " tracked trips, for bosses it only has loot from within this period: none on this card.";
 	private static final int BOSS_ROW = 30;
 	private static final int HIGHLIGHT_ROW = 36;
 	/**
@@ -210,15 +213,40 @@ final class WrappedRenderer
 	 */
 	private static int around(int noteLines, int headerHeight)
 	{
-		return PAD + headerHeight + GAP + GAP + noteLines * NOTE_LINE + (noteLines > 0 ? 3 : 0) + CardPaint.BRAND_LINE + PAD;
+		return PAD + headerHeight + GAP + GAP + noteLines * NOTE_LINE + 3 + CardPaint.BRAND_LINE + PAD;
 	}
 
 	/**
-	 * The footnote's lines: what the figures marked {@link #NOTED} are; none on a card without one.
+	 * The footnote's lines: what the figures marked {@link #NOTED} are, then when tracking began (if the card covers
+	 * less than its whole period) and what the tracked loot is valued at.
 	 */
 	private List<String> notes(Graphics2D g, Wrapped card, int width)
 	{
-		return card.hasRecords() ? CardPaint.wrap(g, small, RECORDS_NOTE, width - 2 * PAD - 4) : new ArrayList<>();
+		List<String> lines = new ArrayList<>(
+			CardPaint.wrap(g, small, card.hasRecords() ? RECORDS_NOTE : NO_RECORDS_NOTE, width - 2 * PAD - 4));
+		String basis = basis(card);
+		if (!basis.isEmpty())
+		{
+			lines.addAll(CardPaint.wrap(g, small, basis, width - 2 * PAD - 4));
+		}
+		return lines;
+	}
+
+	/**
+	 * "Tracked since 30 Sep. Tracked loot at the GE price when it dropped."; empty when the card has neither to say.
+	 */
+	String basis(Wrapped card)
+	{
+		StringBuilder line = new StringBuilder();
+		if (card.getTrackedSince() != null)
+		{
+			line.append("Tracked since ").append(DAY.format(Instant.ofEpochMilli(card.getTrackedSince()).atZone(zone))).append('.');
+		}
+		if (card.getValuedAt() != null)
+		{
+			line.append(line.length() > 0 ? " " : "").append(card.getValuedAt()).append('.');
+		}
+		return line.toString();
 	}
 
 	private BufferedImage draw(CardHeader.Content header, Wrapped card, List<Block> blocks, CardColumns layout, int width,
@@ -259,7 +287,7 @@ final class WrappedRenderer
 				CardPaint.text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
 				foot += NOTE_LINE;
 			}
-			foot += notes.isEmpty() ? 0 : 3;
+			foot += 3;
 			CardPaint.brand(g, bold, small, PAD + 2, foot + 13);
 			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT,
 				CARD_DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)), width - PAD - 2, foot + 13);
@@ -282,48 +310,33 @@ final class WrappedRenderer
 		content.titleShort = shortTitle(card.getTitle());
 		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
 		content.named = card.getPlayerName() != null;
-		// When tracking began inside the period, the card covers less than all of it
-		content.note = card.getTrackedSince() == null ? ""
-			: "Tracked since " + DAY.format(Instant.ofEpochMilli(card.getTrackedSince()).atZone(zone));
 
 		List<String> captions = new ArrayList<>();
 		List<String> values = new ArrayList<>();
 		List<Color> colors = new ArrayList<>();
-		List<String> subs = new ArrayList<>();
-		cell(captions, values, colors, subs, "Time fighting", hours(card.getActiveMs()), null, null);
-		// Kills, raids and delves are one count here: each boss's own word is on its own line. With the Loot Tracker's
-		// kills it is the larger figure, marked for the footnote
-		cell(captions, values, colors, subs, card.hasRecords() ? "Kills" + NOTED : "Kills",
-			String.format(Locale.ROOT, "%,d", card.hasRecords() ? card.allKills() : card.trackedKills()), null, null);
-		if (card.isYear())
-		{
-			cell(captions, values, colors, subs, "Trips", String.format(Locale.ROOT, "%,d", card.getTrips()), null, null);
-		}
-		if (card.hasRecords())
-		{
-			cell(captions, values, colors, subs, "All loot" + NOTED, UiFormat.gp(card.allLoot()), UiFormat.profitColor(card.allLoot()), null);
-		}
+		cell(captions, values, colors, "PvM time spent", hours(card.getActiveMs()), null);
+		// Kills, raids and delves are one count here: each boss's own word is on its own line. Kills and all loot take in
+		// what the Loot Tracker has beyond the tracked trips, and are marked for the footnote whether it adds any or not,
+		// so a year's card and a month's read the same
+		cell(captions, values, colors, "Kills" + NOTED, String.format(Locale.ROOT, "%,d", card.allKills()), null);
+		cell(captions, values, colors, "Trips", String.format(Locale.ROOT, "%,d", card.getTrips()), null);
+		cell(captions, values, colors, "All loot" + NOTED, UiFormat.gp(card.allLoot()), UiFormat.profitColor(card.allLoot()));
 		content.firstRow = captions.size();
-		cell(captions, values, colors, subs, "Loot", UiFormat.gp(card.getLoot()), null, null);
-		cell(captions, values, colors, subs, "Costs", UiFormat.gp(card.getCosts()), null, null);
-		cell(captions, values, colors, subs, "Net profit", UiFormat.gp(card.getNet()), UiFormat.profitColor(card.getNet()), null);
-		Wrapped.BossDeaths most = card.getDeathsAt();
-		cell(captions, values, colors, subs, "Deaths", String.format(Locale.ROOT, "%,d", card.getDeaths()), null,
-			most == null || card.getDeaths() == 0 ? null : String.format(Locale.ROOT, "%,d at %s", most.getDeaths(), most.getBossName()));
+		cell(captions, values, colors, "Loot", UiFormat.gp(card.getLoot()), null);
+		cell(captions, values, colors, "Costs", UiFormat.gp(card.getCosts()), null);
+		cell(captions, values, colors, "Deaths", String.format(Locale.ROOT, "%,d", card.getDeaths()), null);
+		cell(captions, values, colors, "Net profit", UiFormat.gp(card.getNet()), UiFormat.profitColor(card.getNet()));
 		content.captions = captions.toArray(new String[0]);
 		content.values = values.toArray(new String[0]);
 		content.colors = colors.toArray(new Color[0]);
-		content.subs = subs.toArray(new String[0]);
 		return content;
 	}
 
-	private static void cell(List<String> captions, List<String> values, List<Color> colors, List<String> subs, String caption,
-		String value, Color color, String sub)
+	private static void cell(List<String> captions, List<String> values, List<Color> colors, String caption, String value, Color color)
 	{
 		captions.add(caption);
 		values.add(value);
 		colors.add(color);
-		subs.add(sub);
 	}
 
 	/**

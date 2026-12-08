@@ -32,7 +32,7 @@ public class AllTimePvm
 	 * resources, which add up over thousands of kills without any one of them being a drop to remember.
 	 */
 	public static final long NOTABLE_DROP = 1_000_000L;
-	public static final String TITLE = "All-time PvM";
+	public static final String TITLE = "All-time PvM Wrapped";
 	/**
 	 * Kills with loot a boss needs before its loot per kill can be the most: one lucky kill would always win.
 	 */

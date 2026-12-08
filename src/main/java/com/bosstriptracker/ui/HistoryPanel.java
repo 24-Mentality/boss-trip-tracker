@@ -46,6 +46,8 @@ class HistoryPanel extends JPanel
 	private final KillChartsPanel killCharts = new KillChartsPanel(LocalDate::now);
 	private final JLabel chartTitle = new JLabel();
 	private final ProfitTrendChart chart = new ProfitTrendChart();
+	private final JLabel monthTitle = new JLabel("By month");
+	private final MonthTrendChart monthChart = new MonthTrendChart();
 	private final JLabel count = new JLabel();
 	private final JPanel cards = new JPanel();
 	private final JButton showMore = new JButton();
@@ -79,6 +81,13 @@ class HistoryPanel extends JPanel
 		chartTitle.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
 		chartTitle.setAlignmentX(LEFT_ALIGNMENT);
 		chart.setAlignmentX(LEFT_ALIGNMENT);
+		monthTitle.setFont(FontManager.getRunescapeSmallFont());
+		monthTitle.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		monthTitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
+		monthTitle.setAlignmentX(LEFT_ALIGNMENT);
+		monthTitle.setToolTipText(UiFormat.tooltip("Each month's net profit per kill (top, green or red) and supply cost per"
+			+ " kill (bottom, orange), from finished trips. Hover a month for its figures."));
+		monthChart.setAlignmentX(LEFT_ALIGNMENT);
 		count.setFont(FontManager.getRunescapeSmallFont());
 		count.setForeground(UiFormat.MUTED_TEXT);
 		count.setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
@@ -99,6 +108,8 @@ class HistoryPanel extends JPanel
 		add(killCharts);
 		add(chartTitle);
 		add(chart);
+		add(monthTitle);
+		add(monthChart);
 		add(count);
 		add(cards);
 		add(showMore);
@@ -122,6 +133,16 @@ class HistoryPanel extends JPanel
 			int shownTrips = Math.min(lifetime.getNetPerTrip().size(), ProfitTrendChart.MAX_TRIPS);
 			chartTitle.setText("Profit per trip (last " + shownTrips + ")");
 			chart.setValues(lifetime.getNetPerTrip(), lifetime.getTripPoints(), lifetime.getDryness() != null
+				? lifetime.getDryness().getWords() : Words.KILLS);
+		}
+
+		// The same trips month by month, once there is more than one month to compare
+		boolean months = charted && lifetime.getInsights() != null && lifetime.getInsights().getMonths().size() > 1;
+		monthTitle.setVisible(months);
+		monthChart.setVisible(months);
+		if (months)
+		{
+			monthChart.setMonths(lifetime.getInsights().getMonths(), lifetime.getDryness() != null
 				? lifetime.getDryness().getWords() : Words.KILLS);
 		}
 

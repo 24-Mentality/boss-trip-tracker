@@ -56,7 +56,7 @@ public class GreenLogView
 					}
 				}
 			}
-			if (received > 0)
+			if (received > 0 || view.getLogSlots().contains(tracked.getItemId()))
 			{
 				obtained++;
 			}

@@ -30,7 +30,8 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   boss a year after its last drop, and the log keeps every unique, pet and kill count. The
   larger of the two counts is shown, and the Luck card says when the page was last read. (The
   Virtus pieces and Chromium ingot are on all four Forgotten Four pages with one shared count,
-  so for those each boss keeps the Loot Tracker's own count.)
+  so for those each boss keeps the Loot Tracker's own count; a slot the log has filled still
+  counts as had on the **Cost of the log** card and its forecast.)
 - **Records and costs:** each boss's record trips, what dying has cost, what the log has cost so
   far, and supply cost and profit per kill by month.
 - **GP/hr on rate:** what a boss pays you per hour with average luck (your own common loot,
@@ -40,7 +41,6 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   to take: the point half of players would be done by, and the point nine in ten would.
 - **Setups compared:** the plugin notes which weapons your hits land with, and shows each
   setup's net GP/hr, kills per hour and cost per kill side by side.
-- **Supplies planner:** what to bring for a number of kills, from what your own trips used.
 - **Splits (beta):** mark a team trip as a split and your uniques, and your teammates', count for
   your share of their value.
 - **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and see totals for one
@@ -149,7 +149,9 @@ If something looks wrong at any boss, please open an issue.
   this month and this year, and your PB: the most kills in one day this week, this month, this
   year and of all time. Hover a bar or a square for its exact count. Only kills the plugin saw
   have a date, so kills done without it aren't in these. Then a profit-per-trip chart (hover a
-  bar for the trip's day, kills and net) with the trip count and net for the selected chip, then
+  bar for the trip's day, kills and net), **By month** once there are two months to compare
+  (net profit per kill on top and supply cost per kill below for each of the last twelve
+  months; hover a month for its figures), the trip count and net for the selected chip, then
   one card per completed trip, the newest 50 first (**Show more** adds older ones). Click a
   card to expand it, right-click to delete it.
   **Splits (beta):** right-click a card and pick **Split uniques...** to split the trip's uniques
@@ -176,26 +178,27 @@ If something looks wrong at any boss, please open an issue.
   - **Wrapped** (the year and month buttons under the totals): one image of every boss's tracked
     trips this year (in January, last year) or this month. The top block has the icon of the
     boss you fought longest, the card's name and yours, and beside them the totals, each a
-    small label over its figure: time fighting, kills (raids and delves counted in), trips (on
-    a year card), loot, costs, net profit and deaths, with the boss you died at most and how
-    often under the deaths. Under it: one list of your bosses by loot (the top six), each with
+    small label over its figure, the same eight on a year's card and a month's: PvM time spent,
+    kills (raids and delves counted in), trips and all loot, then loot, costs, deaths and net
+    profit. Under it: one list of your bosses by loot (the top six), each with
     its kills and, for tracked trips, the time fighting and net GP/hr (from an hour of
-    fighting); up to eight highlights; and your five most valuable uniques (how many of each
+    fighting); up to nine highlights; and your five most valuable uniques (how many of each
     and what they came to, under **Total Uniques**) and your pets. The highlights on to start
     with are the most profitable boss per hour (an hour or more of fighting), the most
     profitable trip, the most valuable single drop, the most profitable month (on a month card,
     the month's most profitable day), the most used food or potion, the most spent on one
-    supply, the most charges used and your luck on uniques (with where that puts you: "top
-    5%" or "driest 12%" of players with the same kills). Five more are on and wait in line,
-    taking a place when one of the first eight has nothing to say or would repeat another: the
+    supply, the most charges used, your luck on uniques (with where that puts you: "top
+    5%" or "driest 12%" of players with the same kills) and the boss you died at most. Five
+    more are on and wait in line, taking a place when one of the first nine has nothing to say
+    or would repeat another: the
     boss you climbed most hiscore ranks at and your best hiscore rank (both need **Hiscore
     ranks from Wise Old Man**, below), the highest round kill count you passed (1,000 at the
     Maggot King), new Collection Log slots (uniques and pets you had never had before), and
     the loot for every GP spent. More can be ticked under **Customise...**: the unique you
     received most often, potions drunk and food eaten, the most profitable weekday, your most
     used weapon (trips tracked since version 1.2), the driest streak (the least likely run of
-    kills without a unique; only when fewer than one player in three goes that long), the boss
-    you died at most, the longest run of kills without dying, the most profitable day, the
+    kills without a unique; only when fewer than one player in three goes that long), the
+    longest run of kills without dying, the most profitable day, the
     bosses first killed in the period, the highest GP/hr on a trip and the most kills in one
     trip. Two highlights never tell the same story: when the most was spent on the item the
     most charges were used of, or the best day is the best trip's day, the later one gives its
@@ -207,18 +210,23 @@ If something looks wrong at any boss, please open an issue.
     counts also take in RuneLite's Loot Tracker: when its record of a boss began and last
     changed inside the year or month, everything in it was earned then, so the card adds what
     that record has beyond your tracked trips (a boss that came out this year, or one you first
-    killed this year), for bosses tracked here or not. The card then shows **All loot** and
-    the larger kill count, and they and **Loot by boss** are marked with an asterisk; a
-    footnote says what the mark means: loot from the Loot Tracker at today's prices is
-    included. A record that began
+    killed this year), for bosses tracked here or not. **Kills** and **All loot** in the top
+    block are those larger figures and carry an asterisk on every card, as does **Loot by
+    boss** when a record adds to it; a footnote at the bottom says what the mark means, or
+    that no record added anything to this card (a month's usually: **All loot** then equals
+    **Loot**). The same footnote says when tracking began, if that was inside the period, and
+    what your tracked loot is valued at: the GE price when it dropped unless **Value items
+    at** is set otherwise. That is why a boss's loot here can differ from the all-time card,
+    which is all at today's prices. A record that began
     before the period is left out, because it keeps no dates for single kills. A new
     Collection Log slot is only claimed when RuneLite's records and the boss's Collection Log
     page hold no more of the item than your tracked trips do.
-  - **All-time PvM** (the button under those): a card that needs nothing this plugin tracked, so
+  - **All-time PvM Wrapped** (the **All-time PvM** button under those): a card that needs nothing this plugin tracked, so
     it works on the day you install it. It is made from what RuneLite's own plugins have saved
     for the account: the kill counts, best times and pet list from Chat Commands, and the loot
     from the Loot Tracker, for every boss and raid and not only the ones tracked here. It shows
-    your total boss kills and bosses, the loot RuneLite has at today's prices, your top five
+    your total boss kills and bosses, the loot RuneLite has at today's prices (the footnote says
+    since when), your top five
     bosses by loot (with loot per kill), the five you've killed most with your best time, the
     five drops that came to the most (how many you've had and their total, for drops worth 1M
     or more each), up to five highlights, and your pets. The highlights: your luckiest and
@@ -241,7 +249,7 @@ If something looks wrong at any boss, please open an issue.
     choice is remembered. **Wide** (the default) puts the sections side by side, close to the
     shape a chat app such as Discord shows a picture in before it is clicked, so the card can
     be read in the chat; **Tall** is one long column, as a phone shows a picture. A year or
-    month card lists the first eight ticked highlights that have something new to show, in the
+    month card lists the first nine ticked highlights that have something new to show, in the
     order of the list, so untick one to let the next through.
   - **Hiscore ranks from Wise Old Man** (a setting, off to start with): for the two rank
     highlights, the plugin asks wiseoldman.net, a third-party tracker, for your own account's
@@ -289,15 +297,6 @@ If something looks wrong at any boss, please open an issue.
     recorded under **Not recorded**. Click a setup to show only its trips (it's one of the
     tags in the **Trips** list). The card appears once there is something to compare. Only
     weapons are looked at: not armour, ammo, prayers or anything about the fight.
-  - **Supplies planner:** what to bring for a number of kills, from what your own trips at this
-    boss used. Each supply shows two numbers: the first covers a typical trip (half your trips
-    used that much or less per kill), the second a heavy one (nine in ten did). Potions are
-    counted as whole potions and everything is rounded up; charged weapons show charges. It
-    starts at your usual number of kills a trip: click the first line to ask for another. A
-    supply's tooltip also says how much more of it you carried in than you used, on average,
-    for trips recorded since the plugin began noting what you start a trip with. Pick a setup or
-    a tag in the **Trips** list to plan from those trips only. Shown from 5 trips with a kill;
-    the 12 costliest supplies are listed.
   - **Cost of dying:** deaths, the fees paid, and the supplies used on the attempts that ended in
     a death, from the kill before it to the death. For deaths from before this was recorded
     it's an estimate (the trip's supplies by the share of its time the attempt took) and marked
@@ -313,8 +312,6 @@ If something looks wrong at any boss, please open an issue.
     empty slots that have a drop rate (a jar, an ornament kit); slots without one are named
     under **No rate for** and left out. It's a forecast of luck, not a promise: one player in
     ten takes longer than the second figure.
-  - **By month:** net profit per kill (top) and supply cost per kill (bottom) for each of the
-    last twelve months; hover a month for its figures.
   - **Data:** export the shown boss's trips as CSV, export or import the account's full
     history (every boss) as JSON (imports only add trips you don't already have; exports from
     older versions import too; files over 50 MB are refused, and anything in a file that

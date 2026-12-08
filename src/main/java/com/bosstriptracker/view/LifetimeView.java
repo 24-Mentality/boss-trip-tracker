@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.Builder;
 import lombok.Value;
 
@@ -96,10 +97,6 @@ public class LifetimeView
 	 */
 	OnRateView onRate;
 	/**
-	 * What to bring, from what the shown trips used; null with too few trips.
-	 */
-	SuppliesPlan suppliesPlan;
-	/**
 	 * The setups side by side; empty when there is nothing to compare.
 	 */
 	@Builder.Default
@@ -108,6 +105,12 @@ public class LifetimeView
 	 * What finishing the log is likely to take; null without rates or followed uniques.
 	 */
 	LogForecastView logForecast;
+	/**
+	 * The items the boss's Collection Log page showed as obtained when last read; empty if never read. A slot the log
+	 * has filled counts as had for the log's progress even where its count is shared with other bosses' pages.
+	 */
+	@Builder.Default
+	Set<Integer> logSlots = Collections.emptySet();
 
 	/**
 	 * One completed trip on the profit chart.

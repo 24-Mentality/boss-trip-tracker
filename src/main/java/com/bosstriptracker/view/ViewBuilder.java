@@ -7,6 +7,7 @@ import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.LootCategories;
 import com.bosstriptracker.boss.LootChoice;
 import com.bosstriptracker.boss.TripStat;
+import com.bosstriptracker.model.CollectionLogSnapshot;
 import com.bosstriptracker.model.AllTimeCounts;
 import com.bosstriptracker.model.ChargeType;
 import com.bosstriptracker.model.BossHistory;
@@ -425,8 +426,8 @@ public class ViewBuilder
 			.insights(Insights.of(finished, zone))
 			.onRate(onRate(boss, rated))
 			.setups(setups.compare(finished))
-			.suppliesPlan(SuppliesPlan.of(finished, prices))
 			.logForecast(logForecast(boss, history, finished, dryness))
+			.logSlots(logSlots(history))
 			.build();
 	}
 
@@ -475,7 +476,6 @@ public class ViewBuilder
 			cache.insights = Insights.of(finished, zone);
 			cache.onRate = onRate(boss, rated);
 			cache.setups = setups.compare(finished);
-			cache.suppliesPlan = SuppliesPlan.of(finished, prices);
 			cache.finished = finished;
 			cache.dryness = null;
 		}
@@ -500,8 +500,8 @@ public class ViewBuilder
 			.insights(cache.insights)
 			.onRate(cache.onRate)
 			.setups(cache.setups)
-			.suppliesPlan(cache.suppliesPlan)
 			.logForecast(cache.logForecast)
+			.logSlots(logSlots(history))
 			.build();
 	}
 
@@ -514,6 +514,16 @@ public class ViewBuilder
 		boolean alch = priceBasis == PriceBasis.HIGH_ALCH;
 		return OnRateView.of(boss, finished, alch ? Valuation.RECORDED : Valuations.today(prices),
 			alch ? this::lootPriceNow : prices::price, alch);
+	}
+
+	/**
+	 * The items the boss's Collection Log page showed as obtained when last read; empty if it never was.
+	 */
+	private static Set<Integer> logSlots(BossHistory history)
+	{
+		CollectionLogSnapshot page = history == null ? null : history.getCollectionLog();
+		return page == null || page.getItems() == null ? Collections.emptySet()
+			: Collections.unmodifiableSet(new HashSet<>(page.getItems().keySet()));
 	}
 
 	/**
@@ -548,6 +558,8 @@ public class ViewBuilder
 				have.add(drop.getItemId());
 			}
 		}
+		// A slot the page has filled is had, whichever boss the drop came from (some are on several bosses' pages)
+		have.addAll(logSlots(history));
 		return LogForecastView.of(boss, finished, have::contains, history == null ? null : history.getCollectionLog(),
 			prices::name);
 	}
@@ -1321,7 +1333,6 @@ public class ViewBuilder
 		InsightsView insights = InsightsView.EMPTY;
 		Valuation valuation;
 		List<Setups.Row> setups = Collections.emptyList();
-		SuppliesPlan suppliesPlan;
 		OnRateView onRate;
 		List<Trip> finished = Collections.emptyList();
 		LogForecastView logForecast;

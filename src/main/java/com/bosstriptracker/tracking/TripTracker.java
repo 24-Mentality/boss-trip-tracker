@@ -872,8 +872,12 @@ public class TripTracker
 			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
 			: Wrapped.Records.NONE;
 		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
-		return card != null ? card
-			: Wrapped.of(sources, records, period.previous(), ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
+		if (card == null)
+		{
+			card = Wrapped.of(sources, records, period.previous(), ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
+		}
+		// The card travels without the settings beside it, so it says what its tracked loot is valued at
+		return card == null ? null : card.withValuedAt(s.priceBasis.wrappedNote());
 	}
 
 	/**

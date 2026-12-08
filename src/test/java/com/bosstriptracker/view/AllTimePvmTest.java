@@ -322,8 +322,9 @@ public class AllTimePvmTest
 		// With no choice made, the highlights that are off until ticked are left off and nothing else
 		Set<WrappedSection> defaults = WrappedSection.defaults();
 		assertTrue(defaults.contains(WrappedSection.FAVOURITE_WEAPON) && defaults.contains(WrappedSection.DRIEST_STREAK)
-			&& defaults.contains(WrappedSection.MOST_DEATHS));
+			&& defaults.contains(WrappedSection.DEATHLESS_RUN));
 		assertTrue(!defaults.contains(WrappedSection.LUCK) && !defaults.contains(WrappedSection.SUPPLY_BILL)
+			&& !defaults.contains(WrappedSection.MOST_DEATHS)
 			&& !defaults.contains(WrappedSection.BEST_TRIP) && !defaults.contains(WrappedSection.ALL_TIME_PETS)
 			&& !defaults.contains(WrappedSection.ALL_TIME_HIGHLIGHTS));
 		assertEquals(defaults, WrappedSection.parse(null));
@@ -348,8 +349,8 @@ public class AllTimePvmTest
 	}
 
 	/**
-	 * The first highlights on to start with are as many as a card lists; those after them are in reserve, for a card
-	 * where one of the first has nothing to say or would repeat another.
+	 * More highlights are on to start with than a card lists: those past the first nine are in reserve, for a card where
+	 * one of the first has nothing to say or would repeat another.
 	 */
 	@Test
 	public void theHighlightsOnToStartWithFillACardWithSomeInReserve()
@@ -359,7 +360,8 @@ public class AllTimePvmTest
 			.collect(Collectors.toList());
 		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BIGGEST_DROP,
 			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
-			WrappedSection.LUCK), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
+			WrappedSection.LUCK, WrappedSection.MOST_DEATHS), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
+		assertEquals(9, Wrapped.MAX_HIGHLIGHTS);
 		assertEquals(Arrays.asList(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.KC_MILESTONE,
 			WrappedSection.NEW_LOG_SLOTS, WrappedSection.RETURN_ON_SUPPLIES), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}

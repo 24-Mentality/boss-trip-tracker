@@ -85,7 +85,6 @@ public class WrappedTest
 		assertEquals(2 * HOUR, card.getLootByBoss().get(0).getActiveMs());
 		assertEquals((42_000_000 - 400_000) / 2, card.getLootByBoss().get(0).gpPerHour());
 		assertEquals(25 * 60_000L, card.getLootByBoss().get(2).getActiveMs());
-		assertEquals("Vorkath", card.getDeathsAt().getBossName());
 		// The best GP/hr needs an hour: the Maggot King's fang wins
 		assertEquals("Maggot King", card.getBestBoss().getName());
 		assertEquals((42_000_000 - 400_000) / 2, card.getBestBoss().gpPerHour());
@@ -103,7 +102,6 @@ public class WrappedTest
 		Wrapped bare = card.without(java.util.EnumSet.allOf(WrappedSection.class));
 		assertEquals(card.getNet(), bare.getNet());
 		assertEquals(card.getDeaths(), bare.getDeaths());
-		assertEquals("Vorkath", bare.getDeathsAt().getBossName());
 		assertNull(bare.getBestBoss());
 		assertNull(bare.getBestTrip());
 		assertNull(bare.getBiggestDrop());

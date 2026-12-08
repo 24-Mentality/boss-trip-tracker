@@ -35,6 +35,11 @@ public class GreenLogViewTest
 		assertEquals(3, merged.getObtained());
 		assertTrue(merged.isAllTime());
 		assertTrue(merged.isComplete());
+
+		// A slot the log has filled counts though no record gives this boss the drop (the Virtus pieces are on four pages)
+		GreenLogView shared = GreenLogView.of(view.dryness(DrynessView.builder().uniques(TRACKED).build())
+			.logSlots(Collections.singleton(2)).build());
+		assertEquals(2, shared.getObtained());
 	}
 
 	@Test
