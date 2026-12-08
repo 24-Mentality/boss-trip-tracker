@@ -3120,7 +3120,8 @@ public class TripTracker
 			}
 			// This calendar year's Wrapped card says what RuneLite's records add to the year's tracked kills and loot
 			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), false) : null;
-			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, yearCard, ZoneId.systemDefault(),
+			Wrapped monthCard = readable ? wrappedIn(WrappedPeriod.monthFor(LocalDate.now()), false) : null;
+			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, yearCard, monthCard, ZoneId.systemDefault(),
 				System.currentTimeMillis());
 			homeCacheKey = key;
 			homeValuation = valuation;

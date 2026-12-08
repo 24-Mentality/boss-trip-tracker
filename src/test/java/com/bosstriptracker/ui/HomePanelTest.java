@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -10,6 +11,7 @@ import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.ItemView;
 import com.bosstriptracker.view.LifetimeView;
+import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.Words;
 import java.util.Arrays;
 import java.util.Collections;
@@ -86,6 +88,59 @@ public class HomePanelTest
 		BossOption vorkath = new BossOption("vorkath", "Vorkath", 0, false, false, false);
 		assertTrue(HomePanel.bossTip(vorkath, true, false).startsWith("Vorkath\nDoesn't open this panel when you enter its area"));
 		assertTrue(HomePanel.bossTip(vorkath, false, false).contains("\"Open panel on entry\" is off in the settings"));
+		// A click on the icon switches it, and the tip says which way
+		assertTrue(opens.endsWith("Click to stop it opening the panel."));
+		assertTrue(HomePanel.bossTip(vorkath, true, false).endsWith("Click to have it open the panel."));
+		assertTrue(!HomePanel.bossTip(vorkath, false, false).contains("Click"));
+	}
+
+	/**
+	 * The month button names the month its card is made of: this one unless another was picked, with the year when
+	 * it isn't this year's.
+	 */
+	@Test
+	public void theMonthButtonNamesItsMonth()
+	{
+		java.time.YearMonth december = java.time.YearMonth.of(2026, 12);
+		assertEquals("December", HomePanel.monthButton(null, december));
+		assertEquals("November", HomePanel.monthButton(java.time.YearMonth.of(2026, 11), december));
+		assertEquals("December 2025", HomePanel.monthButton(java.time.YearMonth.of(2025, 12), december));
+	}
+
+	/**
+	 * A drop of the month or year says its boss, and the kill count and day where it dropped on a tracked trip.
+	 */
+	@Test
+	public void aBestDropSaysWhereAndWhenItDropped()
+	{
+		String tracked = HomePanel.bestDetail(new Wrapped.DropLine(1, "Elder venator fang", "Maggot King", 92_000_000L,
+			1_796_601_600_000L, 1_043));
+		assertTrue(tracked, tracked.startsWith("Maggot King · KC 1,043 · "));
+		assertTrue(tracked, tracked.endsWith(" Dec"));
+		assertEquals("Nex", HomePanel.bestDetail(new Wrapped.DropLine(2, "Torva platebody (damaged)", "Nex", 400_000_000L, null, null)));
+		assertEquals("Theatre of Blood · x2 received",
+			AllTimePvmRenderer.topDropDetail(new AllTimePvm.DropLine(3, "Scythe of vitur (uncharged)", 2, 1_500_000_000L, "Theatre of Blood")));
+	}
+
+	/**
+	 * A tile's name breaks onto a second line at a space, and is cut only when that isn't enough.
+	 */
+	@Test
+	public void aTilesNameTakesTwoLines()
+	{
+		java.awt.FontMetrics metrics = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB).createGraphics()
+			.getFontMetrics(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 10));
+		int letter = metrics.charWidth('m');
+		assertArrayEquals(new String[]{"Dragon axe"}, DropTiles.wrap(metrics, "Dragon axe", 10 * letter));
+		assertArrayEquals(new String[]{"Elder venator", "fang"}, DropTiles.wrap(metrics, "Elder venator fang", 13 * letter));
+		assertArrayEquals(new String[]{"Tumeken's shadow", "(uncharged)"}, DropTiles.wrap(metrics, "Tumeken's shadow (uncharged)", 16 * letter));
+		String[] cut = DropTiles.wrap(metrics, "Enhanced crystal weapon seed", 10 * letter);
+		assertEquals("Enhanced", cut[0]);
+		assertTrue(cut[1], cut[1].endsWith("..") && metrics.stringWidth(cut[1]) <= 10 * letter);
+		assertEquals(0, DropTiles.height(0));
+		// Two to a row
+		assertEquals(DropTiles.TILE_HEIGHT, DropTiles.height(2));
+		assertTrue(DropTiles.height(6) > 3 * DropTiles.TILE_HEIGHT && DropTiles.height(6) < 4 * DropTiles.TILE_HEIGHT);
 	}
 
 	@Test

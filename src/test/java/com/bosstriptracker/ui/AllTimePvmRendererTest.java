@@ -193,6 +193,31 @@ public class AllTimePvmRendererTest
 	}
 
 	/**
+	 * The most valuable drops as tiles, and the drop of all-time on its strip, fit on both shapes.
+	 */
+	@Test
+	public void dropsAsTilesAndTheDropOfAllTime() throws Exception
+	{
+		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
+		AllTimePvm card = full();
+		for (CardShape shape : CardShape.values())
+		{
+			BufferedImage list = renderer.render(card, shape, id -> null, id -> null);
+			assertEquals(shape + " list", 0, renderer.getTruncations());
+			BufferedImage tiles = renderer.render(card.withDropTiles(true), shape, id -> null, id -> null);
+			ImageIO.write(tiles, "PNG", new File("build/all-time-tiles-" + shape.name().toLowerCase(java.util.Locale.ROOT) + "-preview.png"));
+			assertEquals(shape + " tiles", 0, renderer.getTruncations());
+			BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)), shape, id -> null,
+				id -> null);
+			// (a wide card may lay its columns out anew, so only the one-column card is sure to be shorter)
+			assertTrue(shape != CardShape.TALL || noStrip.getHeight() < list.getHeight());
+		}
+		assertEquals("Drop of all-time", AllTimePvmRenderer.TOP_DROP_CAPTION);
+		assertEquals("Theatre of Blood: Hard Mode · x12 received", AllTimePvmRenderer.topDropDetail(card.getTopDrop()));
+		assertEquals("Nex", AllTimePvmRenderer.topDropDetail(new AllTimePvm.DropLine(1, "Ancient hilt", 1, 400_000_000L, "Nex")));
+	}
+
+	/**
 	 * The totals are in the header, at the card's ordinary text size: a card with every section left off is the
 	 * header and the footer and nothing between.
 	 */
@@ -201,7 +226,7 @@ public class AllTimePvmRendererTest
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
 		AllTimePvm bare = full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
-			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS));
+			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_TOP_DROP, WrappedSection.ALL_TIME_PETS));
 		BufferedImage tall = tall(renderer, bare, id -> null);
 		assertEquals(0, renderer.getTruncations());
 		BufferedImage wide = renderer.render(bare, CardShape.WIDE, id -> null, id -> null);
@@ -262,7 +287,11 @@ public class AllTimePvmRendererTest
 			.biggestDrops(Arrays.asList(
 				new AllTimePvm.DropLine(10, "Scythe of vitur (uncharged)", 12, 1_234_500_000L, "Theatre of Blood"),
 				new AllTimePvm.DropLine(11, "Tumeken's shadow (uncharged)", 1, 999_900_000L, "Tombs of Amascut"),
-				new AllTimePvm.DropLine(12, "Torva platebody (damaged)", 123, 456_700_000L, "Thermonuclear Smoke Devil")))
+				new AllTimePvm.DropLine(12, "Torva platebody (damaged)", 123, 456_700_000L, "Thermonuclear Smoke Devil"),
+				new AllTimePvm.DropLine(13, "Enhanced crystal weapon seed", 1, 99_900_000L, "Corrupted Gauntlet"),
+				new AllTimePvm.DropLine(14, "Elder venator fang", 7, 92_300_000L, "Maggot King"),
+				new AllTimePvm.DropLine(15, "Zaryte vambraces", 7, 88_500_000L, "Nex")))
+			.topDrop(new AllTimePvm.DropLine(10, "Scythe of vitur (uncharged)", 12, 1_234_500_000L, "Theatre of Blood: Hard Mode"))
 			.pets(pets)
 			.createdAt(NOW)
 			.build();

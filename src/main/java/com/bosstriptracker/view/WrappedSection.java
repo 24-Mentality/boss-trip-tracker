@@ -17,7 +17,6 @@ public enum WrappedSection
 	// one that drops out has another to take its place
 	BEST_BOSS("Most profitable boss (GP/hr)", Kind.HIGHLIGHT, true),
 	BEST_TRIP("Most profitable trip", Kind.HIGHLIGHT, true),
-	BIGGEST_DROP("Most valuable drop", Kind.HIGHLIGHT, true),
 	BEST_MONTH("Most profitable month (day, on a month card)", Kind.HIGHLIGHT, true),
 	MOST_USED_SUPPLY("Most used food or potion", Kind.HIGHLIGHT, true),
 	SUPPLY_BILL("Most spent on one supply", Kind.HIGHLIGHT, true),
@@ -41,10 +40,12 @@ public enum WrappedSection
 	NEW_BOSSES("Bosses first killed", Kind.HIGHLIGHT, false),
 	BEST_TRIP_RATE("Highest GP/hr on a trip", Kind.HIGHLIGHT, false),
 	BIGGEST_TRIP("Most kills in one trip", Kind.HIGHLIGHT, false),
-	UNIQUES("Uniques and pets", Kind.SECTION, true),
+	UNIQUES("Most valuable drops and pets", Kind.SECTION, true),
+	BIGGEST_DROP("Drop of the month / year", Kind.SECTION, true),
 	ALL_TIME_TOP_LOOT("Top bosses by loot", Kind.ALL_TIME, true),
 	ALL_TIME_MOST_KILLED("Most killed", Kind.ALL_TIME, true),
 	ALL_TIME_BIGGEST_DROPS("Most valuable drops", Kind.ALL_TIME, true),
+	ALL_TIME_TOP_DROP("Drop of all-time", Kind.ALL_TIME, true),
 	ALL_TIME_HIGHLIGHTS("Highlights", Kind.ALL_TIME, true),
 	ALL_TIME_PETS("Pets", Kind.ALL_TIME, true);
 

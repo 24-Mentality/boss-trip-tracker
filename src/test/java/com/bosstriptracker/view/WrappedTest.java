@@ -110,18 +110,17 @@ public class WrappedTest
 		assertTrue(bare.getLootByBoss().isEmpty());
 		// The header keeps the boss fought longest
 		assertEquals(vorkath.getIconItemId(), bare.getIconItemId());
-		assertEquals(0, bare.uniqueCount());
+		assertTrue(bare.getTopDrops().isEmpty());
 		assertEquals("Maggot King", card.without(java.util.EnumSet.of(WrappedSection.BEST_TRIP)).getBestBoss().getName());
-		assertEquals(1, card.uniqueCount());
-		assertEquals(MaggotKingBoss.FANG, card.getUniques().get(0).getItemId());
+		assertEquals(1, card.getTopDrops().size());
+		assertEquals(MaggotKingBoss.FANG, card.getTopDrops().get(0).getItemId());
 		assertEquals(0, card.petCount());
-		// A unique is listed with its name, its boss and what it was worth when it dropped
-		Wrapped.Drop fang = card.getUniques().get(0);
+		// A valuable drop is listed with its name, its boss and what it was worth when it dropped
+		Wrapped.Drop fang = card.getTopDrops().get(0);
 		assertEquals("Item " + MaggotKingBoss.FANG, fang.getItemName());
 		assertEquals("Maggot King", fang.getBossName());
 		assertEquals(1, fang.getCount());
 		assertEquals(40_000_000, fang.getValue());
-		assertEquals(40_000_000, card.uniqueValue());
 		// Loot by boss needs no Loot Tracker record: the tracked trips' own, most first, none of it marked
 		assertEquals("Maggot King", card.getLootByBoss().get(0).getName());
 		assertTrue(card.getLootByBoss().stream().noneMatch(Wrapped.LootLine::hasRecordLoot));
@@ -157,10 +156,14 @@ public class WrappedTest
 		assertEquals("Item " + MaggotKingBoss.FANG, most.getName());
 		assertEquals("Maggot King", most.getDetail());
 		assertEquals(2, most.getAmount());
-		// It tells the story of the most valuable drop over again, so a card lists only the first of the two
+		// It tells the story of the drop of the month over again, which closes the card on a strip of its own: no
+		// highlight repeats it, and the drop itself is never one of the highlights
 		List<WrappedSection> listed = card.listed(EnumSet.of(WrappedSection.BIGGEST_DROP, WrappedSection.MOST_OF_ONE_UNIQUE,
 			WrappedSection.RETURN_ON_SUPPLIES));
-		assertEquals(Arrays.asList(WrappedSection.BIGGEST_DROP, WrappedSection.RETURN_ON_SUPPLIES), listed);
+		assertEquals(Collections.singletonList(WrappedSection.RETURN_ON_SUPPLIES), listed);
+		assertEquals(MaggotKingBoss.FANG, card.getBiggestDrop().getItemId());
+		// Dated and numbered, as a drop on a tracked trip is
+		assertNotNull(card.getBiggestDrop().getAt());
 	}
 
 	/**
@@ -318,6 +321,28 @@ public class WrappedTest
 	}
 
 	/**
+	 * A card lists six of the most valuable drops, the ones that came to most.
+	 */
+	@Test
+	public void theSixMostValuableDropsAreListed()
+	{
+		long july = DEC_1 - 153 * DAY;
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())),
+			new Wrapped.Records(Collections.singletonList(record("drops_NPC_Kree'arra", "Kree'arra", 57, july, july + 60 * DAY,
+				20_001, 1, 20_002, 1, 20_003, 1, 20_004, 1, 20_005, 1, 20_006, 1, 20_007, 1, 20_008, 1)),
+				id -> id > 20_000 ? id * 1_000L : 0L, id -> id),
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+		assertEquals(6, Wrapped.TOP_DROPS);
+		List<Integer> ids = new ArrayList<>();
+		card.getTopDrops().forEach(drop -> ids.add(drop.getItemId()));
+		// The tracked fang (40M), then the dearest of the record's eight
+		assertEquals(Arrays.asList(MaggotKingBoss.FANG, 20_008, 20_007, 20_006, 20_005, 20_004), ids);
+		// The drop of the year is the tracked fang, with the day it dropped
+		assertEquals(MaggotKingBoss.FANG, card.getBiggestDrop().getItemId());
+		assertNotNull(card.getBiggestDrop().getAt());
+	}
+
+	/**
 	 * The boss came out this year, so RuneLite's record of it is all this year's: the card takes the 900 kills, the six
 	 * fangs and the loot it has beyond the tracked trips, at today's prices. A boss this plugin doesn't track counts
 	 * too. Time, costs and net profit stay the tracked trips'.
@@ -347,18 +372,25 @@ public class WrappedTest
 		assertEquals(tracked + maggot + kree, card.allLoot());
 		assertEquals(100 + 900 + 57, card.allKills());
 
-		// Seven fangs: the one tracked and the six before
-		assertEquals(1, card.getUniques().size());
-		assertEquals(MaggotKingBoss.FANG, card.getUniques().get(0).getItemId());
-		assertEquals(7, card.getUniques().get(0).getCount());
-		// The tracked one at the price recorded for it, the six before at today's
-		assertEquals(card.getUniques().get(0).getValue(), card.uniqueValue());
-		assertTrue(card.uniqueValue() > 6 * 90_000_000L);
-		assertEquals("Maggot King", card.getUniques().get(0).getBossName());
+		// Seven fangs: the one tracked, at the price recorded for it, and the six before at today's
+		assertEquals("Maggot King", card.getTopDrops().get(0).getBossName());
 		// The dearest single item of the year, tracked or not
 		assertEquals(HILT, card.getBiggestDrop().getItemId());
 		assertEquals("Kree'arra", card.getBiggestDrop().getBossName());
 		assertEquals(400_000_000L, card.getBiggestDrop().getValue());
+		// RuneLite's Loot Tracker keeps no date or kill count for a drop
+		assertNull(card.getBiggestDrop().getAt());
+		assertNull(card.getBiggestDrop().getKillCount());
+		assertNull(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)).getBiggestDrop());
+		// The most valuable drops, as the all-time card lists them: every one of an item together, for items worth 1M
+		// or more each. Seven fangs come to more than the one hilt; the coins and the ore aren't on it
+		assertEquals(2, card.getTopDrops().size());
+		assertEquals(MaggotKingBoss.FANG, card.getTopDrops().get(0).getItemId());
+		assertEquals(7, card.getTopDrops().get(0).getCount());
+		assertEquals(40_000_000L + 6 * 90_000_000L, card.getTopDrops().get(0).getValue());
+		assertEquals(HILT, card.getTopDrops().get(1).getItemId());
+		assertTrue(card.without(EnumSet.of(WrappedSection.UNIQUES)).getTopDrops().isEmpty());
+		assertTrue(card.withDropTiles(true).isDropTiles());
 
 		assertEquals(2, card.getLootByBoss().size());
 		Wrapped.LootLine first = card.getLootByBoss().get(0);
@@ -425,7 +457,7 @@ public class WrappedTest
 		assertEquals(30, card.getRecordKills());
 		// The record's fang isn't the tracked one (that came before it began)
 		assertEquals(3_000_000L + 90_000_000L, card.getRecordLoot());
-		assertEquals(2, card.getUniques().get(0).getCount());
+		assertEquals(2, card.getTopDrops().get(0).getCount());
 	}
 
 	/**
@@ -441,6 +473,9 @@ public class WrappedTest
 			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
 		// But for the boss now counting as first killed this year
 		assertEquals(plain, same.toBuilder().facts(plain.getFacts()).build());
+		// The most valuable drops are the ones worth 1M or more apiece: the fang, not the coins or the ore
+		assertEquals(1, same.getTopDrops().size());
+		assertEquals(MaggotKingBoss.FANG, same.getTopDrops().get(0).getItemId());
 		assertTrue(same.getFacts().stream().anyMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
 		assertTrue(plain.getFacts().stream().noneMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
 		assertEquals(1, same.getLootByBoss().size());

@@ -114,13 +114,14 @@ public class TrackerPanel extends PluginPanel
 
 		this.itemManager = itemManager;
 		this.actions = actions;
-		homeTab = new HomePanel(ItemIcons.of(itemManager, spriteManager), actions, () -> promptProfitGoal(actions),
+		ItemIcons icons = ItemIcons.of(itemManager, spriteManager);
+		homeTab = new HomePanel(icons, actions, () -> promptProfitGoal(actions),
 			(bossId, tripId) -> showTrip(bossId, tripId, actions),
 			bossId ->
 			{
 				chooseBoss(bossId);
 				selectTab(LIFETIME);
-			}, this::chosen);
+			});
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), recapActions(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
@@ -193,7 +194,7 @@ public class TrackerPanel extends PluginPanel
 		unsavedWarning.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
 		unsavedWarning.setAlignmentX(LEFT_ALIGNMENT);
 
-		bossSelector = new BossSelector(itemManager, this::chosen);
+		bossSelector = new BossSelector(itemManager, icons, this::chosen);
 		variantChips = new VariantChips(actions::selectVariant);
 		JPanel header = new JPanel(new BorderLayout());
 		header.setOpaque(false);

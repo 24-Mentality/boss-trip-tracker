@@ -31,6 +31,7 @@ import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.Words;
+import com.bosstriptracker.view.Wrapped;
 import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
@@ -83,21 +84,30 @@ public class PanelFitTest
 		List<String> problems = new ArrayList<>();
 		SwingUtilities.invokeAndWait(() ->
 		{
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			NoActions actions = new NoActions();
+			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), actions, BOSS);
 			// As when the panel is opened in the sidebar
 			panel.onActivate();
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			// The Home page, with every line at its widest and no goal set, then with one
 			panel.showHome();
 			check(panel, "home", problems);
-			preview(panel, "build/panel-home-preview.png", 2000);
+			preview(panel, "build/panel-home-preview.png", 2400);
 			// The account's own name heads the page, and the all-time card's lists are on it
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
-			for (String title : new String[]{"Top bosses by loot", "Most killed", "Most valuable drops", "Highlights", "Luck on uniques",
-				"Pets 62", "Recent trips*", "Bosses", "This year · 2026"})
+			for (String title : new String[]{"Top bosses by loot", "Most killed", "Best drops", "Drop of the month", "Drop of the year",
+				"Drop of all-time", "Most valuable drops", "Tiles", "Highlights", "Luck on uniques", "Pets 62", "Recent trips*", "Bosses",
+				"This year · 2026"})
 			{
 				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
 			}
+			// The most valuable drops as tiles: the link then offers the list back
+			actions.setDropsAsTiles(true);
+			panel.update(worstCaseState(PanelState.Status.IDLE, false));
+			check(panel, "home, tiles", problems);
+			preview(panel, "build/panel-home-tiles-preview.png", 2400);
+			assertNotNull(find(panel, JLabel.class, l -> shown(l, panel) && "List".equals(l.getText())));
+			actions.setDropsAsTiles(false);
 			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
 			check(panel, "home, no goal", problems);
 			// Before RuneLite's records can be read: no all-time lists, and the year from tracked trips alone
@@ -592,6 +602,11 @@ public class PanelFitTest
 		List<HomeView.TripLine> recent = new ArrayList<>();
 		List<AllTimePvm.Boss> allTimeBosses = new ArrayList<>();
 		List<AllTimePvm.DropLine> drops = new ArrayList<>();
+		for (int i = 0; i < AllTimePvm.DROPS; i++)
+		{
+			drops.add(new AllTimePvm.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", 9_999, 1_234_500_000L,
+				"Theatre of Blood: Hard Mode"));
+		}
 		for (int i = 0; i < HomeView.RECENT_TRIPS; i++)
 		{
 			recent.add(new HomeView.TripLine("trip", BOSS.getId(), longest, BOSS.getIconItemId(), 1_790_000_000_000L, 999, words,
@@ -599,8 +614,6 @@ public class PanelFitTest
 			// Names from RuneLite's records can be longer than any boss here: they are cut where they run out
 			allTimeBosses.add(new AllTimePvm.Boss(i == 0 ? longest : "Theatre of Blood: Hard Mode " + i, BOSS.getIconItemId(), 0, 999_999,
 				999_999, 123_456_789_000L, 35_999.4));
-			drops.add(new AllTimePvm.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", 9_999, 1_234_500_000L,
-				"Theatre of Blood: Hard Mode"));
 		}
 		List<Integer> pets = new ArrayList<>();
 		for (int i = 0; i < 62; i++)
@@ -615,6 +628,7 @@ public class PanelFitTest
 			.topLoot(allTimeBosses)
 			.mostKilled(allTimeBosses)
 			.biggestDrops(drops)
+			.topDrop(drops.get(0))
 			.highlights(Arrays.asList(
 				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0),
 				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)",
@@ -637,6 +651,11 @@ public class PanelFitTest
 			.month(period)
 			.year(new HomeView.Year(2026, new HomeView.Period(99_999, 999_999, -12_400_000_000L, 9_999L * 3_600_000), 99_999,
 				records ? Integer.valueOf(999_999) : null, records ? Long.valueOf(123_456_789_000L) : null))
+			.dropOfMonth(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", longest, 1_234_500_000L,
+				1_790_000_000_000L, 999_999))
+			.dropOfYear(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)",
+				"Theatre of Blood: Hard Mode", 1_234_500_000L, null, null))
+			.months(Arrays.asList(java.time.YearMonth.of(2026, 12), java.time.YearMonth.of(2026, 11)))
 			.recentTrips(recent)
 			.trackedBosses(Collections.singletonMap(longest, new HomeView.BossLine(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999,
 				99_999, words, 999L * 3_600_000, -12_400_000_000L)))
@@ -848,6 +867,25 @@ public class PanelFitTest
 
 	private static class NoActions implements PanelActions
 	{
+		private boolean tiles;
+
+		@Override
+		public void shareWrappedMonth(java.time.YearMonth month)
+		{
+		}
+
+		@Override
+		public boolean dropsAsTiles()
+		{
+			return tiles;
+		}
+
+		@Override
+		public void setDropsAsTiles(boolean tiles)
+		{
+			this.tiles = tiles;
+		}
+
 		@Override
 		public boolean openPanelOnEntry()
 		{

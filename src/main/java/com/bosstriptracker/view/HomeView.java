@@ -7,6 +7,7 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.YearMonth;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,6 +16,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import lombok.Builder;
 import lombok.Value;
 
@@ -161,6 +163,16 @@ public class HomeView
 	 */
 	AllTimePvm allTime;
 	/**
+	 * This calendar month's and year's most valuable single drop, as their Wrapped cards have it (tracked trips and
+	 * RuneLite's records inside the period); null while that card can't be made (too few trips, or not logged in).
+	 */
+	Wrapped.DropLine dropOfMonth;
+	Wrapped.DropLine dropOfYear;
+	/**
+	 * The months with enough finished trips for a Wrapped card, latest first.
+	 */
+	List<YearMonth> months;
+	/**
 	 * Null when no boss stands out, or the records can't be read.
 	 */
 	Luck luckiest;
@@ -182,6 +194,15 @@ public class HomeView
 	 */
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, ZoneId zone, long now)
 	{
+		return of(sources, records, yearCard, null, zone, now);
+	}
+
+	/**
+	 * @param monthCard this calendar month's Wrapped card, for the drop of the month; null when there is none
+	 */
+	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
+		long now)
+	{
 		LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
 		long yearFrom = today.withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli();
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
@@ -198,6 +219,7 @@ public class HomeView
 		long[] year = new long[4];
 		int yearDeaths = 0;
 		List<TripLine> recent = new ArrayList<>();
+		Map<YearMonth, Integer> tripsByMonth = new TreeMap<>(Comparator.reverseOrder());
 		Map<String, BossLine> bosses = new LinkedHashMap<>();
 		Map<String, String> bossIds = new LinkedHashMap<>();
 		Map<String, BossDefinition> byName = new HashMap<>();
@@ -225,6 +247,7 @@ public class HomeView
 				bossNet += tripNet;
 				deaths += trip.getDeaths().size();
 				since = Math.min(since, trip.getStartedAt());
+				tripsByMonth.merge(YearMonth.from(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), 1, Integer::sum);
 				yearDeaths += trip.getStartedAt() >= yearFrom ? trip.getDeaths().size() : 0;
 				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null,
 					trip.getStartedAt() >= yearFrom ? year : null})
@@ -251,6 +274,14 @@ public class HomeView
 			}
 		}
 		recent.sort(Comparator.comparingLong(TripLine::getStartedAt).reversed());
+		List<YearMonth> months = new ArrayList<>();
+		tripsByMonth.forEach((tripMonth, count) ->
+		{
+			if (count >= WrappedPeriod.MIN_MONTH_TRIPS)
+			{
+				months.add(tripMonth);
+			}
+		});
 
 		Luck luckiest = null;
 		Luck driest = null;
@@ -288,6 +319,10 @@ public class HomeView
 			.trackedBosses(Collections.unmodifiableMap(bosses))
 			.bossIds(Collections.unmodifiableMap(bossIds))
 			.allTime(records)
+			.dropOfYear(inYear(yearCard, today) ? yearCard.getBiggestDrop() : null)
+			.dropOfMonth(monthCard != null && !monthCard.isYear() && monthCard.getFrom() != null
+				&& YearMonth.from(monthCard.getFrom()).equals(YearMonth.from(today)) ? monthCard.getBiggestDrop() : null)
+			.months(Collections.unmodifiableList(months))
 			.luckiest(luckiest)
 			.driest(driest)
 			.build();

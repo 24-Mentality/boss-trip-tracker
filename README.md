@@ -141,37 +141,46 @@ If something looks wrong at any boss, please open an issue.
   - **Top bosses by loot, Most killed, Most valuable drops, Highlights** and **Pets:** the
     all-time card's own lists, from RuneLite's records, for every boss on the account: the
     five bosses with most loot (kills and loot a kill, with a bar against the first), the five
-    killed most with your best time, the five drops that came to most (how many, the price
+    killed most with your best time, the six drops that came to most (how many, the price
     each and the boss), the boss with most loot a kill and the drop you've had most of, and
-    your pets. Hover a line for the detail, including what the plugin itself tracked at that
+    your pets. **Tiles** at the end of the drops' heading shows them as tiles instead (how many
+    in the corner, the icon, what they came to and the name), two to a row, and **List** brings
+    the list back; the Wrapped and all-time cards follow the same choice. Hover a line for the detail, including what the plugin itself tracked at that
     boss; click a boss this plugin tracks to show it on the Lifetime tab.
+  - **Best drops:** the **Drop of the month**, the **Drop of the year** and the **Drop of
+    all-time**, as the cards close with them (below). The month's and the year's show once
+    that card can be made (3 finished trips this month, 10 this year).
   - **Luck on uniques:** your luckiest and driest boss among those tracked here, all-time, by
     the share of players with the same kills who are as lucky or as dry. Left out while no
     boss stands out either way.
   - **Recent trips:** your last five finished trips at any boss, each with the boss's icon,
     the day, its kills, how long it took and its net profit. Click one to open it in History
     (its boss is selected for you).
-  - **Bosses:** every boss's icon; hover one for its name and click it to show that boss. A
-    green tick on an icon means the boss opens the panel on its Trip tab when you walk into
-    its area (a green dot: a trip is in progress). Right-click an icon to switch that, or use
-    **Opens on entry: Change** for the whole list. A boss without the tick is still tracked:
+  - **Bosses:** every boss's icon; hover one for its name. A green tick on an icon means the
+    boss opens the panel on its Trip tab when you walk into its area (a green dot: a trip is
+    in progress). Click an icon to tick or untick it. A boss without the tick is still tracked:
     the panel is just left as it was (closed, or on whatever you had open), which suits a raid
     where you'd rather keep another plugin's panel up.
   - **Wrapped** (the year and month buttons under **Share cards**): one image of every boss's tracked
-    trips this year (in January, last year) or this month. The top block has the icon of the
+    trips this year (in January, last year) or this month. Right-click the month button to
+    pick another month with 3 or more finished trips; the button then names that month until
+    you pick again or restart the client. The top block has the icon of the
     boss you fought longest, the card's name ("OSRS: 2026 Wrapped") and yours, and beside them the totals, each a
     small label over its figure, the same eight on a year's card and a month's: PvM time spent,
     kills (raids and delves counted in), trips and all loot, then loot, costs, deaths and net
     profit. Under it: one list of your bosses by loot (the top six), each with
     its kills and, for tracked trips, the time fighting and net GP/hr (from an hour of
-    fighting); up to nine highlights; and your five most valuable uniques (how many of each
-    and what they came to, under **Total Uniques**) and your pets. The highlights on to start
+    fighting); up to eight highlights; your six **Most valuable drops** (every one of an item
+    together, how many and what they came to, for items worth 1M or more each: the all-time
+    card's list for the period, as a list or as tiles) and your pets; and across the bottom
+    the **Drop of the year** or **Drop of the month**: your most valuable single drop, with
+    its boss and, when it dropped on a tracked trip, the kill count and the day. The highlights on to start
     with are the most profitable boss per hour (an hour or more of fighting), the most
-    profitable trip, the most valuable single drop, the most profitable month (on a month card,
+    profitable trip, the most profitable month (on a month card,
     the month's most profitable day), the most used food or potion, the most spent on one
     supply, the most charges used, your luck on uniques (with where that puts you: "top
     5%" or "driest 12%" of players with the same kills) and the boss you died at most. Five
-    more are on and wait in line, taking a place when one of the first nine has nothing to say
+    more are on and wait in line, taking a place when one of the first eight has nothing to say
     or would repeat another, in the same order on a year's card and a month's: the
     boss you climbed most hiscore ranks at and your best hiscore rank (both need **Hiscore
     ranks from Wise Old Man**, below), new Collection Log slots (uniques and pets you had
@@ -193,8 +202,8 @@ If something looks wrong at any boss, please open an issue.
     changed inside the year or month, everything in it was earned then, so the card adds what
     that record has beyond your tracked trips (a boss that came out this year, or one you first
     killed this year), for bosses tracked here or not. **Kills** and **All loot** in the top
-    block are those larger figures and carry an asterisk, as do **Loot by boss** and **Total
-    Uniques**, on every card whether or not a record added anything to it (on a month's it
+    block are those larger figures and carry an asterisk, as do **Loot by boss**, **Most valuable
+    drops** and the drop of the year or month, on every card whether or not a record added anything to it (on a month's it
     usually didn't: **All loot** then equals **Loot**), so a year's card and a month's read the
     same; one footnote at the bottom says what the mark means and that everything unmarked
     covers tracked trips only. Under it the card says when tracking began, if that was inside the period, and
@@ -212,8 +221,10 @@ If something looks wrong at any boss, please open an issue.
     your total boss kills and bosses, the loot RuneLite has at today's prices (the footnote says
     since when), your top five
     bosses by loot (with loot per kill), the five you've killed most with your best time, the
-    five drops that came to the most (how many you've had and their total, for drops worth 1M
-    or more each), up to five highlights, and your pets. The highlights: your luckiest and
+    six drops that came to the most (how many you've had and their total, for drops worth 1M
+    or more each; as a list or as tiles), up to five highlights, your pets, and across the
+    bottom the **Drop of all-time**: the single item worth most at today's prices (RuneLite
+    keeps no date or kill count for it). The highlights: your luckiest and
     driest boss among those tracked here (uniques received against expected, and the share of
     players with the same kills who are as lucky or as dry), the boss with the most loot per
     kill (20 kills with loot or more), the valuable drop you've had most often, and your best
@@ -233,8 +244,9 @@ If something looks wrong at any boss, please open an issue.
     choice is remembered. **Wide** (the default) puts the sections side by side, close to the
     shape a chat app such as Discord shows a picture in before it is clicked, so the card can
     be read in the chat; **Tall** is one long column, as a phone shows a picture. A year or
-    month card lists the first nine ticked highlights that have something new to show, in the
-    order of the list, so untick one to let the next through.
+    month card lists the first eight ticked highlights that have something new to show, in the
+    order of the list, so untick one to let the next through. **Most valuable drops as tiles**
+    is the same switch as Tiles / List on Home.
   - **Hiscore ranks from Wise Old Man** (a setting, off to start with): for the two rank
     highlights, the plugin asks wiseoldman.net, a third-party tracker, for your own account's
     boss ranks when you make a Wrapped or all-time card: where you stand now and, for a year
@@ -380,7 +392,7 @@ If something looks wrong at any boss, please open an issue.
 
 The panel opens on the Trip tab automatically when you enter a tracked boss's area
 (Configuration → Display → **Open panel on entry**; on by default). Which bosses do that is
-your choice: Home → Bosses → **Opens on entry: Change**.
+your choice: Home → Bosses, and click a boss's icon to tick or untick it.
 
 ### How trips are counted
 

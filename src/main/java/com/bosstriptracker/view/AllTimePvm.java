@@ -27,7 +27,10 @@ import lombok.Value;
 public class AllTimePvm
 {
 	public static final int TOP = 5;
-	public static final int DROPS = 5;
+	/**
+	 * An even number, so the drops also sit as rows of tiles.
+	 */
+	public static final int DROPS = 6;
 	/**
 	 * What one of an item has to be worth to be listed among the most valuable drops: below it are supplies and
 	 * resources, which add up over thousands of kills without any one of them being a drop to remember.
@@ -233,6 +236,14 @@ public class AllTimePvm
 	List<Boss> topLoot;
 	List<Boss> mostKilled;
 	List<DropLine> biggestDrops;
+	/**
+	 * The drop of all-time: the item worth most apiece today among everything recorded; null if nothing has a price.
+	 */
+	DropLine topDrop;
+	/**
+	 * Draw the most valuable drops as tiles, not as a list.
+	 */
+	boolean dropTiles;
 	@Builder.Default
 	List<Highlight> highlights = Collections.emptyList();
 	/**
@@ -259,6 +270,10 @@ public class AllTimePvm
 		{
 			card.biggestDrops(Collections.emptyList());
 		}
+		if (hidden.contains(WrappedSection.ALL_TIME_TOP_DROP))
+		{
+			card.topDrop(null);
+		}
 		if (hidden.contains(WrappedSection.ALL_TIME_HIGHLIGHTS))
 		{
 			card.highlights(Collections.emptyList());
@@ -268,6 +283,11 @@ public class AllTimePvm
 			card.pets(Collections.emptyList());
 		}
 		return card.build();
+	}
+
+	public AllTimePvm withDropTiles(boolean tiles)
+	{
+		return tiles == dropTiles ? this : toBuilder().dropTiles(tiles).build();
 	}
 
 	/**
@@ -516,6 +536,8 @@ public class AllTimePvm
 			.topLoot(first(topLoot, TOP))
 			.mostKilled(first(mostKilled, TOP))
 			.biggestDrops(first(biggest, DROPS))
+			.topDrop(drops.values().stream().max(Comparator.comparingLong(DropLine::getPriceEach)
+				.thenComparing(DropLine::getItemId, Comparator.reverseOrder())).orElse(null))
 			.highlights(highlights(bosses, biggest, luck))
 			.pets(new ArrayList<>(pets))
 			.createdAt(now)

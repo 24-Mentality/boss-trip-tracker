@@ -120,6 +120,10 @@ final class AllTimePvmRenderer
 		{
 			ids.add(drop.getItemId());
 		}
+		if (card.getTopDrop() != null)
+		{
+			ids.add(card.getTopDrop().getItemId());
+		}
 		ids.addAll(card.getPets());
 		ids.remove(0);
 		return ids;
@@ -163,7 +167,7 @@ final class AllTimePvmRenderer
 		}
 		if (!card.getBiggestDrops().isEmpty())
 		{
-			blocks.add(new Block(24 + card.getBiggestDrops().size() * BOSS_ROW, (g, y) -> drawDrops(g, card, icons, y)));
+			blocks.add(new Block(dropsHeight(card), (g, y) -> drawDrops(g, card, icons, y)));
 		}
 		if (!card.getHighlights().isEmpty())
 		{
@@ -174,6 +178,7 @@ final class AllTimePvmRenderer
 			blocks.add(new Block(petsHeight(card.getPets().size()), (g, y) -> drawPets(g, card, icons, y)));
 		}
 		int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
+		int strip = card.getTopDrop() == null ? 0 : DropTiles.STRIP_HEIGHT + GAP;
 		BufferedImage measure = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
 		Graphics2D measuring = measure.createGraphics();
 		CardColumns layout;
@@ -183,7 +188,7 @@ final class AllTimePvmRenderer
 		{
 			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP)
 				: CardColumns.wide(heights, GAP, WIDTH - PAD, PAD,
-					columns -> around(notes(measuring, card, width(columns)).size(), header.height(measuring, top, width(columns))));
+					columns -> strip + around(notes(measuring, card, width(columns)).size(), header.height(measuring, top, width(columns))));
 			notes = notes(measuring, card, width(layout.getColumns()));
 			headerHeight = header.height(measuring, top, width(layout.getColumns()));
 		}
@@ -192,7 +197,7 @@ final class AllTimePvmRenderer
 			measuring.dispose();
 		}
 		int width = width(layout.getColumns());
-		int height = layout.getHeight() + around(notes.size(), headerHeight);
+		int height = layout.getHeight() + strip + around(notes.size(), headerHeight);
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
 		try
@@ -223,6 +228,15 @@ final class AllTimePvmRenderer
 			}
 
 			int foot = first + layout.getHeight() + GAP;
+			AllTimePvm.DropLine best = card.getTopDrop();
+			if (best != null)
+			{
+				// The drop of all-time closes the card, across all its columns
+				truncations += DropTiles.strip(g, regular, bold, small, CARD, icons.apply(best.getItemId()), TOP_DROP_CAPTION,
+					best.getItemName() == null ? "Item" : best.getItemName(), topDropDetail(best), best.getPriceEach(), PAD, width - PAD,
+					INNER, foot);
+				foot += DropTiles.STRIP_HEIGHT + GAP;
+			}
 			for (String note : notes)
 			{
 				CardPaint.text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
@@ -445,11 +459,36 @@ final class AllTimePvmRenderer
 		}
 	}
 
+	static final String TOP_DROP_CAPTION = "Drop of all-time";
+
+	/**
+	 * "Theatre of Blood · x2 received"; what is on the strip beside it is the price of one.
+	 */
+	static String topDropDetail(AllTimePvm.DropLine drop)
+	{
+		return drop.getBossName() + (drop.getCount() > 1 ? String.format(Locale.ROOT, " · x%,d received", drop.getCount()) : "");
+	}
+
+	private static int dropsHeight(AllTimePvm card)
+	{
+		return 24 + (card.isDropTiles() ? DropTiles.height(card.getBiggestDrops().size()) + 6 : card.getBiggestDrops().size() * BOSS_ROW);
+	}
+
 	private void drawDrops(Graphics2D g, AllTimePvm card, IntFunction<Image> icons, int y)
 	{
-		card(g, y, 24 + card.getBiggestDrops().size() * BOSS_ROW);
+		card(g, y, dropsHeight(card));
 		CardPaint.text(g, bold, TEXT, "Most valuable drops", LEFT, y + 17);
 		int row = y + 22;
+		if (card.isDropTiles())
+		{
+			List<DropTiles.Tile> tiles = new ArrayList<>();
+			for (AllTimePvm.DropLine drop : card.getBiggestDrops())
+			{
+				tiles.add(new DropTiles.Tile(drop.getItemId(), drop.getCount(), drop.total(), drop.getItemName()));
+			}
+			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, row + 2);
+			return;
+		}
 		for (AllTimePvm.DropLine drop : card.getBiggestDrops())
 		{
 			CardPaint.icon(g, icons.apply(drop.getItemId()), LEFT, row + 3, 25, 22);

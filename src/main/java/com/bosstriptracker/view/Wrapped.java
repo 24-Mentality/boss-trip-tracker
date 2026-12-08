@@ -57,11 +57,11 @@ public class Wrapped
 	 * The most highlights a card lists: the first this many, in {@link WrappedSection}'s order, that are ticked and have
 	 * something to say. More would make the image too tall to read once shared.
 	 */
-	public static final int MAX_HIGHLIGHTS = 9;
+	public static final int MAX_HIGHLIGHTS = 8;
 	/**
-	 * The uniques a card lists by name with what they were worth; any more are counted.
+	 * The drops a card lists among the most valuable: an even number, so they also sit as rows of tiles.
 	 */
-	public static final int TOP_UNIQUES = 5;
+	public static final int TOP_DROPS = 6;
 	/**
 	 * Doses in a full potion: what doses are counted in to say how many potions were drunk.
 	 */
@@ -241,7 +241,7 @@ public class Wrapped
 	}
 
 	/**
-	 * A unique or pet received in the period.
+	 * A drop or pet received in the period, every one of the item together.
 	 */
 	@Value
 	public static class Drop
@@ -276,6 +276,12 @@ public class Wrapped
 		String itemName;
 		String bossName;
 		long value;
+		/**
+		 * When it dropped and the kill count then, for a drop on a tracked trip; null for one only RuneLite's Loot
+		 * Tracker has, which keeps no dates.
+		 */
+		Long at;
+		Integer killCount;
 	}
 
 	/**
@@ -343,9 +349,15 @@ public class Wrapped
 	BossDeaths mostDeaths;
 	Streak driest;
 	/**
-	 * Uniques received, those worth most in all first; then {@link #pets}.
+	 * The drops that came to most, every one of an item together, among those worth {@link AllTimePvm#NOTABLE_DROP}
+	 * or more each; at most {@link #TOP_DROPS}. The all-time card's list for the period.
 	 */
-	List<Drop> uniques;
+	@Builder.Default
+	List<Drop> topDrops = Collections.emptyList();
+	/**
+	 * Draw the most valuable drops as tiles, not as a list.
+	 */
+	boolean dropTiles;
 	List<Drop> pets;
 	/**
 	 * The icon of the boss fought longest, for the card's header; 0 for none.
@@ -379,16 +391,6 @@ public class Wrapped
 		return trackedKills() + recordKills;
 	}
 
-	public long uniqueValue()
-	{
-		return uniques.stream().mapToLong(Drop::getValue).sum();
-	}
-
-	public int uniqueCount()
-	{
-		return uniques.stream().mapToInt(Drop::getCount).sum();
-	}
-
 	public int petCount()
 	{
 		return pets.stream().mapToInt(Drop::getCount).sum();
@@ -400,6 +402,11 @@ public class Wrapped
 	public Wrapped withValuedAt(String valuedAt)
 	{
 		return toBuilder().valuedAt(valuedAt).build();
+	}
+
+	public Wrapped withDropTiles(boolean tiles)
+	{
+		return tiles == dropTiles ? this : toBuilder().dropTiles(tiles).build();
 	}
 
 	/**
@@ -514,11 +521,12 @@ public class Wrapped
 		List<WrappedSection> ordered = new ArrayList<>(available);
 		Collections.sort(ordered);
 		List<WrappedSection> listed = new ArrayList<>();
-		Set<String> told = new HashSet<>();
+		// The drop of the period has its own place on the card: no highlight tells its story again
+		Set<String> told = new HashSet<>(stories(WrappedSection.BIGGEST_DROP));
 		for (WrappedSection section : ordered)
 		{
 			Set<String> stories = stories(section);
-			if (listed.size() >= MAX_HIGHLIGHTS || !Collections.disjoint(told, stories))
+			if (section == WrappedSection.BIGGEST_DROP || listed.size() >= MAX_HIGHLIGHTS || !Collections.disjoint(told, stories))
 			{
 				continue;
 			}
@@ -569,7 +577,7 @@ public class Wrapped
 		}
 		if (hidden.contains(WrappedSection.UNIQUES))
 		{
-			card.uniques(Collections.emptyList()).pets(Collections.emptyList());
+			card.topDrops(Collections.emptyList()).pets(Collections.emptyList());
 		}
 		return card.build();
 	}
@@ -612,6 +620,7 @@ public class Wrapped
 		BossDeaths mostDeaths = null;
 		Streak driest = null;
 		Map<Integer, UniqueTally> uniques = new LinkedHashMap<>();
+		Map<Integer, UniqueTally> drops = new LinkedHashMap<>();
 		Map<Integer, Integer> pets = new LinkedHashMap<>();
 
 		for (Source source : sources)
@@ -663,7 +672,12 @@ public class Wrapped
 						if (value > 0 && (biggestDrop == null || value > biggestDrop.getValue()))
 						{
 							biggestDrop = new DropLine(entry.getItemId(), itemNames.apply(entry.getItemId()),
-								boss.getDisplayName(), value);
+								boss.getDisplayName(), value, kill.getEndedAt() > 0 ? kill.getEndedAt() : null, kill.getKillCount());
+						}
+						if (value > 0)
+						{
+							drops.computeIfAbsent(records.getCanonical().applyAsInt(entry.getItemId()), UniqueTally::new)
+								.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
 						}
 						if (boss.isUnique(entry.getItemId()))
 						{
@@ -781,7 +795,11 @@ public class Wrapped
 				}
 				if (price > 0 && (biggestDrop == null || price > biggestDrop.getValue()))
 				{
-					biggestDrop = new DropLine(itemId, itemNames.apply(itemId), name, price);
+					biggestDrop = new DropLine(itemId, itemNames.apply(itemId), name, price, null, null);
+				}
+				if (price > 0)
+				{
+					drops.computeIfAbsent(itemId, UniqueTally::new).add(name, (int) extra, extra * price);
 				}
 			}
 			line.loot += extraLoot;
@@ -857,12 +875,17 @@ public class Wrapped
 			}
 		}
 		bosses.sort(Comparator.comparingLong(BossLine::getActiveMs).reversed());
-		List<Drop> received = new ArrayList<>();
-		for (UniqueTally unique : uniques.values())
+		List<Drop> topDrops = new ArrayList<>();
+		for (UniqueTally drop : drops.values())
 		{
-			received.add(new Drop(unique.itemId, itemNames.apply(unique.itemId), unique.bossName, unique.count, unique.value));
+			// As the all-time card lists them: a drop worth remembering apiece, never an amount of coins or supplies
+			if (drop.value >= AllTimePvm.NOTABLE_DROP * Math.max(1, drop.count))
+			{
+				topDrops.add(new Drop(drop.itemId, itemNames.apply(drop.itemId), drop.bossName, drop.count, drop.value));
+			}
 		}
-		received.sort(Comparator.comparingLong(Drop::getValue).reversed());
+		// By what all of an item came to
+		topDrops.sort(Comparator.comparingLong(Drop::getValue).reversed().thenComparingInt(Drop::getItemId));
 		List<Drop> petDrops = new ArrayList<>();
 		pets.forEach((itemId, count) -> petDrops.add(new Drop(itemId, itemNames.apply(itemId), null, count, 0)));
 		Map<String, Integer> sortedUnits = new LinkedHashMap<>();
@@ -892,7 +915,7 @@ public class Wrapped
 			.biggestDrop(biggestDrop)
 			.mostDeaths(mostDeaths)
 			.driest(driest)
-			.uniques(received)
+			.topDrops(new ArrayList<>(topDrops.subList(0, Math.min(TOP_DROPS, topDrops.size()))))
 			.pets(petDrops)
 			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId())
 			.createdAt(now)

@@ -31,6 +31,7 @@ import java.awt.image.BufferedImage;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -566,7 +567,7 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
 	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden, CardShape shape,
-		TrackerPanel trackerPanel, ShareCardExporter exporter, String noticeEnd)
+		boolean tiles, TrackerPanel trackerPanel, ShareCardExporter exporter, String noticeEnd)
 	{
 		if (tracked == null)
 		{
@@ -574,14 +575,14 @@ public class BossTripTrackerPlugin extends Plugin
 				+ " needs " + period.getMinTrips() + " finished trips across your bosses.", false);
 			return;
 		}
-		exporter.share(tracked.without(hidden), shape, message -> trackerPanel.showMessage("Wrapped", message, false),
+		exporter.share(tracked.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage("Wrapped", message, false),
 			notice -> trackerPanel.showNotice(notice + noticeEnd));
 	}
 
 	/**
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
 	 */
-	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, CardShape shape,
+	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, CardShape shape, boolean tiles,
 		TrackerPanel trackerPanel, ShareCardExporter exporter, String noticeEnd)
 	{
 		if (!priced)
@@ -597,7 +598,7 @@ public class BossTripTrackerPlugin extends Plugin
 				false);
 			return;
 		}
-		exporter.share(read.without(hidden), shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+		exporter.share(read.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
 			notice -> trackerPanel.showNotice(notice + noticeEnd));
 	}
 
@@ -609,6 +610,11 @@ public class BossTripTrackerPlugin extends Plugin
 	 * A hidden setting: those cards' shape, by name; unset for a wide card.
 	 */
 	private static final String WRAPPED_SHAPE_KEY = "wrappedShape";
+	/**
+	 * A hidden setting: "true" when the most valuable drops are drawn as tiles, on Home and on the cards; unset for the
+	 * list. Permanent once released.
+	 */
+	private static final String DROPS_AS_TILES_KEY = "dropsAsTiles";
 	/**
 	 * A hidden setting: the ids of the bosses that don't open the panel when their area is entered; unset when every
 	 * boss does.
@@ -760,11 +766,42 @@ public class BossTripTrackerPlugin extends Plugin
 		@Override
 		public void shareWrapped(boolean year)
 		{
+			LocalDate today = LocalDate.now();
+			shareWrapped(year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today));
+		}
+
+		@Override
+		public void shareWrappedMonth(YearMonth month)
+		{
+			shareWrapped(WrappedPeriod.month(month));
+		}
+
+		@Override
+		public boolean dropsAsTiles()
+		{
+			return Boolean.parseBoolean(configManager.getConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY));
+		}
+
+		@Override
+		public void setDropsAsTiles(boolean tiles)
+		{
+			if (tiles)
+			{
+				configManager.setConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY, "true");
+			}
+			else
+			{
+				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY);
+			}
+		}
+
+		private void shareWrapped(WrappedPeriod period)
+		{
 			TripTracker tracker = tripTracker;
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
-			LocalDate today = LocalDate.now();
-			WrappedPeriod period = year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today);
+			boolean year = period.isYear();
+			boolean tiles = dropsAsTiles();
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
 			CardShape shape = wrappedShape();
@@ -775,7 +812,7 @@ public class BossTripTrackerPlugin extends Plugin
 				String account = ranks == null || tracked == null ? null : tracker.accountName();
 				if (account == null)
 				{
-					SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, shape, trackerPanel, exporter, ""));
+					SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, shape, tiles, trackerPanel, exporter, ""));
 					return;
 				}
 				// The card's own period: the one before, when the one asked for had too few trips
@@ -785,7 +822,7 @@ public class BossTripTrackerPlugin extends Plugin
 				Instant now = Instant.now();
 				UnaryOperator<String> names = tracker.hiscoreNamer();
 				ranks.gained(account, from, until.isAfter(now) ? now : until, found -> SwingUtilities.invokeLater(() ->
-					exportWrapped(found == null ? tracked : tracked.withFacts(found.facts(names)), year, period, hidden, shape,
+					exportWrapped(found == null ? tracked : tracked.withFacts(found.facts(names)), year, period, hidden, shape, tiles,
 						trackerPanel, exporter, found == null ? NO_RANKS : "")));
 			});
 		}
@@ -799,6 +836,7 @@ public class BossTripTrackerPlugin extends Plugin
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
 			CardShape shape = wrappedShape();
+			boolean tiles = dropsAsTiles();
 			WiseOldMan ranks = config.wiseOldManRanks() ? wiseOldMan : null;
 			clientThread.invokeLater(() ->
 			{
@@ -807,7 +845,7 @@ public class BossTripTrackerPlugin extends Plugin
 				String account = ranks == null || read == null ? null : tracker.accountName();
 				if (account == null)
 				{
-					SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, shape, trackerPanel, exporter, ""));
+					SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, shape, tiles, trackerPanel, exporter, ""));
 					return;
 				}
 				UnaryOperator<String> names = tracker.hiscoreNamer();
@@ -815,7 +853,7 @@ public class BossTripTrackerPlugin extends Plugin
 				{
 					HiscoreRanks.Boss best = found == null ? null : found.best();
 					exportAllTime(best == null ? read : read.withBestRank(names.apply(best.getMetric()), best.getRank(), best.getKills()),
-						priced, hidden, shape, trackerPanel, exporter, best == null ? NO_RANKS : "");
+						priced, hidden, shape, tiles, trackerPanel, exporter, best == null ? NO_RANKS : "");
 				}));
 			});
 		}

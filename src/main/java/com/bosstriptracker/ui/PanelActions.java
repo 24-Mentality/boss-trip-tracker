@@ -85,6 +85,18 @@ public interface PanelActions
 	void shareWrapped(boolean year);
 
 	/**
+	 * Make a Wrapped card of every boss's trips in one month, picked from those with enough of them.
+	 */
+	void shareWrappedMonth(java.time.YearMonth month);
+
+	/**
+	 * @return whether the most valuable drops are drawn as tiles, on Home and on the Wrapped and all-time cards
+	 */
+	boolean dropsAsTiles();
+
+	void setDropsAsTiles(boolean tiles);
+
+	/**
 	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.
 	 */
 	void shareAllTime();

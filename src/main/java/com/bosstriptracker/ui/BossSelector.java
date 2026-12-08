@@ -43,6 +43,7 @@ class BossSelector extends JComboBox<BossOption>
 	static final String BETA_TAG = "beta";
 
 	private final ItemManager itemManager;
+	private final ItemIcons sprites;
 	private final Map<Integer, ImageIcon> icons = new HashMap<>();
 	private List<BossOption> shown;
 	/**
@@ -51,9 +52,13 @@ class BossSelector extends JComboBox<BossOption>
 	private boolean updating;
 	private BossOption chosen;
 
-	BossSelector(ItemManager itemManager, Consumer<String> onSelect)
+	/**
+	 * @param sprites where game sprites come from (the Home entry's house); null to draw item icons only
+	 */
+	BossSelector(ItemManager itemManager, ItemIcons sprites, Consumer<String> onSelect)
 	{
 		this.itemManager = itemManager;
+		this.sprites = sprites;
 		setFont(FontManager.getRunescapeFont());
 		setForeground(Color.WHITE);
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -138,6 +143,32 @@ class BossSelector extends JComboBox<BossOption>
 		return rows;
 	}
 
+	/**
+	 * An entry's icon: its sprite where it has one, and until that has loaded its item's.
+	 */
+	private Icon icon(BossOption option)
+	{
+		Icon item = icon(option.getIconItemId());
+		int spriteId = option.getIconSpriteId();
+		if (spriteId <= 0 || sprites == null || !(item instanceof ImageIcon) || ((ImageIcon) item).getImage() == null)
+		{
+			return item;
+		}
+		return icons.computeIfAbsent(-spriteId, id ->
+		{
+			ImageIcon icon = new ImageIcon(((ImageIcon) item).getImage());
+			sprites.loadSprite(spriteId, image ->
+			{
+				if (image != null && image.getWidth() > 0 && image.getHeight() > 0)
+				{
+					icon.setImage(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT, true));
+					repaint();
+				}
+			});
+			return icon;
+		});
+	}
+
 	private Icon icon(int itemId)
 	{
 		if (itemManager == null)
@@ -209,7 +240,7 @@ class BossSelector extends JComboBox<BossOption>
 			}
 			name.setFont(FontManager.getRunescapeFont());
 			name.setText(option.getName());
-			name.setIcon(icon(option.getIconItemId()));
+			name.setIcon(icon(option));
 			// Only in the open list (index -1 is the closed dropdown, which has the arrow to fit as well)
 			beta.setVisible(option.isBeta() && index >= 0);
 			dot.setVisible(option.isLive());

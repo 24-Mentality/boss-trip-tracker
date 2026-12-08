@@ -186,7 +186,11 @@ public class AllTimePvmTest
 		List<AllTimePvm.DropLine> drops = card.getBiggestDrops();
 		assertEquals(Arrays.asList(FANG, HILT, RUNE), drops.stream().map(AllTimePvm.DropLine::getItemId).collect(Collectors.toList()));
 		assertEquals(630_000_000L, drops.get(0).total());
-		assertEquals(5, AllTimePvm.DROPS);
+		assertEquals(6, AllTimePvm.DROPS);
+		// The drop of all-time is the one worth most apiece, however few of it there were
+		assertEquals(HILT, card.getTopDrop().getItemId());
+		assertNull(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)).getTopDrop());
+		assertTrue(card.withDropTiles(true).isDropTiles());
 	}
 
 	/**
@@ -358,10 +362,12 @@ public class AllTimePvmTest
 		List<WrappedSection> on = Arrays.stream(WrappedSection.values())
 			.filter(section -> section.getKind() == WrappedSection.Kind.HIGHLIGHT && section.isDefaultOn())
 			.collect(Collectors.toList());
-		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BIGGEST_DROP,
+		// The most valuable drop is no highlight: it closes the card as the drop of the month or year
+		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP,
 			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
 			WrappedSection.LUCK, WrappedSection.MOST_DEATHS), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
-		assertEquals(9, Wrapped.MAX_HIGHLIGHTS);
+		assertEquals(8, Wrapped.MAX_HIGHLIGHTS);
+		assertEquals(WrappedSection.Kind.SECTION, WrappedSection.BIGGEST_DROP.getKind());
 		assertEquals(Arrays.asList(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.NEW_LOG_SLOTS,
 			WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.KC_MILESTONE), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}

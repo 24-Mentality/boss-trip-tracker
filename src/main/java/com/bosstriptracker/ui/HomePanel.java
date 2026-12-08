@@ -15,6 +15,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
@@ -24,6 +25,7 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
@@ -31,7 +33,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,17 +47,19 @@ import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButton;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.plaf.basic.BasicButtonUI;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.ImageUtil;
+
 
 /**
  * The Home page: the account across every boss, laid out like the all-time card. The share card buttons first, then
@@ -90,7 +93,6 @@ class HomePanel extends JPanel
 	private final PanelActions actions;
 	private final BiConsumer<String, String> onShowTrip;
 	private final Consumer<String> onShowBoss;
-	private final Consumer<String> onOpenBoss;
 	private final JLabel status = new JLabel();
 	private final JPanel content = column();
 	private final IconBox headerIcon = new IconBox(BIG_W, BIG_H);
@@ -117,8 +119,12 @@ class HomePanel extends JPanel
 	private final JPanel lootRows = column();
 	private final JPanel killedCard = card("Most killed");
 	private final JPanel killedRows = column();
-	private final JPanel dropsCard = card("Most valuable drops");
+	private final JPanel bestCard = card("Best drops");
+	private final JPanel bestRows = column();
+	private final JPanel dropsCard = card(null);
 	private final JPanel dropRows = column();
+	private final JPanel dropTiles = new JPanel(new GridLayout(0, DropTiles.COLUMNS, 3, 3));
+	private final JLabel dropsLayout = new JLabel();
 	private final JPanel highlightsCard = card("Highlights");
 	private final JPanel highlightRows = column();
 	private final JPanel luckCard = card("Luck on uniques");
@@ -144,21 +150,25 @@ class HomePanel extends JPanel
 	private Set<String> shownOff;
 	private boolean shownEnabled;
 	private List<BossOption> bosses = Collections.emptyList();
+	/**
+	 * The month the month button makes a card of; null for the current one.
+	 */
+	private YearMonth chosenMonth;
+	private List<YearMonth> months = Collections.emptyList();
+	private boolean shownTiles;
 
 	/**
 	 * @param icons      where icons come from; null to draw none
 	 * @param onShowTrip shows a finished trip (boss id, trip id) in its boss's History tab
 	 * @param onShowBoss shows a boss (id) on its Lifetime tab
-	 * @param onOpenBoss shows a boss (id) as choosing it in the dropdown would
 	 */
 	HomePanel(ItemIcons icons, PanelActions actions, Runnable onSetProfitGoal, BiConsumer<String, String> onShowTrip,
-		Consumer<String> onShowBoss, Consumer<String> onOpenBoss)
+		Consumer<String> onShowBoss)
 	{
 		this.icons = icons;
 		this.actions = actions;
 		this.onShowTrip = onShowTrip;
 		this.onShowBoss = onShowBoss;
-		this.onOpenBoss = onOpenBoss;
 		this.profitGoalCard = new ProfitGoalCard(icons, onSetProfitGoal);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -196,7 +206,12 @@ class HomePanel extends JPanel
 
 		addSection(lootCard, lootRows);
 		addSection(killedCard, killedRows);
+		addSection(bestCard, bestRows);
+		dropsCard.add(dropsHeader());
 		addSection(dropsCard, dropRows);
+		dropTiles.setOpaque(false);
+		dropTiles.setAlignmentX(LEFT_ALIGNMENT);
+		dropsCard.add(dropTiles);
 		addSection(highlightsCard, highlightRows);
 		addSection(luckCard, luckRows);
 		petsCard.add(petsTitle);
@@ -270,7 +285,28 @@ class HomePanel extends JPanel
 		wrappedAllTime.setText("All-time PvM");
 		wrappedCustomise.setText("Customise...");
 		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
-		wrappedMonth.addActionListener(e -> actions.shareWrapped(false));
+		wrappedMonth.addActionListener(e ->
+		{
+			if (chosenMonth == null)
+			{
+				actions.shareWrapped(false);
+			}
+			else
+			{
+				actions.shareWrappedMonth(chosenMonth);
+			}
+		});
+		wrappedMonth.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mousePressed(MouseEvent e)
+			{
+				if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3)
+				{
+					monthMenu().show(wrappedMonth, e.getX(), e.getY());
+				}
+			}
+		});
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
 		wrappedCustomise.addActionListener(e -> customiseWrapped());
 		wrappedAllTime.setToolTipText(UiFormat.tooltip("Every boss on one card from what RuneLite itself has saved, so it works"
@@ -391,7 +427,7 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Every boss's icon, to jump to it, each marked when it opens the panel on entry.
+	 * Every boss's icon, ticked when it opens the panel on entry: a click switches that.
 	 */
 	private JPanel bossesCard()
 	{
@@ -404,24 +440,7 @@ class HomePanel extends JPanel
 		entryNote.setIcon(new CheckIcon());
 		entryNote.setIconTextGap(4);
 		entryNote.setToolTipText(UiFormat.tooltip("A boss with the green tick opens this panel on its Trip tab when you enter its"
-			+ " area. The others are still tracked: the panel is just left as it was. Right-click a boss to switch it, or use"
-			+ " Change."));
-		JLabel change = new JLabel("Change");
-		change.setFont(FontManager.getRunescapeSmallFont());
-		change.setForeground(ColorScheme.BRAND_ORANGE);
-		change.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		change.setToolTipText(UiFormat.tooltip("Choose which bosses open this panel on their Trip tab when you enter their area."));
-		change.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1)
-				{
-					chooseEntryBosses();
-				}
-			}
-		});
+			+ " area. The others are still tracked: the panel is just left as it was. Click a boss to switch it."));
 		JPanel entry = new JPanel(new BorderLayout(4, 0))
 		{
 			@Override
@@ -434,7 +453,6 @@ class HomePanel extends JPanel
 		entry.setAlignmentX(LEFT_ALIGNMENT);
 		entry.setBorder(BorderFactory.createEmptyBorder(5, 0, 0, 0));
 		entry.add(entryNote, BorderLayout.CENTER);
-		entry.add(change, BorderLayout.EAST);
 		card.add(entry);
 		return card;
 	}
@@ -455,12 +473,14 @@ class HomePanel extends JPanel
 
 		LocalDate today = LocalDate.now();
 		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).title());
-		UiFormat.setText(wrappedMonth, WrappedPeriod.monthFor(today).getFrom().getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+		months = home == null || home.getMonths() == null ? Collections.emptyList() : home.getMonths();
+		UiFormat.setText(wrappedMonth, monthButton(chosenMonth, YearMonth.from(today)));
 		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, your most profitable boss and"
 			+ " trip, most valuable drop, uniques. Saved to your screenshots folder, in Boss Trip Tracker/Wrapped, and copied to"
 			+ " the clipboard.";
 		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
-		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")));
+		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")
+			+ " Right-click to pick another month."));
 		if (home == null)
 		{
 			revalidate();
@@ -505,16 +525,22 @@ class HomePanel extends JPanel
 			}
 			else
 			{
-				headerIcon.set(icons, home.getTrackedBosses().isEmpty() ? BossOption.home().getIconItemId()
-					: home.getTrackedBosses().values().iterator().next().getIconItemId(), 0, 1);
+				boolean none = home.getTrackedBosses().isEmpty();
+				headerIcon.set(icons, none ? BossOption.home().getIconItemId() : home.getTrackedBosses().values().iterator().next().getIconItemId(),
+					none ? BossOption.HOME_SPRITE : 0, 1);
 			}
 			updateLoot(home);
 			updateKilled(home);
+			updateBest(home);
 			updateDrops(home);
 			updateHighlights(home);
 			updateLuck(home);
 			updatePets(home);
 			updateRecent(home);
+		}
+		else if (actions.dropsAsTiles() != shownTiles)
+		{
+			updateDrops(home);
 		}
 		boolean enabled = actions.openPanelOnEntry();
 		Set<String> off = actions.panelOnEntryOff();
@@ -671,21 +697,122 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * The all-time card's "Most valuable drops": by what all of an item came to, at today's prices.
+	 * The drops card's heading, with a link at its end that switches between the list and the tiles.
+	 */
+	private JPanel dropsHeader()
+	{
+		JPanel header = new JPanel(new BorderLayout(4, 0))
+		{
+			@Override
+			public Dimension getMaximumSize()
+			{
+				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+			}
+		};
+		header.setOpaque(false);
+		header.setAlignmentX(LEFT_ALIGNMENT);
+		header.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		header.add(heading("Most valuable drops"), BorderLayout.CENTER);
+		dropsLayout.setFont(FontManager.getRunescapeSmallFont());
+		dropsLayout.setForeground(ColorScheme.BRAND_ORANGE);
+		dropsLayout.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		dropsLayout.setToolTipText(UiFormat.tooltip("Show the drops as a list or as tiles, here and on the Wrapped and all-time cards."));
+		dropsLayout.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mousePressed(MouseEvent e)
+			{
+				if (e.getButton() == MouseEvent.BUTTON1)
+				{
+					actions.setDropsAsTiles(!actions.dropsAsTiles());
+					if (shown != null)
+					{
+						updateDrops(shown);
+						revalidate();
+						repaint();
+					}
+				}
+			}
+		});
+		header.add(dropsLayout, BorderLayout.EAST);
+		return header;
+	}
+
+	/**
+	 * The drop of the month, of the year and of all-time, as the cards close with them.
+	 */
+	private void updateBest(HomeView home)
+	{
+		bestRows.removeAll();
+		addBest(home, "Drop of the month", home.getDropOfMonth(), "this calendar month");
+		addBest(home, "Drop of the year", home.getDropOfYear(), "this calendar year");
+		AllTimePvm.DropLine ever = home.getAllTime() == null ? null : home.getAllTime().getTopDrop();
+		if (ever != null)
+		{
+			String name = ever.getItemName() == null ? "Item" : ever.getItemName();
+			addHighlight(bestRows, AllTimePvmRenderer.TOP_DROP_CAPTION, UiFormat.gp(ever.getPriceEach()), UiFormat.profitColor(ever.getPriceEach()),
+				itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
+				name + ": the drop worth most apiece today among everything RuneLite's Loot Tracker has recorded for you, "
+					+ UiFormat.fullGp(ever.getPriceEach()) + ". From " + ever.getBossName() + ".", bossClick(home, ever.getBossName()));
+		}
+		show(bestCard, bestRows.getComponentCount() > 0);
+	}
+
+	private void addBest(HomeView home, String caption, Wrapped.DropLine drop, String when)
+	{
+		if (drop == null)
+		{
+			return;
+		}
+		String name = drop.getItemName() == null ? "Item" : drop.getItemName();
+		addHighlight(bestRows, caption, UiFormat.gp(drop.getValue()), UiFormat.profitColor(drop.getValue()), itemIcon(drop.getItemId()),
+			name, bestDetail(drop),
+			name + ": your most valuable single drop " + when + ", " + UiFormat.fullGp(drop.getValue())
+				+ (drop.getAt() != null ? " at the GE price when it dropped, on a tracked trip."
+				: " at today's price. RuneLite's Loot Tracker recorded it outside this plugin's tracked trips, so there is no date."),
+			drop.getBossName() == null ? null : bossClick(home, drop.getBossName()));
+	}
+
+	/**
+	 * "Maggot King · KC 1,043 · 7 Dec"; the boss alone for a drop RuneLite's Loot Tracker has no date for.
+	 */
+	static String bestDetail(Wrapped.DropLine drop)
+	{
+		return (drop.getBossName() == null ? "" : drop.getBossName())
+			+ (drop.getKillCount() != null ? " · KC " + number(drop.getKillCount()) : "")
+			+ (drop.getAt() != null ? " · " + DAY.format(Instant.ofEpochMilli(drop.getAt()).atZone(ZoneId.systemDefault())) : "");
+	}
+
+	/**
+	 * The all-time card's "Most valuable drops": by what all of an item came to, at today's prices; as a list or as
+	 * tiles.
 	 */
 	private void updateDrops(HomeView home)
 	{
 		dropRows.removeAll();
+		dropTiles.removeAll();
 		List<AllTimePvm.DropLine> drops = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getBiggestDrops();
 		show(dropsCard, !drops.isEmpty());
+		boolean tiles = actions.dropsAsTiles();
+		shownTiles = tiles;
+		dropRows.setVisible(!tiles);
+		dropTiles.setVisible(tiles);
+		UiFormat.setText(dropsLayout, tiles ? "List" : "Tiles");
 		for (AllTimePvm.DropLine drop : drops)
 		{
 			String name = drop.getItemName() == null ? "Item" : drop.getItemName();
-			dropRows.add(new IconRow(itemIcon(drop.getItemId()), name, true, dropDetail(drop), UiFormat.gp(drop.total()),
-				UiFormat.profitColor(drop.total()), -1,
-				name + (drop.getCount() > 1 ? " x" + number(drop.getCount()) + ", " + UiFormat.fullGp(drop.getPriceEach()) + " each" : "")
-					+ ": " + UiFormat.fullGp(drop.total()) + " at today's prices. From " + drop.getBossName()
-					+ ", by RuneLite's Loot Tracker.", bossClick(home, drop.getBossName())));
+			String help = name + (drop.getCount() > 1 ? " x" + number(drop.getCount()) + ", " + UiFormat.fullGp(drop.getPriceEach()) + " each" : "")
+				+ ": " + UiFormat.fullGp(drop.total()) + " at today's prices. From " + drop.getBossName()
+				+ ", by RuneLite's Loot Tracker.";
+			if (tiles)
+			{
+				dropTiles.add(new DropTile(icons, drop.getItemId(), drop.getCount(), drop.total(), name, help, bossClick(home, drop.getBossName())));
+			}
+			else
+			{
+				dropRows.add(new IconRow(itemIcon(drop.getItemId()), name, true, dropDetail(drop), UiFormat.gp(drop.total()),
+					UiFormat.profitColor(drop.total()), -1, help, bossClick(home, drop.getBossName())));
+			}
 		}
 	}
 
@@ -868,19 +995,24 @@ class HomePanel extends JPanel
 			icon.opens = opens;
 			icon.set(icons, boss.getIconItemId(), 0, 1);
 			icon.setToolTipText(UiFormat.tooltip(bossTip(boss, enabled, opens)));
-			icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			if (enabled)
+			{
+				icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			}
 			icon.addMouseListener(new MouseAdapter()
 			{
 				@Override
 				public void mousePressed(MouseEvent e)
 				{
-					if (e.getButton() == MouseEvent.BUTTON1)
+					// With the setting off no boss opens the panel: there is nothing to switch
+					if (e.getButton() == MouseEvent.BUTTON1 && actions.openPanelOnEntry())
 					{
-						onOpenBoss.accept(boss.getId());
-					}
-					else if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3)
-					{
-						entryMenu(boss, opens).show(icon, e.getX(), e.getY());
+						Set<String> changed = new TreeSet<>(actions.panelOnEntryOff());
+						if (!changed.remove(boss.getId()))
+						{
+							changed.add(boss.getId());
+						}
+						setEntryOff(changed);
 					}
 				}
 			});
@@ -889,37 +1021,72 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * What hovering a boss's icon says: its name, whether a trip is running, and whether it opens the panel.
+	 * What hovering a boss's icon says: its name, whether a trip is running, whether it opens the panel, and what a
+	 * click does.
 	 */
 	static String bossTip(BossOption boss, boolean enabled, boolean opens)
 	{
 		return boss.getName() + (boss.isBeta() ? " (beta)" : "") + (boss.isLive() ? "\nTrip in progress." : "")
-			+ "\n" + (opens ? "Opens this panel on its Trip tab when you enter its area."
-			: enabled ? "Doesn't open this panel when you enter its area (still tracked)."
-			: "Doesn't open this panel on entry: \"Open panel on entry\" is off in the settings.")
-			+ "\nClick to show it. Right-click to change whether it opens the panel.";
+			+ "\n" + (opens ? "Opens this panel on its Trip tab when you enter its area.\nClick to stop it opening the panel."
+			: enabled ? "Doesn't open this panel when you enter its area (still tracked).\nClick to have it open the panel."
+			: "Doesn't open this panel on entry: \"Open panel on entry\" is off in the settings.");
 	}
 
-	private JPopupMenu entryMenu(BossOption boss, boolean opens)
+	/**
+	 * The month button's months to pick from: this one, and every other with enough finished trips for a card.
+	 */
+	private JPopupMenu monthMenu()
 	{
 		JPopupMenu menu = new JPopupMenu();
-		JCheckBoxMenuItem item = new JCheckBoxMenuItem("Open the panel when I enter " + boss.getName(), opens);
-		item.setEnabled(actions.openPanelOnEntry());
-		item.addActionListener(e ->
+		YearMonth current = YearMonth.now();
+		ButtonGroup group = new ButtonGroup();
+		JRadioButtonMenuItem now = new JRadioButtonMenuItem("This month (" + monthName(current, current) + ")", chosenMonth == null);
+		now.addActionListener(e -> chooseMonth(null));
+		group.add(now);
+		menu.add(now);
+		int others = 0;
+		for (YearMonth month : months)
 		{
-			Set<String> off = new TreeSet<>(actions.panelOnEntryOff());
-			if (item.isSelected())
+			if (month.equals(current))
 			{
-				off.remove(boss.getId());
+				continue;
 			}
-			else
-			{
-				off.add(boss.getId());
-			}
-			setEntryOff(off);
-		});
-		menu.add(item);
+			JRadioButtonMenuItem item = new JRadioButtonMenuItem(monthName(month, null), month.equals(chosenMonth));
+			item.addActionListener(e -> chooseMonth(month));
+			group.add(item);
+			menu.add(item);
+			others++;
+		}
+		if (others == 0)
+		{
+			JMenuItem none = new JMenuItem("No other month has " + WrappedPeriod.MIN_MONTH_TRIPS + " finished trips");
+			none.setEnabled(false);
+			menu.add(none);
+		}
 		return menu;
+	}
+
+	private void chooseMonth(YearMonth month)
+	{
+		chosenMonth = month;
+		UiFormat.setText(wrappedMonth, monthButton(chosenMonth, YearMonth.now()));
+	}
+
+	/**
+	 * What the month button reads: "December", or "November 2025" for a chosen month of another year.
+	 */
+	static String monthButton(YearMonth chosen, YearMonth current)
+	{
+		return monthName(chosen == null ? current : chosen, current);
+	}
+
+	/**
+	 * @param current the month whose year needn't be said; null to always say the year
+	 */
+	private static String monthName(YearMonth month, YearMonth current)
+	{
+		String name = month.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+		return current != null && current.getYear() == month.getYear() ? name : name + " " + month.getYear();
 	}
 
 	private void setEntryOff(Set<String> off)
@@ -949,62 +1116,6 @@ class HomePanel extends JPanel
 			open += off.contains(boss.getId()) ? 0 : 1;
 		}
 		return "Opens on entry: " + (open == bosses.size() ? "every boss" : open + " of " + bosses.size());
-	}
-
-	/**
-	 * A list of the bosses to tick: the ones whose Trip tab opens in the side panel when their area is entered.
-	 */
-	private void chooseEntryBosses()
-	{
-		Set<String> off = actions.panelOnEntryOff();
-		JPanel list = new JPanel();
-		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-		JLabel intro = new JLabel("<html>Tick the bosses that should open this panel on their Trip tab when you enter"
-			+ " their area.<br>The others are still tracked: the panel just stays as you left it.</html>");
-		intro.setAlignmentX(LEFT_ALIGNMENT);
-		intro.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-		list.add(intro);
-		if (!actions.openPanelOnEntry())
-		{
-			JLabel disabled = new JLabel("\"Open panel on entry\" is off in the plugin's settings: no boss opens it until it's on.");
-			disabled.setForeground(UiFormat.LOSS);
-			disabled.setAlignmentX(LEFT_ALIGNMENT);
-			disabled.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-			list.add(disabled);
-		}
-		Map<String, JCheckBox> boxes = new LinkedHashMap<>();
-		JPanel grid = new JPanel(new GridLayout(0, 2, 12, 0));
-		grid.setAlignmentX(LEFT_ALIGNMENT);
-		for (BossOption boss : bosses)
-		{
-			JCheckBox box = new JCheckBox(boss.getName(), !off.contains(boss.getId()));
-			boxes.put(boss.getId(), box);
-			JPanel line = new JPanel(new BorderLayout(4, 0));
-			line.add(itemIcon(boss.getIconItemId()), BorderLayout.WEST);
-			line.add(box, BorderLayout.CENTER);
-			grid.add(line);
-		}
-		list.add(grid);
-		int answer = JOptionPane.showConfirmDialog(this, list, "Open the panel on entry", JOptionPane.OK_CANCEL_OPTION,
-			JOptionPane.PLAIN_MESSAGE);
-		if (answer != JOptionPane.OK_OPTION)
-		{
-			return;
-		}
-		// A boss not listed here keeps whatever it was set to
-		Set<String> chosen = new TreeSet<>(off);
-		boxes.forEach((id, box) ->
-		{
-			if (box.isSelected())
-			{
-				chosen.remove(id);
-			}
-			else
-			{
-				chosen.add(id);
-			}
-		});
-		setEntryOff(chosen);
 	}
 
 	/**
@@ -1199,6 +1310,94 @@ class HomePanel extends JPanel
 				CheckIcon.paint(g2, getWidth() - CheckIcon.SIZE - 1, getHeight() - CheckIcon.SIZE - 1);
 			}
 			g2.dispose();
+		}
+	}
+
+	/**
+	 * One of the most valuable drops as a tile: how many in the corner, the icon, what they came to and the item's
+	 * name on up to two lines, cut where it still runs out (the tooltip has it whole).
+	 */
+	private static class DropTile extends JComponent
+	{
+		private static final int HEIGHT = 70;
+		private final String count;
+		private final String value;
+		private final Color valueColor;
+		private final String name;
+		private transient BufferedImage image;
+
+		DropTile(ItemIcons icons, int itemId, int count, long value, String name, String help, Runnable click)
+		{
+			this.count = count > 1 ? "x" + number(count) : null;
+			this.value = UiFormat.gp(value);
+			this.valueColor = UiFormat.profitColor(value);
+			this.name = name;
+			setToolTipText(UiFormat.tooltip(help));
+			if (icons != null)
+			{
+				icons.load(itemId, 1, loaded ->
+				{
+					image = loaded;
+					repaint();
+				});
+			}
+			if (click != null)
+			{
+				setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+				addMouseListener(new MouseAdapter()
+				{
+					@Override
+					public void mousePressed(MouseEvent e)
+					{
+						if (e.getButton() == MouseEvent.BUTTON1)
+						{
+							click.run();
+						}
+					}
+				});
+			}
+		}
+
+		@Override
+		public Dimension getPreferredSize()
+		{
+			return new Dimension(0, HEIGHT);
+		}
+
+		@Override
+		public Dimension getMinimumSize()
+		{
+			return getPreferredSize();
+		}
+
+		@Override
+		protected void paintComponent(Graphics g)
+		{
+			g.setColor(ColorScheme.DARK_GRAY_COLOR);
+			g.fillRect(0, 0, getWidth(), getHeight());
+			if (image != null && image.getWidth() > 0 && image.getHeight() > 0)
+			{
+				double scale = Math.min(1, Math.min(30.0 / image.getWidth(), 26.0 / image.getHeight()));
+				int w = Math.max(1, (int) Math.round(image.getWidth() * scale));
+				int h = Math.max(1, (int) Math.round(image.getHeight() * scale));
+				g.drawImage(image, (getWidth() - w) / 2, 5 + (26 - h) / 2, w, h, null);
+			}
+			g.setFont(FontManager.getRunescapeSmallFont());
+			if (count != null)
+			{
+				g.setColor(UiFormat.UNIQUE_BORDER);
+				g.drawString(count, 3, 11);
+			}
+			FontMetrics small = g.getFontMetrics();
+			String[] lines = DropTiles.wrap(small, name, getWidth() - 4);
+			g.setColor(Color.WHITE);
+			for (int line = 0; line < lines.length; line++)
+			{
+				g.drawString(lines[line], (getWidth() - small.stringWidth(lines[line])) / 2, 56 + line * 11);
+			}
+			g.setFont(FontManager.getRunescapeFont());
+			g.setColor(valueColor);
+			g.drawString(value, (getWidth() - g.getFontMetrics().stringWidth(value)) / 2, 45);
 		}
 	}
 
@@ -1429,7 +1628,7 @@ class HomePanel extends JPanel
 		Set<WrappedSection> hidden = actions.wrappedHidden();
 		JPanel list = new JPanel();
 		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-		JLabel shapeHeading = new JLabel("Shape");
+		JLabel shapeHeading = new JLabel("Shape and drops");
 		shapeHeading.setFont(FontManager.getRunescapeBoldFont());
 		shapeHeading.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
 		shapeHeading.setAlignmentX(LEFT_ALIGNMENT);
@@ -1444,6 +1643,9 @@ class HomePanel extends JPanel
 			shape.setAlignmentX(LEFT_ALIGNMENT);
 			list.add(shape);
 		}
+		JCheckBox tiles = new JCheckBox("Most valuable drops as tiles, on the cards and on Home", actions.dropsAsTiles());
+		tiles.setAlignmentX(LEFT_ALIGNMENT);
+		list.add(tiles);
 		Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
 		for (WrappedSection.Kind kind : WrappedSection.Kind.values())
 		{
@@ -1502,5 +1704,15 @@ class HomePanel extends JPanel
 		});
 		actions.setWrappedHidden(chosen);
 		actions.setWrappedShape(tall.isSelected() ? CardShape.TALL : CardShape.WIDE);
+		if (tiles.isSelected() != actions.dropsAsTiles())
+		{
+			actions.setDropsAsTiles(tiles.isSelected());
+			if (shown != null)
+			{
+				updateDrops(shown);
+				revalidate();
+				repaint();
+			}
+		}
 	}
 }

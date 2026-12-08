@@ -9,6 +9,7 @@ import com.bosstriptracker.boss.VorkathBoss;
 import com.bosstriptracker.model.Trip;
 import com.google.common.collect.ImmutableMap;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -139,6 +140,52 @@ public class HomeViewTest
 		assertNull(HomeView.of(sources, null, before, ZoneOffset.UTC, NOW).getYear().getAllLoot());
 		Wrapped aMonth = card.toBuilder().year(false).from(LocalDate.of(2026, 12, 1)).build();
 		assertNull(HomeView.of(sources, null, aMonth, ZoneOffset.UTC, NOW).getYear().getAllKills());
+	}
+
+	/**
+	 * The months a Wrapped card can be made of are the ones with three finished trips, latest first; the drops of the
+	 * month and of the year are their cards', and only this month's and this year's.
+	 */
+	@Test
+	public void theMonthsToPickFromAndTheDropsOfTheMonthAndYear()
+	{
+		List<Trip> trips = new ArrayList<>();
+		for (int i = 0; i < 3; i++)
+		{
+			trips.add(InsightsTest.trip("dec" + i, DEC_1 + i * DAY, HOUR, 1, 100_000, 0, null));
+		}
+		for (int i = 0; i < 4; i++)
+		{
+			trips.add(InsightsTest.trip("nov" + i, DEC_1 - (10 + i) * DAY, HOUR, 1, 100_000, 0, null));
+		}
+		for (int i = 0; i < 2; i++)
+		{
+			trips.add(InsightsTest.trip("oct" + i, DEC_1 - (40 + i) * DAY, HOUR, 1, 100_000, 0, null));
+		}
+		// A trip still open isn't one of October's three
+		Trip open = InsightsTest.trip("open", DEC_1 - 42 * DAY, HOUR, 1, 100_000, 0, null);
+		open.setEndedAt(null);
+		open.setEndReason(null);
+		trips.add(open);
+		List<Wrapped.Source> sources = Collections.singletonList(new Wrapped.Source(maggotKing, trips));
+		Wrapped.DropLine ofYear = new Wrapped.DropLine(1, "Elder venator fang", "Maggot King", 92_000_000L, DEC_1 - 10 * DAY, 1_043);
+		Wrapped.DropLine ofMonth = new Wrapped.DropLine(2, "Crimson kisten", "Maggot King", 30_000_000L, null, null);
+		Wrapped year = Wrapped.builder().year(true).from(LocalDate.of(2026, 1, 1)).until(LocalDate.of(2027, 1, 1))
+			.units(ImmutableMap.of("kills", 9)).biggestDrop(ofYear).build();
+		Wrapped month = Wrapped.builder().year(false).from(LocalDate.of(2026, 12, 1)).until(LocalDate.of(2027, 1, 1))
+			.units(ImmutableMap.of("kills", 3)).biggestDrop(ofMonth).build();
+
+		HomeView home = HomeView.of(sources, null, year, month, ZoneOffset.UTC, NOW);
+		assertEquals(Arrays.asList(YearMonth.of(2026, 12), YearMonth.of(2026, 11)), home.getMonths());
+		assertEquals(ofYear, home.getDropOfYear());
+		assertEquals(ofMonth, home.getDropOfMonth());
+
+		// Another month's card, or none, leaves the month without a drop; the year likewise
+		Wrapped november = month.toBuilder().from(LocalDate.of(2026, 11, 1)).until(LocalDate.of(2026, 12, 1)).build();
+		assertNull(HomeView.of(sources, null, year, november, ZoneOffset.UTC, NOW).getDropOfMonth());
+		assertNull(HomeView.of(sources, null, year, ZoneOffset.UTC, NOW).getDropOfMonth());
+		assertNull(HomeView.of(sources, null, null, month, ZoneOffset.UTC, NOW).getDropOfYear());
+		assertEquals(ofMonth, HomeView.of(sources, null, null, month, ZoneOffset.UTC, NOW).getDropOfMonth());
 	}
 
 	@Test

@@ -66,7 +66,6 @@ public class WrappedRendererTest
 			.units(Collections.emptyMap())
 			.loot(0).costs(15_000).net(-15_000)
 			.lootByBoss(Collections.singletonList(new Wrapped.LootLine("Vorkath", 1, 0, 0, 0, 0, KILLS, 40 * 60_000L, -15_000)))
-			.uniques(Collections.emptyList())
 			.pets(Collections.emptyList())
 			.createdAt(NOW)
 			.build();
@@ -261,10 +260,39 @@ public class WrappedRendererTest
 	}
 
 	/**
-	 * A card lists nine highlights at most: the first nine, in the sections' order, that are there.
+	 * The most valuable drops can be drawn as tiles, two to a row, and the card closes with the drop of the year or
+	 * month on a strip of its own; unticking either takes it off and the card is that much shorter.
 	 */
 	@Test
-	public void aCardListsTheFirstNineHighlights() throws Exception
+	public void dropsAsTilesAndTheDropOfTheYear() throws Exception
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped card = full();
+		for (CardShape shape : CardShape.values())
+		{
+			BufferedImage list = renderer.render(card, shape, WrappedRendererTest::placeholderIcon, id -> null);
+			assertEquals(shape + " list", 0, renderer.getTruncations());
+			BufferedImage tiles = renderer.render(card.withDropTiles(true), shape, WrappedRendererTest::placeholderIcon, id -> null);
+			ImageIO.write(tiles, "PNG", new File("build/wrapped-tiles-" + shape.name().toLowerCase(java.util.Locale.ROOT) + "-preview.png"));
+			assertEquals(shape + " tiles", 0, renderer.getTruncations());
+			assertEquals(list.getWidth(), tiles.getWidth());
+			BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)), shape,
+				WrappedRendererTest::placeholderIcon, id -> null);
+			// (a wide card may lay its columns out anew, so only the one-column card is sure to be shorter)
+			assertTrue(shape != CardShape.TALL || noStrip.getHeight() < list.getHeight());
+		}
+		assertEquals("Drop of the month*", WrappedRenderer.dropCaption(card));
+		assertEquals("Drop of the year*", WrappedRenderer.dropCaption(card.toBuilder().year(true).build()));
+		assertEquals("Most valuable drops*", WrappedRenderer.DROPS_TITLE);
+		assertTrue(renderer.itemIcons(card).contains(303));
+	}
+
+	/**
+	 * A card lists eight highlights at most: the first eight, in the sections' order, that are there. The most
+	 * valuable drop isn't one of them: it closes the card as the drop of the month or year.
+	 */
+	@Test
+	public void aCardListsTheFirstEightHighlights() throws Exception
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped all = full().toBuilder().facts(everyFact()).build();
@@ -275,7 +303,7 @@ public class WrappedRendererTest
 		List<String> captions = renderer.highlightCaptions(g, all);
 		assertEquals(Wrapped.MAX_HIGHLIGHTS, captions.size());
 		List<String> onToStartWith = Arrays.asList("Most profitable boss per hour", "Most profitable trip",
-			"Most valuable drop · Thermonuclear Smoke Devil", "Most profitable month", "Most used food or potion",
+			"Most profitable month", "Most used food or potion",
 			"Most spent on one supply", "Most charges used", "Luck on uniques · 1234.5 expected · top 1%",
 			"Most deaths at one boss");
 		assertEquals(onToStartWith, captions);
@@ -292,7 +320,7 @@ public class WrappedRendererTest
 			"New collection log slots · 12", "Loot for every GP spent", "Kill count milestone passed");
 		List<String> next = new ArrayList<>(inReserve);
 		next.addAll(Arrays.asList("Most of one unique · Thermonuclear Smoke Devil", "Potions drunk · 1,234,567 doses",
-			"Most profitable weekday", "Most used weapon"));
+			"Most profitable weekday"));
 		assertEquals(next, captions);
 		// The first five of those are on to start with, so one that drops out above has another to take its place
 		assertEquals(inReserve, renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden)));
@@ -347,8 +375,7 @@ public class WrappedRendererTest
 			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name("Maggot King").amount(1_000).words(KILLS).build())).build();
 		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
 		assertEquals(Arrays.asList("Most profitable boss per hour", "Most profitable trip",
-			"Most valuable drop · Thermonuclear Smoke Devil", "Most spent on one supply", "Most deaths at one boss",
-			"Kill count milestone passed"),
+			"Most spent on one supply", "Most deaths at one boss", "Kill count milestone passed"),
 			renderer.highlightCaptions(g, card.without(WrappedSection.defaults())));
 		g.dispose();
 	}
@@ -416,12 +443,6 @@ public class WrappedRendererTest
 		units.put("delves", 1_234);
 		units.put("raids", 123);
 		Wrapped.BossLine best = new Wrapped.BossLine("Fractured Archive", 2, 99 * 3_600_000L, 123, RAIDS, 1_234_500_000L);
-		List<Wrapped.Drop> uniques = new ArrayList<>();
-		for (int i = 0; i < 9; i++)
-		{
-			uniques.add(new Wrapped.Drop(100 + i, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil", i % 3 + 7,
-				1_234_500_000L - i));
-		}
 		return Wrapped.builder()
 			.title("September 2026 Wrapped")
 			.playerName("Twelve Chars")
@@ -445,11 +466,19 @@ public class WrappedRendererTest
 				new Wrapped.LootLine("Duke Sucellus", 5, 0, 0, 0, 0, KILLS, 30 * 60_000L, -1_200_000L)))
 			.bestBoss(best)
 			.bestTrip(new Wrapped.TripLine("Doom of Mokhaiotl", 1_790_500_000_000L, 1_234_500_000L, LocalDate.of(2026, 9, 27)))
-			.biggestDrop(new Wrapped.DropLine(300, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil", 1_234_500_000L))
+			// The longest a tracked boss's drop reads: only those have a kill count and a date
+			.biggestDrop(new Wrapped.DropLine(300, "Tumeken's shadow (uncharged)", "Phosani's Nightmare", 1_234_500_000L,
+				1_790_500_000_000L, 123_456))
+			.topDrops(Arrays.asList(
+				new Wrapped.Drop(300, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil", 1, 1_234_500_000L),
+				new Wrapped.Drop(301, "Scythe of vitur (uncharged)", "Theatre of Blood: Hard Mode", 1, 1_234_500_000L),
+				new Wrapped.Drop(302, "Torva platebody (damaged)", "Nex", 123, 123_456_700_000L),
+				new Wrapped.Drop(303, "Elder venator fang", "Maggot King", 7, 646_100_000L),
+				new Wrapped.Drop(304, "Enhanced crystal weapon seed", "Corrupted Gauntlet", 1, 99_900_000L),
+				new Wrapped.Drop(305, "Zaryte vambraces", "Nex", 7, 619_500_000L)))
 			.mostDeaths(new Wrapped.BossDeaths("Thermonuclear Smoke Devil", 1_234))
 			.valuedAt("Tracked loot at the GE price when it dropped")
 			.driest(new Wrapped.Streak("Doom of Mokhaiotl", 12_345, DELVES, 1 / 1234.5))
-			.uniques(uniques)
 			.pets(Collections.singletonList(new Wrapped.Drop(200, "Smolcano", null, 1, 0)))
 			.iconItemId(1)
 			.createdAt(NOW)

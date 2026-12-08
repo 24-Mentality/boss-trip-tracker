@@ -137,9 +137,13 @@ final class WrappedRenderer
 		{
 			ids.add(boss.getIconItemId());
 		}
-		for (Wrapped.Drop drop : listedUniques(card))
+		for (Wrapped.Drop drop : card.getTopDrops())
 		{
 			ids.add(drop.getItemId());
+		}
+		if (card.getBiggestDrop() != null)
+		{
+			ids.add(card.getBiggestDrop().getItemId());
 		}
 		for (Wrapped.Drop drop : card.getPets())
 		{
@@ -185,18 +189,20 @@ final class WrappedRenderer
 			{
 				blocks.add(new Block(22 + highlights.size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, highlights, y)));
 			}
-			if (!card.getUniques().isEmpty() || !card.getPets().isEmpty())
+			if (!card.getTopDrops().isEmpty() || !card.getPets().isEmpty())
 			{
 				blocks.add(new Block(dropsHeight(card), (g, y) -> drawDrops(g, card, icons, y)));
 			}
 			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
+			int strip = card.getBiggestDrop() == null ? 0 : DropTiles.STRIP_HEIGHT + GAP;
 			CardColumns layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP)
 				: CardColumns.wide(heights, GAP, WIDTH - PAD, PAD,
-					columns -> around(notes(measuring, card, width(columns)).size(), header.height(measuring, top, width(columns))));
+					columns -> strip + around(notes(measuring, card, width(columns)).size(), header.height(measuring, top, width(columns))));
 			int width = width(layout.getColumns());
 			List<String> notes = notes(measuring, card, width);
 			int headerHeight = header.height(measuring, top, width);
-			return draw(top, card, blocks, layout, width, headerHeight, layout.getHeight() + around(notes.size(), headerHeight), notes);
+			return draw(top, card, blocks, layout, width, headerHeight, layout.getHeight() + strip + around(notes.size(), headerHeight),
+				notes, icons);
 		}
 		finally
 		{
@@ -251,7 +257,7 @@ final class WrappedRenderer
 	}
 
 	private BufferedImage draw(CardHeader.Content header, Wrapped card, List<Block> blocks, CardColumns layout, int width,
-		int headerHeight, int height, List<String> notes)
+		int headerHeight, int height, List<String> notes, IntFunction<Image> icons)
 	{
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
@@ -283,6 +289,14 @@ final class WrappedRenderer
 			}
 
 			int foot = top + layout.getHeight() + GAP;
+			Wrapped.DropLine drop = card.getBiggestDrop();
+			if (drop != null)
+			{
+				// The drop of the period closes the card, across all its columns
+				truncations += DropTiles.strip(g, regular, bold, small, CARD, icons.apply(drop.getItemId()), dropCaption(card),
+					drop.getItemName() == null ? "Item" : drop.getItemName(), dropDetail(drop), drop.getValue(), PAD, width - PAD, INNER, foot);
+				foot += DropTiles.STRIP_HEIGHT + GAP;
+			}
 			for (String note : notes)
 			{
 				CardPaint.text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
@@ -423,15 +437,6 @@ final class WrappedRenderer
 			lines.put(WrappedSection.BEST_TRIP, new Highlight("Most profitable trip",
 				card.getBestTrip().getBossName() + ", " + day(card.getBestTrip().getStartedAt()),
 				UiFormat.gp(card.getBestTrip().getNet()), UiFormat.profitColor(card.getBestTrip().getNet())));
-		}
-		if (card.getBiggestDrop() != null)
-		{
-			Wrapped.DropLine drop = card.getBiggestDrop();
-			// The boss goes in the caption when the item is named: the two don't fit on one line
-			lines.put(WrappedSection.BIGGEST_DROP, new Highlight(
-				drop.getItemName() == null ? "Most valuable drop" : "Most valuable drop · " + drop.getBossName(),
-				drop.getItemName() == null ? drop.getBossName() : drop.getItemName(),
-				UiFormat.gp(drop.getValue()), UiFormat.profitColor(drop.getValue())));
 		}
 		if (card.getMostDeaths() != null)
 		{
@@ -605,58 +610,86 @@ final class WrappedRenderer
 	}
 
 	/**
-	 * The uniques named on the card, those worth most first.
+	 * "Drop of the year*" or "Drop of the month*": it may be one only RuneLite's Loot Tracker has, so it is marked as the
+	 * other such figures are.
 	 */
-	private static List<Wrapped.Drop> listedUniques(Wrapped card)
+	static String dropCaption(Wrapped card)
 	{
-		return card.getUniques().subList(0, Math.min(Wrapped.TOP_UNIQUES, card.getUniques().size()));
+		return (card.isYear() ? "Drop of the year" : "Drop of the month") + NOTED;
+	}
+
+	/**
+	 * "Maggot King · KC 1,043 · 7 Dec"; the boss alone for a drop RuneLite's Loot Tracker has no date for.
+	 */
+	String dropDetail(Wrapped.DropLine drop)
+	{
+		StringBuilder detail = new StringBuilder(drop.getBossName() == null ? "" : drop.getBossName());
+		if (drop.getKillCount() != null)
+		{
+			detail.append(detail.length() > 0 ? " · " : "").append(String.format(Locale.ROOT, "KC %,d", drop.getKillCount()));
+		}
+		if (drop.getAt() != null)
+		{
+			detail.append(detail.length() > 0 ? " · " : "").append(day(drop.getAt()));
+		}
+		return detail.length() == 0 ? null : detail.toString();
+	}
+
+	static final String DROPS_TITLE = "Most valuable drops" + NOTED;
+
+	private static int petsHeight(Wrapped card)
+	{
+		return card.getPets().isEmpty() ? 0 : ((card.getPets().size() + PETS_PER_ROW - 1) / PETS_PER_ROW) * PET_ROW + 2;
 	}
 
 	private static int dropsHeight(Wrapped card)
 	{
-		int more = card.getUniques().size() > Wrapped.TOP_UNIQUES ? 14 : 0;
-		int pets = card.getPets().isEmpty() ? 0 : ((card.getPets().size() + PETS_PER_ROW - 1) / PETS_PER_ROW) * PET_ROW + 2;
-		return 24 + listedUniques(card).size() * BOSS_ROW + more + pets;
+		int drops = card.isDropTiles() ? DropTiles.height(card.getTopDrops().size()) + (card.getTopDrops().isEmpty() ? 0 : 6)
+			: card.getTopDrops().size() * BOSS_ROW;
+		return 24 + drops + petsHeight(card);
 	}
 
 	private void drawDrops(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
 	{
 		card(g, y, dropsHeight(card));
-		// The count takes in the Loot Tracker's uniques too, so it is marked as the other such figures are
-		String title = (card.uniqueCount() > 0 ? "Total Uniques" + NOTED + ": " + card.uniqueCount() : "")
-			+ (card.uniqueCount() > 0 && card.petCount() > 0 ? " · " : "") + (card.petCount() > 0 ? "Pets: " + card.petCount() : "");
+		// The list takes in the Loot Tracker's drops too, so it is marked as the other such figures are
+		String title = (card.getTopDrops().isEmpty() ? "" : DROPS_TITLE)
+			+ (!card.getTopDrops().isEmpty() && card.petCount() > 0 ? " · " : "") + (card.petCount() > 0 ? "Pets: " + card.petCount() : "");
 		CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
-		if (card.uniqueValue() > 0)
-		{
-			CardPaint.textRight(g, bold, UiFormat.profitColor(card.uniqueValue()), UiFormat.gp(card.uniqueValue()), RIGHT, y + 17);
-		}
 		int row = y + 22;
-		for (Wrapped.Drop drop : listedUniques(card))
+		if (card.isDropTiles() && !card.getTopDrops().isEmpty())
 		{
-			CardPaint.icon(g, icons.apply(drop.getItemId()), LEFT, row + 3, 25, 22);
-			int x = LEFT + 30;
-			String value = drop.getValue() > 0 ? UiFormat.gp(drop.getValue()) : "";
-			int valueWidth = value.isEmpty() ? 0 : CardPaint.width(g, bold, value) + 6;
-			String count = drop.getCount() > 1 ? " x" + drop.getCount() : "";
-			int countWidth = count.isEmpty() ? 0 : CardPaint.width(g, regular, count);
-			String name = fit(g, regular, drop.getItemName() == null ? "Unique" : drop.getItemName(), RIGHT - x - valueWidth - countWidth);
-			CardPaint.text(g, regular, Color.WHITE, name, x, row + 13);
-			if (!count.isEmpty())
+			List<DropTiles.Tile> tiles = new ArrayList<>();
+			for (Wrapped.Drop drop : card.getTopDrops())
 			{
-				CardPaint.text(g, regular, UiFormat.UNIQUE_BORDER, count, x + CardPaint.width(g, regular, name), row + 13);
+				tiles.add(new DropTiles.Tile(drop.getItemId(), drop.getCount(), drop.getValue(), drop.getItemName()));
 			}
-			CardPaint.textRight(g, bold, UiFormat.profitColor(drop.getValue()), value, RIGHT, row + 13);
-			if (drop.getBossName() != null)
-			{
-				CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, drop.getBossName(), RIGHT - x), x, row + 26);
-			}
-			row += BOSS_ROW;
+			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, row + 2);
+			row += DropTiles.height(tiles.size()) + 6;
 		}
-		if (card.getUniques().size() > Wrapped.TOP_UNIQUES)
+		else
 		{
-			int more = card.getUniques().size() - Wrapped.TOP_UNIQUES;
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, "and " + more + " more " + (more == 1 ? "unique" : "uniques"), LEFT, row + 10);
-			row += 14;
+			for (Wrapped.Drop drop : card.getTopDrops())
+			{
+				CardPaint.icon(g, icons.apply(drop.getItemId()), LEFT, row + 3, 25, 22);
+				int x = LEFT + 30;
+				// What all of them came to, not the price of one
+				String value = UiFormat.gp(drop.getValue());
+				int valueWidth = CardPaint.width(g, bold, value) + 6;
+				String count = drop.getCount() > 1 ? String.format(Locale.ROOT, " x%,d", drop.getCount()) : "";
+				int countWidth = count.isEmpty() ? 0 : CardPaint.width(g, regular, count);
+				String name = fit(g, regular, drop.getItemName() == null ? "Item" : drop.getItemName(), RIGHT - x - valueWidth - countWidth);
+				CardPaint.text(g, regular, Color.WHITE, name, x, row + 13);
+				if (!count.isEmpty())
+				{
+					CardPaint.text(g, regular, UiFormat.UNIQUE_BORDER, count, x + CardPaint.width(g, regular, name), row + 13);
+				}
+				CardPaint.textRight(g, bold, UiFormat.profitColor(drop.getValue()), value, RIGHT, row + 13);
+				String detail = (drop.getBossName() == null ? "" : drop.getBossName())
+					+ (drop.getCount() > 1 ? " · " + UiFormat.gp(drop.getValue() / drop.getCount()) + " each" : "");
+				CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail, RIGHT - x), x, row + 26);
+				row += BOSS_ROW;
+			}
 		}
 		for (int i = 0; i < card.getPets().size(); i++)
 		{
