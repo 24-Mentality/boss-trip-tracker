@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -19,15 +20,14 @@ import lombok.Value;
 
 /**
  * The Home page: the account across every boss. Time, trips, profit and deaths come from the trips this plugin tracked
- * (finished ones); boss kills and all loot from what RuneLite's Chat Commands and Loot Tracker have saved, which go
- * back further and take in bosses this plugin doesn't track.
+ * (finished ones); boss kills, all loot and the lists of bosses, drops and pets from what RuneLite's Chat Commands and
+ * Loot Tracker have saved (the all-time card), which go back further and take in bosses this plugin doesn't track.
  */
 @Value
 @Builder
 public class HomeView
 {
 	public static final int RECENT_TRIPS = 5;
-	public static final int TOP_BOSSES = 5;
 
 	/**
 	 * The finished trips started in a stretch of days.
@@ -63,6 +63,27 @@ public class HomeView
 		long net;
 	}
 
+	/**
+	 * This calendar year: the trips tracked in it and, when RuneLite's records could be placed in the year, the
+	 * kills and loot with those added.
+	 */
+	@Value
+	public static class Year
+	{
+		int year;
+		Period tracked;
+		int deaths;
+		/**
+		 * Tracked kills and loot with the Loot Tracker's records that fall wholly inside the year added, as the year's
+		 * Wrapped card counts them; null when there is no such card (too few trips, or the records can't be read).
+		 */
+		Integer allKills;
+		Long allLoot;
+	}
+
+	/**
+	 * A boss's tracked trips together.
+	 */
 	@Value
 	public static class BossLine
 	{
@@ -125,10 +146,20 @@ public class HomeView
 	 * The newest finished trips at any boss, newest first.
 	 */
 	List<TripLine> recentTrips;
+	Year year;
 	/**
-	 * The bosses that made most on tracked trips, most first.
+	 * Every boss with a finished tracked trip, by its display name: what the tracked trips came to.
 	 */
-	List<BossLine> topBosses;
+	Map<String, BossLine> trackedBosses;
+	/**
+	 * The id of each boss tracked here, by its display name: a line about one of them can show that boss.
+	 */
+	Map<String, String> bossIds;
+	/**
+	 * The all-time card read from RuneLite's records, without a name: its bosses by loot and by kills, its most
+	 * valuable drops, highlights and pets. Null while the records can't be read.
+	 */
+	AllTimePvm allTime;
 	/**
 	 * Null when no boss stands out, or the records can't be read.
 	 */
@@ -142,7 +173,17 @@ public class HomeView
 	 */
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, ZoneId zone, long now)
 	{
+		return of(sources, records, null, zone, now);
+	}
+
+	/**
+	 * @param yearCard this calendar year's Wrapped card, for the year's kills and loot with RuneLite's records added;
+	 *                 null when there is none
+	 */
+	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, ZoneId zone, long now)
+	{
 		LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+		long yearFrom = today.withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli();
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
 
@@ -154,13 +195,17 @@ public class HomeView
 		long since = Long.MAX_VALUE;
 		long[] week = new long[4];
 		long[] month = new long[4];
+		long[] year = new long[4];
+		int yearDeaths = 0;
 		List<TripLine> recent = new ArrayList<>();
-		List<BossLine> bosses = new ArrayList<>();
+		Map<String, BossLine> bosses = new LinkedHashMap<>();
+		Map<String, String> bossIds = new LinkedHashMap<>();
 		Map<String, BossDefinition> byName = new HashMap<>();
 		for (Wrapped.Source source : sources)
 		{
 			BossDefinition boss = source.getBoss();
 			byName.put(boss.getDisplayName(), boss);
+			bossIds.put(boss.getDisplayName(), boss.getId());
 			Words words = Words.of(boss);
 			int bossTrips = 0;
 			int bossKills = 0;
@@ -180,7 +225,9 @@ public class HomeView
 				bossNet += tripNet;
 				deaths += trip.getDeaths().size();
 				since = Math.min(since, trip.getStartedAt());
-				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null})
+				yearDeaths += trip.getStartedAt() >= yearFrom ? trip.getDeaths().size() : 0;
+				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null,
+					trip.getStartedAt() >= yearFrom ? year : null})
 				{
 					if (period != null)
 					{
@@ -199,12 +246,11 @@ public class HomeView
 			net += bossNet;
 			if (bossTrips > 0)
 			{
-				bosses.add(new BossLine(boss.getId(), boss.getDisplayName(), boss.getIconItemId(), bossTrips, bossKills, words, bossMs,
-					bossNet));
+				bosses.put(boss.getDisplayName(), new BossLine(boss.getId(), boss.getDisplayName(), boss.getIconItemId(), bossTrips,
+					bossKills, words, bossMs, bossNet));
 			}
 		}
 		recent.sort(Comparator.comparingLong(TripLine::getStartedAt).reversed());
-		bosses.sort(Comparator.comparingLong(BossLine::getNet).reversed());
 
 		Luck luckiest = null;
 		Luck driest = null;
@@ -236,10 +282,23 @@ public class HomeView
 			.week(new Period((int) week[0], (int) week[1], week[2], week[3]))
 			.month(new Period((int) month[0], (int) month[1], month[2], month[3]))
 			.recentTrips(Collections.unmodifiableList(new ArrayList<>(recent.subList(0, Math.min(RECENT_TRIPS, recent.size())))))
-			.topBosses(Collections.unmodifiableList(new ArrayList<>(bosses.subList(0, Math.min(TOP_BOSSES, bosses.size())))))
+			.year(new Year(today.getYear(), new Period((int) year[0], (int) year[1], year[2], year[3]), yearDeaths,
+				inYear(yearCard, today) ? Integer.valueOf(yearCard.allKills()) : null,
+				inYear(yearCard, today) ? Long.valueOf(yearCard.allLoot()) : null))
+			.trackedBosses(Collections.unmodifiableMap(bosses))
+			.bossIds(Collections.unmodifiableMap(bossIds))
+			.allTime(records)
 			.luckiest(luckiest)
 			.driest(driest)
 			.build();
+	}
+
+	/**
+	 * Whether the card is this calendar year's (in January the year's card to share is still last year's).
+	 */
+	private static boolean inYear(Wrapped card, LocalDate today)
+	{
+		return card != null && card.isYear() && card.getFrom() != null && card.getFrom().getYear() == today.getYear();
 	}
 
 	private static Luck luck(AllTimePvm.Highlight line, BossDefinition boss)

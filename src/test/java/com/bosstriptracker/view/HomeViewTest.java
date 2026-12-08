@@ -8,6 +8,7 @@ import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.boss.VorkathBoss;
 import com.bosstriptracker.model.Trip;
 import com.google.common.collect.ImmutableMap;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,16 +74,25 @@ public class HomeViewTest
 		assertEquals("1 raid", newest.getWords().count(newest.getKills()));
 		assertEquals(raidNet, newest.getNet());
 
-		// Most made first: Vorkath, the Maggot King's two finished trips together, then the raid's loss
-		assertEquals(Arrays.asList(vorkath.getId(), maggotKing.getId(), theatre.getId()),
-			home.getTopBosses().stream().map(HomeView.BossLine::getBossId).collect(Collectors.toList()));
-		HomeView.BossLine second = home.getTopBosses().get(1);
+		// Each boss's tracked trips together, by its name: the Maggot King's two finished ones
+		assertEquals(3, home.getTrackedBosses().size());
+		HomeView.BossLine second = home.getTrackedBosses().get(maggotKing.getDisplayName());
+		assertEquals(maggotKing.getId(), second.getBossId());
 		assertEquals(2, second.getTrips());
 		assertEquals(15, second.getKills());
 		assertEquals(oldNet + mondayNet, second.getNet());
 		assertEquals((oldNet + mondayNet) / 2, second.gpPerHour());
 
+		// This year: every finished trip here began in 2026. No Wrapped card was given, so no kills or loot beyond them
+		assertEquals(2026, home.getYear().getYear());
+		assertEquals(new HomeView.Period(4, 36, oldNet + earlyNet + mondayNet + raidNet, 4 * HOUR + HOUR / 2), home.getYear().getTracked());
+		assertEquals(1, home.getYear().getDeaths());
+		assertNull(home.getYear().getAllKills());
+		assertNull(home.getYear().getAllLoot());
+		assertEquals(vorkath.getId(), home.getBossIds().get(vorkath.getDisplayName()));
+
 		// RuneLite's records couldn't be read
+		assertNull(home.getAllTime());
 		assertNull(home.getBossKills());
 		assertNull(home.getAllLoot());
 		assertNull(home.getLuckiest());
@@ -101,7 +111,34 @@ public class HomeViewTest
 		assertEquals(Arrays.asList("t7", "t6", "t5", "t4", "t3"),
 			home.getRecentTrips().stream().map(HomeView.TripLine::getTripId).collect(Collectors.toList()));
 		assertEquals(8, home.getTrips());
-		assertEquals(1, home.getTopBosses().size());
+		assertEquals(1, home.getTrackedBosses().size());
+	}
+
+	/**
+	 * This year's kills and loot take in RuneLite's records as the year's Wrapped card counts them; a trip from last
+	 * year isn't in the year, and last year's card (what January still offers to share) isn't used.
+	 */
+	@Test
+	public void thisYearTakesTheYearsWrappedCardForKillsAndLoot()
+	{
+		Trip lastYear = InsightsTest.trip("last", DEC_1 - 400 * DAY, HOUR, 10, 100_000, 200_000, null);
+		InsightsTest.death(lastYear, lastYear.getStartedAt() + 1_000, 100_000);
+		Trip thisYear = InsightsTest.trip("this", DEC_1 + DAY, HOUR, 5, 100_000, 50_000, null);
+		List<Wrapped.Source> sources = Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(lastYear, thisYear)));
+		Wrapped card = Wrapped.builder().year(true).from(LocalDate.of(2026, 1, 1)).until(LocalDate.of(2027, 1, 1))
+			.loot(500_000).recordLoot(2_000_000).recordKills(40).units(ImmutableMap.of("kills", 5)).build();
+
+		HomeView home = HomeView.of(sources, null, card, ZoneOffset.UTC, NOW);
+		assertEquals(2, home.getTrips());
+		assertEquals(new HomeView.Period(1, 5, 500_000 - 50_000, HOUR), home.getYear().getTracked());
+		assertEquals(0, home.getYear().getDeaths());
+		assertEquals(Integer.valueOf(45), home.getYear().getAllKills());
+		assertEquals(Long.valueOf(2_500_000), home.getYear().getAllLoot());
+
+		Wrapped before = card.toBuilder().from(LocalDate.of(2025, 1, 1)).until(LocalDate.of(2026, 1, 1)).build();
+		assertNull(HomeView.of(sources, null, before, ZoneOffset.UTC, NOW).getYear().getAllLoot());
+		Wrapped aMonth = card.toBuilder().year(false).from(LocalDate.of(2026, 12, 1)).build();
+		assertNull(HomeView.of(sources, null, aMonth, ZoneOffset.UTC, NOW).getYear().getAllKills());
 	}
 
 	@Test
@@ -115,7 +152,8 @@ public class HomeViewTest
 		assertEquals(0, home.getTrips());
 		assertNull(home.getTrackedSince());
 		assertEquals(Collections.emptyList(), home.getRecentTrips());
-		assertEquals(Collections.emptyList(), home.getTopBosses());
+		assertEquals(Collections.emptyMap(), home.getTrackedBosses());
+		assertEquals(new HomeView.Period(0, 0, 0, 0), home.getYear().getTracked());
 		assertEquals(new HomeView.Period(0, 0, 0, 0), home.getWeek());
 		assertEquals(0, home.getMonth().gpPerHour());
 	}
@@ -145,6 +183,9 @@ public class HomeViewTest
 		assertEquals(Integer.valueOf(2), home.getBosses());
 		assertEquals(Long.valueOf(4_000_000), home.getAllLoot());
 		assertEquals(Long.valueOf(5_000), home.getLootSince());
+		// The all-time card itself is handed on: its lists are the Home page's
+		assertEquals(records, home.getAllTime());
+		assertEquals("Vorkath", home.getAllTime().getTopLoot().get(0).getName());
 		// A luck line knows its boss, for the icon and the click, when it is one tracked here
 		assertEquals(new HomeView.Luck(vorkath.getId(), "Vorkath", vorkath.getIconItemId(), 3, 0.6, 0.03), home.getLuckiest());
 		assertEquals(new HomeView.Luck(null, "Maggot King", 0, 2, 5.2, 0.04), home.getDriest());

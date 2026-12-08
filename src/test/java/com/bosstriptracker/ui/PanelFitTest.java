@@ -13,6 +13,7 @@ import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.boss.NexBoss;
 import com.bosstriptracker.boss.NightmareBoss;
 import com.bosstriptracker.model.TripEndReason;
+import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.DrynessView;
@@ -89,9 +90,21 @@ public class PanelFitTest
 			// The Home page, with every line at its widest and no goal set, then with one
 			panel.showHome();
 			check(panel, "home", problems);
-			preview(panel, "build/panel-home-preview.png", 1240);
+			preview(panel, "build/panel-home-preview.png", 2000);
+			// The account's own name heads the page, and the all-time card's lists are on it
+			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
+			for (String title : new String[]{"Top bosses by loot", "Most killed", "Most valuable drops", "Highlights", "Luck on uniques",
+				"Pets 62", "Recent trips*", "Bosses", "This year · 2026"})
+			{
+				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
+			}
 			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
 			check(panel, "home, no goal", problems);
+			// Before RuneLite's records can be read: no all-time lists, and the year from tracked trips alone
+			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().home(worstCaseHome(false)).playerName(null).build());
+			check(panel, "home, no records", problems);
+			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Most killed".equals(l.getText())));
+			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Your PvM".equals(l.getText())));
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
 			{
@@ -173,6 +186,21 @@ public class PanelFitTest
 		{
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	/**
+	 * Whether a component and everything it sits in, up to the panel, is visible.
+	 */
+	private static boolean shown(Component component, Component panel)
+	{
+		for (Component c = component; c != null && c != panel; c = c.getParent())
+		{
+			if (!c.isVisible())
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static void expand(TripCard card)
@@ -540,6 +568,14 @@ public class PanelFitTest
 	 */
 	private static HomeView worstCaseHome()
 	{
+		return worstCaseHome(true);
+	}
+
+	/**
+	 * @param records whether RuneLite's records could be read: the all-time lists, and this year's kills and loot
+	 */
+	private static HomeView worstCaseHome(boolean records)
+	{
 		String longest = "";
 		Words words = Words.KILLS;
 		for (BossDefinition boss : BossRegistry.standard().all())
@@ -554,14 +590,37 @@ public class PanelFitTest
 			}
 		}
 		List<HomeView.TripLine> recent = new ArrayList<>();
-		List<HomeView.BossLine> top = new ArrayList<>();
+		List<AllTimePvm.Boss> allTimeBosses = new ArrayList<>();
+		List<AllTimePvm.DropLine> drops = new ArrayList<>();
 		for (int i = 0; i < HomeView.RECENT_TRIPS; i++)
 		{
 			recent.add(new HomeView.TripLine("trip", BOSS.getId(), longest, BOSS.getIconItemId(), 1_790_000_000_000L, 999, words,
 				12L * 3_600_000, -12_400_000_000L));
-			top.add(new HomeView.BossLine(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 99_999, words, 999L * 3_600_000,
-				-12_400_000_000L));
+			// Names from RuneLite's records can be longer than any boss here: they are cut where they run out
+			allTimeBosses.add(new AllTimePvm.Boss(i == 0 ? longest : "Theatre of Blood: Hard Mode " + i, BOSS.getIconItemId(), 0, 999_999,
+				999_999, 123_456_789_000L, 35_999.4));
+			drops.add(new AllTimePvm.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", 9_999, 1_234_500_000L,
+				"Theatre of Blood: Hard Mode"));
 		}
+		List<Integer> pets = new ArrayList<>();
+		for (int i = 0; i < 62; i++)
+		{
+			pets.add(BOSS.getIconItemId());
+		}
+		AllTimePvm allTime = AllTimePvm.builder()
+			.kills(999_999)
+			.bosses(99)
+			.loot(123_456_789_000L)
+			.lootKills(999_999)
+			.topLoot(allTimeBosses)
+			.mostKilled(allTimeBosses)
+			.biggestDrops(drops)
+			.highlights(Arrays.asList(
+				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0),
+				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)",
+					"Thermonuclear Smoke Devil", 99_999, 0, 0)))
+			.pets(pets)
+			.build();
 		HomeView.Period period = new HomeView.Period(9_999, 99_999, -12_400_000_000L, 12_600_000L);
 		return HomeView.builder()
 			.trips(99_999)
@@ -576,8 +635,13 @@ public class PanelFitTest
 			.lootSince(1_785_447_588_633L)
 			.week(period)
 			.month(period)
+			.year(new HomeView.Year(2026, new HomeView.Period(99_999, 999_999, -12_400_000_000L, 9_999L * 3_600_000), 99_999,
+				records ? Integer.valueOf(999_999) : null, records ? Long.valueOf(123_456_789_000L) : null))
 			.recentTrips(recent)
-			.topBosses(top)
+			.trackedBosses(Collections.singletonMap(longest, new HomeView.BossLine(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999,
+				99_999, words, 999L * 3_600_000, -12_400_000_000L)))
+			.bossIds(Collections.singletonMap(longest, BOSS.getId()))
+			.allTime(records ? allTime : null)
 			.luckiest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
 			.driest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
 			.build();

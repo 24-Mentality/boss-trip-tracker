@@ -276,7 +276,7 @@ final class AllTimePvmRenderer
 	/**
 	 * The Loot Tracker has the loot of clearly fewer kills than the game has counted (a handful missing is not said).
 	 */
-	private static boolean partial(AllTimePvm.Boss boss)
+	static boolean partial(AllTimePvm.Boss boss)
 	{
 		return boss.getLootKills() < PARTIAL * boss.kills();
 	}
@@ -380,7 +380,7 @@ final class AllTimePvmRenderer
 		}
 	}
 
-	private static Color color(AllTimePvm.Highlight line)
+	static Color color(AllTimePvm.Highlight line)
 	{
 		switch (line.getKind())
 		{

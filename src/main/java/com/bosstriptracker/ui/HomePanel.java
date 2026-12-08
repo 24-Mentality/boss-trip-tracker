@@ -1,23 +1,27 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.HomeView;
+import com.bosstriptracker.view.PanelOnEntry;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.WrappedSection;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -38,40 +42,48 @@ import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
+import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JRadioButton;
+import javax.swing.plaf.basic.BasicButtonUI;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.ImageUtil;
 
 /**
  * The Home page: the account across every boss, laid out like the all-time card. The share card buttons first, then
- * the totals, the profit goal, this week and month, the newest trips, the bosses that made most, the luckiest and
- * driest boss, and every boss's icon to jump to it.
+ * the totals, the profit goal, this year, week and month, the all-time card's own lists (bosses by loot and by kills,
+ * the most valuable drops, highlights, pets), the luckiest and driest boss, the newest trips, and every boss's icon
+ * to jump to it. Figures that only cover what this plugin tracked are marked with an asterisk.
  */
 class HomePanel extends JPanel
 {
 	private static final String NOT_READ = "-";
 	/**
-	 * An item icon as the game draws it, and the smaller one beside a list's line (the same shape).
+	 * Marks a figure that covers tracked trips only; explained once at the foot of the page.
+	 */
+	static final String TRACKED = "*";
+	/**
+	 * An item icon as the game draws it, the smaller one beside a list's line, and the bosses' and pets' own, six
+	 * to a row at sidebar width (all the same shape).
 	 */
 	private static final int BIG_W = 36;
 	private static final int BIG_H = 32;
 	private static final int ICON_W = 27;
 	private static final int ICON_H = 24;
-	/**
-	 * The bosses' own icons, six to a row at sidebar width.
-	 */
 	private static final int GRID_W = 30;
 	private static final int GRID_H = 27;
 	private static final int GRID_COLUMNS = 6;
 	private static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
+	private static final Color OPENS = ColorScheme.PROGRESS_COMPLETE_COLOR;
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 
 	private final ItemIcons icons;
@@ -82,37 +94,59 @@ class HomePanel extends JPanel
 	private final JLabel status = new JLabel();
 	private final JPanel content = column();
 	private final IconBox headerIcon = new IconBox(BIG_W, BIG_H);
+	private final JLabel playerName = new ClippedLabel();
 	private final JLabel trackedNote = new JLabel();
-	private final StatCell time = figure("PvM time");
-	private final StatCell trips = figure("Trips");
-	private final StatCell deaths = figure("Deaths");
-	private final StatCell net = figure("Net profit");
+	private final StatCell time = figure("PvM time" + TRACKED);
+	private final StatCell trips = figure("Trips" + TRACKED);
+	private final StatCell deaths = figure("Deaths" + TRACKED);
+	private final StatCell net = figure("Net profit" + TRACKED);
 	private final StatCell bossKills = figure("Boss kills");
 	private final StatCell allLoot = figure("All loot");
 	private final ProfitGoalCard profitGoalCard;
-	private final PeriodTile week = new PeriodTile("This week");
-	private final PeriodTile month = new PeriodTile("This month");
-	private final JPanel recentCard = card("Recent trips");
-	private final JPanel recentRows = column();
-	private final JPanel bossesCard = card("Top bosses by profit");
-	private final JPanel bossRows = column();
+	private final JPanel yearCard = card(null);
+	private final JLabel yearTitle = heading("This year");
+	private final StatCell yearNet = figure("Net profit" + TRACKED);
+	private final StatCell yearKills = figure("Kills");
+	private final StatCell yearLoot = figure("All loot");
+	private final StatCell yearTime = figure("PvM time" + TRACKED);
+	private final StatCell yearTrips = figure("Trips" + TRACKED);
+	private final StatCell yearDeaths = figure("Deaths" + TRACKED);
+	private final PeriodTile week = new PeriodTile("This week" + TRACKED);
+	private final PeriodTile month = new PeriodTile("This month" + TRACKED);
+	private final JPanel lootCard = card("Top bosses by loot");
+	private final JPanel lootRows = column();
+	private final JPanel killedCard = card("Most killed");
+	private final JPanel killedRows = column();
+	private final JPanel dropsCard = card("Most valuable drops");
+	private final JPanel dropRows = column();
+	private final JPanel highlightsCard = card("Highlights");
+	private final JPanel highlightRows = column();
 	private final JPanel luckCard = card("Luck on uniques");
 	private final JPanel luckRows = column();
+	private final JPanel petsCard = card(null);
+	private final JLabel petsTitle = heading("Pets");
+	private final JPanel petGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
+	private final JPanel recentCard = card("Recent trips" + TRACKED);
+	private final JPanel recentRows = column();
 	private final JPanel bossGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
 	private final JLabel entryNote = new JLabel();
-	private final JButton wrappedYear = new JButton();
-	private final JButton wrappedMonth = new JButton();
-	private final JButton wrappedAllTime = new JButton("All-time PvM");
-	private final JButton wrappedCustomise = new JButton("Customise...");
+	private final JLabel trackedFoot = new JLabel();
+	private final JLabel recordsFoot = new JLabel("The rest: RuneLite's all-time records");
+	private final JButton wrappedYear = new CardButton();
+	private final JButton wrappedMonth = new CardButton();
+	private final JButton wrappedAllTime = new CardButton();
+	private final JButton wrappedCustomise = new CardButton();
 	/**
 	 * What the lists were last built from: rebuilding them loses a hovered tooltip.
 	 */
 	private HomeView shown;
 	private List<BossOption> shownBosses;
+	private Set<String> shownOff;
+	private boolean shownEnabled;
 	private List<BossOption> bosses = Collections.emptyList();
 
 	/**
-	 * @param icons      where item icons come from; null to draw none
+	 * @param icons      where icons come from; null to draw none
 	 * @param onShowTrip shows a finished trip (boss id, trip id) in its boss's History tab
 	 * @param onShowBoss shows a boss (id) on its Lifetime tab
 	 * @param onOpenBoss shows a boss (id) as choosing it in the dropdown would
@@ -143,25 +177,73 @@ class HomePanel extends JPanel
 		profitGoalCard.setAlignmentX(LEFT_ALIGNMENT);
 		content.add(profitGoalCard);
 		content.add(spacer());
+		content.add(yearCard());
+		content.add(spacer());
 
-		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0));
+		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
+		{
+			@Override
+			public Dimension getMaximumSize()
+			{
+				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+			}
+		};
 		periods.setOpaque(false);
 		periods.setAlignmentX(LEFT_ALIGNMENT);
 		periods.add(week);
 		periods.add(month);
 		content.add(periods);
 
-		content.add(spacer());
-		recentCard.add(recentRows);
-		content.add(recentCard);
-		content.add(spacer());
-		bossesCard.add(bossRows);
-		content.add(bossesCard);
-		content.add(spacer());
-		luckCard.add(luckRows);
-		content.add(luckCard);
+		addSection(lootCard, lootRows);
+		addSection(killedCard, killedRows);
+		addSection(dropsCard, dropRows);
+		addSection(highlightsCard, highlightRows);
+		addSection(luckCard, luckRows);
+		petsCard.add(petsTitle);
+		petsTitle.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		petGrid.setOpaque(false);
+		petGrid.setAlignmentX(LEFT_ALIGNMENT);
+		addSection(petsCard, petGrid);
+		addSection(recentCard, recentRows);
 		content.add(spacer());
 		content.add(bossesCard());
+
+		for (JLabel foot : new JLabel[]{trackedFoot, recordsFoot})
+		{
+			foot.setFont(FontManager.getRunescapeSmallFont());
+			foot.setForeground(UiFormat.MUTED_TEXT);
+			foot.setAlignmentX(LEFT_ALIGNMENT);
+			foot.setToolTipText(UiFormat.tooltip("Figures marked " + TRACKED + " come from the trips this plugin tracked: only the time"
+				+ " it has been installed and running while you bossed. Boss kills, All loot, the lists of bosses, drops and"
+				+ " pets and the luck lines come from RuneLite's own Loot Tracker and Chat Commands records, which go back"
+				+ " further, cover every client and take in bosses this plugin doesn't track. Loot is at today's prices."));
+			content.add(foot);
+		}
+		trackedFoot.setBorder(BorderFactory.createEmptyBorder(5, 3, 0, 0));
+		recordsFoot.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 0));
+	}
+
+	private void addSection(JPanel card, JPanel rows)
+	{
+		// The gap goes with the card: see show()
+		JPanel gap = spacer();
+		card.putClientProperty("gap", gap);
+		card.add(rows);
+		content.add(gap);
+		content.add(card);
+	}
+
+	/**
+	 * Shows or hides a section together with the gap above it.
+	 */
+	private static void show(JPanel card, boolean visible)
+	{
+		card.setVisible(visible);
+		Object gap = card.getClientProperty("gap");
+		if (gap instanceof JComponent)
+		{
+			((JComponent) gap).setVisible(visible);
+		}
 	}
 
 	/**
@@ -175,9 +257,18 @@ class HomePanel extends JPanel
 		title.setIconTextGap(6);
 		title.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
 		card.add(title);
-		JPanel buttons = new JPanel(new GridLayout(2, 2, 4, 4));
+		JPanel buttons = new JPanel(new GridLayout(2, 2, 4, 4))
+		{
+			@Override
+			public Dimension getMaximumSize()
+			{
+				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+			}
+		};
 		buttons.setOpaque(false);
 		buttons.setAlignmentX(LEFT_ALIGNMENT);
+		wrappedAllTime.setText("All-time PvM");
+		wrappedCustomise.setText("Customise...");
 		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
 		wrappedMonth.addActionListener(e -> actions.shareWrapped(false));
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
@@ -189,9 +280,6 @@ class HomePanel extends JPanel
 		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the Wrapped and all-time cards and what goes on them."));
 		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
 		{
-			button.setFocusPainted(false);
-			button.setFont(FontManager.getRunescapeSmallFont());
-			button.setMargin(new Insets(2, 2, 2, 2));
 			buttons.add(button);
 		}
 		card.add(buttons);
@@ -199,23 +287,71 @@ class HomePanel extends JPanel
 	}
 
 	/**
+	 * A button in the panel's own colours, whatever the look and feel draws buttons as: a dark tile with a thin
+	 * outline that lightens under the mouse.
+	 */
+	private static class CardButton extends JButton
+	{
+		CardButton()
+		{
+			setFont(FontManager.getRunescapeSmallFont());
+			setForeground(Color.WHITE);
+			setBackground(ColorScheme.DARK_GRAY_COLOR);
+			setOpaque(true);
+			setFocusPainted(false);
+			setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ColorScheme.MEDIUM_GRAY_COLOR),
+				BorderFactory.createEmptyBorder(4, 2, 4, 2)));
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			addMouseListener(new MouseAdapter()
+			{
+				@Override
+				public void mouseEntered(MouseEvent e)
+				{
+					setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+					setForeground(ColorScheme.BRAND_ORANGE);
+				}
+
+				@Override
+				public void mouseExited(MouseEvent e)
+				{
+					setBackground(ColorScheme.DARK_GRAY_COLOR);
+					setForeground(Color.WHITE);
+				}
+			});
+		}
+
+		@Override
+		public void updateUI()
+		{
+			// Never the look and feel's own button, which is light on some systems
+			setUI(new BasicButtonUI());
+		}
+	}
+
+	/**
 	 * The account's totals, set off by the orange bar the cards begin with.
 	 */
 	private JPanel header()
 	{
-		JPanel header = new JPanel(new BorderLayout(0, 5));
+		JPanel header = new JPanel(new BorderLayout(0, 5))
+		{
+			@Override
+			public Dimension getMaximumSize()
+			{
+				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+			}
+		};
 		header.setBackground(CARD);
 		header.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, ColorScheme.BRAND_ORANGE),
 			BorderFactory.createEmptyBorder(5, 6, 6, 6)));
 		header.setAlignmentX(LEFT_ALIGNMENT);
-		JLabel title = new JLabel("Your PvM");
-		title.setFont(FontManager.getRunescapeBoldFont());
-		title.setForeground(Color.WHITE);
+		playerName.setFont(FontManager.getRunescapeBoldFont());
+		playerName.setForeground(Color.WHITE);
 		trackedNote.setFont(FontManager.getRunescapeSmallFont());
 		trackedNote.setForeground(UiFormat.MUTED_TEXT);
 		JPanel names = new JPanel(new GridLayout(2, 1));
 		names.setOpaque(false);
-		names.add(title);
+		names.add(playerName);
 		names.add(trackedNote);
 		JPanel top = new JPanel(new BorderLayout(6, 0));
 		top.setOpaque(false);
@@ -237,7 +373,25 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Every boss's icon, to jump to it, and which of them open the panel on entry.
+	 * This calendar year: what the tracked trips made, and the kills and loot with RuneLite's records added.
+	 */
+	private JPanel yearCard()
+	{
+		yearTitle.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		yearCard.add(yearTitle);
+		JPanel grid = new JPanel(new GridLayout(2, 3, 4, 4));
+		grid.setOpaque(false);
+		grid.setAlignmentX(LEFT_ALIGNMENT);
+		for (StatCell cell : new StatCell[]{yearNet, yearKills, yearLoot, yearTime, yearTrips, yearDeaths})
+		{
+			grid.add(cell);
+		}
+		yearCard.add(grid);
+		return yearCard;
+	}
+
+	/**
+	 * Every boss's icon, to jump to it, each marked when it opens the panel on entry.
 	 */
 	private JPanel bossesCard()
 	{
@@ -247,6 +401,11 @@ class HomePanel extends JPanel
 		card.add(bossGrid);
 		entryNote.setFont(FontManager.getRunescapeSmallFont());
 		entryNote.setForeground(UiFormat.MUTED_TEXT);
+		entryNote.setIcon(new CheckIcon());
+		entryNote.setIconTextGap(4);
+		entryNote.setToolTipText(UiFormat.tooltip("A boss with the green tick opens this panel on its Trip tab when you enter its"
+			+ " area. The others are still tracked: the panel is just left as it was. Right-click a boss to switch it, or use"
+			+ " Change."));
 		JLabel change = new JLabel("Change");
 		change.setFont(FontManager.getRunescapeSmallFont());
 		change.setForeground(ColorScheme.BRAND_ORANGE);
@@ -309,6 +468,7 @@ class HomePanel extends JPanel
 			return;
 		}
 
+		UiFormat.setText(playerName, state.getPlayerName() == null || state.getPlayerName().isEmpty() ? "Your PvM" : state.getPlayerName());
 		time.setValue(hoursShort(home.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR, UiFormat.duration(home.getActiveMs()));
 		trips.setValue(number(home.getTrips()));
 		deaths.setValue(number(home.getDeaths()));
@@ -323,32 +483,90 @@ class HomePanel extends JPanel
 			read ? UiFormat.fullGp(home.getAllLoot()) : null);
 		allLoot.help(!read ? unread : "Everything RuneLite's Loot Tracker has recorded from those bosses"
 			+ (home.getLootSince() != null ? " since " + UiFormat.date(home.getLootSince()) : "")
-			+ ", at today's prices. It forgets a boss a year after its last drop.");
+			+ ", at today's prices, before supplies and other costs. It forgets a boss a year after its last drop.");
 		UiFormat.setText(trackedNote, home.getTrackedSince() == null ? "Nothing tracked yet"
 			: "Tracked since " + UiFormat.date(home.getTrackedSince()));
+		UiFormat.setText(trackedFoot, trackedFoot(home.getTrackedSince()));
 
 		profitGoalCard.setGoal(state.getProfitGoal());
+		updateYear(home.getYear());
 		week.set(home.getWeek(), "since Monday");
 		month.set(home.getMonth(), "this calendar month");
 
 		if (!home.equals(shown))
 		{
 			shown = home;
-			// The boss that made most stands for the account, as the most played one does on the cards
-			headerIcon.set(icons, home.getTopBosses().isEmpty() ? BossOption.home().getIconItemId()
-				: home.getTopBosses().get(0).getIconItemId(), 1);
-			updateRecent(home);
-			updateBosses(home);
+			AllTimePvm allTime = home.getAllTime();
+			AllTimePvm.Boss most = allTime == null ? null : AllTimePvmRenderer.headerBoss(allTime);
+			// The boss killed most stands for the account, as on the all-time card
+			if (most != null)
+			{
+				headerIcon.set(icons, most.getIconItemId(), most.getIconSpriteId(), 1);
+			}
+			else
+			{
+				headerIcon.set(icons, home.getTrackedBosses().isEmpty() ? BossOption.home().getIconItemId()
+					: home.getTrackedBosses().values().iterator().next().getIconItemId(), 0, 1);
+			}
+			updateLoot(home);
+			updateKilled(home);
+			updateDrops(home);
+			updateHighlights(home);
 			updateLuck(home);
+			updatePets(home);
+			updateRecent(home);
 		}
-		if (!bosses.equals(shownBosses))
+		boolean enabled = actions.openPanelOnEntry();
+		Set<String> off = actions.panelOnEntryOff();
+		if (!bosses.equals(shownBosses) || !off.equals(shownOff) || enabled != shownEnabled)
 		{
 			shownBosses = bosses;
-			updateGrid();
+			shownOff = off;
+			shownEnabled = enabled;
+			updateGrid(enabled, off);
 		}
-		UiFormat.setText(entryNote, entryNote(actions.openPanelOnEntry(), actions.panelOnEntryOff(), bosses));
+		UiFormat.setText(entryNote, entryNote(enabled, off, bosses));
 		revalidate();
 		repaint();
+	}
+
+	/**
+	 * "* Tracked trips only (since 30 Sep 2026)": what the asterisk on a figure means.
+	 */
+	static String trackedFoot(Long trackedSince)
+	{
+		return TRACKED + " Tracked trips only" + (trackedSince == null ? "" : " (since " + UiFormat.date(trackedSince) + ")");
+	}
+
+	private void updateYear(HomeView.Year year)
+	{
+		HomeView.Period tracked = year.getTracked();
+		boolean records = year.getAllLoot() != null && year.getAllKills() != null;
+		UiFormat.setText(yearTitle, "This year · " + year.getYear());
+		yearNet.setValue(UiFormat.gp(tracked.getNet()), UiFormat.profitColor(tracked.getNet()), UiFormat.fullGp(tracked.getNet()));
+		yearNet.help("Net profit of the trips tracked this year, any boss: " + UiFormat.gp(tracked.gpPerHour()) + " an hour of fighting.");
+		// With RuneLite's records placed in the year, the kills and loot take them in; without, tracked trips alone
+		yearKills.setCaption(records ? "Kills" : "Kills" + TRACKED);
+		yearKills.setValue(number(records ? year.getAllKills() : tracked.getKills()));
+		yearKills.help(records ? "Kills, raids and delves this year: " + number(tracked.getKills()) + " on tracked trips, and those of"
+			+ " RuneLite's Loot Tracker records that began and ended inside the year (as on the year's Wrapped card)."
+			: "Kills, raids and delves on the trips tracked this year.");
+		yearLoot.setCaption(records ? "All loot" : "GP/hr" + TRACKED);
+		if (records)
+		{
+			yearLoot.setValue(UiFormat.gp(year.getAllLoot()), UiFormat.profitColor(year.getAllLoot()), UiFormat.fullGp(year.getAllLoot()));
+			yearLoot.help("Loot this year before costs: tracked trips, and RuneLite's Loot Tracker records that began and ended inside"
+				+ " the year at today's prices (as on the year's Wrapped card). A record that began earlier adds nothing.");
+		}
+		else
+		{
+			yearLoot.setValue(UiFormat.gp(tracked.gpPerHour()), UiFormat.profitColor(tracked.gpPerHour()), UiFormat.fullGp(tracked.gpPerHour()));
+			yearLoot.help("Net profit per hour of fighting on the trips tracked this year. The year's loot with RuneLite's records"
+				+ " added shows here once the year has ten tracked trips and you're logged in.");
+		}
+		yearTime.setValue(hoursShort(tracked.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR, UiFormat.duration(tracked.getActiveMs()));
+		yearTrips.setValue(number(tracked.getTrips()));
+		yearDeaths.setValue(number(year.getDeaths()));
 	}
 
 	private static String statusText(PanelState state)
@@ -366,80 +584,176 @@ class HomePanel extends JPanel
 		}
 	}
 
-	private void updateRecent(HomeView home)
-	{
-		recentRows.removeAll();
-		recentCard.setVisible(!home.getRecentTrips().isEmpty());
-		for (HomeView.TripLine trip : home.getRecentTrips())
-		{
-			String day = DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
-			recentRows.add(new IconRow(icons, trip.getIconItemId(), trip.getBossName(), day + " · " + tripDetail(trip),
-				UiFormat.gp(trip.getNet()), UiFormat.profitColor(trip.getNet()), -1,
-				UiFormat.dateTime(trip.getStartedAt()) + " · " + trip.getWords().count(trip.getKills()) + " in "
-					+ UiFormat.duration(trip.getActiveMs()) + " · net " + UiFormat.fullGp(trip.getNet())
-					+ ". Click to open it in History.",
-				() -> onShowTrip.accept(trip.getBossId(), trip.getTripId())));
-		}
-	}
-
 	/**
-	 * "3 kills · 25m": what a trip was, under its boss's name.
+	 * The all-time card's "Top bosses by loot": what RuneLite's Loot Tracker has, most first.
 	 */
-	static String tripDetail(HomeView.TripLine trip)
+	private void updateLoot(HomeView home)
 	{
-		return trip.getWords().count(trip.getKills()) + " · " + hours(trip.getActiveMs());
-	}
-
-	private void updateBosses(HomeView home)
-	{
-		bossRows.removeAll();
-		bossesCard.setVisible(!home.getTopBosses().isEmpty());
+		lootRows.removeAll();
+		List<AllTimePvm.Boss> top = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getTopLoot();
+		show(lootCard, !top.isEmpty());
 		long most = 1;
-		for (HomeView.BossLine boss : home.getTopBosses())
+		for (AllTimePvm.Boss boss : top)
 		{
-			most = Math.max(most, Math.abs(boss.getNet()));
+			most = Math.max(most, boss.getLoot());
 		}
-		for (HomeView.BossLine boss : home.getTopBosses())
+		for (AllTimePvm.Boss boss : top)
 		{
-			bossRows.add(new IconRow(icons, boss.getIconItemId(), boss.getName(), bossDetail(boss), UiFormat.gp(boss.getNet()),
-				UiFormat.profitColor(boss.getNet()), Math.abs(boss.getNet()) / (double) most,
-				number(boss.getTrips()) + (boss.getTrips() == 1 ? " trip" : " trips") + " · " + boss.getWords().count(boss.getKills())
-					+ " · " + hours(boss.getActiveMs()) + " · net " + UiFormat.fullGp(boss.getNet()) + " ("
-					+ UiFormat.gp(boss.gpPerHour()) + " an hour), on tracked trips. Click to show this boss.",
-				() -> onShowBoss.accept(boss.getBossId())));
+			lootRows.add(new IconRow(bossIcon(boss), boss.getName(), true, lootDetail(boss), UiFormat.gp(boss.getLoot()),
+				UiFormat.profitColor(boss.getLoot()), boss.getLoot() / (double) most, bossHelp(home, boss), bossClick(home, boss.getName())));
 		}
 	}
 
 	/**
-	 * "92 trips · 21.4M/hr": how often and how well, under a boss's name.
+	 * "4,342 kills · 10K a kill", as the all-time card says it.
 	 */
-	static String bossDetail(HomeView.BossLine boss)
+	static String lootDetail(AllTimePvm.Boss boss)
 	{
-		return number(boss.getTrips()) + (boss.getTrips() == 1 ? " trip" : " trips") + " · " + UiFormat.gp(boss.gpPerHour()) + "/hr";
+		return number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " · " + UiFormat.gp(boss.lootPerKill()) + " a kill";
 	}
 
-	private void updateLuck(HomeView home)
+	private static String bossHelp(HomeView home, AllTimePvm.Boss boss)
 	{
-		luckRows.removeAll();
-		luckCard.setVisible(home.getLuckiest() != null || home.getDriest() != null);
-		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
-		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
-	}
-
-	private void addLuck(String caption, HomeView.Luck luck, String end, Color color, String than)
-	{
-		if (luck == null)
+		String help = boss.getName() + ": " + number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " all-time";
+		if (boss.getLootKills() > 0)
 		{
-			return;
+			help += ". RuneLite's Loot Tracker has the loot of " + (AllTimePvmRenderer.partial(boss) ? "only " : "")
+				+ number(boss.getLootKills()) + " of them: " + UiFormat.fullGp(boss.getLoot()) + " at today's prices, before costs";
 		}
-		// As the cards draw a highlight: its caption in orange with the figure beside it, then what it is about
-		JLabel label = new JLabel(caption);
+		if (boss.getPersonalBest() != null)
+		{
+			help += ". Best time " + AllTimePvmRenderer.time(boss.getPersonalBest());
+		}
+		HomeView.BossLine tracked = home.getTrackedBosses().get(boss.getName());
+		if (tracked != null)
+		{
+			help += ".\nTracked here" + TRACKED + ": " + number(tracked.getTrips()) + (tracked.getTrips() == 1 ? " trip" : " trips") + ", "
+				+ tracked.getWords().count(tracked.getKills()) + ", net " + UiFormat.gp(tracked.getNet()) + " (" + UiFormat.gp(tracked.gpPerHour())
+				+ " an hour)";
+		}
+		return help + (home.getBossIds().containsKey(boss.getName()) ? ".\nClick to show this boss." : ".\nNot a boss this plugin tracks.");
+	}
+
+	private Runnable bossClick(HomeView home, String bossName)
+	{
+		String id = home.getBossIds().get(bossName);
+		return id == null ? null : () -> onShowBoss.accept(id);
+	}
+
+	private IconBox bossIcon(AllTimePvm.Boss boss)
+	{
+		IconBox icon = new IconBox(ICON_W, ICON_H);
+		icon.set(icons, boss.getIconItemId(), boss.getIconSpriteId(), 1);
+		return icon;
+	}
+
+	private IconBox itemIcon(int itemId)
+	{
+		IconBox icon = new IconBox(ICON_W, ICON_H);
+		icon.set(icons, itemId, 0, 1);
+		return icon;
+	}
+
+	/**
+	 * The all-time card's "Most killed": the game's own kill counts, with the best time where one is saved.
+	 */
+	private void updateKilled(HomeView home)
+	{
+		killedRows.removeAll();
+		List<AllTimePvm.Boss> top = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getMostKilled();
+		show(killedCard, !top.isEmpty());
+		for (AllTimePvm.Boss boss : top)
+		{
+			killedRows.add(new IconRow(bossIcon(boss), boss.getName(), true,
+				boss.getPersonalBest() == null ? "No best time saved" : "PB " + AllTimePvmRenderer.time(boss.getPersonalBest()),
+				number(boss.kills()), ColorScheme.LIGHT_GRAY_COLOR, -1, bossHelp(home, boss), bossClick(home, boss.getName())));
+		}
+	}
+
+	/**
+	 * The all-time card's "Most valuable drops": by what all of an item came to, at today's prices.
+	 */
+	private void updateDrops(HomeView home)
+	{
+		dropRows.removeAll();
+		List<AllTimePvm.DropLine> drops = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getBiggestDrops();
+		show(dropsCard, !drops.isEmpty());
+		for (AllTimePvm.DropLine drop : drops)
+		{
+			String name = drop.getItemName() == null ? "Item" : drop.getItemName();
+			dropRows.add(new IconRow(itemIcon(drop.getItemId()), name, true, dropDetail(drop), UiFormat.gp(drop.total()),
+				UiFormat.profitColor(drop.total()), -1,
+				name + (drop.getCount() > 1 ? " x" + number(drop.getCount()) + ", " + UiFormat.fullGp(drop.getPriceEach()) + " each" : "")
+					+ ": " + UiFormat.fullGp(drop.total()) + " at today's prices. From " + drop.getBossName()
+					+ ", by RuneLite's Loot Tracker.", bossClick(home, drop.getBossName())));
+		}
+	}
+
+	/**
+	 * "x6 · 92M each · Maggot King", or the boss alone for a single drop.
+	 */
+	static String dropDetail(AllTimePvm.DropLine drop)
+	{
+		return (drop.getCount() > 1 ? "x" + number(drop.getCount()) + " · " + UiFormat.gp(drop.getPriceEach()) + " each · " : "")
+			+ drop.getBossName();
+	}
+
+	/**
+	 * The all-time card's highlights other than luck, which has its own card below.
+	 */
+	private void updateHighlights(HomeView home)
+	{
+		highlightRows.removeAll();
+		if (home.getAllTime() != null)
+		{
+			for (AllTimePvm.Highlight line : home.getAllTime().getHighlights())
+			{
+				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST || line.getKind() == AllTimePvm.Highlight.Kind.DRIEST)
+				{
+					continue;
+				}
+				IconBox icon = new IconBox(ICON_W, ICON_H);
+				icon.set(icons, line.getIconItemId(), line.getIconSpriteId(), 1);
+				String name = line.getName() == null ? "Item" : line.getName();
+				String boss = line.getKind() == AllTimePvm.Highlight.Kind.MOST_OF_ONE ? line.getDetail() : line.getName();
+				addHighlight(highlightRows, AllTimePvmRenderer.caption(line), AllTimePvmRenderer.value(line), AllTimePvmRenderer.color(line),
+					icon, name, null, highlightHelp(line), boss == null ? null : bossClick(home, boss));
+			}
+		}
+		show(highlightsCard, highlightRows.getComponentCount() > 0);
+	}
+
+	private static String highlightHelp(AllTimePvm.Highlight line)
+	{
+		switch (line.getKind())
+		{
+			case LOOT_PER_KILL:
+				return line.getName() + " gave the most loot a kill, " + UiFormat.fullGp(line.getAmount()) + " at today's prices, among bosses"
+					+ " RuneLite's Loot Tracker has at least " + AllTimePvm.MIN_RATED_KILLS + " kills of.";
+			case MOST_OF_ONE:
+				return "The drop worth 1M or more that you've had most often, by RuneLite's Loot Tracker: "
+					+ number(line.getAmount()) + " of them" + (line.getDetail() == null ? "" : ", from " + line.getDetail()) + ".";
+			default:
+				return null;
+		}
+	}
+
+	/**
+	 * One highlight as the cards draw theirs: its caption in orange with the figure beside it, then what it is about.
+	 */
+	private void addHighlight(JPanel rows, String caption, String figure, Color color, IconBox icon, String name, String detail,
+		String help, Runnable click)
+	{
+		JLabel label = new ClippedLabel();
+		label.setText(caption);
 		label.setFont(FontManager.getRunescapeSmallFont());
 		label.setForeground(ColorScheme.BRAND_ORANGE);
-		JLabel value = new JLabel(share(end, luck));
+		JLabel value = new JLabel(figure);
 		value.setFont(FontManager.getRunescapeFont());
 		value.setForeground(color);
-		value.setToolTipText(UiFormat.tooltip(luckHelp(luck, than)));
+		String tooltip = help == null ? null : UiFormat.tooltip(help);
+		label.setToolTipText(tooltip);
+		value.setToolTipText(tooltip);
 		JPanel top = new JPanel(new BorderLayout(6, 0))
 		{
 			@Override
@@ -450,12 +764,29 @@ class HomePanel extends JPanel
 		};
 		top.setOpaque(false);
 		top.setAlignmentX(LEFT_ALIGNMENT);
-		top.setBorder(BorderFactory.createEmptyBorder(luckRows.getComponentCount() == 0 ? 0 : 4, 0, 0, 0));
+		top.setBorder(BorderFactory.createEmptyBorder(rows.getComponentCount() == 0 ? 0 : 4, 0, 0, 0));
 		top.add(label, BorderLayout.CENTER);
 		top.add(value, BorderLayout.EAST);
-		luckRows.add(top);
-		luckRows.add(new IconRow(icons, luck.getIconItemId(), luck.getBossName(), luckDetail(luck), null, color, -1,
-			luckHelp(luck, than), luck.getBossId() == null ? null : () -> onShowBoss.accept(luck.getBossId())));
+		rows.add(top);
+		rows.add(new IconRow(icon, name, true, detail, null, color, -1, help, click));
+	}
+
+	private void updateLuck(HomeView home)
+	{
+		luckRows.removeAll();
+		show(luckCard, home.getLuckiest() != null || home.getDriest() != null);
+		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
+		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
+	}
+
+	private void addLuck(String caption, HomeView.Luck luck, String end, Color color, String than)
+	{
+		if (luck == null)
+		{
+			return;
+		}
+		addHighlight(luckRows, caption, share(end, luck), color, itemIcon(luck.getIconItemId()), luck.getBossName(), luckDetail(luck),
+			luckHelp(luck, than), luck.getBossId() == null ? null : () -> onShowBoss.accept(luck.getBossId()));
 	}
 
 	/**
@@ -483,16 +814,60 @@ class HomePanel extends JPanel
 			Math.max(1, Math.round(luck.getTail() * 100)), than);
 	}
 
-	private void updateGrid()
+	/**
+	 * The all-time card's pets: the ones Chat Commands has saved from your Collection Log.
+	 */
+	private void updatePets(HomeView home)
+	{
+		petGrid.removeAll();
+		List<Integer> pets = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getPets();
+		show(petsCard, !pets.isEmpty());
+		UiFormat.setText(petsTitle, "Pets " + number(pets.size()));
+		UiFormat.setToolTip(petsTitle, UiFormat.tooltip("The pets RuneLite's Chat Commands has saved from your Collection Log (open the"
+			+ " log's pets page in game to bring it up to date)."));
+		for (int pet : pets)
+		{
+			IconBox icon = new IconBox(GRID_W, GRID_H);
+			icon.set(icons, pet, 0, 1);
+			petGrid.add(icon);
+		}
+	}
+
+	private void updateRecent(HomeView home)
+	{
+		recentRows.removeAll();
+		show(recentCard, !home.getRecentTrips().isEmpty());
+		for (HomeView.TripLine trip : home.getRecentTrips())
+		{
+			String day = DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
+			recentRows.add(new IconRow(itemIcon(trip.getIconItemId()), trip.getBossName(), false, day + " · " + tripDetail(trip),
+				UiFormat.gp(trip.getNet()), UiFormat.profitColor(trip.getNet()), -1,
+				UiFormat.dateTime(trip.getStartedAt()) + " · " + trip.getWords().count(trip.getKills()) + " in "
+					+ UiFormat.duration(trip.getActiveMs()) + " · net " + UiFormat.fullGp(trip.getNet())
+					+ ". Click to open it in History.",
+				() -> onShowTrip.accept(trip.getBossId(), trip.getTripId())));
+		}
+	}
+
+	/**
+	 * "3 kills · 25m": what a trip was, under its boss's name.
+	 */
+	static String tripDetail(HomeView.TripLine trip)
+	{
+		return trip.getWords().count(trip.getKills()) + " · " + hours(trip.getActiveMs());
+	}
+
+	private void updateGrid(boolean enabled, Set<String> off)
 	{
 		bossGrid.removeAll();
 		for (BossOption boss : bosses)
 		{
+			boolean opens = PanelOnEntry.opens(enabled, off, boss.getId());
 			IconBox icon = new IconBox(GRID_W, GRID_H);
 			icon.live = boss.isLive();
-			icon.set(icons, boss.getIconItemId(), 1);
-			icon.setHorizontalAlignment(JLabel.CENTER);
-			icon.setToolTipText(UiFormat.tooltip(boss.getName() + (boss.isLive() ? ": trip in progress" : "") + ". Click to show it."));
+			icon.opens = opens;
+			icon.set(icons, boss.getIconItemId(), 0, 1);
+			icon.setToolTipText(UiFormat.tooltip(bossTip(boss, enabled, opens)));
 			icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			icon.addMouseListener(new MouseAdapter()
 			{
@@ -503,10 +878,60 @@ class HomePanel extends JPanel
 					{
 						onOpenBoss.accept(boss.getId());
 					}
+					else if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3)
+					{
+						entryMenu(boss, opens).show(icon, e.getX(), e.getY());
+					}
 				}
 			});
 			bossGrid.add(icon);
 		}
+	}
+
+	/**
+	 * What hovering a boss's icon says: its name, whether a trip is running, and whether it opens the panel.
+	 */
+	static String bossTip(BossOption boss, boolean enabled, boolean opens)
+	{
+		return boss.getName() + (boss.isBeta() ? " (beta)" : "") + (boss.isLive() ? "\nTrip in progress." : "")
+			+ "\n" + (opens ? "Opens this panel on its Trip tab when you enter its area."
+			: enabled ? "Doesn't open this panel when you enter its area (still tracked)."
+			: "Doesn't open this panel on entry: \"Open panel on entry\" is off in the settings.")
+			+ "\nClick to show it. Right-click to change whether it opens the panel.";
+	}
+
+	private JPopupMenu entryMenu(BossOption boss, boolean opens)
+	{
+		JPopupMenu menu = new JPopupMenu();
+		JCheckBoxMenuItem item = new JCheckBoxMenuItem("Open the panel when I enter " + boss.getName(), opens);
+		item.setEnabled(actions.openPanelOnEntry());
+		item.addActionListener(e ->
+		{
+			Set<String> off = new TreeSet<>(actions.panelOnEntryOff());
+			if (item.isSelected())
+			{
+				off.remove(boss.getId());
+			}
+			else
+			{
+				off.add(boss.getId());
+			}
+			setEntryOff(off);
+		});
+		menu.add(item);
+		return menu;
+	}
+
+	private void setEntryOff(Set<String> off)
+	{
+		actions.setPanelOnEntryOff(off);
+		boolean enabled = actions.openPanelOnEntry();
+		shownOff = off;
+		shownEnabled = enabled;
+		updateGrid(enabled, off);
+		UiFormat.setText(entryNote, entryNote(enabled, off, bosses));
+		bossGrid.revalidate();
+		bossGrid.repaint();
 	}
 
 	/**
@@ -554,10 +979,8 @@ class HomePanel extends JPanel
 		{
 			JCheckBox box = new JCheckBox(boss.getName(), !off.contains(boss.getId()));
 			boxes.put(boss.getId(), box);
-			IconBox icon = new IconBox(ICON_W, ICON_H);
-			icon.set(icons, boss.getIconItemId(), 1);
 			JPanel line = new JPanel(new BorderLayout(4, 0));
-			line.add(icon, BorderLayout.WEST);
+			line.add(itemIcon(boss.getIconItemId()), BorderLayout.WEST);
 			line.add(box, BorderLayout.CENTER);
 			grid.add(line);
 		}
@@ -581,8 +1004,7 @@ class HomePanel extends JPanel
 				chosen.add(id);
 			}
 		});
-		actions.setPanelOnEntryOff(chosen);
-		UiFormat.setText(entryNote, entryNote(actions.openPanelOnEntry(), chosen, bosses));
+		setEntryOff(chosen);
 	}
 
 	/**
@@ -617,7 +1039,7 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * A stretch of days as one tile: what it made, large, over how many kills and at what rate.
+	 * A stretch of days as one tile: what it made, over how many kills and at what rate.
 	 */
 	private static class PeriodTile extends JPanel
 	{
@@ -661,39 +1083,88 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Room for an item's icon, kept whether or not it has loaded, with a green dot on it for a trip in progress.
+	 * A label for text that may not fit (an item's name, a boss this plugin doesn't track): it asks for little
+	 * room and is cut with an ellipsis where it runs out, as the cards cut theirs.
+	 */
+	static class ClippedLabel extends JLabel
+	{
+		private static final int ASKED = 20;
+
+		@Override
+		public Dimension getPreferredSize()
+		{
+			Dimension size = super.getPreferredSize();
+			return new Dimension(Math.min(size.width, ASKED), size.height);
+		}
+
+		@Override
+		public Dimension getMinimumSize()
+		{
+			return getPreferredSize();
+		}
+	}
+
+	/**
+	 * Room for an icon, kept whether or not it has loaded: an item's, or a hiscore sprite. On a boss's it can carry
+	 * a green dot (a trip in progress) and a green tick (opens the panel on entry).
 	 */
 	static class IconBox extends JLabel
 	{
 		private final int width;
 		private final int height;
 		private boolean live;
-		private int shownItem;
+		private boolean opens;
+		private long shownKey = -1;
 
 		IconBox(int width, int height)
 		{
 			this.width = width;
 			this.height = height;
+			setHorizontalAlignment(CENTER);
 		}
 
-		void set(ItemIcons icons, int itemId, int quantity)
+		/**
+		 * @param spriteId the hiscore sprite drawn in place of the item's icon when there is one; 0 for none
+		 */
+		void set(ItemIcons icons, int itemId, int spriteId, int quantity)
 		{
-			if (itemId == shownItem)
+			long key = spriteId > 0 ? -2L - spriteId : itemId;
+			if (key == shownKey)
 			{
 				return;
 			}
-			shownItem = itemId;
+			shownKey = key;
 			setIcon(null);
-			if (icons != null && itemId > 0)
+			if (icons == null)
 			{
-				icons.load(itemId, quantity, image ->
-				{
-					if (shownItem == itemId)
-					{
-						setIcon(new ImageIcon(image.getWidth() == width ? image : ImageUtil.resizeImage(image, width, height)));
-					}
-				});
+				return;
 			}
+			if (itemId > 0)
+			{
+				icons.load(itemId, quantity, image -> show(key, image, false));
+			}
+			if (spriteId > 0)
+			{
+				icons.loadSprite(spriteId, image -> show(key, image, true));
+			}
+		}
+
+		private void show(long key, BufferedImage image, boolean sprite)
+		{
+			if (shownKey != key || image == null || image.getWidth() <= 0 || image.getHeight() <= 0)
+			{
+				return;
+			}
+			// A sprite that has arrived is never replaced by the item's icon loading after it
+			if (!sprite && Boolean.TRUE.equals(getClientProperty("sprite")))
+			{
+				return;
+			}
+			putClientProperty("sprite", sprite);
+			double scale = Math.min(1, Math.min(width / (double) image.getWidth(), height / (double) image.getHeight()));
+			int w = Math.max(1, (int) Math.round(image.getWidth() * scale));
+			int h = Math.max(1, (int) Math.round(image.getHeight() * scale));
+			setIcon(new ImageIcon(w == image.getWidth() && h == image.getHeight() ? image : ImageUtil.resizeImage(image, w, h)));
 		}
 
 		@Override
@@ -712,45 +1183,95 @@ class HomePanel extends JPanel
 		protected void paintComponent(Graphics g)
 		{
 			super.paintComponent(g);
+			if (!live && !opens)
+			{
+				return;
+			}
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			if (live)
 			{
-				Graphics2D g2 = (Graphics2D) g.create();
-				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 				g2.setColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
 				g2.fillOval(getWidth() - 9, 1, 7, 7);
-				g2.dispose();
 			}
+			if (opens)
+			{
+				CheckIcon.paint(g2, getWidth() - CheckIcon.SIZE - 1, getHeight() - CheckIcon.SIZE - 1);
+			}
+			g2.dispose();
 		}
 	}
 
 	/**
-	 * One line of a list, as the cards draw theirs: the boss's icon, its name over a quieter line of detail, and
-	 * its figure on the right; under the top bosses, a bar for how it compares with the first.
+	 * The green tick of a boss that opens the panel on entry, with a dark edge so it reads on any icon.
+	 */
+	private static class CheckIcon implements Icon
+	{
+		static final int SIZE = 9;
+
+		static void paint(Graphics2D g, int x, int y)
+		{
+			int[] xs = {x + 1, x + 3, x + 8};
+			int[] ys = {y + 5, y + 7, y + 1};
+			g.setStroke(new BasicStroke(3.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.setColor(new Color(0, 0, 0, 200));
+			g.drawPolyline(xs, ys, 3);
+			g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.setColor(OPENS);
+			g.drawPolyline(xs, ys, 3);
+		}
+
+		@Override
+		public void paintIcon(Component c, Graphics g, int x, int y)
+		{
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			paint(g2, x, y);
+			g2.dispose();
+		}
+
+		@Override
+		public int getIconWidth()
+		{
+			return SIZE;
+		}
+
+		@Override
+		public int getIconHeight()
+		{
+			return SIZE;
+		}
+	}
+
+	/**
+	 * One line of a list, as the cards draw theirs: an icon, a name over a quieter line of detail, and a figure on
+	 * the right; under the top bosses, a bar for how each compares with the first.
 	 */
 	private static class IconRow extends JPanel
 	{
 		/**
-		 * @param value the figure on the right; null for none
-		 * @param share how long the bar under the line is, from 0 to 1; negative for no bar
-		 * @param click what a click does; null for a line that isn't a link
+		 * @param clip   whether the name and detail are cut where they run out (names that aren't this plugin's own)
+		 * @param detail the quieter line under the name; null for none
+		 * @param value  the figure on the right; null for none
+		 * @param share  how long the bar under the line is, from 0 to 1; negative for no bar
+		 * @param click  what a click does; null for a line that isn't a link
 		 */
-		IconRow(ItemIcons icons, int itemId, String name, String detail, String value, Color valueColor, double share,
+		IconRow(IconBox icon, String name, boolean clip, String detail, String value, Color valueColor, double share,
 			String tooltip, Runnable click)
 		{
 			super(new BorderLayout(5, 0));
 			setBackground(CARD);
 			setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
 			setAlignmentX(LEFT_ALIGNMENT);
-			IconBox icon = new IconBox(ICON_W, ICON_H);
-			icon.set(icons, itemId, 1);
-			JLabel nameLabel = new JLabel(name);
+			JLabel nameLabel = clip ? new ClippedLabel() : new JLabel();
+			nameLabel.setText(name);
 			nameLabel.setFont(FontManager.getRunescapeFont());
 			nameLabel.setForeground(Color.WHITE);
-			// No figure of its own: nothing beside the name
 			JLabel valueLabel = new JLabel(value == null ? "" : value);
 			valueLabel.setFont(FontManager.getRunescapeFont());
 			valueLabel.setForeground(valueColor);
-			JLabel detailLabel = new JLabel(detail);
+			JLabel detailLabel = clip ? new ClippedLabel() : new JLabel();
+			detailLabel.setText(detail == null ? "" : detail);
 			detailLabel.setFont(FontManager.getRunescapeSmallFont());
 			detailLabel.setForeground(UiFormat.MUTED_TEXT);
 			JPanel top = new JPanel(new BorderLayout(6, 0));
@@ -759,8 +1280,11 @@ class HomePanel extends JPanel
 			top.add(valueLabel, BorderLayout.EAST);
 			JPanel text = new JPanel(new BorderLayout());
 			text.setOpaque(false);
-			text.add(top, BorderLayout.NORTH);
-			text.add(detailLabel, BorderLayout.CENTER);
+			text.add(top, detail == null ? BorderLayout.CENTER : BorderLayout.NORTH);
+			if (detail != null)
+			{
+				text.add(detailLabel, BorderLayout.CENTER);
+			}
 			if (share >= 0)
 			{
 				text.add(new ShareBar(share, valueColor), BorderLayout.SOUTH);
@@ -815,7 +1339,7 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * A thin bar under a boss's line: its profit (or loss) against the largest in the list.
+	 * A thin bar under a boss's line: its loot against the largest in the list.
 	 */
 	private static class ShareBar extends JComponent
 	{

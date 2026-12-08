@@ -898,6 +898,15 @@ public class TripTracker
 	 */
 	public Wrapped wrapped(WrappedPeriod period, boolean showName)
 	{
+		Wrapped card = wrappedIn(period, showName);
+		return card != null ? card : wrappedIn(period.previous(), showName);
+	}
+
+	/**
+	 * The Wrapped card of exactly this period; null when it has too few trips, or no history is loaded.
+	 */
+	private Wrapped wrappedIn(WrappedPeriod period, boolean showName)
+	{
 		if (s.history == null)
 		{
 			return null;
@@ -927,10 +936,6 @@ public class TripTracker
 			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
 			: Wrapped.Records.NONE;
 		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
-		if (card == null)
-		{
-			card = Wrapped.of(sources, records, period.previous(), ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
-		}
 		// The card travels without the settings beside it, so it says what its tracked loot is valued at
 		return card == null ? null : card.withValuedAt(s.priceBasis.wrappedNote());
 	}
@@ -3113,7 +3118,10 @@ public class TripTracker
 				}
 				sources.add(new Wrapped.Source(boss, shown));
 			}
-			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, ZoneId.systemDefault(), System.currentTimeMillis());
+			// This calendar year's Wrapped card says what RuneLite's records add to the year's tracked kills and loot
+			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), false) : null;
+			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, yearCard, ZoneId.systemDefault(),
+				System.currentTimeMillis());
 			homeCacheKey = key;
 			homeValuation = valuation;
 			homeReadable = readable;

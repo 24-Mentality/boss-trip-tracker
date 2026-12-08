@@ -25,8 +25,9 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   unique and the pet.
 - **Home:** your account across every boss on one page, first in the dropdown: the share
   card buttons, time, trips, net profit and deaths from tracked trips, every boss kill and all
-  the loot RuneLite has saved, your profit goal, this week and month, your latest trips, the
-  bosses that made most and your luckiest and driest boss, each with its boss's icon.
+  the loot RuneLite has saved, your profit goal, this year, week and month, your all-time
+  bosses by loot and by kills, most valuable drops, pets, luckiest and driest boss and latest
+  trips, each with its icon.
 - **History:** kills per day, week, month and year, a yearly heatmap, your best day (PB) per
   period, a profit chart and a card for every trip.
 - **Lifetime:** totals, all-time loot from RuneLite's Loot Tracker, supplies by category. Open the
@@ -113,34 +114,48 @@ If something looks wrong at any boss, please open an issue.
   sidebar, unless a trip is in progress: then that boss's Trip tab): your account across every
   boss, from top to bottom:
   - **Share cards:** the Wrapped, all-time and Customise buttons (described below).
-  - **Totals:** PvM time, trips, deaths and net profit over every finished trip this plugin
-    tracked, then **Boss kills** and **All loot** from RuneLite's own records (Chat Commands'
-    kill counts and the Loot Tracker's loot, at today's prices). Those two count every kill on
-    the account, on any client and from before the plugin was installed, for bosses tracked
-    here or not, so they are far larger than the tracked figures; they show "-" until you're
-    logged in and RuneLite's prices have loaded. Hover a label for what it counts.
+  - **Totals,** under your character's name: **PvM time\***, **Trips\***, **Deaths\*** and
+    **Net profit\*** over every finished trip this plugin tracked, then **Boss kills** and
+    **All loot** from RuneLite's own records (Chat Commands' kill counts and the Loot
+    Tracker's loot, at today's prices). Those two count every kill on the account, on any
+    client and from before the plugin was installed, for bosses tracked here or not, so they
+    are far larger than the tracked figures; they show "-" until you're logged in and
+    RuneLite's prices have loaded. Hover a label for what it counts.
+  - **The asterisk:** a figure marked \* covers tracked trips only, that is, the time this
+    plugin has been installed and running while you bossed (the line under the page says since
+    when). Everything unmarked is all-time, from RuneLite's records.
   - **Profit goal:** **Set a profit goal** takes an amount ("250m", "1.5b") or an item's name,
     which sets the goal at that item's price now. It counts the net profit of every boss's
-    trips from the moment you set it, the trip in progress included, and shows how far along
-    you are and about how many trips and hours are left at the net profit per trip and per
-    hour of the boss you last had shown. It is drawn with a pile of coins, or with the item
-    you're saving for. **Change** sets a new one or clears it. It can also be a row of the
-    overlay.
+    trips from the moment you set it, the trip in progress included. The bar says how far
+    along you are; the line under it what is left and about how many trips and hours that is
+    at the net profit per trip and per hour of the boss you last had shown. It is drawn with a
+    pile of coins, or with the item you're saving for. **Change** sets a new one or clears it.
+    It can also be a row of the overlay.
+  - **This year:** net profit, PvM time, trips and deaths of the trips tracked this calendar
+    year, with **Kills** and **All loot** for the year. Once the year has ten tracked trips
+    and you're logged in, those two also take in RuneLite's Loot Tracker records that began
+    and ended inside the year, as the year's Wrapped card counts them; until then they are the
+    tracked trips' kills (marked \*) and net GP/hr.
   - **This week** (from Monday) and **This month:** kills (raids and delves counted in), net
     profit and net GP/hr of the trips tracked in them.
-  - **Recent trips:** your last five finished trips at any boss, each with the boss's icon,
-    the day, its kills, how long it took and its net profit. Click one to open it in History
-    (its boss is selected for you).
-  - **Top bosses by profit:** the five bosses your tracked trips made most at, with trips and
-    net GP/hr, and a bar for how each compares with the first. Click one to show that boss on
-    the Lifetime tab.
+  - **Top bosses by loot, Most killed, Most valuable drops, Highlights** and **Pets:** the
+    all-time card's own lists, from RuneLite's records, for every boss on the account: the
+    five bosses with most loot (kills and loot a kill, with a bar against the first), the five
+    killed most with your best time, the five drops that came to most (how many, the price
+    each and the boss), the boss with most loot a kill and the drop you've had most of, and
+    your pets. Hover a line for the detail, including what the plugin itself tracked at that
+    boss; click a boss this plugin tracks to show it on the Lifetime tab.
   - **Luck on uniques:** your luckiest and driest boss among those tracked here, all-time, by
     the share of players with the same kills who are as lucky or as dry. Left out while no
     boss stands out either way.
-  - **Bosses:** every boss's icon; click one to show that boss. Under them, **Opens on entry**
-    says how many bosses open the panel on their Trip tab when you walk into their area;
-    **Change** lists the bosses to tick or untick. A boss you untick is still tracked: the
-    panel is just left as it was (closed, or on whatever you had open), which suits a raid
+  - **Recent trips:** your last five finished trips at any boss, each with the boss's icon,
+    the day, its kills, how long it took and its net profit. Click one to open it in History
+    (its boss is selected for you).
+  - **Bosses:** every boss's icon; hover one for its name and click it to show that boss. A
+    green tick on an icon means the boss opens the panel on its Trip tab when you walk into
+    its area (a green dot: a trip is in progress). Right-click an icon to switch that, or use
+    **Opens on entry: Change** for the whole list. A boss without the tick is still tracked:
+    the panel is just left as it was (closed, or on whatever you had open), which suits a raid
     where you'd rather keep another plugin's panel up.
   - **Wrapped** (the year and month buttons under **Share cards**): one image of every boss's tracked
     trips this year (in January, last year) or this month. The top block has the icon of the

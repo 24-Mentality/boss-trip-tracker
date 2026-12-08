@@ -31,6 +31,7 @@ import javax.swing.SwingConstants;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.Timer;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.http.api.item.ItemPrice;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
@@ -96,6 +97,15 @@ public class TrackerPanel extends PluginPanel
 
 	public TrackerPanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, BossDefinition initialBoss)
 	{
+		this(itemManager, null, sectionStates, actions, initialBoss);
+	}
+
+	/**
+	 * @param spriteManager for the hiscore icons of bosses this plugin doesn't track, on the Home page; may be null
+	 */
+	public TrackerPanel(ItemManager itemManager, SpriteManager spriteManager, SectionStates sectionStates, PanelActions actions,
+		BossDefinition initialBoss)
+	{
 		// Not wrapped in PluginPanel's scroll pane, so the tabs stay visible while content scrolls
 		super(false);
 		boss = initialBoss;
@@ -104,7 +114,7 @@ public class TrackerPanel extends PluginPanel
 
 		this.itemManager = itemManager;
 		this.actions = actions;
-		homeTab = new HomePanel(ItemIcons.of(itemManager), actions, () -> promptProfitGoal(actions),
+		homeTab = new HomePanel(ItemIcons.of(itemManager, spriteManager), actions, () -> promptProfitGoal(actions),
 			(bossId, tripId) -> showTrip(bossId, tripId, actions),
 			bossId ->
 			{

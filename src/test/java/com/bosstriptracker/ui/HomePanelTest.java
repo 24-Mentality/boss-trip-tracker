@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.HomeView;
@@ -49,13 +50,42 @@ public class HomePanelTest
 		assertEquals("12 kills · 1h 5m", HomePanel.tripDetail(kills));
 	}
 
+	/**
+	 * The all-time lists are worded as the all-time card words them.
+	 */
 	@Test
-	public void aBossesLineIsHowOftenAndItsRate()
+	public void anAllTimeBossAndDropAreWordedAsOnTheCard()
 	{
-		HomeView.BossLine boss = new HomeView.BossLine("vorkath", "Vorkath", 0, 12, 300, Words.KILLS, 20 * 3_600_000L, 460_000_000);
-		assertEquals("12 trips · 23M/hr", HomePanel.bossDetail(boss));
-		// No time tracked: no rate to divide by
-		assertEquals("1 trip · 0/hr", HomePanel.bossDetail(new HomeView.BossLine("v", "V", 0, 1, 0, Words.KILLS, 0, -2_000_000)));
+		AllTimePvm.Boss boss = new AllTimePvm.Boss("Vorkath", 0, 0, 4_342, 33, 330_000, 79.2);
+		assertEquals("4,342 kills · 10K a kill", HomePanel.lootDetail(boss));
+		assertEquals("1 kill · 0 a kill", HomePanel.lootDetail(new AllTimePvm.Boss("Nex", 0, 0, 1, 0, 0, null)));
+		assertEquals("x6 · 92M each · Maggot King",
+			HomePanel.dropDetail(new AllTimePvm.DropLine(33634, "Elder venator fang", 6, 92_000_000, "Maggot King")));
+		assertEquals("Vorkath", HomePanel.dropDetail(new AllTimePvm.DropLine(1, "Draconic visage", 1, 2_000_000, "Vorkath")));
+	}
+
+	/**
+	 * Figures from tracked trips carry an asterisk, explained once under the page.
+	 */
+	@Test
+	public void theFootSaysWhatTheAsteriskMeans()
+	{
+		assertEquals("* Tracked trips only", HomePanel.trackedFoot(null));
+		assertTrue(HomePanel.trackedFoot(1_790_750_000_000L).startsWith("* Tracked trips only (since "));
+	}
+
+	/**
+	 * Hovering a boss's icon names it and says whether it opens the panel.
+	 */
+	@Test
+	public void aBossesIconSaysWhetherItOpensThePanel()
+	{
+		BossOption archive = new BossOption("fractured_archive", "Fractured Archive", 0, true, true, true);
+		String opens = HomePanel.bossTip(archive, true, true);
+		assertTrue(opens.startsWith("Fractured Archive (beta)\nTrip in progress.\nOpens this panel on its Trip tab"));
+		BossOption vorkath = new BossOption("vorkath", "Vorkath", 0, false, false, false);
+		assertTrue(HomePanel.bossTip(vorkath, true, false).startsWith("Vorkath\nDoesn't open this panel when you enter its area"));
+		assertTrue(HomePanel.bossTip(vorkath, false, false).contains("\"Open panel on entry\" is off in the settings"));
 	}
 
 	@Test

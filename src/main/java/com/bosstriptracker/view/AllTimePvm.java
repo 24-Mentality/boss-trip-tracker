@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.IntToLongFunction;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Value;
 
@@ -174,6 +175,7 @@ public class AllTimePvm
 	 * One line of the card's highlights; what it says is in whichever fields its kind uses.
 	 */
 	@Value
+	@AllArgsConstructor
 	public static class Highlight
 	{
 		public enum Kind
@@ -203,6 +205,17 @@ public class AllTimePvm
 		 */
 		double expected;
 		double tail;
+		/**
+		 * The icon of what it is about, where one is known (the side panel draws it; the card doesn't): an item's,
+		 * and for a boss off the hiscores its sprite there. 0 for none.
+		 */
+		int iconItemId;
+		int iconSpriteId;
+
+		public Highlight(Kind kind, String name, String detail, long amount, double expected, double tail)
+		{
+			this(kind, name, detail, amount, expected, tail, 0, 0);
+		}
 	}
 
 	/**
@@ -551,7 +564,8 @@ public class AllTimePvm
 		}
 		if (richest != null)
 		{
-			lines.add(new Highlight(Highlight.Kind.LOOT_PER_KILL, richest.getName(), null, richest.lootPerKill(), 0, 0));
+			lines.add(new Highlight(Highlight.Kind.LOOT_PER_KILL, richest.getName(), null, richest.lootPerKill(), 0, 0,
+				richest.getIconItemId(), richest.getIconSpriteId()));
 		}
 		DropLine most = null;
 		for (DropLine drop : drops)
@@ -564,7 +578,8 @@ public class AllTimePvm
 		}
 		if (most != null)
 		{
-			lines.add(new Highlight(Highlight.Kind.MOST_OF_ONE, most.getItemName(), most.getBossName(), most.getCount(), 0, 0));
+			lines.add(new Highlight(Highlight.Kind.MOST_OF_ONE, most.getItemName(), most.getBossName(), most.getCount(), 0, 0,
+				most.getItemId(), 0));
 		}
 		return lines;
 	}

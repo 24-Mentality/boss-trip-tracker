@@ -186,7 +186,7 @@ public class BossTripTrackerPlugin extends Plugin
 		});
 
 		SectionStates sectionStates = new SectionStates(config.sectionStates(), config::setSectionStates);
-		TrackerPanel trackerPanel = new TrackerPanel(itemManager, sectionStates, new Actions(), registry.first());
+		TrackerPanel trackerPanel = new TrackerPanel(itemManager, spriteManager, sectionStates, new Actions(), registry.first());
 		panel = trackerPanel;
 		if (developerMode)
 		{
