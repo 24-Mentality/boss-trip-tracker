@@ -406,24 +406,27 @@ public class ViewBuilder
 		List<Trip> finished = new ArrayList<>();
 		// For the drop-rate figures a split changes nothing: your share of the team's chance is already in the rates
 		List<Trip> rated = new ArrayList<>();
+		List<Trip> tagged = new ArrayList<>();
+		// Every trip: the Lifetime tab has no tag filter; History's month chart alone follows History's tag
 		for (Trip saved : trips)
 		{
-			if (!TripTags.matches(boss, saved, tagFilter, setups))
-			{
-				continue;
-			}
 			Trip trip = shown(boss, saved);
 			totals.add(trip, now);
 			if (!trip.isOpen())
 			{
 				finished.add(trip);
 				rated.add(Valuations.reprice(saved, valuation));
+				if (TripTags.matches(boss, saved, tagFilter, setups))
+				{
+					tagged.add(trip);
+				}
 			}
 		}
 		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime, includeTodayValue)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
+			.historyInsights(tagFilter == null ? Insights.of(finished, zone) : Insights.of(tagged, zone))
 			.onRate(onRate(boss, rated))
 			.setups(setups.compare(finished))
 			.logForecast(logForecast(boss, history, finished, dryness))
@@ -459,10 +462,11 @@ public class ViewBuilder
 			cache.closed = new LifetimeTotals(zone);
 			List<Trip> finished = new ArrayList<>();
 			List<Trip> rated = new ArrayList<>();
+			List<Trip> tagged = new ArrayList<>();
 			for (Trip trip : filtered(history, variant))
 			{
-				// Totals, records and charts follow the tag; luck (below) is about every kill, whatever the trip's tags
-				if (trip != openTrip && TripTags.matches(boss, trip, tagFilter, setups))
+				// Every trip: the Lifetime tab has no tag filter. Only History's month chart follows History's tag
+				if (trip != openTrip)
 				{
 					Trip valued = shown(boss, trip);
 					cache.closed.add(valued, now);
@@ -470,10 +474,15 @@ public class ViewBuilder
 					{
 						finished.add(valued);
 						rated.add(Valuations.reprice(trip, valuation));
+						if (TripTags.matches(boss, trip, tagFilter, setups))
+						{
+							tagged.add(valued);
+						}
 					}
 				}
 			}
 			cache.insights = Insights.of(finished, zone);
+			cache.historyInsights = tagFilter == null ? cache.insights : Insights.of(tagged, zone);
 			cache.onRate = onRate(boss, rated);
 			cache.setups = setups.compare(finished);
 			cache.finished = finished;
@@ -482,7 +491,7 @@ public class ViewBuilder
 
 		boolean openShown = openTrip != null && VariantFilter.matches(openTrip, variant);
 		LifetimeTotals totals = cache.closed;
-		if (openShown && TripTags.matches(boss, openTrip, tagFilter, setups))
+		if (openShown)
 		{
 			totals = totals.copy();
 			totals.add(shown(boss, openTrip), now);
@@ -498,6 +507,7 @@ public class ViewBuilder
 		}
 		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
 			.insights(cache.insights)
+			.historyInsights(cache.historyInsights)
 			.onRate(cache.onRate)
 			.setups(cache.setups)
 			.logForecast(cache.logForecast)
@@ -1331,6 +1341,7 @@ public class ViewBuilder
 		Trip openTrip;
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
+		InsightsView historyInsights = InsightsView.EMPTY;
 		Valuation valuation;
 		List<Setups.Row> setups = Collections.emptyList();
 		OnRateView onRate;

@@ -137,12 +137,12 @@ class HistoryPanel extends JPanel
 		}
 
 		// The same trips month by month, once there is more than one month to compare
-		boolean months = charted && lifetime.getInsights() != null && lifetime.getInsights().getMonths().size() > 1;
+		boolean months = charted && lifetime.getHistoryInsights() != null && lifetime.getHistoryInsights().getMonths().size() > 1;
 		monthTitle.setVisible(months);
 		monthChart.setVisible(months);
 		if (months)
 		{
-			monthChart.setMonths(lifetime.getInsights().getMonths(), lifetime.getDryness() != null
+			monthChart.setMonths(lifetime.getHistoryInsights().getMonths(), lifetime.getDryness() != null
 				? lifetime.getDryness().getWords() : Words.KILLS);
 		}
 

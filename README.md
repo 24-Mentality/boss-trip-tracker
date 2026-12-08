@@ -52,8 +52,8 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   setup's net GP/hr, kills per hour and cost per kill side by side.
 - **Splits:** mark a team trip as a split and your uniques, and your teammates', count for
   your share of their value.
-- **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and see totals for one
-  tag; set a GP target or an item to save for and watch it fill across every boss, on Home or
+- **Trip tags and a profit goal:** tag trips (a setup, a team, a task) and filter History by
+  one; set a GP target or an item to save for and watch it fill across every boss, on Home or
   as a row of the overlay.
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
   and optional automatic screenshots after a unique or pet. Optionally, your own boss hiscore
@@ -336,8 +336,8 @@ If something looks wrong at any boss, please open an issue.
   check the numbers against your own.
   **Tags:** right-click a card and pick **Add tags...** to give the trip up to 8 tags of your
   own, separated by commas ("slayer task, max mage"). The **Trips** list at the top of the
-  History and Lifetime tabs then shows only the trips with one tag, and the totals, records
-  and charts follow it (luck doesn't: it's about every kill). The list also offers tags the
+  History tab then shows only the trips with one tag, and its charts follow it. The Lifetime
+  tab always covers every trip. The list also offers tags the
   plugin works out itself: the mode, **Solo** or **Team of N** where the team size is
   known, and the trip's setup (see **Setups** on the Lifetime tab). Your tags are a column in the CSV export; they're never put on a share card.
 - **Lifetime:** totals across all trips (net profit and net GP/hr from tracked trips, where costs are
@@ -380,8 +380,8 @@ If something looks wrong at any boss, please open an issue.
     a spec weapon used a few times doesn't make a new one, and the charged, uncharged and
     ornamented versions of a weapon are the same weapon. A setup is listed from 5 trips or 30
     kills; the rest are added up under **Other setups**, and trips from before weapons were
-    recorded under **Not recorded**. Click a setup to show only its trips (it's one of the
-    tags in the **Trips** list). The card appears once there is something to compare. Only
+    recorded under **Not recorded**. Click a setup to see its trips in History (it's one of
+    the tags in History's **Trips** list). The card appears once there is something to compare. Only
     weapons are looked at: not armour, ammo, prayers or anything about the fight.
   - **Cost of dying:** deaths, the fees paid, and the supplies used on the attempts that ended in
     a death, from the kill before it to the death. For deaths from before this was recorded

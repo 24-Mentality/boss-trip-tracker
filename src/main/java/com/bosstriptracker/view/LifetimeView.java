@@ -93,6 +93,13 @@ public class LifetimeView
 	InsightsView insights = InsightsView.EMPTY;
 
 	/**
+	 * The same over the trips History shows: those with the tag chosen there, or every trip. Only History's month chart
+	 * follows the tag; the Lifetime tab always covers every trip.
+	 */
+	@Builder.Default
+	InsightsView historyInsights = InsightsView.EMPTY;
+
+	/**
 	 * GP per hour with average luck, from the finished trips; null before it has been worked out.
 	 */
 	OnRateView onRate;

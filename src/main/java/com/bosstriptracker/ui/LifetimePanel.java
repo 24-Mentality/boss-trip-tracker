@@ -12,7 +12,6 @@ import com.bosstriptracker.view.OnRateView;
 import com.bosstriptracker.view.Setups;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.SupplyCategory;
-import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.Words;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -80,7 +79,7 @@ class LifetimePanel extends JPanel
 	private final InfoCard greenLogCard = new InfoCard("Cost of the log");
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
-	private final TagFilter tagFilter;
+	private final Consumer<String> onShowSetup;
 	private InsightsView shownInsights;
 	private OnRateView shownOnRate;
 	private List<Object> shownLog;
@@ -102,10 +101,11 @@ class LifetimePanel extends JPanel
 	private List<Object> shownSupplies;
 
 	/**
-	 * @param onShowTrip shows a finished trip in the History tab
+	 * @param onShowTrip  shows a finished trip in the History tab
+	 * @param onShowSetup shows History with only one setup's trips (its tag)
 	 */
 	LifetimePanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, Runnable onClear,
-		Consumer<String> onShowTrip)
+		Consumer<String> onShowTrip, Consumer<String> onShowSetup)
 	{
 		this.actions = actions;
 		this.onShowTrip = onShowTrip;
@@ -113,10 +113,9 @@ class LifetimePanel extends JPanel
 		this.sectionStates = sectionStates;
 		this.trackedLoot = sectionStates.isOpen(TRACKED_LOOT_KEY, false);
 		this.dropChances = new DropChancesCard(itemManager, sectionStates);
-		this.tagFilter = new TagFilter(actions::selectTag);
+		this.onShowSetup = onShowSetup;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
-		add(tagFilter);
 
 		JPanel card = new JPanel(new BorderLayout(0, 3));
 		card.setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -270,7 +269,7 @@ class LifetimePanel extends JPanel
 		};
 	}
 
-	void update(LifetimeView view, boolean readOnly, BossDefinition boss, List<TripTags.Count> tags, String tag)
+	void update(LifetimeView view, boolean readOnly, BossDefinition boss)
 	{
 		if (view == null)
 		{
@@ -278,7 +277,6 @@ class LifetimePanel extends JPanel
 			return;
 		}
 		setVisible(true);
-		tagFilter.update(tags, tag);
 		this.view = view;
 		this.boss = boss;
 
@@ -542,8 +540,8 @@ class LifetimePanel extends JPanel
 			List<Runnable> setupClicks = new ArrayList<>();
 			for (Setups.Row setup : shownSetups)
 			{
-				// Three rows a setup; a click on any of them shows only that setup's trips (its tag)
-				Runnable click = setup.isNamed() ? () -> actions.selectTag(setup.getName()) : null;
+				// Three rows a setup; a click on any of them shows that setup's trips in History (its tag)
+				Runnable click = setup.isNamed() ? () -> onShowSetup.accept(setup.getName()) : null;
 				setupClicks.addAll(Arrays.asList(click, click, click));
 			}
 			setupsCard.setRows(InsightRows.setups(shownSetups, words,

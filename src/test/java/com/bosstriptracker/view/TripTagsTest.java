@@ -70,7 +70,7 @@ public class TripTagsTest
 	 * The Lifetime totals, records and charts follow the tag; luck still counts every kill.
 	 */
 	@Test
-	public void lifetimeTotalsFollowTheTagButLuckDoesNot() throws Exception
+	public void lifetimeIgnoresTheTagAndOnlyHistorysMonthChartFollowsIt() throws Exception
 	{
 		BossHistory history = HistoryCodec.decode(new Gson(), Fixtures.historyV1()).getHistory().getBosses().get(MaggotKingBoss.ID);
 		ViewBuilder builder = new ViewBuilder(new PriceService(null)
@@ -119,16 +119,25 @@ public class TripTagsTest
 		LifetimeView tagged = builder.lifetime(maggot, history, null, null, false, 1_790_030_000_000L);
 		LifetimeView cached = builder.lifetime(maggot, history, null, null, false, 1_790_030_000_000L, null, 1);
 
-		assertEquals(1, tagged.getTrips());
-		assertEquals(first.getKills().size(), tagged.getKills());
-		assertEquals(1, cached.getTrips());
+		// The Lifetime tab has no tag filter: every trip, whatever History has chosen
 		assertTrue(all.getTrips() > 1);
+		assertEquals(all.getTrips(), tagged.getTrips());
+		assertEquals(all.getKills(), tagged.getKills());
+		assertEquals(all.getTrips(), cached.getTrips());
+		assertEquals(all.getInsights().getRecords().size(), tagged.getInsights().getRecords().size());
+		// History's month chart follows the tag: only the tagged trip's kills
+		for (LifetimeView view : java.util.Arrays.asList(tagged, cached))
+		{
+			assertEquals(first.getKills().size(), view.getHistoryInsights().getMonths().stream().mapToInt(m -> m.getKills()).sum());
+		}
 		// Luck is the boss's, not the tag's
 		assertEquals(all.getDryness().getKillsSinceUnique(), tagged.getDryness().getKillsSinceUnique());
 		assertEquals(all.getDryness().getKillsSinceUnique(), cached.getDryness().getKillsSinceUnique());
 
 		builder.setTagFilter(null);
-		assertEquals(all.getTrips(), builder.lifetime(maggot, history, null, null, false, 1_790_030_000_000L, null, 1).getTrips());
+		LifetimeView untagged = builder.lifetime(maggot, history, null, null, false, 1_790_030_000_000L, null, 1);
+		assertEquals(all.getTrips(), untagged.getTrips());
+		assertEquals(untagged.getInsights(), untagged.getHistoryInsights());
 	}
 
 	private static Trip trip(String id, List<String> tags, String variant, Integer partySize)

@@ -146,7 +146,11 @@ public class TrackerPanel extends PluginPanel
 				}
 			}, recapActions(actions));
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
-			tripId -> showTrip(tripId, actions));
+			tripId -> showTrip(tripId, actions), tag ->
+			{
+				actions.selectTag(tag);
+				selectTab(HISTORY);
+			});
 
 		display = new ScrollableContent();
 		display.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -484,7 +488,7 @@ public class TrackerPanel extends PluginPanel
 					state.getTagFilter());
 				break;
 			default:
-				lifetimeTab.update(state.getLifetime(), state.isReadOnly(), boss, state.getTags(), state.getTagFilter());
+				lifetimeTab.update(state.getLifetime(), state.isReadOnly(), boss);
 				break;
 		}
 	}
