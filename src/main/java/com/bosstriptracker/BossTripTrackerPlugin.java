@@ -18,15 +18,19 @@ import com.bosstriptracker.ui.ShareCardExporter;
 import com.bosstriptracker.ui.TrackerOverlay;
 import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.tracking.WiseOldMan;
 import com.bosstriptracker.view.AllTimePvm;
+import com.bosstriptracker.view.HiscoreRanks;
 import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.WrappedSection;
 import com.bosstriptracker.ui.TrackerPanel;
 import java.awt.image.BufferedImage;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +44,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.swing.SwingUtilities;
@@ -65,6 +70,7 @@ import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.Filepath;
 import net.runelite.client.util.ImageCapture;
 import net.runelite.client.util.ImageUtil;
+import okhttp3.OkHttpClient;
 
 @Slf4j
 @PluginDescriptor(
@@ -102,6 +108,9 @@ public class BossTripTrackerPlugin extends Plugin
 	private Gson gson;
 
 	@Inject
+	private OkHttpClient okHttpClient;
+
+	@Inject
 	private Notifier notifier;
 
 	@Inject
@@ -135,6 +144,7 @@ public class BossTripTrackerPlugin extends Plugin
 	private TrackerPanel panel;
 	private NavigationButton navigationButton;
 	private ShareCardExporter shareCardExporter;
+	private WiseOldMan wiseOldMan;
 	private TrackerOverlay overlay;
 	private ScheduledFuture<?> screenshotFuture;
 	/**
@@ -186,6 +196,7 @@ public class BossTripTrackerPlugin extends Plugin
 
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
 		shareCardExporter = new ShareCardExporter(client, itemManager, spriteManager, imageCapture, chatMessageManager, executor);
+		wiseOldMan = new WiseOldMan(okHttpClient, gson);
 		recapStore = new DeathRecapStore(gson, this::getPluginDirectory, executor);
 		// Death replays are scaled and encoded on a thread of their own, so a save never waits behind one
 		replayExecutor = Executors.newSingleThreadExecutor(r ->
@@ -425,6 +436,11 @@ public class BossTripTrackerPlugin extends Plugin
 			replayExecutor = null;
 		}
 		shareCardExporter = null;
+		if (wiseOldMan != null)
+		{
+			wiseOldMan.close();
+			wiseOldMan = null;
+		}
 
 		clientToolbar.removeNavigation(navigationButton);
 		navigationButton = null;
@@ -533,6 +549,50 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Panel buttons. Runs on the Swing thread; file dialogs open here, IO runs on the executor and
 	 * history access on the client thread.
 	 */
+	/**
+	 * Added to the panel's notice when the hiscore ranks were asked for and none came back.
+	 */
+	private static final String NO_RANKS = " · no ranks from Wise Old Man";
+
+	/**
+	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
+	 */
+	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden, CardShape shape,
+		TrackerPanel trackerPanel, ShareCardExporter exporter, String noticeEnd)
+	{
+		if (tracked == null)
+		{
+			trackerPanel.showMessage("Wrapped", "Not enough tracked yet: a " + (year ? "year" : "month")
+				+ " needs " + period.getMinTrips() + " finished trips across your bosses.", false);
+			return;
+		}
+		exporter.share(tracked.without(hidden), shape, message -> trackerPanel.showMessage("Wrapped", message, false),
+			notice -> trackerPanel.showNotice(notice + noticeEnd));
+	}
+
+	/**
+	 * Copies and saves the all-time card, or says why there is none. Swing thread.
+	 */
+	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, CardShape shape,
+		TrackerPanel trackerPanel, ShareCardExporter exporter, String noticeEnd)
+	{
+		if (!priced)
+		{
+			trackerPanel.showMessage(AllTimePvm.TITLE, "RuneLite's prices haven't loaded yet, so the loot can't be"
+				+ " valued. Try again in a moment.", false);
+			return;
+		}
+		if (read == null)
+		{
+			trackerPanel.showMessage(AllTimePvm.TITLE, "Log in first. The card is made from the boss kill counts and"
+				+ " loot RuneLite's Chat Commands and Loot Tracker plugins have saved for the account, and it has none yet.",
+				false);
+			return;
+		}
+		exporter.share(read.without(hidden), shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+			notice -> trackerPanel.showNotice(notice + noticeEnd));
+	}
+
 	/**
 	 * A hidden setting: the sections left off the Wrapped and all-time cards, by name.
 	 */
@@ -669,21 +729,25 @@ public class BossTripTrackerPlugin extends Plugin
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
 			CardShape shape = wrappedShape();
+			WiseOldMan ranks = config.wiseOldManRanks() ? wiseOldMan : null;
 			clientThread.invokeLater(() ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
-				Wrapped card = tracked == null ? null : tracked.without(hidden);
-				SwingUtilities.invokeLater(() ->
+				String account = ranks == null || tracked == null ? null : tracker.accountName();
+				if (account == null)
 				{
-					if (card == null)
-					{
-						trackerPanel.showMessage("Wrapped", "Not enough tracked yet: a " + (year ? "year" : "month")
-							+ " needs " + period.getMinTrips() + " finished trips across your bosses.", false);
-						return;
-					}
-					exporter.share(card, shape, message -> trackerPanel.showMessage("Wrapped", message, false),
-						trackerPanel::showNotice);
-				});
+					SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, shape, trackerPanel, exporter, ""));
+					return;
+				}
+				// The card's own period: the one before, when the one asked for had too few trips
+				ZoneId zone = ZoneId.systemDefault();
+				Instant from = tracked.getFrom().atStartOfDay(zone).toInstant();
+				Instant until = tracked.getUntil().atStartOfDay(zone).toInstant();
+				Instant now = Instant.now();
+				UnaryOperator<String> names = tracker.hiscoreNamer();
+				ranks.gained(account, from, until.isAfter(now) ? now : until, found -> SwingUtilities.invokeLater(() ->
+					exportWrapped(found == null ? tracked : tracked.withFacts(found.facts(names)), year, period, hidden, shape,
+						trackerPanel, exporter, found == null ? NO_RANKS : "")));
 			});
 		}
 
@@ -696,29 +760,24 @@ public class BossTripTrackerPlugin extends Plugin
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
 			CardShape shape = wrappedShape();
+			WiseOldMan ranks = config.wiseOldManRanks() ? wiseOldMan : null;
 			clientThread.invokeLater(() ->
 			{
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
-				AllTimePvm card = read == null ? null : read.without(hidden);
-				SwingUtilities.invokeLater(() ->
+				String account = ranks == null || read == null ? null : tracker.accountName();
+				if (account == null)
 				{
-					if (!priced)
-					{
-						trackerPanel.showMessage(AllTimePvm.TITLE, "RuneLite's prices haven't loaded yet, so the loot can't be"
-							+ " valued. Try again in a moment.", false);
-						return;
-					}
-					if (card == null)
-					{
-						trackerPanel.showMessage(AllTimePvm.TITLE, "Log in first. The card is made from the boss kill counts and"
-							+ " loot RuneLite's Chat Commands and Loot Tracker plugins have saved for the account, and it has none yet.",
-							false);
-						return;
-					}
-					exporter.share(card, shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
-						trackerPanel::showNotice);
-				});
+					SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, shape, trackerPanel, exporter, ""));
+					return;
+				}
+				UnaryOperator<String> names = tracker.hiscoreNamer();
+				ranks.latest(account, found -> SwingUtilities.invokeLater(() ->
+				{
+					HiscoreRanks.Boss best = found == null ? null : found.best();
+					exportAllTime(best == null ? read : read.withBestRank(names.apply(best.getMetric()), best.getRank(), best.getKills()),
+						priced, hidden, shape, trackerPanel, exporter, best == null ? NO_RANKS : "");
+				}));
 			});
 		}
 

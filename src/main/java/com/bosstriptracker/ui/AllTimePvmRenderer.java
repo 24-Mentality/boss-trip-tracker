@@ -33,7 +33,7 @@ final class AllTimePvmRenderer
 	private static final int INNER = 8;
 	private static final int LEFT = PAD + INNER;
 	private static final int RIGHT = WIDTH - PAD - INNER;
-	private static final int TOTALS = 44;
+	private static final int HIGHLIGHT_ROW = 36;
 	private static final int NOTE_LINE = 11;
 	/**
 	 * Marks a figure that a footnote explains.
@@ -151,8 +151,8 @@ final class AllTimePvmRenderer
 	BufferedImage render(AllTimePvm card, CardShape shape, IntFunction<Image> icons, IntFunction<Image> sprites)
 	{
 		truncations = 0;
+		CardHeader.Content top = header(card, icons, sprites);
 		List<Block> blocks = new ArrayList<>();
-		blocks.add(new Block(TOTALS, (g, y) -> drawTotals(g, card, y)));
 		if (!card.getTopLoot().isEmpty())
 		{
 			blocks.add(new Block(24 + card.getTopLoot().size() * BOSS_ROW, (g, y) -> drawTopLoot(g, card, icons, sprites, y)));
@@ -165,6 +165,10 @@ final class AllTimePvmRenderer
 		{
 			blocks.add(new Block(24 + card.getBiggestDrops().size() * BOSS_ROW, (g, y) -> drawDrops(g, card, icons, y)));
 		}
+		if (!card.getHighlights().isEmpty())
+		{
+			blocks.add(new Block(22 + card.getHighlights().size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, card, y)));
+		}
 		if (!card.getPets().isEmpty())
 		{
 			blocks.add(new Block(petsHeight(card.getPets().size()), (g, y) -> drawPets(g, card, icons, y)));
@@ -174,19 +178,21 @@ final class AllTimePvmRenderer
 		Graphics2D measuring = measure.createGraphics();
 		CardColumns layout;
 		List<String> notes;
+		int headerHeight;
 		try
 		{
 			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP)
 				: CardColumns.wide(heights, GAP, WIDTH - PAD, PAD,
-					columns -> around(notes(measuring, card, width(columns)).size(), columns));
+					columns -> around(notes(measuring, card, width(columns)).size(), header.height(measuring, top, width(columns))));
 			notes = notes(measuring, card, width(layout.getColumns()));
+			headerHeight = header.height(measuring, top, width(layout.getColumns()));
 		}
 		finally
 		{
 			measuring.dispose();
 		}
 		int width = width(layout.getColumns());
-		int height = layout.getHeight() + around(notes.size(), layout.getColumns());
+		int height = layout.getHeight() + around(notes.size(), headerHeight);
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
 		try
@@ -197,8 +203,8 @@ final class AllTimePvmRenderer
 			g.setColor(BACKGROUND);
 			g.fillRect(0, 0, width, height);
 
-			truncations += header.draw(g, header(card, icons, sprites), PAD, width, layout.getColumns());
-			int top = PAD + CardHeader.height(layout.getColumns()) + GAP;
+			truncations += header.draw(g, top, PAD, width);
+			int first = PAD + headerHeight + GAP;
 			int[] y = new int[layout.getColumns()];
 			for (int i = 0; i < blocks.size(); i++)
 			{
@@ -207,7 +213,7 @@ final class AllTimePvmRenderer
 				try
 				{
 					inColumn.translate(column * (WIDTH - PAD), 0);
-					blocks.get(i).painter.paint(inColumn, top + y[column]);
+					blocks.get(i).painter.paint(inColumn, first + y[column]);
 				}
 				finally
 				{
@@ -216,7 +222,7 @@ final class AllTimePvmRenderer
 				y[column] += blocks.get(i).height + GAP;
 			}
 
-			int foot = top + layout.getHeight() + GAP;
+			int foot = first + layout.getHeight() + GAP;
 			for (String note : notes)
 			{
 				CardPaint.text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
@@ -241,9 +247,9 @@ final class AllTimePvmRenderer
 	/**
 	 * What a card is taller than its sections: the header above them, the notes and the last line below.
 	 */
-	private static int around(int noteLines, int columns)
+	private static int around(int noteLines, int headerHeight)
 	{
-		return PAD + CardHeader.height(columns) + GAP + GAP + noteLines * NOTE_LINE + 3 + CardPaint.BRAND_LINE + PAD;
+		return PAD + headerHeight + GAP + GAP + noteLines * NOTE_LINE + 3 + CardPaint.BRAND_LINE + PAD;
 	}
 
 	/**
@@ -279,8 +285,11 @@ final class AllTimePvmRenderer
 		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
 		content.named = card.getPlayerName() != null;
 		content.note = card.getSince() == null ? "" : "Loot since " + date(card.getSince());
-		content.captions = new String[]{"Boss kills", "Bosses"};
-		content.values = new String[]{number(card.getKills()), number(card.getBosses())};
+		content.captions = new String[]{"Boss kills", "Bosses", "Loot", "Kills with loot", "Pets"};
+		content.values = new String[]{number(card.getKills()), number(card.getBosses()), UiFormat.gp(card.getLoot()),
+			number(card.getLootKills()), number(card.getPets().size())};
+		content.colors = new Color[]{null, null, UiFormat.profitColor(card.getLoot()), null, null};
+		content.firstRow = 2;
 		return content;
 	}
 
@@ -302,17 +311,81 @@ final class AllTimePvmRenderer
 		return null;
 	}
 
-	private void drawTotals(Graphics2D g, AllTimePvm card, int y)
+	/**
+	 * One line of the highlights: a small caption, then what it was and its figure.
+	 */
+	private void drawHighlights(Graphics2D g, AllTimePvm card, int y)
 	{
-		card(g, y, TOTALS);
-		String[] captions = {"Loot", "Kills with loot", "Pets"};
-		String[] values = {UiFormat.gp(card.getLoot()), number(card.getLootKills()), number(card.getPets().size())};
-		int cell = (RIGHT - LEFT) / captions.length;
-		for (int i = 0; i < captions.length; i++)
+		card(g, y, 22 + card.getHighlights().size() * HIGHLIGHT_ROW);
+		CardPaint.text(g, bold, TEXT, "Highlights", LEFT, y + 17);
+		int row = y + 22;
+		for (AllTimePvm.Highlight line : card.getHighlights())
 		{
-			int x = LEFT + i * cell;
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, captions[i], x, y + 16);
-			CardPaint.text(g, bold, i == 0 ? UiFormat.profitColor(card.getLoot()) : TEXT, fit(g, bold, values[i], cell - 2), x, y + 33);
+			String caption = caption(line);
+			String what = line.getName() == null ? "Item" : line.getName();
+			String value = value(line);
+			g.setColor(BACKGROUND);
+			g.fillRect(LEFT, row, RIGHT - LEFT, 1);
+			CardPaint.text(g, small, ColorScheme.BRAND_ORANGE, fit(g, small, caption, RIGHT - LEFT), LEFT, row + 14);
+			int valueWidth = CardPaint.width(g, bold, value) + 6;
+			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, what, RIGHT - LEFT - valueWidth), LEFT, row + 29);
+			CardPaint.textRight(g, bold, color(line), value, RIGHT, row + 29);
+			row += HIGHLIGHT_ROW;
+		}
+	}
+
+	static String caption(AllTimePvm.Highlight line)
+	{
+		switch (line.getKind())
+		{
+			case LUCKIEST:
+				return String.format(Locale.ROOT, "Luckiest boss · %,d %s, %.1f expected", line.getAmount(),
+					line.getAmount() == 1 ? "unique" : "uniques", line.getExpected());
+			case DRIEST:
+				return String.format(Locale.ROOT, "Driest boss · %,d %s, %.1f expected", line.getAmount(),
+					line.getAmount() == 1 ? "unique" : "uniques", line.getExpected());
+			case LOOT_PER_KILL:
+				return "Most loot per kill";
+			case MOST_OF_ONE:
+				return line.getDetail() == null ? "Most of one drop" : "Most of one drop · " + line.getDetail();
+			default:
+				return String.format(Locale.ROOT, "Best hiscore rank · %,d kills", Math.round(line.getExpected()));
+		}
+	}
+
+	/**
+	 * "Top 3%": the share of players with as many kills who are this lucky or luckier; "Driest 4%" likewise.
+	 */
+	static String value(AllTimePvm.Highlight line)
+	{
+		switch (line.getKind())
+		{
+			case LUCKIEST:
+				return String.format(Locale.ROOT, "Top %d%%", Math.max(1, Math.round(line.getTail() * 100)));
+			case DRIEST:
+				return String.format(Locale.ROOT, "Driest %d%%", Math.max(1, Math.round(line.getTail() * 100)));
+			case LOOT_PER_KILL:
+				return UiFormat.gp(line.getAmount());
+			case MOST_OF_ONE:
+				return "x" + number(line.getAmount());
+			default:
+				return "Rank " + number(line.getAmount());
+		}
+	}
+
+	private static Color color(AllTimePvm.Highlight line)
+	{
+		switch (line.getKind())
+		{
+			case LUCKIEST:
+			case LOOT_PER_KILL:
+				return UiFormat.profitColor(1);
+			case DRIEST:
+				return UiFormat.LOSS;
+			case MOST_OF_ONE:
+				return UiFormat.UNIQUE_BORDER;
+			default:
+				return Color.WHITE;
 		}
 	}
 

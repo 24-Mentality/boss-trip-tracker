@@ -138,6 +138,65 @@ public class AllTimePvmRendererTest
 		assertNull(AllTimePvmRenderer.headerBoss(card));
 	}
 
+	/**
+	 * Each highlight is a caption over a name and a figure, and adds one row to the card.
+	 */
+	@Test
+	public void highlightsSayWhatTheyAreInTheirCaption()
+	{
+		AllTimePvm.Highlight lucky = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Maggot King", null, 7, 3.14, 0.031);
+		assertEquals("Luckiest boss · 7 uniques, 3.1 expected", AllTimePvmRenderer.caption(lucky));
+		assertEquals("Top 3%", AllTimePvmRenderer.value(lucky));
+		AllTimePvm.Highlight dry = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Vorkath", null, 1, 6.02, 0.0004);
+		assertEquals("Driest boss · 1 unique, 6.0 expected", AllTimePvmRenderer.caption(dry));
+		assertEquals("Driest 1%", AllTimePvmRenderer.value(dry));
+		AllTimePvm.Highlight paid = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Nex", null, 16_040_000L, 0, 0);
+		assertEquals("Most loot per kill", AllTimePvmRenderer.caption(paid));
+		assertEquals("16.0M", AllTimePvmRenderer.value(paid));
+		AllTimePvm.Highlight most = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Elder venator fang", "Maggot King",
+			7, 0, 0);
+		assertEquals("Most of one drop · Maggot King", AllTimePvmRenderer.caption(most));
+		assertEquals("x7", AllTimePvmRenderer.value(most));
+		AllTimePvm.Highlight rank = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.BEST_RANK, "Maggot King", null, 1_204, 1_064, 0);
+		assertEquals("Best hiscore rank · 1,064 kills", AllTimePvmRenderer.caption(rank));
+		assertEquals("Rank 1,204", AllTimePvmRenderer.value(rank));
+
+		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
+		int without = tall(renderer, full(), id -> null).getHeight();
+		// The longest names and figures the rows could carry
+		AllTimePvm with = full().toBuilder().highlights(Arrays.asList(
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Thermonuclear Smoke Devil", null, 1_234, 1_234.5, 0.004),
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Theatre of Blood: Hard Mode", null, 1_234, 1_234.5, 0.35),
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0),
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil",
+				12_345, 0, 0),
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.BEST_RANK, "Thermonuclear Smoke Devil", null, 1_234_567, 123_456, 0)))
+			.build();
+		int height = tall(renderer, with, id -> null).getHeight();
+		assertEquals(0, renderer.getTruncations());
+		// A title, five rows and the gap under the block
+		assertEquals(without + 2 * (22 + 5 * 36 + 6), height);
+	}
+
+	/**
+	 * The totals are in the header, at the card's ordinary text size: a card with every section left off is the
+	 * header and the footer and nothing between.
+	 */
+	@Test
+	public void theHeaderHoldsTheTotals() throws Exception
+	{
+		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
+		AllTimePvm bare = full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
+			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS));
+		BufferedImage tall = tall(renderer, bare, id -> null);
+		assertEquals(0, renderer.getTruncations());
+		BufferedImage wide = renderer.render(bare, CardShape.WIDE, id -> null, id -> null);
+		assertEquals(0, renderer.getTruncations());
+		// Side by side with the name where there is room, under it where there isn't: the wide card is the shorter
+		assertTrue(tall.getHeight() < 2 * 200);
+		assertTrue(wide.getHeight() <= tall.getHeight());
+	}
+
 	@Test
 	public void theLootIsSaidToBeFromFewerKillsWhenItIs()
 	{

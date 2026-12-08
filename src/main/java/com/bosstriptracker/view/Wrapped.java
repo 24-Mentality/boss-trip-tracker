@@ -14,9 +14,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,9 +42,9 @@ import lombok.Value;
 public class Wrapped
 {
 	/**
-	 * The most played bosses listed.
+	 * The bosses listed, by loot.
 	 */
-	public static final int TOP_BOSSES = 5;
+	public static final int TOP_BOSSES = 6;
 	/**
 	 * Fighting time a boss needs in the period before its GP/hr can be the best.
 	 */
@@ -60,6 +62,10 @@ public class Wrapped
 	 * The uniques a card lists by name with what they were worth; any more are counted.
 	 */
 	public static final int TOP_UNIQUES = 5;
+	/**
+	 * Doses in a full potion: what doses are counted in to say how many potions were drunk.
+	 */
+	public static final int DOSES = 4;
 	/**
 	 * A record's kills can run this far short of the kill count and the boss still be new in the period.
 	 */
@@ -107,6 +113,16 @@ public class Wrapped
 		 */
 		int trackedKills;
 		Words words;
+		/**
+		 * Time fighting and net profit on tracked trips; 0 for a boss with none.
+		 */
+		long activeMs;
+		long net;
+
+		public long gpPerHour()
+		{
+			return TripMath.gpPerHour(net, activeMs);
+		}
 
 		/**
 		 * Some of it is from RuneLite's Loot Tracker and not from tracked trips.
@@ -147,6 +163,14 @@ public class Wrapped
 		double chance;
 		LuckTier tier;
 		List<String> names;
+		/**
+		 * A second figure, such as the loot a cost is set against.
+		 */
+		long other;
+		/**
+		 * For luck: the share of players this lucky or luckier, negative for the share this dry or drier; 0 in between.
+		 */
+		double tail;
 	}
 
 	/**
@@ -157,6 +181,23 @@ public class Wrapped
 	{
 		BossDefinition boss;
 		List<Trip> trips;
+		/**
+		 * How many of each followed drop the account has ever had, from RuneLite's Loot Tracker and the boss's
+		 * Collection Log page; null when neither is known.
+		 */
+		Map<Integer, Integer> everReceived;
+
+		public Source(BossDefinition boss, List<Trip> trips)
+		{
+			this(boss, trips, null);
+		}
+
+		public Source(BossDefinition boss, List<Trip> trips, Map<Integer, Integer> everReceived)
+		{
+			this.boss = boss;
+			this.trips = trips;
+			this.everReceived = everReceived;
+		}
 	}
 
 	@Value
@@ -181,6 +222,7 @@ public class Wrapped
 		String bossName;
 		long startedAt;
 		long net;
+		LocalDate day;
 	}
 
 	/**
@@ -248,6 +290,12 @@ public class Wrapped
 
 	String title;
 	/**
+	 * The period covered: its first day, and the first day after it.
+	 */
+	LocalDate from;
+	LocalDate until;
+	boolean year;
+	/**
 	 * Null when names are turned off or unknown.
 	 */
 	String playerName;
@@ -285,13 +333,13 @@ public class Wrapped
 	 * Highest net GP/hr among bosses with a kill and {@link #MIN_BEST_BOSS_MS} of fighting; null if none.
 	 */
 	BossLine bestBoss;
-	/**
-	 * By time, most first.
-	 */
-	List<BossLine> topBosses;
 	TripLine bestTrip;
 	DropLine biggestDrop;
 	BossDeaths mostDeaths;
+	/**
+	 * The boss died at most, for the header's deaths; it stays when the highlight of it is left off.
+	 */
+	BossDeaths deathsAt;
 	Streak driest;
 	/**
 	 * Uniques received, those worth most in all first; then {@link #pets}.
@@ -299,7 +347,7 @@ public class Wrapped
 	List<Drop> uniques;
 	List<Drop> pets;
 	/**
-	 * The icon of the boss fought longest, for the card's header; 0 for none. It stays when "Most played" is left off.
+	 * The icon of the boss fought longest, for the card's header; 0 for none.
 	 */
 	int iconItemId;
 	long createdAt;
@@ -346,15 +394,137 @@ public class Wrapped
 	}
 
 	/**
+	 * @return this card with more highlights, such as hiscore ranks looked up after it was made
+	 */
+	public Wrapped withFacts(List<Fact> more)
+	{
+		if (more == null || more.isEmpty())
+		{
+			return this;
+		}
+		// One fact to a section: a newer one takes the older one's place
+		List<Fact> all = new ArrayList<>(facts);
+		for (Fact fact : more)
+		{
+			all.removeIf(had -> had.getSection() == fact.getSection());
+		}
+		all.addAll(more);
+		all.sort(Comparator.comparing(Fact::getSection));
+		return toBuilder().facts(all).build();
+	}
+
+	private Fact fact(WrappedSection section)
+	{
+		for (Fact fact : facts)
+		{
+			if (fact.getSection() == section)
+			{
+				return fact;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * What a highlight is about, as keys: two highlights that share one tell the same story (the trip that was the
+	 * best is also the day that was the best; the supply most was spent on is also the one with most charges used).
+	 */
+	Set<String> stories(WrappedSection section)
+	{
+		Set<String> keys = new HashSet<>();
+		Fact fact = fact(section);
+		switch (section)
+		{
+			case BEST_TRIP:
+				if (bestTrip != null)
+				{
+					keys.add("trip:" + bestTrip.getStartedAt());
+					keys.add("day:" + bestTrip.getDay());
+				}
+				break;
+			case BIGGEST_DROP:
+				if (biggestDrop != null)
+				{
+					keys.add("unique:" + biggestDrop.getItemId());
+				}
+				break;
+			case BEST_MONTH:
+				if (fact != null && WrappedFacts.DAY_OF_MONTH.equals(fact.getDetail()))
+				{
+					keys.add("day:" + fact.getDay());
+				}
+				break;
+			case BEST_DAY:
+				if (fact != null)
+				{
+					keys.add("day:" + fact.getDay());
+				}
+				break;
+			case BEST_TRIP_RATE:
+			case BIGGEST_TRIP:
+				if (fact != null)
+				{
+					keys.add("trip:" + fact.getAt());
+				}
+				break;
+			case MOST_USED_SUPPLY:
+			case SUPPLY_BILL:
+			case CHARGES_USED:
+				if (fact != null)
+				{
+					keys.add("item:" + fact.getItemId());
+				}
+				break;
+			case MOST_OF_ONE_UNIQUE:
+				if (fact != null)
+				{
+					keys.add("unique:" + fact.getItemId());
+				}
+				break;
+			case RANK_GAINED:
+			case BEST_RANK:
+				if (fact != null)
+				{
+					keys.add("rank:" + fact.getName());
+				}
+				break;
+			default:
+				break;
+		}
+		return keys;
+	}
+
+	/**
+	 * The highlights a card lists: of those with something to say, in {@link WrappedSection}'s order, the first
+	 * {@link #MAX_HIGHLIGHTS} that don't tell a story an earlier one told. One that repeats gives its place to the next.
+	 *
+	 * @param available the highlights with something to say
+	 */
+	public List<WrappedSection> listed(Collection<WrappedSection> available)
+	{
+		List<WrappedSection> ordered = new ArrayList<>(available);
+		Collections.sort(ordered);
+		List<WrappedSection> listed = new ArrayList<>();
+		Set<String> told = new HashSet<>();
+		for (WrappedSection section : ordered)
+		{
+			Set<String> stories = stories(section);
+			if (listed.size() >= MAX_HIGHLIGHTS || !Collections.disjoint(told, stories))
+			{
+				continue;
+			}
+			told.addAll(stories);
+			listed.add(section);
+		}
+		return listed;
+	}
+
+	/**
 	 * @return this card without the sections left off
 	 */
 	public Wrapped without(Set<WrappedSection> hidden)
 	{
 		WrappedBuilder card = toBuilder();
-		if (hidden.contains(WrappedSection.MOST_PLAYED))
-		{
-			card.topBosses(Collections.emptyList());
-		}
 		if (hidden.contains(WrappedSection.LOOT_BY_BOSS))
 		{
 			card.lootByBoss(Collections.emptyList());
@@ -362,10 +532,7 @@ public class Wrapped
 		List<Fact> kept = new ArrayList<>();
 		for (Fact fact : facts)
 		{
-			// A month card's most profitable day stands in for the month; not twice when the day is ticked as well
-			boolean repeated = fact.getSection() == WrappedSection.BEST_MONTH && WrappedFacts.DAY_OF_MONTH.equals(fact.getDetail())
-				&& !hidden.contains(WrappedSection.BEST_DAY);
-			if (!hidden.contains(fact.getSection()) && !repeated)
+			if (!hidden.contains(fact.getSection()))
 			{
 				kept.add(fact);
 			}
@@ -477,7 +644,7 @@ public class Wrapped
 				bossDeaths += trip.getDeaths().size();
 				if (!trip.getKills().isEmpty() && (bestTrip == null || net > bestTrip.getNet()))
 				{
-					bestTrip = new TripLine(boss.getDisplayName(), trip.getStartedAt(), net);
+					bestTrip = new TripLine(boss.getDisplayName(), trip.getStartedAt(), net, day(trip.getStartedAt(), zone));
 				}
 				for (Kill kill : trip.getKills())
 				{
@@ -503,6 +670,8 @@ public class Wrapped
 				}
 			}
 			mine.kills = bossKills;
+			mine.activeMs = bossMs;
+			mine.net = bossNet;
 			activeMs += bossMs;
 			if (bossDeaths > 0 && (mostDeaths == null || bossDeaths > mostDeaths.getDeaths()))
 			{
@@ -539,6 +708,8 @@ public class Wrapped
 				line.loot = mine.loot;
 				line.kills = mine.kills;
 				line.trackedKills = mine.kills;
+				line.activeMs = mine.activeMs;
+				line.net = mine.net;
 			}
 		});
 		for (AllTimePvm.BossRecord record : records.getBosses())
@@ -633,18 +804,38 @@ public class Wrapped
 			}
 			facts.add(Fact.builder().section(WrappedSection.NEW_BOSSES).names(names).amount(names.size()).build());
 		}
+		if (costs > 0 && loot > 0)
+		{
+			facts.add(Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(costs).other(loot).chance((double) loot / costs)
+				.build());
+		}
+		UniqueTally most = null;
+		for (UniqueTally unique : uniques.values())
+		{
+			if (unique.count > 1 && (most == null || unique.count > most.count || unique.count == most.count && unique.value > most.value))
+			{
+				most = unique;
+			}
+		}
+		if (most != null)
+		{
+			facts.add(Fact.builder().section(WrappedSection.MOST_OF_ONE_UNIQUE).itemId(most.itemId).name(itemNames.apply(most.itemId))
+				.detail(most.bossName).amount(most.count).build());
+		}
 		facts.sort(Comparator.comparing(Fact::getSection));
 
+		// One list of the bosses: what each gave, and for those on tracked trips how long it took
 		List<LootLine> lootByBoss = new ArrayList<>();
 		for (LootTally line : lootLines.values())
 		{
-			if (line.loot > 0)
+			if (line.loot > 0 || line.activeMs > 0)
 			{
 				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.trackedKills,
-					line.words));
+					line.words, line.activeMs, line.net));
 			}
 		}
-		lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed().thenComparing(LootLine::getName));
+		lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed()
+			.thenComparing(Comparator.comparingLong(LootLine::getActiveMs).reversed()).thenComparing(LootLine::getName));
 		lootByBoss = new ArrayList<>(lootByBoss.subList(0, Math.min(TOP_BOSSES, lootByBoss.size())));
 
 		BossLine bestBoss = null;
@@ -671,6 +862,9 @@ public class Wrapped
 
 		return Wrapped.builder()
 			.title(period.title())
+			.from(period.getFrom())
+			.until(period.getUntil())
+			.year(period.isYear())
 			.playerName(playerName)
 			.trackedSince(firstEver != Long.MAX_VALUE && period.contains(day(firstEver, zone)) ? firstEver : null)
 			.trips(trips)
@@ -685,10 +879,10 @@ public class Wrapped
 			.lootByBoss(lootByBoss)
 			.facts(facts)
 			.bestBoss(bestBoss)
-			.topBosses(new ArrayList<>(bosses.subList(0, Math.min(TOP_BOSSES, bosses.size()))))
 			.bestTrip(bestTrip)
 			.biggestDrop(biggestDrop)
 			.mostDeaths(mostDeaths)
+			.deathsAt(mostDeaths)
 			.driest(driest)
 			.uniques(received)
 			.pets(petDrops)
@@ -705,6 +899,8 @@ public class Wrapped
 		final List<Trip> trips;
 		long loot;
 		int kills;
+		long activeMs;
+		long net;
 		/**
 		 * The tracked kills and loot (by item, notes as their items) not yet set against a record; null until one is.
 		 */
@@ -783,6 +979,8 @@ public class Wrapped
 		long loot;
 		int kills;
 		int trackedKills;
+		long activeMs;
+		long net;
 
 		LootTally(String name)
 		{

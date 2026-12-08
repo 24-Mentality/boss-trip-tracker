@@ -602,7 +602,7 @@ class LifetimePanel extends JPanel
 			list.add(heading);
 			if (kind == WrappedSection.Kind.HIGHLIGHT)
 			{
-				JLabel note = new JLabel("A card lists the first " + Wrapped.MAX_HIGHLIGHTS + " ticked that have something to show.");
+				JLabel note = new JLabel("A card lists the first " + Wrapped.MAX_HIGHLIGHTS + " ticked that have something new to show.");
 				note.setFont(FontManager.getRunescapeSmallFont());
 				note.setAlignmentX(LEFT_ALIGNMENT);
 				list.add(note);

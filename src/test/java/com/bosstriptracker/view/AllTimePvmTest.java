@@ -251,6 +251,55 @@ public class AllTimePvmTest
 		assertEquals(0, maggot.getFirst());
 	}
 
+	/**
+	 * The card's highlights: the luckiest and driest tracked boss by their share of players, the boss whose kills paid
+	 * most, the dear drop received most often, and a hiscore rank once one has been read.
+	 */
+	@Test
+	public void highlightsAreTheLuckTheLootPerKillAndTheDropReceivedMost()
+	{
+		List<AllTimePvm.Record> records = Arrays.asList(npc("Vorkath", 40, 1, FANG, 3, BONES, 80),
+			npc("Nex", 25, 1, HILT, 1, RUNE, 5_000), npc("Kraken", 10, 1, HILT, 1));
+		List<AllTimePvm.Luck> luck = Arrays.asList(
+			// 1 in 33 this lucky; 1 in 5 this lucky; 1 in 25 this dry; neither tail
+			new AllTimePvm.Luck("Vorkath", 3, 0.6, 0.997, 0.03),
+			new AllTimePvm.Luck("Nex", 1, 0.2, 0.98, 0.2),
+			new AllTimePvm.Luck("Maggot King", 2, 5.2, 0.04, 0.99),
+			new AllTimePvm.Luck("Kraken", 2, 2.0, 0.6, 0.6));
+		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("vorkath", 40, "nex", 25, "kraken", 10), Collections.emptyMap(), records,
+			HISCORES, SPRITES, Collections.emptyMap(), Collections.emptyList(), id -> PRICES.getOrDefault(id, 0L), id -> "Item " + id,
+			"Name", NOW, luck);
+		List<AllTimePvm.Highlight> lines = card.getHighlights();
+		assertEquals(Arrays.asList(AllTimePvm.Highlight.Kind.LUCKIEST, AllTimePvm.Highlight.Kind.DRIEST,
+			AllTimePvm.Highlight.Kind.LOOT_PER_KILL, AllTimePvm.Highlight.Kind.MOST_OF_ONE),
+			lines.stream().map(AllTimePvm.Highlight::getKind).collect(Collectors.toList()));
+		assertEquals("Vorkath", lines.get(0).getName());
+		assertEquals(3, lines.get(0).getAmount());
+		assertEquals(0.03, lines.get(0).getTail(), 1e-12);
+		assertEquals("Maggot King", lines.get(1).getName());
+		assertEquals(0.04, lines.get(1).getTail(), 1e-12);
+		// Nex paid most a kill; the Kraken's ten kills are too few to say
+		assertEquals("Nex", lines.get(2).getName());
+		assertEquals((400_000_000L + 5_000 * 200L) / 25, lines.get(2).getAmount());
+		// Three fangs beat two hilts, though the hilts came to more
+		assertEquals("Item " + FANG, lines.get(3).getName());
+		assertEquals("Vorkath", lines.get(3).getDetail());
+		assertEquals(3, lines.get(3).getAmount());
+
+		// A rank read later takes the last place, and one read again replaces it
+		AllTimePvm ranked = card.withBestRank("Vorkath", 80_000, 4_342).withBestRank("Maggot King", 1_204, 1_043);
+		assertEquals(5, ranked.getHighlights().size());
+		AllTimePvm.Highlight rank = ranked.getHighlights().get(4);
+		assertEquals(AllTimePvm.Highlight.Kind.BEST_RANK, rank.getKind());
+		assertEquals("Maggot King", rank.getName());
+		assertEquals(1_204, rank.getAmount());
+
+		// Left off, or with nothing to go on, there are none
+		assertTrue(card.without(EnumSet.of(WrappedSection.ALL_TIME_HIGHLIGHTS)).getHighlights().isEmpty());
+		assertTrue(card(ImmutableMap.of("kraken", 10), Collections.singletonList(npc("Kraken", 10, 1, RUNE, 5))).getHighlights()
+			.isEmpty());
+	}
+
 	@Test
 	public void sectionsCanBeLeftOff()
 	{
@@ -272,10 +321,11 @@ public class AllTimePvmTest
 	{
 		// With no choice made, the highlights that are off until ticked are left off and nothing else
 		Set<WrappedSection> defaults = WrappedSection.defaults();
-		assertTrue(defaults.contains(WrappedSection.LUCK) && defaults.contains(WrappedSection.DRIEST_STREAK)
+		assertTrue(defaults.contains(WrappedSection.FAVOURITE_WEAPON) && defaults.contains(WrappedSection.DRIEST_STREAK)
 			&& defaults.contains(WrappedSection.MOST_DEATHS));
-		assertTrue(!defaults.contains(WrappedSection.FAVOURITE_WEAPON) && !defaults.contains(WrappedSection.SUPPLY_BILL)
-			&& !defaults.contains(WrappedSection.BEST_TRIP) && !defaults.contains(WrappedSection.ALL_TIME_PETS));
+		assertTrue(!defaults.contains(WrappedSection.LUCK) && !defaults.contains(WrappedSection.SUPPLY_BILL)
+			&& !defaults.contains(WrappedSection.BEST_TRIP) && !defaults.contains(WrappedSection.ALL_TIME_PETS)
+			&& !defaults.contains(WrappedSection.ALL_TIME_HIGHLIGHTS));
 		assertEquals(defaults, WrappedSection.parse(null));
 		assertEquals(defaults, WrappedSection.parse(""));
 		assertEquals("", WrappedSection.save(defaults));
@@ -284,9 +334,9 @@ public class AllTimePvmTest
 		Set<WrappedSection> chosen = WrappedSection.defaults();
 		chosen.add(WrappedSection.BEST_TRIP);
 		chosen.add(WrappedSection.ALL_TIME_PETS);
-		chosen.remove(WrappedSection.LUCK);
-		assertEquals("BEST_TRIP,+LUCK,ALL_TIME_PETS", WrappedSection.save(chosen));
-		assertEquals(chosen, WrappedSection.parse("BEST_TRIP, +LUCK,ALL_TIME_PETS,SOMETHING_NEWER,+ALSO_NEWER"));
+		chosen.remove(WrappedSection.DRIEST_STREAK);
+		assertEquals("BEST_TRIP,+DRIEST_STREAK,ALL_TIME_PETS", WrappedSection.save(chosen));
+		assertEquals(chosen, WrappedSection.parse("BEST_TRIP, +DRIEST_STREAK,ALL_TIME_PETS,SOMETHING_NEWER,+ALSO_NEWER"));
 
 		// A choice saved before the off-by-default highlights existed still reads
 		Set<WrappedSection> older = WrappedSection.defaults();
@@ -294,18 +344,23 @@ public class AllTimePvmTest
 		older.add(WrappedSection.ALL_TIME_PETS);
 		assertEquals(older, WrappedSection.parse("BEST_TRIP,ALL_TIME_PETS"));
 		// A highlight this version no longer has is passed over
-		assertEquals(defaults, WrappedSection.parse("BUSIEST_DAY,+FASTEST_KILL,WORST_DEATH"));
+		assertEquals(defaults, WrappedSection.parse("BUSIEST_DAY,+FASTEST_KILL,WORST_DEATH,MOST_PLAYED"));
 	}
 
 	/**
-	 * The highlights on to start with are as many as a card lists, so none of them pushes another off it.
+	 * The first highlights on to start with are as many as a card lists; those after them are in reserve, for a card
+	 * where one of the first has nothing to say or would repeat another.
 	 */
 	@Test
-	public void theHighlightsOnToStartWithAllFitOnACard()
+	public void theHighlightsOnToStartWithFillACardWithSomeInReserve()
 	{
-		long on = Arrays.stream(WrappedSection.values())
+		List<WrappedSection> on = Arrays.stream(WrappedSection.values())
 			.filter(section -> section.getKind() == WrappedSection.Kind.HIGHLIGHT && section.isDefaultOn())
-			.count();
-		assertEquals(Wrapped.MAX_HIGHLIGHTS, on);
+			.collect(Collectors.toList());
+		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BIGGEST_DROP,
+			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
+			WrappedSection.LUCK), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
+		assertEquals(Arrays.asList(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.KC_MILESTONE,
+			WrappedSection.NEW_LOG_SLOTS, WrappedSection.RETURN_ON_SUPPLIES), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}
 }

@@ -78,9 +78,15 @@ public class WrappedTest
 		// Tracking began in November: not inside the month
 		assertNull(card.getTrackedSince());
 
-		// By time: Vorkath, the Maggot King, the Theatre. The best GP/hr needs an hour: the Maggot King's fang wins
-		assertEquals(Arrays.asList("Vorkath", "Maggot King", "Theatre of Blood"),
-			Arrays.asList(card.getTopBosses().get(0).getName(), card.getTopBosses().get(1).getName(), card.getTopBosses().get(2).getName()));
+		// One list of bosses, by loot: the Maggot King, Vorkath, the Theatre, each with its time and net
+		assertEquals(Arrays.asList("Maggot King", "Vorkath", "Theatre of Blood"),
+			Arrays.asList(card.getLootByBoss().get(0).getName(), card.getLootByBoss().get(1).getName(),
+				card.getLootByBoss().get(2).getName()));
+		assertEquals(2 * HOUR, card.getLootByBoss().get(0).getActiveMs());
+		assertEquals((42_000_000 - 400_000) / 2, card.getLootByBoss().get(0).gpPerHour());
+		assertEquals(25 * 60_000L, card.getLootByBoss().get(2).getActiveMs());
+		assertEquals("Vorkath", card.getDeathsAt().getBossName());
+		// The best GP/hr needs an hour: the Maggot King's fang wins
 		assertEquals("Maggot King", card.getBestBoss().getName());
 		assertEquals((42_000_000 - 400_000) / 2, card.getBestBoss().gpPerHour());
 		assertEquals("Maggot King", card.getBestTrip().getBossName());
@@ -97,7 +103,7 @@ public class WrappedTest
 		Wrapped bare = card.without(java.util.EnumSet.allOf(WrappedSection.class));
 		assertEquals(card.getNet(), bare.getNet());
 		assertEquals(card.getDeaths(), bare.getDeaths());
-		assertTrue(bare.getTopBosses().isEmpty());
+		assertEquals("Vorkath", bare.getDeathsAt().getBossName());
 		assertNull(bare.getBestBoss());
 		assertNull(bare.getBestTrip());
 		assertNull(bare.getBiggestDrop());
@@ -124,6 +130,81 @@ public class WrappedTest
 		assertEquals(card.getLoot(), card.getLootByBoss().stream().mapToLong(Wrapped.LootLine::getLoot).sum());
 		// Kills and raids are one count in the header
 		assertEquals(card.getUnits().values().stream().mapToInt(Integer::intValue).sum(), card.trackedKills());
+	}
+
+	/**
+	 * What the loot came to for each GP spent, and the unique received most often when one came more than once.
+	 */
+	@Test
+	public void theReturnOnSuppliesAndTheUniqueReceivedMost()
+	{
+		Trip mk1 = stomach(InsightsTest.trip("mk1", DEC_1 + 2 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
+		mk1.getKills().get(3).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 40_000_000));
+		Trip mk2 = stomach(InsightsTest.trip("mk2", DEC_1 + 3 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
+		Trip mk3 = stomach(InsightsTest.trip("mk3", DEC_1 + 4 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))),
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
+		Wrapped.Fact back = fact(card, WrappedSection.RETURN_ON_SUPPLIES);
+		assertEquals(600_000, back.getAmount());
+		assertEquals(43_000_000, back.getOther());
+		assertEquals(43_000_000 / 600_000.0, back.getChance(), 1e-9);
+		// One fang isn't "most of one"
+		assertNull(fact(card, WrappedSection.MOST_OF_ONE_UNIQUE));
+
+		mk2.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 41_000_000));
+		card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))),
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
+		Wrapped.Fact most = fact(card, WrappedSection.MOST_OF_ONE_UNIQUE);
+		assertEquals(MaggotKingBoss.FANG, most.getItemId());
+		assertEquals("Item " + MaggotKingBoss.FANG, most.getName());
+		assertEquals("Maggot King", most.getDetail());
+		assertEquals(2, most.getAmount());
+		// It tells the story of the most valuable drop over again, so a card lists only the first of the two
+		List<WrappedSection> listed = card.listed(EnumSet.of(WrappedSection.BIGGEST_DROP, WrappedSection.MOST_OF_ONE_UNIQUE,
+			WrappedSection.RETURN_ON_SUPPLIES));
+		assertEquals(Arrays.asList(WrappedSection.BIGGEST_DROP, WrappedSection.RETURN_ON_SUPPLIES), listed);
+	}
+
+	/**
+	 * Ranks read from a hiscore tracker join the card's highlights in their own places.
+	 */
+	@Test
+	public void hiscoreRanksJoinTheHighlights()
+	{
+		Trip mk1 = stomach(InsightsTest.trip("mk1", DEC_1 + 2 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
+		Trip mk2 = stomach(InsightsTest.trip("mk2", DEC_1 + 3 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
+		Trip mk3 = stomach(InsightsTest.trip("mk3", DEC_1 + 4 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))),
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
+		assertEquals(LocalDate.of(2026, 12, 1), card.getFrom());
+		// The first day after the month
+		assertEquals(LocalDate.of(2027, 1, 1), card.getUntil());
+		assertTrue(!card.isYear());
+		HiscoreRanks ranks = new HiscoreRanks(Arrays.asList(
+			new HiscoreRanks.Boss("maggot_king", 1_043, 1_204, 30, 1_500),
+			new HiscoreRanks.Boss("vorkath", 4_342, 80_000, 0, 79_000)));
+		Wrapped with = card.withFacts(ranks.facts(HiscoreRanks.namer(Collections.singletonList("Maggot King"))));
+		assertEquals(296, fact(with, WrappedSection.RANK_GAINED).getAmount());
+		assertEquals(1_204, fact(with, WrappedSection.BEST_RANK).getAmount());
+		// In the sections' order still
+		List<WrappedSection> order = new ArrayList<>();
+		with.getFacts().forEach(f -> order.add(f.getSection()));
+		List<WrappedSection> sorted = new ArrayList<>(order);
+		Collections.sort(sorted);
+		assertEquals(sorted, order);
+		// Both ranks are the Maggot King's: the second gives way
+		assertEquals(Collections.singletonList(WrappedSection.RANK_GAINED),
+			with.listed(EnumSet.of(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK)));
+		// Asked again, the new ranks replace the old
+		Wrapped again = with.withFacts(new HiscoreRanks(Collections.singletonList(
+			new HiscoreRanks.Boss("maggot_king", 1_050, 1_100, 37, 1_500))).facts(name -> "Maggot King"));
+		assertEquals(400, fact(again, WrappedSection.RANK_GAINED).getAmount());
+		assertEquals(1, again.getFacts().stream().filter(f -> f.getSection() == WrappedSection.RANK_GAINED).count());
+	}
+
+	private static Wrapped.Fact fact(Wrapped card, WrappedSection section)
+	{
+		return card.getFacts().stream().filter(f -> f.getSection() == section).findFirst().orElse(null);
 	}
 
 	@Test

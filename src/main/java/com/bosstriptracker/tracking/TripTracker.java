@@ -15,7 +15,6 @@ import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.CollectionLogSnapshot;
 import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.EggPop;
-import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.KillGoal;
 import com.bosstriptracker.model.ProfitGoal;
@@ -29,7 +28,6 @@ import com.bosstriptracker.persistence.HistoryStore;
 import com.bosstriptracker.persistence.ImportSanitizer;
 import com.bosstriptracker.model.Valuation;
 import com.bosstriptracker.pricing.PriceBasis;
-import com.bosstriptracker.pricing.Valuations;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
@@ -37,6 +35,7 @@ import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.AllTimePvm;
+import com.bosstriptracker.view.HiscoreRanks;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.Splits;
@@ -59,6 +58,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
 import net.runelite.api.ActorSpotAnim;
@@ -790,7 +790,49 @@ public class TripTracker
 		}
 		String name = !showName ? null : s.history != null && s.history.getLastDisplayName() != null
 			? s.history.getLastDisplayName() : client.getLocalPlayer() != null ? client.getLocalPlayer().getName() : null;
-		return pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis());
+		List<AllTimePvm.Luck> luck = new ArrayList<>();
+		for (BossDefinition boss : registry.all())
+		{
+			BossHistory bossHistory = s.history == null ? null : s.history.getBosses().get(boss.getId());
+			AllTimePvm.Luck bossLuck = viewBuilder.allTimeLuck(boss, bossHistory, everything(boss, bossHistory));
+			if (bossLuck != null)
+			{
+				luck.add(bossLuck);
+			}
+		}
+		return pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis(), luck);
+	}
+
+	/**
+	 * A boss's all-time records, every mode together: RuneLite's Loot Tracker and Chat Commands, with the boss's
+	 * Collection Log page where one was read. Null when there is neither.
+	 */
+	private AllTimeCounts everything(BossDefinition boss, BossHistory bossHistory)
+	{
+		AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), null), boss.recordKillUnits());
+		return CollectionLogMerge.merge(record, bossHistory == null ? null : bossHistory.getCollectionLog(), boss, null);
+	}
+
+	/**
+	 * @return a boss's name from a tracking site's name for it, as the game or this plugin writes it
+	 */
+	public UnaryOperator<String> hiscoreNamer()
+	{
+		List<String> known = new ArrayList<>(PvmRecords.hiscoreNames().values());
+		for (BossDefinition boss : registry.all())
+		{
+			known.add(boss.getDisplayName());
+		}
+		return HiscoreRanks.namer(known);
+	}
+
+	/**
+	 * The name hiscore ranks are looked up under: the account's own, whether or not cards show it. Null when unknown.
+	 */
+	public String accountName()
+	{
+		return s.history != null && s.history.getLastDisplayName() != null ? s.history.getLastDisplayName()
+			: client.getLocalPlayer() != null ? client.getLocalPlayer().getName() : null;
 	}
 
 	/**
@@ -806,6 +848,7 @@ public class TripTracker
 			return null;
 		}
 		List<Wrapped.Source> sources = new ArrayList<>();
+		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
 		priceBasis();
 		for (BossDefinition boss : registry.all())
 		{
@@ -817,7 +860,9 @@ public class TripTracker
 				{
 					shown.add(viewBuilder.shown(boss, trip));
 				}
-				sources.add(new Wrapped.Source(boss, shown));
+				// What the account has ever had of the boss's drops says which of the period's were firsts
+				AllTimeCounts ever = loggedIn ? everything(boss, bossHistory) : null;
+				sources.add(new Wrapped.Source(boss, shown, ever == null ? null : ever.getDrops()));
 			}
 		}
 		String name = showName ? s.history.getLastDisplayName() : null;

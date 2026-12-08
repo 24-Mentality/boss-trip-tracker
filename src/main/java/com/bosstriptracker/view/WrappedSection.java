@@ -12,9 +12,9 @@ import lombok.Getter;
 public enum WrappedSection
 {
 	LOOT_BY_BOSS("Loot by boss", Kind.SECTION, true),
-	MOST_PLAYED("Most played bosses", Kind.SECTION, true),
-	// Highlights, in the order a card lists them: it shows the first Wrapped.MAX_HIGHLIGHTS that are ticked. The ones
-	// on to start with are as many as a card holds
+	// Highlights, in the order a card lists them: it shows the first Wrapped.MAX_HIGHLIGHTS that are ticked, have
+	// something to say and don't tell a story an earlier one told. More are on to start with than a card holds, so
+	// one that drops out has another to take its place
 	BEST_BOSS("Most profitable boss (GP/hr)", Kind.HIGHLIGHT, true),
 	BEST_TRIP("Most profitable trip", Kind.HIGHLIGHT, true),
 	BIGGEST_DROP("Most valuable drop", Kind.HIGHLIGHT, true),
@@ -22,19 +22,28 @@ public enum WrappedSection
 	MOST_USED_SUPPLY("Most used food or potion", Kind.HIGHLIGHT, true),
 	SUPPLY_BILL("Most spent on one supply", Kind.HIGHLIGHT, true),
 	CHARGES_USED("Most charges used", Kind.HIGHLIGHT, true),
-	FAVOURITE_WEAPON("Most used weapon", Kind.HIGHLIGHT, true),
+	LUCK("Luck on uniques", Kind.HIGHLIGHT, true),
+	RANK_GAINED("Most hiscore ranks gained (Wise Old Man)", Kind.HIGHLIGHT, true),
+	BEST_RANK("Best hiscore rank (Wise Old Man)", Kind.HIGHLIGHT, true),
+	KC_MILESTONE("Kill count milestone passed", Kind.HIGHLIGHT, true),
+	NEW_LOG_SLOTS("New collection log slots", Kind.HIGHLIGHT, true),
+	RETURN_ON_SUPPLIES("Loot for every GP spent", Kind.HIGHLIGHT, true),
+	MOST_OF_ONE_UNIQUE("Most of one unique", Kind.HIGHLIGHT, false),
+	POTIONS_DRUNK("Potions drunk and food eaten", Kind.HIGHLIGHT, false),
+	BEST_WEEKDAY("Most profitable weekday", Kind.HIGHLIGHT, false),
+	FAVOURITE_WEAPON("Most used weapon", Kind.HIGHLIGHT, false),
 	DRIEST_STREAK("Driest streak", Kind.HIGHLIGHT, false),
 	MOST_DEATHS("Most deaths at one boss", Kind.HIGHLIGHT, false),
 	DEATHLESS_RUN("Longest run without dying", Kind.HIGHLIGHT, false),
 	BEST_DAY("Most profitable day", Kind.HIGHLIGHT, false),
 	NEW_BOSSES("Bosses first killed", Kind.HIGHLIGHT, false),
-	LUCK("Luck on uniques", Kind.HIGHLIGHT, false),
 	BEST_TRIP_RATE("Highest GP/hr on a trip", Kind.HIGHLIGHT, false),
 	BIGGEST_TRIP("Most kills in one trip", Kind.HIGHLIGHT, false),
 	UNIQUES("Uniques and pets", Kind.SECTION, true),
 	ALL_TIME_TOP_LOOT("Top bosses by loot", Kind.ALL_TIME, true),
 	ALL_TIME_MOST_KILLED("Most killed", Kind.ALL_TIME, true),
 	ALL_TIME_BIGGEST_DROPS("Most valuable drops", Kind.ALL_TIME, true),
+	ALL_TIME_HIGHLIGHTS("Highlights", Kind.ALL_TIME, true),
 	ALL_TIME_PETS("Pets", Kind.ALL_TIME, true);
 
 	public enum Kind

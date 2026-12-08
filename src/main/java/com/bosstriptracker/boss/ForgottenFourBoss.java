@@ -366,6 +366,17 @@ public final class ForgottenFourBoss extends TableBoss
 		}
 	}
 
+	/**
+	 * The Virtus pieces and the chromium ingot drop from all four bosses and are on all four pages: the log's count of
+	 * each is the four bosses' together (seen on an account's pages: the same 2, 6, 2 and 17 on every one).
+	 */
+	@Override
+	public boolean isCollectionLogShared(int itemId)
+	{
+		return itemId == ItemID.VIRTUS_MASK || itemId == ItemID.VIRTUS_TOP || itemId == ItemID.VIRTUS_LEGS
+			|| itemId == ItemID.CHROMIUM_INGOT;
+	}
+
 	@Override
 	public Set<Integer> getWaitingRegions()
 	{

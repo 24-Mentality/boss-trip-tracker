@@ -732,6 +732,15 @@ public abstract class BossDefinition
 	}
 
 	/**
+	 * Whether a drop is also on other bosses' Collection Log pages. The log keeps one count for an item wherever it is
+	 * listed, so such a count is every boss's together and can't be taken as this boss's own.
+	 */
+	public boolean isCollectionLogShared(int itemId)
+	{
+		return false;
+	}
+
+	/**
 	 * The kill count on the boss's Collection Log page that luck is counted over, for a variant (null for all of the
 	 * boss): by default the page's one "&lt;name&gt; kills" or "&lt;name&gt; completions" line. Null when the page has
 	 * none, or when it counts something other than the kills luck uses (the Maggot King's page counts every kill,

@@ -16,6 +16,7 @@ import com.bosstriptracker.model.DeathRecap;
 import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
+import com.bosstriptracker.model.LuckOdds;
 import com.bosstriptracker.model.KillGoal;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripClock;
@@ -635,6 +636,32 @@ public class ViewBuilder
 			.allTimeLootCategories(allTimeLootCategories(boss, allTime))
 			.allTimeSince(allTime == null ? 0 : allTime.getFirstRecordedAt())
 			.build();
+	}
+
+	/**
+	 * A boss's all-time luck on uniques, every mode together, as the Luck card works it out: from RuneLite's records
+	 * and the kills tracked since. Null when there are no records, no published rates or no kills.
+	 */
+	public AllTimePvm.Luck allTimeLuck(BossDefinition boss, BossHistory history, AllTimeCounts allTime)
+	{
+		if (allTime == null || !boss.hasPublishedRates())
+		{
+			return null;
+		}
+		BossHistory tracked = history != null ? history : new BossHistory();
+		DrynessView.AllTime all = dryness(boss, tracked, filtered(tracked, null), null, allTime).getAllTime();
+		if (all == null || all.getLootKills() <= 0 || all.getExpectedUniques() <= 0)
+		{
+			return null;
+		}
+		Map<Double, Integer> chances = all.getUniqueChances();
+		if (chances == null || chances.isEmpty())
+		{
+			// Without each kill's chance, every kill at the average rate
+			chances = Collections.singletonMap(all.getExpectedUniques() / all.getLootKills(), all.getLootKills());
+		}
+		return new AllTimePvm.Luck(boss.getDisplayName(), all.getUniquesReceived(), all.getExpectedUniques(),
+			LuckOdds.atMost(chances, all.getUniquesReceived()), LuckOdds.atLeast(chances, all.getUniquesReceived()));
 	}
 
 	DrynessView dryness(BossDefinition boss, BossHistory history, List<Trip> trips, String variant,

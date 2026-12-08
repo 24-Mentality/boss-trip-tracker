@@ -3,6 +3,7 @@ package com.bosstriptracker.view;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
@@ -173,6 +174,101 @@ public class WrappedFactsTest
 	}
 
 	/**
+	 * The highest round kill count a tracked kill of the period reached or passed, at whichever boss it was.
+	 */
+	@Test
+	public void aRoundKillCountPassedIsAMilestone()
+	{
+		// No kill counts were read: nothing to say
+		assertNull(fact(december(), WrappedSection.KC_MILESTONE));
+		// The Maggot King from 995 to 1,004 and then on to 1,014; Vorkath from 40 to 59
+		count(first, 995);
+		count(second, 1_005);
+		count(dragon, 40);
+		Wrapped.Fact milestone = fact(december(), WrappedSection.KC_MILESTONE);
+		assertEquals("Maggot King", milestone.getName());
+		assertEquals(1_000, milestone.getAmount());
+		assertEquals("kills", milestone.getWords().units());
+		// Starting past the thousand, the Maggot King passes none: Vorkath's 50 is left
+		count(first, 1_001);
+		count(second, 1_011);
+		milestone = fact(december(), WrappedSection.KC_MILESTONE);
+		assertEquals("Vorkath", milestone.getName());
+		assertEquals(50, milestone.getAmount());
+		// A kill that lands on the number counts
+		count(dragon, 31);
+		assertEquals(50, fact(december(), WrappedSection.KC_MILESTONE).getAmount());
+		count(dragon, 51);
+		assertNull(fact(december(), WrappedSection.KC_MILESTONE));
+	}
+
+	@Test
+	public void potionsAreCountedInDosesAndFoodByThePiece()
+	{
+		Wrapped.Fact drunk = fact(december(), WrappedSection.POTIONS_DRUNK);
+		assertEquals(30, drunk.getAmount());
+		assertEquals(12, drunk.getOther());
+	}
+
+	/**
+	 * 2 December 2026 is a Wednesday: the first trip's two fangs beat Thursday's two trips.
+	 */
+	@Test
+	public void theWeekdayThatMadeMost()
+	{
+		Wrapped.Fact weekday = fact(december(), WrappedSection.BEST_WEEKDAY);
+		assertEquals("Wednesdays", weekday.getName());
+		assertEquals(TripMath.netProfit(first), weekday.getAmount());
+	}
+
+	@Test
+	public void luckSaysWhichTailItIsIn()
+	{
+		assertEquals(-0.02, WrappedFacts.tail(0.02, 0.99), 1e-12);
+		assertEquals(0.03, WrappedFacts.tail(0.99, 0.03), 1e-12);
+		assertEquals(0, WrappedFacts.tail(0.5, 0.6), 1e-12);
+		// Two fangs in twenty kills: among the luckiest
+		double tail = fact(december(), WrappedSection.LUCK).getTail();
+		assertTrue(tail > 0 && tail < 0.01);
+	}
+
+	/**
+	 * A unique first received on a tracked trip in the period is a new Collection Log slot when the account's all-time
+	 * count holds no more of it than the tracked trips do.
+	 */
+	@Test
+	public void aUniqueNeverHadBeforeIsANewLogSlot()
+	{
+		// Nothing known of the account's all-time counts: nothing said
+		assertNull(fact(december(), WrappedSection.NEW_LOG_SLOTS));
+		Wrapped.Fact slots = fact(slots(ImmutableMap.of(MaggotKingBoss.FANG, 2), first, second), WrappedSection.NEW_LOG_SLOTS);
+		assertEquals(1, slots.getAmount());
+		assertEquals(Collections.singletonList("Item " + MaggotKingBoss.FANG), slots.getNames());
+		// No record at all of the item counts the same
+		assertEquals(1, fact(slots(Collections.emptyMap(), first, second), WrappedSection.NEW_LOG_SLOTS).getAmount());
+		// A third fang somewhere before tracking: the slot was already filled
+		assertNull(fact(slots(ImmutableMap.of(MaggotKingBoss.FANG, 3), first, second), WrappedSection.NEW_LOG_SLOTS));
+		// The first of them came in November: not this month's slot
+		Trip november = stomach(InsightsTest.trip("nov", DEC_1 - 5 * DAY, HOUR, 5, 100_000, 0, null));
+		november.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 40_000_000));
+		assertNull(fact(slots(ImmutableMap.of(MaggotKingBoss.FANG, 3), november, first, second), WrappedSection.NEW_LOG_SLOTS));
+	}
+
+	private List<Wrapped.Fact> slots(java.util.Map<Integer, Integer> everReceived, Trip... trips)
+	{
+		return WrappedFacts.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(trips), everReceived)),
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, id -> "Item " + id, id -> id == SHARK);
+	}
+
+	private static void count(Trip trip, int from)
+	{
+		for (int i = 0; i < trip.getKills().size(); i++)
+		{
+			trip.getKills().get(i).setKillCount(from + i);
+		}
+	}
+
+	/**
 	 * A fact with nothing behind it is left out: no supplies, uniques or weapons here.
 	 */
 	@Test
@@ -182,7 +278,8 @@ public class WrappedFactsTest
 		List<Wrapped.Fact> facts = WrappedFacts.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.singletonList(plain))),
 			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, id -> null, id -> false);
 		for (WrappedSection section : new WrappedSection[]{WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL,
-			WrappedSection.CHARGES_USED, WrappedSection.FAVOURITE_WEAPON, WrappedSection.LUCK})
+			WrappedSection.CHARGES_USED, WrappedSection.FAVOURITE_WEAPON, WrappedSection.LUCK, WrappedSection.POTIONS_DRUNK,
+			WrappedSection.BEST_WEEKDAY, WrappedSection.KC_MILESTONE, WrappedSection.NEW_LOG_SLOTS})
 		{
 			assertNull(section.name(), fact(facts, section));
 		}

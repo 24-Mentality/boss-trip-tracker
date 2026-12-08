@@ -1,5 +1,6 @@
 package com.bosstriptracker.view;
 
+import com.bosstriptracker.model.LuckTier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -32,6 +33,10 @@ public class AllTimePvm
 	 */
 	public static final long NOTABLE_DROP = 1_000_000L;
 	public static final String TITLE = "All-time PvM";
+	/**
+	 * Kills with loot a boss needs before its loot per kill can be the most: one lucky kill would always win.
+	 */
+	public static final int MIN_RATED_KILLS = 20;
 
 	/**
 	 * Kill-count names that are one boss's modes: counted with the boss.
@@ -152,6 +157,55 @@ public class AllTimePvm
 	}
 
 	/**
+	 * A tracked boss's all-time luck on uniques, for {@link #of}: how many it has given against how many were
+	 * expected, and the chance of that few or fewer and of that many or more.
+	 */
+	@Value
+	public static class Luck
+	{
+		String name;
+		int received;
+		double expected;
+		double atMost;
+		double atLeast;
+	}
+
+	/**
+	 * One line of the card's highlights; what it says is in whichever fields its kind uses.
+	 */
+	@Value
+	public static class Highlight
+	{
+		public enum Kind
+		{
+			LUCKIEST,
+			DRIEST,
+			LOOT_PER_KILL,
+			MOST_OF_ONE,
+			BEST_RANK,
+		}
+
+		Kind kind;
+		/**
+		 * The boss or item it is about.
+		 */
+		String name;
+		/**
+		 * The boss an item came from; null otherwise.
+		 */
+		String detail;
+		/**
+		 * Its figure: a count, coins or a rank.
+		 */
+		long amount;
+		/**
+		 * For luck: the uniques expected, and the share of players that lucky (or that dry) or more so.
+		 */
+		double expected;
+		double tail;
+	}
+
+	/**
 	 * Null when names are turned off or unknown.
 	 */
 	String playerName;
@@ -166,6 +220,8 @@ public class AllTimePvm
 	List<Boss> topLoot;
 	List<Boss> mostKilled;
 	List<DropLine> biggestDrops;
+	@Builder.Default
+	List<Highlight> highlights = Collections.emptyList();
 	/**
 	 * Pet item ids, as Chat Commands saved them from the Collection Log.
 	 */
@@ -190,11 +246,27 @@ public class AllTimePvm
 		{
 			card.biggestDrops(Collections.emptyList());
 		}
+		if (hidden.contains(WrappedSection.ALL_TIME_HIGHLIGHTS))
+		{
+			card.highlights(Collections.emptyList());
+		}
 		if (hidden.contains(WrappedSection.ALL_TIME_PETS))
 		{
 			card.pets(Collections.emptyList());
 		}
 		return card.build();
+	}
+
+	/**
+	 * @return this card with the best hiscore rank among its highlights, looked up after it was made
+	 */
+	public AllTimePvm withBestRank(String boss, int rank, int kills)
+	{
+		List<Highlight> all = new ArrayList<>(highlights);
+		all.removeIf(line -> line.getKind() == Highlight.Kind.BEST_RANK);
+		all.add(new Highlight(Highlight.Kind.BEST_RANK, boss, null, rank, kills, 0));
+		all.sort(Comparator.comparing(Highlight::getKind));
+		return toBuilder().highlights(all).build();
 	}
 
 	/**
@@ -325,6 +397,18 @@ public class AllTimePvm
 		List<Integer> pets, IntToLongFunction prices,
 		IntFunction<String> names, String playerName, long now)
 	{
+		return of(killCounts, personalBests, records, hiscoreBosses, hiscoreSprites, supportedIcons, pets, prices, names, playerName, now,
+			Collections.emptyList());
+	}
+
+	/**
+	 * @param luck each tracked boss's all-time luck on uniques, for the luckiest and the driest; the others as above
+	 */
+	public static AllTimePvm of(Map<String, Integer> killCounts, Map<String, Double> personalBests, List<Record> records,
+		Map<String, String> hiscoreBosses, Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons,
+		List<Integer> pets, IntToLongFunction prices,
+		IntFunction<String> names, String playerName, long now, List<Luck> luck)
+	{
 		Map<String, Integer> counts = counts(killCounts);
 		Map<String, Tally> tallies = tallies(counts, records, hiscoreBosses, hiscoreSprites, supportedIcons);
 		for (String key : counts.keySet())
@@ -419,9 +503,70 @@ public class AllTimePvm
 			.topLoot(first(topLoot, TOP))
 			.mostKilled(first(mostKilled, TOP))
 			.biggestDrops(first(biggest, DROPS))
+			.highlights(highlights(bosses, biggest, luck))
 			.pets(new ArrayList<>(pets))
 			.createdAt(now)
 			.build();
+	}
+
+	/**
+	 * What stands out over everything RuneLite has kept: the boss luck was best and worst at, the one that gave most a
+	 * kill, and the drop had most often. Each only when there is one worth a line.
+	 */
+	private static List<Highlight> highlights(List<Boss> bosses, List<DropLine> drops, List<Luck> luck)
+	{
+		List<Highlight> lines = new ArrayList<>();
+		Luck luckiest = null;
+		Luck driest = null;
+		for (Luck boss : luck)
+		{
+			LuckTier tier = LuckTier.of(boss.getAtMost(), boss.getAtLeast(), boss.getExpected(), 0);
+			if ((tier == LuckTier.LUCKY || tier == LuckTier.LUCKY_AS_RUCK) && (luckiest == null || boss.getAtLeast() < luckiest.getAtLeast()))
+			{
+				luckiest = boss;
+			}
+			if ((tier == LuckTier.DRY || tier == LuckTier.DRY_AS_RUCK) && (driest == null || boss.getAtMost() < driest.getAtMost()))
+			{
+				driest = boss;
+			}
+		}
+		if (luckiest != null)
+		{
+			lines.add(new Highlight(Highlight.Kind.LUCKIEST, luckiest.getName(), null, luckiest.getReceived(), luckiest.getExpected(),
+				luckiest.getAtLeast()));
+		}
+		if (driest != null)
+		{
+			lines.add(new Highlight(Highlight.Kind.DRIEST, driest.getName(), null, driest.getReceived(), driest.getExpected(),
+				driest.getAtMost()));
+		}
+		Boss richest = null;
+		for (Boss boss : bosses)
+		{
+			if (boss.getLootKills() >= MIN_RATED_KILLS && boss.lootPerKill() > 0
+				&& (richest == null || boss.lootPerKill() > richest.lootPerKill()))
+			{
+				richest = boss;
+			}
+		}
+		if (richest != null)
+		{
+			lines.add(new Highlight(Highlight.Kind.LOOT_PER_KILL, richest.getName(), null, richest.lootPerKill(), 0, 0));
+		}
+		DropLine most = null;
+		for (DropLine drop : drops)
+		{
+			if (drop.getPriceEach() >= NOTABLE_DROP && drop.getCount() > 1
+				&& (most == null || drop.getCount() > most.getCount() || drop.getCount() == most.getCount() && drop.total() > most.total()))
+			{
+				most = drop;
+			}
+		}
+		if (most != null)
+		{
+			lines.add(new Highlight(Highlight.Kind.MOST_OF_ONE, most.getItemName(), most.getBossName(), most.getCount(), 0, 0));
+		}
+		return lines;
 	}
 
 	/**

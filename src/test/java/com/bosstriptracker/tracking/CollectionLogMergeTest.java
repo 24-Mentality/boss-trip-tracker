@@ -80,6 +80,28 @@ public class CollectionLogMergeTest
 		assertEquals(2_500, merged.getLastRecordedAt());
 	}
 
+	/**
+	 * The Virtus pieces and the chromium ingot are on all four of the Forgotten Four's pages with one count each: the
+	 * Leviathan's own stay what the Loot Tracker recorded there, while its vestige and pet come from its page.
+	 */
+	@Test
+	public void aDropOnSeveralBossesPagesIsNotTakenFromTheLog()
+	{
+		BossDefinition leviathan = registry.byId("leviathan");
+		CollectionLogSnapshot log = snapshot(2_000, ImmutableMap.of("Leviathan kills", 154),
+			ImmutableMap.of(ItemID.VIRTUS_MASK, 2, ItemID.VIRTUS_TOP, 6, ItemID.CHROMIUM_INGOT, 17, ItemID.VENATOR_VESTIGE, 1));
+		AllTimeCounts record = new AllTimeCounts(153, 154, 100, 1_500, ImmutableMap.of(ItemID.CHROMIUM_INGOT, 2));
+
+		AllTimeCounts merged = CollectionLogMerge.merge(record, log, leviathan, null);
+		assertEquals(2, merged.dropped(ItemID.CHROMIUM_INGOT));
+		assertEquals(0, merged.dropped(ItemID.VIRTUS_MASK));
+		assertEquals(0, merged.dropped(ItemID.VIRTUS_TOP));
+		assertEquals(1, merged.dropped(ItemID.VENATOR_VESTIGE));
+		assertEquals(154, merged.getLootKills());
+		// Nothing of the sort at a boss with a page of its own
+		assertEquals(false, registry.byId(VorkathBoss.ID).isCollectionLogShared(ItemID.DRAGONBONE_NECKLACE));
+	}
+
 	@Test
 	public void sharedPagesCountByVariant()
 	{

@@ -12,7 +12,8 @@ import java.util.Map;
  * Adds a boss's Collection Log page to RuneLite's all-time records. The log is the game's own count of every unique,
  * pet and tertiary the player has ever had from the boss, and of its kills, so for each drop the plugin follows it
  * takes the larger of the Loot Tracker's count and the log's, and the larger kill count. Common loot stays the Loot
- * Tracker's: the log only lists its own items, and caps stacks.
+ * Tracker's: the log only lists its own items, and caps stacks. So does a drop that several bosses' pages list, since
+ * the log has one count for it.
  */
 public final class CollectionLogMerge
 {
@@ -36,6 +37,11 @@ public final class CollectionLogMerge
 		Map<Integer, Integer> drops = new LinkedHashMap<>(counts == null ? Collections.emptyMap() : counts.getDrops());
 		for (ExpectedDrop drop : boss.getDrops())
 		{
+			if (boss.isCollectionLogShared(drop.getItemId()))
+			{
+				// The log's count is several bosses' together: this boss's own stays the Loot Tracker's
+				continue;
+			}
 			int fromLog = snapshot.count(drop.getItemId());
 			if (fromLog > drops.getOrDefault(drop.getItemId(), 0))
 			{

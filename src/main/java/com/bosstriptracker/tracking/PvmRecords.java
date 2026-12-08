@@ -61,7 +61,7 @@ class PvmRecords
 	/**
 	 * @return the all-time card, or null when no account is logged in or RuneLite has no boss records for it
 	 */
-	AllTimePvm read(List<BossDefinition> bosses, PriceService prices, String playerName, long now)
+	AllTimePvm read(List<BossDefinition> bosses, PriceService prices, String playerName, long now, List<AllTimePvm.Luck> luck)
 	{
 		Saved saved = load(bosses, prices);
 		if (saved == null)
@@ -78,7 +78,23 @@ class PvmRecords
 			}
 		}
 		return AllTimePvm.of(saved.killCounts, saved.personalBests, saved.records, saved.hiscoreBosses, saved.hiscoreSprites, saved.supportedIcons,
-			Collections.unmodifiableList(petIds), prices::price, prices::name, playerName, now);
+			Collections.unmodifiableList(petIds), prices::price, prices::name, playerName, now, luck);
+	}
+
+	/**
+	 * The bosses' names as the hiscores write them, for names looked up elsewhere: {@link AllTimePvm#key} to name.
+	 */
+	static Map<String, String> hiscoreNames()
+	{
+		Map<String, String> names = new HashMap<>();
+		for (HiscoreSkill skill : HiscoreSkill.values())
+		{
+			if (skill.getType() == HiscoreSkillType.BOSS)
+			{
+				names.put(AllTimePvm.key(skill.getName()), skill.getName());
+			}
+		}
+		return names;
 	}
 
 	/**

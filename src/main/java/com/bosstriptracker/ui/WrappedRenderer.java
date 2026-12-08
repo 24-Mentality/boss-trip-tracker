@@ -38,11 +38,6 @@ final class WrappedRenderer
 	private static final int INNER = 8;
 	private static final int LEFT = PAD + INNER;
 	private static final int RIGHT = WIDTH - PAD - INNER;
-	private static final int TOTALS = 44;
-	/**
-	 * The line under the totals when RuneLite's records add loot.
-	 */
-	private static final int RECORDS = 24;
 	private static final int NOTE_LINE = 11;
 	/**
 	 * Marks a figure that the footnote explains.
@@ -66,7 +61,6 @@ final class WrappedRenderer
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 	private static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
 	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH);
-	private static final String TITLE_END = "Wrapped";
 	private static final DateTimeFormatter CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
 	private final Font regular = FontManager.getRunescapeFont();
@@ -135,10 +129,6 @@ final class WrappedRenderer
 	{
 		Set<Integer> ids = new LinkedHashSet<>();
 		ids.add(card.getIconItemId());
-		for (Wrapped.BossLine boss : card.getTopBosses())
-		{
-			ids.add(boss.getIconItemId());
-		}
 		for (Wrapped.LootLine boss : card.getLootByBoss())
 		{
 			ids.add(boss.getIconItemId());
@@ -181,15 +171,11 @@ final class WrappedRenderer
 		try
 		{
 			List<Highlight> highlights = highlights(measuring, card);
+			CardHeader.Content top = header(card, icons);
 			List<Block> blocks = new ArrayList<>();
-			blocks.add(new Block(totalsHeight(card), (g, y) -> drawTotals(g, card, y)));
 			if (!card.getLootByBoss().isEmpty())
 			{
 				blocks.add(new Block(24 + card.getLootByBoss().size() * BOSS_ROW, (g, y) -> drawLoot(g, card, icons, sprites, y)));
-			}
-			if (!card.getTopBosses().isEmpty())
-			{
-				blocks.add(new Block(24 + card.getTopBosses().size() * BOSS_ROW, (g, y) -> drawBosses(g, card, icons, y)));
 			}
 			if (!highlights.isEmpty())
 			{
@@ -202,10 +188,11 @@ final class WrappedRenderer
 			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
 			CardColumns layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP)
 				: CardColumns.wide(heights, GAP, WIDTH - PAD, PAD,
-					columns -> around(notes(measuring, card, width(columns)).size(), columns));
+					columns -> around(notes(measuring, card, width(columns)).size(), header.height(measuring, top, width(columns))));
 			int width = width(layout.getColumns());
 			List<String> notes = notes(measuring, card, width);
-			return draw(card, icons, blocks, layout, width, layout.getHeight() + around(notes.size(), layout.getColumns()), notes);
+			int headerHeight = header.height(measuring, top, width);
+			return draw(top, card, blocks, layout, width, headerHeight, layout.getHeight() + around(notes.size(), headerHeight), notes);
 		}
 		finally
 		{
@@ -221,9 +208,9 @@ final class WrappedRenderer
 	/**
 	 * What a card is taller than its sections: the header above them, the footnote and the last line below.
 	 */
-	private static int around(int noteLines, int columns)
+	private static int around(int noteLines, int headerHeight)
 	{
-		return PAD + CardHeader.height(columns) + GAP + GAP + noteLines * NOTE_LINE + (noteLines > 0 ? 3 : 0) + CardPaint.BRAND_LINE + PAD;
+		return PAD + headerHeight + GAP + GAP + noteLines * NOTE_LINE + (noteLines > 0 ? 3 : 0) + CardPaint.BRAND_LINE + PAD;
 	}
 
 	/**
@@ -234,8 +221,8 @@ final class WrappedRenderer
 		return card.hasRecords() ? CardPaint.wrap(g, small, RECORDS_NOTE, width - 2 * PAD - 4) : new ArrayList<>();
 	}
 
-	private BufferedImage draw(Wrapped card, IntFunction<Image> icons, List<Block> blocks, CardColumns layout, int width, int height,
-		List<String> notes)
+	private BufferedImage draw(CardHeader.Content header, Wrapped card, List<Block> blocks, CardColumns layout, int width,
+		int headerHeight, int height, List<String> notes)
 	{
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
@@ -247,8 +234,8 @@ final class WrappedRenderer
 			g.setColor(BACKGROUND);
 			g.fillRect(0, 0, width, height);
 
-			truncations += header.draw(g, header(card, icons), PAD, width, layout.getColumns());
-			int top = PAD + CardHeader.height(layout.getColumns()) + GAP;
+			truncations += this.header.draw(g, header, PAD, width);
+			int top = PAD + headerHeight + GAP;
 			int[] y = new int[layout.getColumns()];
 			for (int i = 0; i < blocks.size(); i++)
 			{
@@ -285,35 +272,67 @@ final class WrappedRenderer
 	}
 
 	/**
-	 * The header: the boss fought longest, the period and the player, and the tracked trips' time, kills and count.
+	 * The header: the boss fought longest, the period and the player, and the card's totals.
 	 */
 	private CardHeader.Content header(Wrapped card, IntFunction<Image> icons)
 	{
 		CardHeader.Content content = new CardHeader.Content();
 		content.picture = card.getIconItemId() > 0 ? icons.apply(card.getIconItemId()) : null;
-		boolean wrapped = card.getTitle().endsWith(" " + TITLE_END);
-		content.title = wrapped ? card.getTitle().substring(0, card.getTitle().length() - TITLE_END.length() - 1) : card.getTitle();
-		content.titleShort = shortPeriod(content.title);
-		content.titleEnd = wrapped ? TITLE_END : "";
+		content.title = card.getTitle();
+		content.titleShort = shortTitle(card.getTitle());
 		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
 		content.named = card.getPlayerName() != null;
 		// When tracking began inside the period, the card covers less than all of it
 		content.note = card.getTrackedSince() == null ? ""
 			: "Tracked since " + DAY.format(Instant.ofEpochMilli(card.getTrackedSince()).atZone(zone));
-		// Kills, raids and delves are one count here: each boss's own word is on its own line
-		content.captions = new String[]{"Time fighting", "Kills", "Trips"};
-		content.values = new String[]{hours(card.getActiveMs()), String.format(Locale.ROOT, "%,d", card.trackedKills()),
-			String.format(Locale.ROOT, "%,d", card.getTrips())};
+
+		List<String> captions = new ArrayList<>();
+		List<String> values = new ArrayList<>();
+		List<Color> colors = new ArrayList<>();
+		List<String> subs = new ArrayList<>();
+		cell(captions, values, colors, subs, "Time fighting", hours(card.getActiveMs()), null, null);
+		// Kills, raids and delves are one count here: each boss's own word is on its own line. With the Loot Tracker's
+		// kills it is the larger figure, marked for the footnote
+		cell(captions, values, colors, subs, card.hasRecords() ? "Kills" + NOTED : "Kills",
+			String.format(Locale.ROOT, "%,d", card.hasRecords() ? card.allKills() : card.trackedKills()), null, null);
+		if (card.isYear())
+		{
+			cell(captions, values, colors, subs, "Trips", String.format(Locale.ROOT, "%,d", card.getTrips()), null, null);
+		}
+		if (card.hasRecords())
+		{
+			cell(captions, values, colors, subs, "All loot" + NOTED, UiFormat.gp(card.allLoot()), UiFormat.profitColor(card.allLoot()), null);
+		}
+		content.firstRow = captions.size();
+		cell(captions, values, colors, subs, "Loot", UiFormat.gp(card.getLoot()), null, null);
+		cell(captions, values, colors, subs, "Costs", UiFormat.gp(card.getCosts()), null, null);
+		cell(captions, values, colors, subs, "Net profit", UiFormat.gp(card.getNet()), UiFormat.profitColor(card.getNet()), null);
+		Wrapped.BossDeaths most = card.getDeathsAt();
+		cell(captions, values, colors, subs, "Deaths", String.format(Locale.ROOT, "%,d", card.getDeaths()), null,
+			most == null || card.getDeaths() == 0 ? null : String.format(Locale.ROOT, "%,d at %s", most.getDeaths(), most.getBossName()));
+		content.captions = captions.toArray(new String[0]);
+		content.values = values.toArray(new String[0]);
+		content.colors = colors.toArray(new Color[0]);
+		content.subs = subs.toArray(new String[0]);
 		return content;
 	}
 
-	/**
-	 * "Dec 2026" from "December 2026"; null for a period that isn't a month or is short already.
-	 */
-	static String shortPeriod(String period)
+	private static void cell(List<String> captions, List<String> values, List<Color> colors, List<String> subs, String caption,
+		String value, Color color, String sub)
 	{
-		String[] words = period.split(" ");
-		if (words.length != 2 || words[0].length() <= 3)
+		captions.add(caption);
+		values.add(value);
+		colors.add(color);
+		subs.add(sub);
+	}
+
+	/**
+	 * "Dec 2026 Wrapped" from "December 2026 Wrapped"; null for a title that isn't a month's or is short already.
+	 */
+	static String shortTitle(String title)
+	{
+		String[] words = title.split(" ");
+		if (words.length != 3 || words[0].length() <= 3)
 		{
 			return null;
 		}
@@ -325,42 +344,7 @@ final class WrappedRenderer
 		{
 			return null;
 		}
-		return words[0].substring(0, 3) + " " + words[1];
-	}
-
-	private static int totalsHeight(Wrapped card)
-	{
-		return TOTALS + (card.hasRecords() ? RECORDS : 0);
-	}
-
-	private void drawTotals(Graphics2D g, Wrapped card, int y)
-	{
-		card(g, y, totalsHeight(card));
-		String[] captions = {"Loot", "Costs", "Net profit", "Deaths"};
-		String[] values = {UiFormat.gp(card.getLoot()), UiFormat.gp(card.getCosts()), UiFormat.gp(card.getNet()),
-			String.format(Locale.ROOT, "%,d", card.getDeaths())};
-		int cell = (RIGHT - LEFT) / captions.length;
-		for (int i = 0; i < captions.length; i++)
-		{
-			int x = LEFT + i * cell;
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, captions[i], x, y + 16);
-			CardPaint.text(g, bold, i == 2 ? UiFormat.profitColor(card.getNet()) : TEXT, fit(g, bold, values[i], cell - 2), x, y + 33);
-		}
-		if (!card.hasRecords())
-		{
-			return;
-		}
-		// The four figures above are the tracked trips'; RuneLite's Loot Tracker has more of the period's loot
-		int top = y + TOTALS;
-		g.setColor(BACKGROUND);
-		g.fillRect(LEFT, top, RIGHT - LEFT, 1);
-		String caption = "All loot" + NOTED + ":";
-		CardPaint.text(g, regular, UiFormat.MUTED_TEXT, caption, LEFT, top + 17);
-		CardPaint.text(g, bold, UiFormat.profitColor(card.allLoot()), UiFormat.gp(card.allLoot()),
-			LEFT + CardPaint.width(g, regular, caption) + 4, top + 17);
-		int figure = CardPaint.width(g, regular, caption) + 4 + CardPaint.width(g, bold, UiFormat.gp(card.allLoot())) + 6;
-		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT,
-			fit(g, small, String.format(Locale.ROOT, "%,d kills", card.allKills()), RIGHT - LEFT - figure), RIGHT, top + 16);
+		return words[0].substring(0, 3) + " " + words[1] + " " + words[2];
 	}
 
 	private void drawLoot(Graphics2D g, Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites, int y)
@@ -376,7 +360,7 @@ final class WrappedRenderer
 			int lootWidth = CardPaint.width(g, bold, loot) + 6;
 			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.getName(), RIGHT - x - lootWidth), x, row + 13);
 			CardPaint.textRight(g, bold, UiFormat.profitColor(boss.getLoot()), loot, RIGHT, row + 13);
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, boss.getWords().count(boss.getKills()), RIGHT - x), x, row + 26);
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail(boss), RIGHT - x), x, row + 26);
 			row += BOSS_ROW;
 		}
 	}
@@ -389,25 +373,15 @@ final class WrappedRenderer
 		return "Loot by boss" + (card.getLootByBoss().stream().anyMatch(Wrapped.LootLine::hasRecordLoot) ? NOTED : "");
 	}
 
-	private void drawBosses(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
+	/**
+	 * "1,060 kills · 11h 16m · 42.6M/hr": what was done there, and for a boss on tracked trips the time it took and
+	 * the net profit an hour.
+	 */
+	static String detail(Wrapped.LootLine boss)
 	{
-		card(g, y, 24 + card.getTopBosses().size() * BOSS_ROW);
-		CardPaint.text(g, bold, TEXT, "Most played", LEFT, y + 17);
-		int row = y + 22;
-		for (Wrapped.BossLine boss : card.getTopBosses())
-		{
-			CardPaint.icon(g, icons.apply(boss.getIconItemId()), LEFT, row + 3, 25, 22);
-			int x = LEFT + 30;
-			String net = UiFormat.gp(boss.getNet());
-			int netWidth = CardPaint.width(g, bold, net) + 6;
-			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.getName(), RIGHT - x - netWidth), x, row + 13);
-			CardPaint.textRight(g, bold, UiFormat.profitColor(boss.getNet()), net, RIGHT, row + 13);
-			String detail = hours(boss.getActiveMs()) + " · "
-				+ (boss.getKills() == 0 ? "none completed" : boss.getWords().count(boss.getKills()))
-				+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + UiFormat.gp(boss.gpPerHour()) + "/hr" : "");
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail, RIGHT - x), x, row + 26);
-			row += BOSS_ROW;
-		}
+		return (boss.getKills() == 0 ? "none completed" : boss.getWords().count(boss.getKills()))
+			+ (boss.getActiveMs() > 0 ? " · " + hours(boss.getActiveMs()) : "")
+			+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + UiFormat.gp(boss.gpPerHour()) + "/hr" : "");
 	}
 
 	/**
@@ -468,8 +442,12 @@ final class WrappedRenderer
 				lines.put(fact.getSection(), line);
 			}
 		}
-		List<Highlight> listed = new ArrayList<>(lines.values());
-		return listed.size() <= Wrapped.MAX_HIGHLIGHTS ? listed : new ArrayList<>(listed.subList(0, Wrapped.MAX_HIGHLIGHTS));
+		List<Highlight> listed = new ArrayList<>();
+		for (WrappedSection section : card.listed(lines.keySet()))
+		{
+			listed.add(lines.get(section));
+		}
+		return listed;
 	}
 
 	private Highlight highlight(Graphics2D g, Wrapped card, Wrapped.Fact fact)
@@ -493,7 +471,7 @@ final class WrappedRenderer
 					listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
 			}
 			case LUCK:
-				return new Highlight(String.format(Locale.ROOT, "Luck on uniques · %.1f expected", fact.getChance()),
+				return new Highlight(String.format(Locale.ROOT, "Luck on uniques · %.1f expected", fact.getChance()) + standing(fact.getTail()),
 					String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "unique" : "uniques"), fact.getTier().getLabel(),
 					UiFormat.tierColor(fact.getTier()));
 			case BEST_MONTH:
@@ -514,9 +492,66 @@ final class WrappedRenderer
 			case FAVOURITE_WEAPON:
 				return new Highlight("Most used weapon", name,
 					String.format(Locale.ROOT, "%d%% of hits", Math.round(fact.getChance() * 100)), Color.WHITE);
+			case RANK_GAINED:
+				return new Highlight(String.format(Locale.ROOT, "Most hiscore ranks gained · now rank %,d", fact.getOther()), name,
+					String.format(Locale.ROOT, "+%,d", n), UiFormat.profitColor(n));
+			case BEST_RANK:
+			{
+				// A long name leaves no room for the word, and the longest none beside it at all
+				String rank = String.format(Locale.ROOT, "Rank %,d", n);
+				String brief = String.format(Locale.ROOT, "#%,d", n);
+				int room = RIGHT - LEFT - CardPaint.width(g, regular, name) - 6;
+				if (CardPaint.width(g, bold, brief) > room)
+				{
+					return new Highlight("Best hiscore rank · " + rank.toLowerCase(Locale.ROOT), name, "", Color.WHITE);
+				}
+				return new Highlight(fact.getOther() > 0 ? String.format(Locale.ROOT, "Best hiscore rank · kill count %,d", fact.getOther())
+					: "Best hiscore rank", name, CardPaint.width(g, bold, rank) <= room ? rank : brief, Color.WHITE);
+			}
+			case KC_MILESTONE:
+				return new Highlight("Kill count milestone passed", name, fact.getWords().count(n), Color.WHITE);
+			case NEW_LOG_SLOTS:
+				return new Highlight(String.format(Locale.ROOT, "New collection log slots · %,d", n),
+					listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
+			case RETURN_ON_SUPPLIES:
+				return new Highlight("Loot for every GP spent",
+					UiFormat.gp(fact.getOther()) + " loot on " + UiFormat.gp(n) + " costs", times(fact.getChance()),
+					fact.getChance() >= 1 ? UiFormat.profitColor(1) : UiFormat.LOSS);
+			case MOST_OF_ONE_UNIQUE:
+				return new Highlight(fact.getDetail() == null ? "Most of one unique" : "Most of one unique · " + fact.getDetail(),
+					fact.getName() != null ? fact.getName() : "Unique", "x" + n, UiFormat.UNIQUE_BORDER);
+			case POTIONS_DRUNK:
+			{
+				long potions = (n + Wrapped.DOSES - 1) / Wrapped.DOSES;
+				return new Highlight(String.format(Locale.ROOT, "Potions drunk · %,d doses", n),
+					String.format(Locale.ROOT, "%,d %s", potions, potions == 1 ? "potion" : "potions"),
+					fact.getOther() > 0 ? String.format(Locale.ROOT, "%,d food", fact.getOther()) : "", Color.WHITE);
+			}
+			case BEST_WEEKDAY:
+				return new Highlight("Most profitable weekday", name, UiFormat.gp(n), UiFormat.profitColor(n));
 			default:
 				return null;
 		}
+	}
+
+	/**
+	 * " · top 3%" for luck that few players have, " · driest 12%" for the other end; nothing in between.
+	 */
+	static String standing(double tail)
+	{
+		if (tail == 0)
+		{
+			return "";
+		}
+		return String.format(Locale.ROOT, " · %s %d%%", tail > 0 ? "top" : "driest", Math.max(1, Math.round(Math.abs(tail) * 100)));
+	}
+
+	/**
+	 * "14x", or "2.4x" under ten.
+	 */
+	static String times(double ratio)
+	{
+		return ratio >= 10 ? String.format(Locale.ROOT, "%,dx", Math.round(ratio)) : String.format(Locale.ROOT, "%.1fx", ratio);
 	}
 
 	/**
@@ -574,8 +609,8 @@ final class WrappedRenderer
 	private void drawDrops(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
 	{
 		card(g, y, dropsHeight(card));
-		String title = (card.uniqueCount() > 0 ? "Uniques " + card.uniqueCount() : "")
-			+ (card.uniqueCount() > 0 && card.petCount() > 0 ? " · " : "") + (card.petCount() > 0 ? "Pets " + card.petCount() : "");
+		String title = (card.uniqueCount() > 0 ? "Total Uniques: " + card.uniqueCount() : "")
+			+ (card.uniqueCount() > 0 && card.petCount() > 0 ? " · " : "") + (card.petCount() > 0 ? "Pets: " + card.petCount() : "");
 		CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
 		if (card.uniqueValue() > 0)
 		{
