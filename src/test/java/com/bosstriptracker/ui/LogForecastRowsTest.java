@@ -25,14 +25,14 @@ public class LogForecastRowsTest
 
 		List<String[]> uniques = InsightRows.logForecast(view, false, Words.KILLS);
 		assertEquals(Arrays.asList("Still to get: 1 unique", "Half finish in: 3,466 kills", "9 in 10 in: 11,512 kills",
-			"Hours: 139 to 460", "Supplies: 69.3M to 230M", InsightRows.FORECAST_WHOLE), text(uniques));
+			"Hours: 139 to 460", "Costs: 69.3M to 230M", InsightRows.FORECAST_WHOLE), text(uniques));
 		assertTrue(uniques.get(0)[1].contains("Skeletal visage: 1 in 5,000"));
 		assertTrue(uniques.get(1)[1].contains("About 139 h and 69.3M of supplies at your pace."));
 		assertFalse(uniques.get(0)[1].contains("Collection Log"));
 
 		List<String[]> whole = InsightRows.logForecast(view, true, Words.KILLS);
 		assertEquals(Arrays.asList("Still to get: 2 slots", "Half finish in: 4,800 kills", "9 in 10 in: 13,000 kills",
-			"Hours: 192 to 520", "Supplies: 96M to 260M", "No rate for: 1 slot", InsightRows.FORECAST_UNIQUES), text(whole));
+			"Hours: 192 to 520", "Costs: 96M to 260M", "No rate for: 1 slot", InsightRows.FORECAST_UNIQUES), text(whole));
 		assertTrue(whole.get(5)[1].contains("Vorkath's head"));
 	}
 

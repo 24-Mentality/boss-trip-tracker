@@ -63,7 +63,7 @@ class TripCard extends JPanel
 
 		JLabel summary = new JLabel((trip.getDetail() != null ? trip.getDetail()
 			: trip.getKills() == 0 ? "No " + trip.getWords().units() : trip.getWords().count(trip.getKills()))
-			+ " · " + UiFormat.duration(trip.getActiveMs())
+			+ " · " + UiFormat.hours(trip.getActiveMs())
 			// A completed raid is the usual end, so only other ends are named
 			+ (trip.getEndReason() == TripEndReason.COMPLETED ? ""
 			: " · " + CurrentTripPanel.endReason(trip.getEndReason(), trip.getWords())));

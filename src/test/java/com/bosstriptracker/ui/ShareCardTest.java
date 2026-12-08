@@ -150,7 +150,7 @@ public class ShareCardTest
 		int sourceLeft = right - small.stringWidth("All-time (Loot Tracker)");
 		for (LuckTier tier : LuckTier.values())
 		{
-			int tierRight = left + bold.stringWidth("Luck Status:") + 6 + bold.stringWidth(tier.getLabel());
+			int tierRight = left + bold.stringWidth("Luck:") + 6 + bold.stringWidth(tier.getLabel());
 			assertTrue(tier.getLabel() + " ends at " + tierRight + ", source note starts at " + sourceLeft,
 				tierRight + 6 <= sourceLeft);
 		}

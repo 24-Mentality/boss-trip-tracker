@@ -47,7 +47,7 @@ public class LuckTierTest
 	{
 		assertEquals("LUCKY AS RUCK", LuckTier.LUCKY_AS_RUCK.getLabel());
 		assertEquals("Lucky", LuckTier.LUCKY.getLabel());
-		assertEquals("On Rate", LuckTier.ON_RATE.getLabel());
+		assertEquals("On rate", LuckTier.ON_RATE.getLabel());
 		assertEquals("Dry", LuckTier.DRY.getLabel());
 		assertEquals("DRY AS RUCK", LuckTier.DRY_AS_RUCK.getLabel());
 		assertEquals("Too early to tell", LuckTier.TOO_EARLY.getLabel());

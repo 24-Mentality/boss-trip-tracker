@@ -154,15 +154,15 @@ public class PriceBasisViewTest
 	{
 		LifetimeView view = builder.lifetime(boss, history, null, null, false, NOW);
 		// 8 sharks over 2 kills
-		assertEquals("About 4.0 a kill", view.getSupplies().get(0).getNote());
+		assertEquals("About 4.0 per kill", view.getSupplies().get(0).getNote());
 		assertEquals(null, view.getLoot().get(0).getNote());
 
 		ItemView charges = new ItemView(1, "Scythe", 2_500, 0, false, false, false, "Vial of blood", 100, null, "Approximate.");
 		ItemView doses = new ItemView(2, "Prayer potion(4)", 3, 0, true, false, false, null, 0, null, null);
 		java.util.List<ItemView> noted = ViewBuilder.perUnit(java.util.Arrays.asList(charges, doses), 20, new Words("raid", "raid"));
-		assertEquals("Approximate. About 125 charges a raid.", noted.get(0).getNote());
-		assertEquals("About 0.2 doses a raid", noted.get(1).getNote());
-		assertEquals("Less than 0.1 doses a raid", ViewBuilder.perUnit(java.util.Arrays.asList(doses), 100, Words.KILLS).get(0).getNote()
+		assertEquals("Approximate. About 125 charges per raid.", noted.get(0).getNote());
+		assertEquals("About 0.2 doses per raid", noted.get(1).getNote());
+		assertEquals("Less than 0.1 doses per raid", ViewBuilder.perUnit(java.util.Arrays.asList(doses), 100, Words.KILLS).get(0).getNote()
 			.replace("kill", "raid"));
 		assertSame(noted, noted);
 		assertEquals(java.util.Arrays.asList(doses), ViewBuilder.perUnit(java.util.Arrays.asList(doses), 0, Words.KILLS));

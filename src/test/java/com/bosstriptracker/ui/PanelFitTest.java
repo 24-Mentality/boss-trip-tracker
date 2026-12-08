@@ -96,18 +96,18 @@ public class PanelFitTest
 			// The account's own name heads the page, and the all-time card's lists are on it
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
 			for (String title : new String[]{"Top bosses by loot", "Most killed", "Best drops", "Drop of the month", "Drop of the year",
-				"Drop of all-time", "Most valuable drops", "Tiles", "Highlights", "Luck on uniques", "Pets 62", "Recent trips*", "Bosses",
-				"This year · 2026"})
+				"Drop of all-time", "Most valuable drops", "View as list", "Highlights", "Luck on uniques", "Pets: 62", "Recent trips*", "Bosses",
+				"This year · 2026", "This week and month", "Share PvM Wrapped cards"})
 			{
 				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
 			}
-			// The most valuable drops as tiles: the link then offers the list back
-			actions.setDropsAsTiles(true);
+			// Home starts with the most valuable drops as tiles; as a list, the link offers the tiles back
+			actions.setHomeDropsAsTiles(false);
 			panel.update(worstCaseState(PanelState.Status.IDLE, false));
-			check(panel, "home, tiles", problems);
-			preview(panel, "build/panel-home-tiles-preview.png", 2400);
-			assertNotNull(find(panel, JLabel.class, l -> shown(l, panel) && "List".equals(l.getText())));
-			actions.setDropsAsTiles(false);
+			check(panel, "home, list", problems);
+			preview(panel, "build/panel-home-list-preview.png", 2400);
+			assertNotNull(find(panel, JLabel.class, l -> shown(l, panel) && "View as tiles".equals(l.getText())));
+			actions.setHomeDropsAsTiles(true);
 			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
 			check(panel, "home, no goal", problems);
 			// Before RuneLite's records can be read: no all-time lists, and the year from tracked trips alone
@@ -345,6 +345,36 @@ public class PanelFitTest
 	}
 
 	/**
+	 * Every section of Home folded away: only the headings are left, each with its eye, and they still fit.
+	 */
+	@Test
+	public void homeWithEverySectionFolded() throws Exception
+	{
+		List<String> problems = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			String folded = "home.goal=closed,home.year=closed,home.periods=closed,home.loot=closed,home.killed=closed,"
+				+ "home.best=closed,home.drops=closed,home.highlights=closed,home.luck=closed,home.pets=closed,home.recent=closed,"
+				+ "home.bosses=closed";
+			TrackerPanel panel = new TrackerPanel(null, new SectionStates(folded, saved -> { }), new NoActions(), BOSS);
+			panel.onActivate();
+			panel.update(worstCaseState(PanelState.Status.IDLE, false));
+			panel.showHome();
+			check(panel, "home, folded", problems);
+			preview(panel, "build/panel-home-folded-preview.png", 1200);
+			for (String title : new String[]{"Top bosses by loot", "Most killed", "Most valuable drops", "Highlights", "Bosses"})
+			{
+				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
+			}
+			// What the folded sections hold isn't shown
+			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "View as list".equals(l.getText())));
+			assertNull(find(panel, HomePanel.DropTile.class, t -> shown(t, panel)));
+			panel.onDeactivate();
+		});
+		assertTrue(String.join("\n", problems), problems.isEmpty());
+	}
+
+	/**
 	 * Home is a page of its own, first in the dropdown: opening the panel shows it, with no boss's tabs, share card
 	 * button or chips; choosing a boss, or entering one's area, shows that boss's tabs in its place.
 	 */
@@ -382,7 +412,7 @@ public class PanelFitTest
 			assertTrue(!tabs.isVisible());
 			// The profit goal and the Wrapped buttons are the account's: on Home only
 			assertNotNull(find(panel, ProfitGoalCard.class));
-			assertNotNull(find(panel, JButton.class, b -> "Customise...".equals(b.getText())));
+			assertNotNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
 
 			// Entering a boss's area with the panel opened for you: its Trip tab
 			panel.showTripTab();
@@ -393,7 +423,7 @@ public class PanelFitTest
 			assertEquals(BOSS.getId(), ((BossOption) selector.getSelectedItem()).getId());
 			assertNull(find(panel, ProfitGoalCard.class));
 			panel.selectTab(TrackerPanel.LIFETIME);
-			assertNull(find(panel, JButton.class, b -> "Customise...".equals(b.getText())));
+			assertNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
 			// Lifetime says what RuneLite's records have for the boss beside the tracked totals
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("All-time: KC 12,345")));
 
@@ -634,6 +664,9 @@ public class PanelFitTest
 				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)",
 					"Thermonuclear Smoke Devil", 99_999, 0, 0)))
 			.pets(pets)
+			.combatTasks(9_999)
+			.logSlots(1_699)
+			.logSlotsMax(1_699)
 			.build();
 		HomeView.Period period = new HomeView.Period(9_999, 99_999, -12_400_000_000L, 12_600_000L);
 		return HomeView.builder()
@@ -868,6 +901,24 @@ public class PanelFitTest
 	private static class NoActions implements PanelActions
 	{
 		private boolean tiles;
+		private boolean homeTiles = true;
+
+		@Override
+		public void previewCards(java.time.YearMonth month, java.util.function.Consumer<CardPreviews> then)
+		{
+		}
+
+		@Override
+		public boolean homeDropsAsTiles()
+		{
+			return homeTiles;
+		}
+
+		@Override
+		public void setHomeDropsAsTiles(boolean tiles)
+		{
+			homeTiles = tiles;
+		}
 
 		@Override
 		public void shareWrappedMonth(java.time.YearMonth month)

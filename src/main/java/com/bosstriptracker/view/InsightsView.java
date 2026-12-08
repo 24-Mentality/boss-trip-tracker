@@ -21,10 +21,10 @@ public class InsightsView
 	public enum RecordKind
 	{
 		MOST_PROFIT("Most profitable trip"),
-		BEST_GP_HOUR("Best net GP/hr"),
+		BEST_GP_HOUR("Highest net GP/hr on a trip"),
 		CHEAPEST("Cheapest per %s"),
-		MOST_KILLS("Most %s in a trip"),
-		DEATHLESS("Longest run without a death"),
+		MOST_KILLS("Most %s in one trip"),
+		DEATHLESS("Longest run without dying"),
 		FASTEST("Fastest %s");
 
 		private final String label;

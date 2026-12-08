@@ -59,8 +59,8 @@ public class HomePanelTest
 	public void anAllTimeBossAndDropAreWordedAsOnTheCard()
 	{
 		AllTimePvm.Boss boss = new AllTimePvm.Boss("Vorkath", 0, 0, 4_342, 33, 330_000, 79.2);
-		assertEquals("4,342 kills · 10K a kill", HomePanel.lootDetail(boss));
-		assertEquals("1 kill · 0 a kill", HomePanel.lootDetail(new AllTimePvm.Boss("Nex", 0, 0, 1, 0, 0, null)));
+		assertEquals("4,342 kills · 10K per kill", HomePanel.lootDetail(boss));
+		assertEquals("1 kill · 0 per kill", HomePanel.lootDetail(new AllTimePvm.Boss("Nex", 0, 0, 1, 0, 0, null)));
 		assertEquals("x6 · 92M each · Maggot King",
 			HomePanel.dropDetail(new AllTimePvm.DropLine(33634, "Elder venator fang", 6, 92_000_000, "Maggot King")));
 		assertEquals("Vorkath", HomePanel.dropDetail(new AllTimePvm.DropLine(1, "Draconic visage", 1, 2_000_000, "Vorkath")));
@@ -137,10 +137,33 @@ public class HomePanelTest
 		String[] cut = DropTiles.wrap(metrics, "Enhanced crystal weapon seed", 10 * letter);
 		assertEquals("Enhanced", cut[0]);
 		assertTrue(cut[1], cut[1].endsWith("..") && metrics.stringWidth(cut[1]) <= 10 * letter);
-		assertEquals(0, DropTiles.height(0));
-		// Two to a row
-		assertEquals(DropTiles.TILE_HEIGHT, DropTiles.height(2));
-		assertTrue(DropTiles.height(6) > 3 * DropTiles.TILE_HEIGHT && DropTiles.height(6) < 4 * DropTiles.TILE_HEIGHT);
+	}
+
+	/**
+	 * A card's tiles are two to a row, each row as tall as its tile with the most lines: the figure, the name and the
+	 * boss, with a line more where a name has to break.
+	 */
+	@Test
+	public void aCardsTilesAreAsTallAsTheirLines()
+	{
+		java.awt.Graphics2D g = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB).createGraphics();
+		java.awt.Font small = net.runelite.client.ui.FontManager.getRunescapeSmallFont();
+		DropTiles.Tile brief = new DropTiles.Tile(1, 1, 5_000_000L, "Dragon axe", "Vorkath");
+		DropTiles.Tile longer = new DropTiles.Tile(2, 3, 900_000_000L, "Tumeken's shadow (uncharged)", "Tombs of Amascut");
+		assertEquals(0, DropTiles.height(g, small, java.util.Collections.emptyList(), 16, 284));
+		int one = DropTiles.height(g, small, java.util.Arrays.asList(brief, brief), 16, 284);
+		// Two tiles in the room one and a half lines of the list take (a line is 30)
+		assertTrue(one + " px", one >= 29 && one <= 44);
+		// Six ordinary drops as tiles are shorter than the six lines of the list
+		assertTrue(3 * one + 2 * 4 < 6 * 30);
+		int broken = DropTiles.height(g, small, java.util.Arrays.asList(brief, longer), 16, 284);
+		assertEquals(one + 11, broken);
+		// Three rows and the two gaps between them
+		assertEquals(3 * one + 2 * 4, DropTiles.height(g, small, java.util.Collections.nCopies(6, brief), 16, 284));
+		assertEquals(3 * one + 2 * 4, DropTiles.height(g, small, java.util.Collections.nCopies(5, brief), 16, 284));
+		// A drop with no boss known is a line shorter, but never shorter than its icon
+		assertTrue(DropTiles.height(g, small, java.util.Collections.singletonList(new DropTiles.Tile(1, 1, 1, "Dragon axe", null)), 16, 284) >= 29);
+		g.dispose();
 	}
 
 	@Test

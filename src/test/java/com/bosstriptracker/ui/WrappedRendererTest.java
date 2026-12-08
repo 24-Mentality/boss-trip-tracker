@@ -111,12 +111,12 @@ public class WrappedRendererTest
 			renderer.render(without, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight());
 		assertEquals(0, renderer.getTruncations());
 		// When tracking began and what the tracked loot is valued at are said under it, not in the header
-		assertEquals("Tracked since 27 Sep. Tracked loot at the GE price when it dropped.", renderer.basis(with));
+		assertEquals("Tracked since 27 Sep 2026. Tracked loot at the GE price when it dropped.", renderer.basis(with));
 		assertEquals("Tracked loot at the GE price when it dropped.", renderer.basis(with.toBuilder().trackedSince(null).build()));
 		assertEquals("", renderer.basis(with.toBuilder().trackedSince(null).valuedAt(null).build()));
-		// The list of bosses is marked on every card, as the header's kills and loot are
-		assertEquals("Loot by boss*", WrappedRenderer.LOOT_TITLE);
-		assertTrue(WrappedRenderer.RECORDS_NOTE.startsWith("* "));
+		// No asterisks on a card: the footnote says in words what the "All" figures count
+		assertEquals("Loot by boss", WrappedRenderer.LOOT_TITLE);
+		assertTrue(WrappedRenderer.RECORDS_NOTE.startsWith("All kills, All loot"));
 	}
 
 	/**
@@ -136,25 +136,33 @@ public class WrappedRendererTest
 	}
 
 	/**
-	 * Laid out wide, the same card has its sections side by side: nothing is cut short, and far more of it survives a
-	 * chat's preview than of the tall card.
+	 * Laid out wide, the same card has its sections side by side in two columns: nothing is cut short, it is shorter
+	 * than the tall card, and it is the same width whatever is on it.
 	 */
 	@Test
-	public void aWideCardShowsLargerInAPreview() throws Exception
+	public void aWideCardIsTwoColumnsWhateverIsOnIt() throws Exception
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		BufferedImage tall = tall(renderer, full(), WrappedRendererTest::placeholderIcon);
 		BufferedImage wide = renderer.render(full(), CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null);
 		ImageIO.write(wide, "PNG", new File("build/wrapped-wide-preview.png"));
 		assertEquals(0, renderer.getTruncations());
-		assertTrue(wide.getWidth() > tall.getWidth() && wide.getHeight() < tall.getHeight());
-		assertEquals(0, (wide.getWidth() - 2 * 8) % (2 * 292));
-		assertTrue(CardColumns.previewScale(wide.getWidth(), wide.getHeight())
-			> 1.5 * CardColumns.previewScale(tall.getWidth(), tall.getHeight()));
-		// A card with little on it stays one column
+		assertEquals(WIDE, wide.getWidth());
+		assertTrue(wide.getHeight() < tall.getHeight());
+		// A card with every highlight there is, and one with little on it, are as wide: only the length differs
+		BufferedImage heavy = renderer.render(full().toBuilder().facts(everyFact()).build(), CardShape.WIDE,
+			WrappedRendererTest::placeholderIcon, id -> null);
+		assertEquals(WIDE, heavy.getWidth());
 		Wrapped bare = full().without(EnumSet.allOf(WrappedSection.class)).toBuilder().recordLoot(0).recordKills(0).build();
-		assertEquals(600, renderer.render(bare, CardShape.WIDE, id -> null, id -> null).getWidth());
+		assertEquals(WIDE, renderer.render(bare, CardShape.WIDE, id -> null, id -> null).getWidth());
+		assertEquals(WIDE, renderer.render(full().toBuilder().year(true).title("2026 Wrapped").build().withDropTiles(true), CardShape.WIDE,
+			WrappedRendererTest::placeholderIcon, id -> null).getWidth());
 	}
+
+	/**
+	 * Two columns of 292 and the card's edge, drawn at twice the size: the width of every wide card.
+	 */
+	private static final int WIDE = 2 * (2 * 292 + 8);
 
 	/**
 	 * Every boss row has an icon, a boss this plugin doesn't track from the hiscores, and the card draws exactly the
@@ -278,12 +286,11 @@ public class WrappedRendererTest
 			assertEquals(list.getWidth(), tiles.getWidth());
 			BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)), shape,
 				WrappedRendererTest::placeholderIcon, id -> null);
-			// (a wide card may lay its columns out anew, so only the one-column card is sure to be shorter)
-			assertTrue(shape != CardShape.TALL || noStrip.getHeight() < list.getHeight());
+			assertTrue(noStrip.getHeight() < list.getHeight());
 		}
-		assertEquals("Drop of the month*", WrappedRenderer.dropCaption(card));
-		assertEquals("Drop of the year*", WrappedRenderer.dropCaption(card.toBuilder().year(true).build()));
-		assertEquals("Most valuable drops*", WrappedRenderer.DROPS_TITLE);
+		assertEquals("Drop of the month", WrappedRenderer.dropCaption(card));
+		assertEquals("Drop of the year", WrappedRenderer.dropCaption(card.toBuilder().year(true).build()));
+		assertEquals("Most valuable drops", WrappedRenderer.DROPS_TITLE);
 		assertTrue(renderer.itemIcons(card).contains(303));
 	}
 
@@ -317,7 +324,7 @@ public class WrappedRendererTest
 		captions = renderer.highlightCaptions(g, all.without(hidden));
 		List<String> inReserve = Arrays.asList("Most hiscore ranks gained · now rank 1,234,567",
 			"Best hiscore rank · rank 1,234,567",
-			"New collection log slots · 12", "Loot for every GP spent", "Kill count milestone passed");
+			"New collection log slots · 12", "Loot for every GP spent", "KC milestone passed");
 		List<String> next = new ArrayList<>(inReserve);
 		next.addAll(Arrays.asList("Most of one unique · Thermonuclear Smoke Devil", "Potions drunk · 1,234,567 doses",
 			"Most profitable weekday"));
@@ -330,7 +337,7 @@ public class WrappedRendererTest
 			WrappedSection.POTIONS_DRUNK, WrappedSection.BEST_WEEKDAY));
 		assertEquals(Arrays.asList("Most used weapon", "Driest streak · 1 in 1,235 go this long without a unique",
 			"Longest run without dying", "Most profitable day",
-			"First killed in September 2026 · 12 bosses", "Highest GP/hr on a trip", "Most delves in one trip · 25 Sep"),
+			"First killed in September 2026 · 12 bosses", "Highest net GP/hr on a trip", "Most delves in one trip · 25 Sep"),
 			renderer.highlightCaptions(g, all.without(hidden)));
 		assertTrue(renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden)).isEmpty());
 		g.dispose();
@@ -375,7 +382,7 @@ public class WrappedRendererTest
 			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name("Maggot King").amount(1_000).words(KILLS).build())).build();
 		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
 		assertEquals(Arrays.asList("Most profitable boss per hour", "Most profitable trip",
-			"Most spent on one supply", "Most deaths at one boss", "Kill count milestone passed"),
+			"Most spent on one supply", "Most deaths at one boss", "KC milestone passed"),
 			renderer.highlightCaptions(g, card.without(WrappedSection.defaults())));
 		g.dispose();
 	}
@@ -432,8 +439,8 @@ public class WrappedRendererTest
 	public void hoursReadAsHoursAndMinutes()
 	{
 		assertEquals("45m", WrappedRenderer.hours(45 * 60_000L + 59_000));
-		assertEquals("1h 00m", WrappedRenderer.hours(3_600_000L));
-		assertEquals("1,234h 05m", WrappedRenderer.hours(1_234 * 3_600_000L + 5 * 60_000L));
+		assertEquals("1h 0m", WrappedRenderer.hours(3_600_000L));
+		assertEquals("1,234h 5m", WrappedRenderer.hours(1_234 * 3_600_000L + 5 * 60_000L));
 	}
 
 	private static Wrapped full()

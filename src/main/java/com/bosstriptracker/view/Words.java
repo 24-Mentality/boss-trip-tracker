@@ -47,14 +47,6 @@ public class Words
 		return String.format(Locale.ROOT, "%,d %s", n, n == 1 ? unit : units());
 	}
 
-	/**
-	 * A short count for streaks: "1,234 kc", or "1,234 raids" for a raid.
-	 */
-	public String kc(long n)
-	{
-		return "kill".equals(unit) ? String.format(Locale.ROOT, "%,d kc", n) : count(n);
-	}
-
 	public static Words of(BossDefinition boss)
 	{
 		return new Words(boss.getUnitNoun(), boss.getAreaNoun());

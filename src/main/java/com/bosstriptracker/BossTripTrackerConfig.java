@@ -71,12 +71,14 @@ public interface BossTripTrackerConfig extends Config
 	)
 	String screenshotSection = "screenshots";
 
-	@ConfigSection(
-		name = "Death recap",
-		description = "A look back at the seconds before a death on a trip, shown after the trip has ended",
-		position = 8,
-		closedByDefault = true
-	)
+	/**
+	 * The death recap and its replay are paused (the user, 2026-12-08: "Pause the death recap for now until we've
+	 * thought about it more after the PR"): nothing is recorded, saved or shown, and its settings are hidden. Their keys
+	 * stay as they are, so turning it back on keeps what players had chosen. To bring it back: set this to true and put
+	 * the section's @ConfigSection back (name "Death recap", position 8, closed by default).
+	 */
+	boolean DEATH_RECAP_ON = false;
+
 	String deathRecapSection = "deathRecap";
 
 	@ConfigItem(
@@ -86,7 +88,8 @@ public interface BossTripTrackerConfig extends Config
 			+ " 12 seconds before, to look at on the trip's card once the trip has ended. Nothing is shown while you"
 			+ " fight. The newest 20 are kept.",
 		section = deathRecapSection,
-		position = 0
+		position = 0,
+		hidden = !DEATH_RECAP_ON
 	)
 	default boolean deathRecap()
 	{
@@ -102,7 +105,8 @@ public interface BossTripTrackerConfig extends Config
 			+ " it reads the whole game frame once a tick, which can cost a few frames per second with the GPU plugin"
 			+ " on.",
 		section = deathRecapSection,
-		position = 1
+		position = 1,
+		hidden = !DEATH_RECAP_ON
 	)
 	default boolean deathReplay()
 	{
@@ -115,7 +119,8 @@ public interface BossTripTrackerConfig extends Config
 		description = "Cover the chatbox, split private chat and the friends, chat-channel and clan lists in the"
 			+ " replay's pictures, so no one's name or message ends up in a file you might share",
 		section = deathRecapSection,
-		position = 2
+		position = 2,
+		hidden = !DEATH_RECAP_ON
 	)
 	default boolean deathReplayHideChat()
 	{
@@ -309,7 +314,7 @@ public interface BossTripTrackerConfig extends Config
 		keyName = "openPanelOnEntry",
 		name = "Open panel on entry",
 		description = "Open this plugin's side panel on the boss's Trip tab when you enter a tracked boss's area."
-			+ " Which bosses do is chosen on the panel's Home page (Opens on entry: Change).",
+			+ " Which bosses do is chosen on the panel's Home page: click a boss's icon under Bosses.",
 		section = displaySection,
 		position = 0
 	)

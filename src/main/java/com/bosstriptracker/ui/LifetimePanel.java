@@ -53,12 +53,12 @@ class LifetimePanel extends JPanel
 	private final SectionStates sectionStates;
 	private final StatCell trips = new StatCell("Trips", false);
 	private final StatCell kills = new StatCell("Kills", false);
-	private final StatCell time = new StatCell("Time", false);
+	private final StatCell time = new StatCell("PvM time", false);
 	private final StatCell averageKill = new StatCell("Avg kill", false);
 	private final StatCell loot = new StatCell("Loot", false);
 	private final StatCell costs = new StatCell("Costs", false);
-	private final StatCell net = new StatCell("Net", true);
-	private final StatCell gpPerHour = new StatCell("GP/hr", true);
+	private final StatCell net = new StatCell("Net profit", true);
+	private final StatCell gpPerHour = new StatCell("Net GP/hr", true);
 	private final StatCell deaths = new StatCell("Deaths", false);
 	private final JLabel details = new JLabel();
 	private final JLabel todayValue = new JLabel();
@@ -72,7 +72,7 @@ class LifetimePanel extends JPanel
 	private final DropChancesCard dropChances;
 	private final InfoCard eggCard = new InfoCard("Eggs popped");
 	private final InfoCard polishCard = new InfoCard("Polish results");
-	private final InfoCard onRateCard = new InfoCard("GP/hr on rate");
+	private final InfoCard onRateCard = new InfoCard("Net GP/hr on rate");
 	private final InfoCard setupsCard = new InfoCard("Setups");
 	private List<Setups.Row> shownSetups;
 	private final InfoCard recordsCard = new InfoCard("Records");
@@ -88,10 +88,10 @@ class LifetimePanel extends JPanel
 	 * Saved with the collapsed sections: whether the log forecast counts the pet and the page's other slots.
 	 */
 	private static final String FORECAST_WHOLE_LOG = "lifetime.logForecastWhole";
-	private final JButton exportCsvButton = new JButton("Export CSV");
-	private final JButton exportJsonButton = new JButton("Export JSON");
-	private final JButton importJsonButton = new JButton("Import JSON");
-	private final JButton clearButton = new JButton("Clear all");
+	private final JButton exportCsvButton = new JButton("Export CSV...");
+	private final JButton exportJsonButton = new JButton("Export JSON...");
+	private final JButton importJsonButton = new JButton("Import JSON...");
+	private final JButton clearButton = new JButton("Clear all...");
 
 	private LifetimeView view;
 	private BossDefinition boss;
@@ -291,7 +291,7 @@ class LifetimePanel extends JPanel
 
 		trips.setValue(String.valueOf(view.getTrips()));
 		kills.setValue(String.valueOf(view.getKills()));
-		time.setValue(UiFormat.duration(view.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR,
+		time.setValue(UiFormat.hoursShort(view.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR,
 			"Time spent in the " + area + " across all trips (idle time left out).");
 		averageKill.setValue(UiFormat.killTime(view.getAverageKillMs()));
 		loot.setValue(UiFormat.gp(view.getLootValue()), ColorScheme.LIGHT_GRAY_COLOR,
@@ -317,7 +317,7 @@ class LifetimePanel extends JPanel
 			allTimeNote.setToolTipText(UiFormat.tooltip(allTimeHelp(view, words)));
 		}
 
-		String pets = view.getPets() > 0 ? "Pets " + view.getPets() : "";
+		String pets = view.getPets() > 0 ? "Pets: " + view.getPets() : "";
 		details.setText(view.getChoiceSummary().isEmpty() ? pets
 			: view.getChoiceSummary() + (pets.isEmpty() ? "" : " · " + pets));
 
@@ -379,10 +379,10 @@ class LifetimePanel extends JPanel
 			DrynessView.AllTime record = view.getDryness().getAllTime();
 			int recordKills = record == null ? 0 : record.getLootKills();
 			long value = view.getAllTimeLootValue();
-			stats.add(SectionStat.of("Total GP", UiFormat.gp(value),
+			stats.add(SectionStat.of("All loot", UiFormat.gp(value),
 				UiFormat.fullGp(value) + " at today's prices: everything in RuneLite's Loot Tracker record."));
-			stats.add(SectionStat.of("GP/" + Words.of(boss).unitTitle(), UiFormat.gp(recordKills > 0 ? value / recordKills : 0),
-				"Total GP divided by the " + String.format(Locale.ROOT, "%,d", recordKills) + " " + killsName
+			stats.add(SectionStat.of("GP/" + Words.of(boss).getUnit(), UiFormat.gp(recordKills > 0 ? value / recordKills : 0),
+				"All loot divided by the " + String.format(Locale.ROOT, "%,d", recordKills) + " " + killsName
 					+ " in the record."));
 			if (view.getAllTimeSince() > 0)
 			{
@@ -393,10 +393,10 @@ class LifetimePanel extends JPanel
 		else
 		{
 			long value = view.getLootValue();
-			stats.add(SectionStat.of("Total GP", UiFormat.gp(value),
+			stats.add(SectionStat.of("Loot", UiFormat.gp(value),
 				UiFormat.fullGp(value) + " at the prices recorded when each drop came in."));
-			stats.add(SectionStat.of("GP/" + Words.of(boss).unitTitle(), UiFormat.gp(view.getKills() > 0 ? value / view.getKills() : 0),
-				"Total GP divided by the " + Words.of(boss).count(view.getKills()) + " tracked."));
+			stats.add(SectionStat.of("GP/" + Words.of(boss).getUnit(), UiFormat.gp(view.getKills() > 0 ? value / view.getKills() : 0),
+				"Loot divided by the " + Words.of(boss).count(view.getKills()) + " tracked."));
 		}
 		stats.addAll(TripDetails.categoryStats(categories));
 
@@ -422,7 +422,7 @@ class LifetimePanel extends JPanel
 
 		List<SectionStat> stats = new ArrayList<>();
 		stats.add(trackedStat(view));
-		stats.add(SectionStat.of("Total GP", UiFormat.gp(view.getSupplyCost()),
+		stats.add(SectionStat.of("Supplies", UiFormat.gp(view.getSupplyCost()),
 			"Everything used up across the trips this plugin tracked (RuneLite doesn't record supplies, so there's no"
 				+ " all-time count). Dropped items and death costs are counted separately under Costs."));
 		for (SupplyCategory category : view.getSupplyCategories())
@@ -434,7 +434,7 @@ class LifetimePanel extends JPanel
 			view.getSupplies(), "No supplies tracked yet", stats)));
 		if (!view.getDropped().isEmpty())
 		{
-			List<SectionStat> droppedStats = Arrays.asList(trackedStat(view), SectionStat.of("Total GP",
+			List<SectionStat> droppedStats = Arrays.asList(trackedStat(view), SectionStat.of("Dropped",
 				UiFormat.gp(view.getDroppedCost()), "Items dropped and left behind across all trips, at GE price."));
 			suppliesHolder.add(section(new ItemSection(itemManager, sectionStates, "lifetime.dropped", true, "All dropped",
 				view.getDropped(), null, droppedStats)));
@@ -595,12 +595,12 @@ class LifetimePanel extends JPanel
 			}
 			popped += tier.getPopped();
 			eggRows.add(new String[]{tier.getName() + ": " + String.format(Locale.ROOT, "%,d", tier.getPopped())
-				+ (tier.getPets() > 0 ? " · pets " + tier.getPets() : ""),
+				+ (tier.getPets() > 0 ? " · pets: " + tier.getPets() : ""),
 				"Popped, with a 1/" + Math.round(1 / tier.getPetRate()) + " pet chance each."});
 		}
 		eggRows.add(popped == 0 ? new String[]{"No eggs popped yet", null}
 			: new String[]{"Egg pet chance: " + percent(dryness.getEggPetChance())
-			+ (dryness.getPetsFromEggs() > 0 ? " · pets " + dryness.getPetsFromEggs() : ""),
+			+ (dryness.getPetsFromEggs() > 0 ? " · pets: " + dryness.getPetsFromEggs() : ""),
 			"Chance of at least one pet from all the eggs popped so far."});
 		eggCard.setRows(eggRows);
 	}

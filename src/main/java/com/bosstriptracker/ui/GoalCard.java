@@ -23,7 +23,7 @@ import net.runelite.client.util.AsyncBufferedImage;
 import net.runelite.client.util.ImageUtil;
 
 /**
- * Kill goal progress in the style of RuneLite's XP tracker: the boss icon, KPH / Kills Done / TTG /
+ * Kill goal progress in the style of RuneLite's XP tracker: the boss icon, KPH / Kills done / TTG /
  * Kills Left, and a progress bar with the percentage.
  */
 class GoalCard extends JPanel
@@ -253,8 +253,8 @@ class GoalCard extends JPanel
 		// Time-based values are greyed while paused
 		Color clock = paused ? UiFormat.MUTED_TEXT : null;
 		UiFormat.setText(kph, UiFormat.pair("KPH", kphValue, clock));
-		UiFormat.setText(done, UiFormat.pair(words.unitsTitle() + " Done", doneValue));
+		UiFormat.setText(done, UiFormat.pair(words.unitsTitle() + " done", doneValue));
 		UiFormat.setText(ttg, UiFormat.pair("TTG", ttgValue, clock));
-		UiFormat.setText(left, UiFormat.pair(words.unitsTitle() + " Left", leftValue));
+		UiFormat.setText(left, UiFormat.pair(words.unitsTitle() + " left", leftValue));
 	}
 }

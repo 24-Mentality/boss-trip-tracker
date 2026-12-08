@@ -22,14 +22,14 @@ import net.runelite.client.ui.ColorScheme;
  */
 class TripSummaryCard extends JPanel
 {
-	private final StatCell time = new StatCell("Time", false)
+	private final StatCell time = new StatCell("Trip time", false)
 		.help("Time spent inside the lair this trip. Time outside (banking, logged out) and time paused with the Pause"
 			+ " button isn't counted.");
 	private final StatCell kills = new StatCell("Kills", false)
 		.help("Kills this trip, from the game's kill-count message.");
 	private final StatCell averageKill = new StatCell("Avg kill", false)
 		.help("Average of the game's \"Fight duration\" for this trip's kills.");
-	private final StatCell fastestKill = new StatCell("PB", false)
+	private final StatCell fastestKill = new StatCell("Trip best", false)
 		.help("This trip's fastest kill (shortest \"Fight duration\"), not your all-time personal best.");
 	/**
 	 * Live timer for the kill in progress, or the last kill's time between kills.

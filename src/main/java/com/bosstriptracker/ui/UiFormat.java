@@ -22,8 +22,8 @@ final class UiFormat
 	static final Color UNIQUE_BORDER = new Color(255, 196, 0);
 	static final Color MUTED_TEXT = ColorScheme.LIGHT_GRAY_COLOR.darker();
 
-	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d MMM, HH:mm");
-	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy");
+	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH);
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
 	private UiFormat()
 	{
@@ -84,6 +84,24 @@ final class UiFormat
 		return hours > 0
 			? String.format("%d:%02d:%02d", hours, minutes, seconds)
 			: String.format("%d:%02d", minutes, seconds);
+	}
+
+	/**
+	 * A total of time: "23h 19m", or "48m" under an hour. A clock ({@link #duration}) is only for a timer still running.
+	 */
+	static String hours(long ms)
+	{
+		long minutes = Math.max(0, ms / 60_000);
+		return minutes >= 60 ? String.format(Locale.ROOT, "%,dh %dm", minutes / 60, minutes % 60) : minutes + "m";
+	}
+
+	/**
+	 * The same where there is less room: from a hundred hours on, the hours alone ("1,234h").
+	 */
+	static String hoursShort(long ms)
+	{
+		long wholeHours = Math.max(0, ms / 3_600_000);
+		return wholeHours >= 100 ? String.format(Locale.ROOT, "%,dh", wholeHours) : hours(ms);
 	}
 
 	static String killTime(Long ms)
@@ -201,5 +219,13 @@ final class UiFormat
 				inheritPopupMenu((Container) child);
 			}
 		}
+	}
+
+	/**
+	 * "13.2%" from 0.1329: one decimal, never rounded up, so a goal reads "100%" only once it is reached.
+	 */
+	public static String percent(double fraction)
+	{
+		return fraction >= 1 ? "100%" : String.format(Locale.ROOT, "%.1f%%", Math.floor(Math.max(0, fraction) * 1000) / 10);
 	}
 }

@@ -101,6 +101,7 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -817,7 +818,20 @@ public class TripTracker
 				luck.add(bossLuck);
 			}
 		}
-		return pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis(), luck);
+		AllTimePvm card = pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis(), luck);
+		return card == null ? null : card.toBuilder().combatTasks(combatTasks()).logSlots(client.getVarpValue(VarPlayerID.COLLECTION_COUNT))
+			.logSlotsMax(client.getVarpValue(VarPlayerID.COLLECTION_COUNT_MAX)).build();
+	}
+
+	/**
+	 * Combat achievement tasks done, every tier together, as the game counts them.
+	 */
+	private int combatTasks()
+	{
+		return client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_EASY) + client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_MEDIUM)
+			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_HARD) + client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_ELITE)
+			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_MASTER)
+			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_GRANDMASTER);
 	}
 
 	/**
@@ -1831,7 +1845,7 @@ public class TripTracker
 	 */
 	private boolean isRecapping()
 	{
-		return s.inArea && s.currentTrip != null && config.deathRecap();
+		return BossTripTrackerConfig.DEATH_RECAP_ON && s.inArea && s.currentTrip != null && config.deathRecap();
 	}
 
 	/**
@@ -2072,7 +2086,7 @@ public class TripTracker
 	 */
 	private void recapDeath(Trip trip, BossDefinition boss, long diedAt, boolean atTickEnd)
 	{
-		if (!config.deathRecap() || deathRecorder.isEmpty())
+		if (!BossTripTrackerConfig.DEATH_RECAP_ON || !config.deathRecap() || deathRecorder.isEmpty())
 		{
 			return;
 		}
@@ -2690,6 +2704,11 @@ public class TripTracker
 		recaps = new ArrayList<>();
 		replays.clear();
 		viewBuilder.setRecaps(recaps, replays);
+		// Paused: recaps already saved stay on disk, unread and unshown
+		if (!BossTripTrackerConfig.DEATH_RECAP_ON)
+		{
+			return;
+		}
 		recapStore.load(hash, (loaded, loadedReplays) -> clientThread.invokeLater(() ->
 		{
 			if (hash == s.accountHash)
@@ -3097,7 +3116,9 @@ public class TripTracker
 			return null;
 		}
 		boolean readable = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded();
-		String key = s.historyVersion + "/" + recordsVersion + "/" + readable + "/" + LocalDate.now();
+		// The game's task and log slot counts can arrive after login, and change without a trip
+		String key = s.historyVersion + "/" + recordsVersion + "/" + readable + "/" + LocalDate.now()
+			+ (readable ? "/" + combatTasks() + "/" + client.getVarpValue(VarPlayerID.COLLECTION_COUNT) : "");
 		if (homeCache == null || !key.equals(homeCacheKey) || homeValuation != valuation)
 		{
 			List<Wrapped.Source> sources = new ArrayList<>();

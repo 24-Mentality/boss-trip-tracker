@@ -121,6 +121,20 @@ public class ShareCardExporter
 	}
 
 	/**
+	 * Loads every icon the preview's cards draw. Call on the Swing thread; {@code then} runs on it once they have loaded,
+	 * or after a short wait.
+	 */
+	public void loadIcons(CardPreviews previews, Runnable then)
+	{
+		withIcons(previews.itemIcons(), previews.spriteIcons(), icons ->
+		{
+			previews.items.putAll(icons.items);
+			previews.sprites.putAll(icons.sprites);
+			then.run();
+		});
+	}
+
+	/**
 	 * Copies and saves a death recap card. Call on the Swing thread.
 	 */
 	public void share(DeathRecapView recap, Consumer<String> onMessage, Consumer<String> onNotice)
@@ -299,7 +313,7 @@ public class ShareCardExporter
 			onMessage.accept("The clipboard is busy; try again.");
 			return;
 		}
-		onNotice.accept("Copied to clipboard");
+		onNotice.accept("Copied to the clipboard");
 		if (missingIcons > 0)
 		{
 			onMessage.accept(missingIcons + (missingIcons == 1 ? " icon hadn't" : " icons hadn't") + " loaded when the card was drawn, so"
@@ -314,19 +328,19 @@ public class ShareCardExporter
 				// The screenshot utility refuses on the login screen, and the chat isn't visible there either
 				if (client.getGameState() != GameState.LOGGED_IN)
 				{
-					SwingUtilities.invokeLater(() -> onMessage.accept("Copied to the clipboard. Log in to also save it to"
+					SwingUtilities.invokeLater(() -> onMessage.accept("Copied to the clipboard. Log in to also save it in"
 						+ " your screenshots folder."));
 					return;
 				}
 				imageCapture.saveScreenshot(image, fileName, folder, false, false);
-				SwingUtilities.invokeLater(() -> onNotice.accept("Copied · saved in " + folderName));
+				SwingUtilities.invokeLater(() -> onNotice.accept("Copied to the clipboard · saved in " + folderName));
 				chatMessageManager.queue(QueuedMessage.builder()
 					.type(ChatMessageType.GAMEMESSAGE)
 					.runeLiteFormattedMessage(new ChatMessageBuilder()
 						.append(ChatColorType.HIGHLIGHT)
 						.append(what)
 						.append(ChatColorType.NORMAL)
-						.append(" saved to your screenshots folder (" + shown(folder) + ") and copied to your clipboard.")
+						.append(" copied to the clipboard and saved in your screenshots folder (" + shown(folder) + ").")
 						.build())
 					.build());
 			});

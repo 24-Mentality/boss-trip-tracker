@@ -17,10 +17,10 @@ public class SetupRowsTest
 		List<String[]> rows = InsightRows.setups(Arrays.asList(
 			new Setups.Row("Elder maul + Eye of Ayak", true, 12, 310, 10 * 3_600_000L, 123_400_000, 14_260_000),
 			new Setups.Row(Setups.UNKNOWN, false, 1, 3, 3_600_000L, -50_000, 90_000)), Words.KILLS, text -> text.length() * 6);
-		assertEquals(Arrays.asList("Elder maul + Eye of Ayak", "GP/hr: 12.3M · Kills/hr: 31.0", "Cost/kill: 46K · 12 trips",
-			"Not recorded", "GP/hr: -50K · Kills/hr: 3.0", "Cost/kill: 30K · 1 trip"),
+		assertEquals(Arrays.asList("Elder maul + Eye of Ayak", "Net GP/hr: 12.3M · Kills/hr: 31.0", "Costs/kill: 46K · 12 trips",
+			"Not recorded", "Net GP/hr: -50K · Kills/hr: 3.0", "Costs/kill: 30K · 1 trip"),
 			rows.stream().map(row -> row[0].replaceAll("<[^>]+>", "")).collect(Collectors.toList()));
-		assertTrue(rows.get(0)[1].contains("12 trips, 310 kills over 10h 00m of fighting"));
+		assertTrue(rows.get(0)[1].contains("12 trips, 310 kills over 10h 0m of fighting"));
 		assertTrue(rows.get(0)[1].contains("Click to show only these trips."));
 		assertTrue(rows.get(3)[1].startsWith("Trips from before the plugin recorded which weapons"));
 	}
@@ -37,6 +37,6 @@ public class SetupRowsTest
 		// The whole name is in the tooltip
 		assertTrue(rows.get(0)[1].startsWith(name));
 		assertTrue(rows.get(1)[0].contains("Raids/hr"));
-		assertTrue(rows.get(2)[0].contains("Cost/raid"));
+		assertTrue(rows.get(2)[0].contains("Costs/raid"));
 	}
 }

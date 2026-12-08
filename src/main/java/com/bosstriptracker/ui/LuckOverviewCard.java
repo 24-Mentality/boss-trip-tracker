@@ -46,7 +46,7 @@ class LuckOverviewCard extends JPanel
 	private static final int MAX_IN_ROW = 3;
 
 	private final ItemManager itemManager;
-	private final JLabel title = new JLabel("Luck Status:");
+	private final JLabel title = new JLabel("Luck:");
 	private final JLabel tier = new JLabel();
 	private final JLabel source = new JLabel();
 	private final JLabel uniques = statLabel();
@@ -227,7 +227,7 @@ class LuckOverviewCard extends JPanel
 			tier.setText(luck.getTier().getLabel());
 			tier.setForeground(UiFormat.tierColor(luck.getTier()));
 		}
-		// On the title too, so hovering "Luck Status:" explains the tiers
+		// On the title too, so hovering "Luck:" explains the tiers
 		String help = luck.getTier() == null ? UiFormat.tooltip("No tier until there are " + words.units() + " to compare.") : luck.tierHelp();
 		tier.setToolTipText(help);
 		title.setToolTipText(help);
@@ -247,7 +247,7 @@ class LuckOverviewCard extends JPanel
 		set(uniques, "Uniques", luck.getReceived() + " / " + expected, null, luck.isRatesPending()
 			? "Uniques received. Nothing is expected until the drop rates are published."
 			: "Uniques received vs expected.");
-		set(since, "Dry streak", words.kc(dryness.getKillsSinceUnique()), null,
+		set(since, "Dry streak", number(dryness.getKillsSinceUnique()), null,
 			(dryness.isSinceWholeKillCount()
 				? "You haven't had a unique yet (RuneLite's Loot Tracker has none either), so this is your whole kill count"
 				: dryness.isSinceFromGameCount()
@@ -256,14 +256,14 @@ class LuckOverviewCard extends JPanel
 				? String.format(Locale.ROOT, " (KC %,d, as you entered it)", dryness.getLastUniqueKc()) : "")
 				+ (dryness.getLastUniqueKc() != null ? ", by your all-time kill count, so kills done without the plugin"
 				+ " count too" : ""))
-				+ ". Click Last Unique to set the kill count of your last unique.");
-		set(longest, "Worst dry streak", words.kc(dryness.getLongestDryStreak()), null,
+				+ ". Click Last unique to set the kill count of your last unique.");
+		set(longest, "Worst dry streak", number(dryness.getLongestDryStreak()), null,
 			"The longest gap between two of your uniques, by kill count, counting the uniques this plugin tracked and"
 				+ " the kill count you entered for your last unique from before tracking (or the current streak, if"
 				+ " that is longer). When RuneLite's Loot Tracker has no other uniques, the kills before your first"
 				+ " one count too; otherwise earlier uniques aren't known.");
-		set(lastUnique, "Last Unique", dryness.getLastUniqueKc() != null
-				? String.format(Locale.ROOT, "%,d kc", dryness.getLastUniqueKc())
+		set(lastUnique, "Last unique", dryness.getLastUniqueKc() != null
+				? String.format(Locale.ROOT, "KC %,d", dryness.getLastUniqueKc())
 				: dryness.isSinceWholeKillCount() ? "None yet" : "Unknown", null,
 			dryness.getLastUniqueKc() != null
 				? "The kill count of your last unique" + (dryness.isSinceFromEnteredKc() ? ", as you entered it" : "")
@@ -288,7 +288,7 @@ class LuckOverviewCard extends JPanel
 		}
 		if (team)
 		{
-			set(teamDry, "Team dry streak", words.kc(dryness.getTeamDryStreak()), null,
+			set(teamDry, "Team dry streak", number(dryness.getTeamDryStreak()), null,
 				UiFormat.teamDryStreakHelp(dryness.isTeamDryStreakFromGame()));
 		}
 		int dry = dryness.getKillsSinceUnique();
@@ -300,12 +300,12 @@ class LuckOverviewCard extends JPanel
 		}
 		else if (dueIn > 0)
 		{
-			set(due, "Due in", words.kc(dueIn), null, "Kills until the average number of " + words.units()
+			set(due, "Due in", number(dueIn), null, "Kills until the average number of " + words.units()
 				+ " between uniques (1/" + UiFormat.oneIn(luck.getRate()) + ").");
 		}
 		else
 		{
-			set(due, "Overdue", "+" + words.kc(-dueIn), UiFormat.LOSS, "Kills past the average number of "
+			set(due, "Overdue", "+" + number(-dueIn), UiFormat.LOSS, "Kills past the average number of "
 				+ words.units() + " between uniques (1/" + UiFormat.oneIn(luck.getRate()) + "). Each " + words.getUnit()
 				+ " is still the same chance.");
 		}
@@ -383,5 +383,13 @@ class LuckOverviewCard extends JPanel
 	{
 		label.setText(UiFormat.pair(name, value, color));
 		label.setToolTipText(UiFormat.tooltip(help));
+	}
+
+	/**
+	 * A count in a cell, without its unit: the card is narrow, and each cell's tooltip says what it counts.
+	 */
+	private static String number(long n)
+	{
+		return String.format(Locale.ROOT, "%,d", n);
 	}
 }

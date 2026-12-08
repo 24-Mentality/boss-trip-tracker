@@ -183,10 +183,10 @@ class KillChartsPanel extends JPanel
 		heatmap.setYear(year);
 
 		KillCalendar.Totals totals = KillCalendar.totals(kills, now);
-		UiFormat.setText(todayKc, UiFormat.pair("Today", words.kc(totals.getToday())));
-		UiFormat.setText(weekKc, UiFormat.pair("This week", words.kc(totals.getWeek())));
-		UiFormat.setText(monthKc, UiFormat.pair("This month", words.kc(totals.getMonth())));
-		UiFormat.setText(yearKc, UiFormat.pair("This year", words.kc(totals.getYear())));
+		UiFormat.setText(todayKc, UiFormat.pair("Today", number(totals.getToday())));
+		UiFormat.setText(weekKc, UiFormat.pair("This week", number(totals.getWeek())));
+		UiFormat.setText(monthKc, UiFormat.pair("This month", number(totals.getMonth())));
+		UiFormat.setText(yearKc, UiFormat.pair("This year", number(totals.getYear())));
 		setBest(pbWeek, "week", "this week", totals.getBestWeek());
 		setBest(pbMonth, "month", "this month", totals.getBestMonth());
 		setBest(pbYear, "year", "this year", totals.getBestYear());
@@ -196,14 +196,14 @@ class KillChartsPanel extends JPanel
 	}
 
 	/**
-	 * E.g. "PB (week): 200 kc", with the day in the tooltip.
+	 * E.g. "Best day (week): 200": the most in one day, with the day in the tooltip.
 	 */
 	private void setBest(JLabel label, String period, String periodWords, KillCalendar.BestDay best)
 	{
-		UiFormat.setText(label, UiFormat.pair("PB (" + period + ")", best == null ? "-" : words.kc(best.getKills())));
+		UiFormat.setText(label, UiFormat.pair("Best day (" + period + ")", best == null ? "-" : number(best.getKills())));
 		UiFormat.setToolTip(label, UiFormat.tooltip(best == null
 			? "No tracked " + words.units() + " " + periodWords + " yet."
-			: "Most " + words.units() + " in one day " + periodWords + ": " + words.kc(best.getKills()) + ", on "
+			: "Most " + words.units() + " in one day " + periodWords + ": " + words.count(best.getKills()) + ", on "
 				+ KillCalendar.dayName(best.getDay()) + "."));
 	}
 
@@ -302,7 +302,7 @@ class KillChartsPanel extends JPanel
 				return null;
 			}
 			KillCalendar.Bar bar = bars.get(i);
-			return bar.getName() + ": " + words.kc(bar.getKills());
+			return bar.getName() + ": " + words.count(bar.getKills());
 		}
 
 		private int index(int x)
@@ -410,7 +410,7 @@ class KillChartsPanel extends JPanel
 				return null;
 			}
 			int count = kills.getOrDefault(day, 0);
-			return KillCalendar.dayName(day) + ": " + words.kc(count);
+			return KillCalendar.dayName(day) + ": " + words.count(count);
 		}
 
 		@Override
@@ -441,5 +441,13 @@ class KillChartsPanel extends JPanel
 				}
 			}
 		}
+	}
+
+	/**
+	 * A count in a cell, without its unit: the heading says what is counted.
+	 */
+	private static String number(long n)
+	{
+		return String.format(Locale.ROOT, "%,d", n);
 	}
 }

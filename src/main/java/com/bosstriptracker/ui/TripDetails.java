@@ -90,10 +90,10 @@ class TripDetails extends JPanel
 	{
 		long lootPerKill = trip.getKills() > 0 ? trip.getLootValue() / trip.getKills() : 0;
 		List<SectionStat> lootStats = new ArrayList<>();
-		lootStats.add(SectionStat.of("Total GP", UiFormat.gp(trip.getLootValue()),
+		lootStats.add(SectionStat.of("Loot", UiFormat.gp(trip.getLootValue()),
 			UiFormat.fullGp(trip.getLootValue()) + ": everything looted this trip, at the GE prices recorded when each"
 				+ " drop came in, before costs."));
-		lootStats.add(SectionStat.of("GP/" + trip.getWords().unitTitle(), UiFormat.gp(lootPerKill),
+		lootStats.add(SectionStat.of("GP/" + trip.getWords().getUnit(), UiFormat.gp(lootPerKill),
 			"Loot value divided by " + trip.getWords().units() + ": " + UiFormat.fullGp(trip.getLootValue()) + " / "
 				+ trip.getKills() + "."));
 		lootStats.addAll(categoryStats(trip.getLootCategories()));
@@ -103,7 +103,7 @@ class TripDetails extends JPanel
 	private static List<SectionStat> supplyStats(TripView trip)
 	{
 		List<SectionStat> supplyStats = new ArrayList<>();
-		supplyStats.add(SectionStat.of("Total GP", UiFormat.gp(trip.getSupplyCost()),
+		supplyStats.add(SectionStat.of("Supplies", UiFormat.gp(trip.getSupplyCost()),
 			"Everything used up in the " + trip.getWords().getArea() + ": the sum of the categories below (charges, runes, potions, food and other)."
 				+ " Dropped items and death costs are counted separately under Costs."));
 		for (SupplyCategory category : trip.getSupplyCategories())
@@ -116,7 +116,7 @@ class TripDetails extends JPanel
 	private static List<SectionStat> droppedStats(TripView trip)
 	{
 		List<SectionStat> droppedStats = new ArrayList<>();
-		droppedStats.add(SectionStat.of("Total GP", UiFormat.gp(trip.getDroppedCost()),
+		droppedStats.add(SectionStat.of("Dropped", UiFormat.gp(trip.getDroppedCost()),
 			"Items dropped in the " + trip.getWords().getArea() + " and not picked back up before leaving, at GE price. Items under 100 gp are ignored."));
 		return droppedStats;
 	}
@@ -144,7 +144,7 @@ class TripDetails extends JPanel
 		for (int i = 0; i < items.size() && i < MAX_TOOLTIP_ITEMS; i++)
 		{
 			ItemView item = items.get(i);
-			sb.append('\n').append(item.getName()).append(String.format(Locale.ROOT, " x %,d: ", item.getQuantity()))
+			sb.append('\n').append(item.getName()).append(String.format(Locale.ROOT, " x%,d: ", item.getQuantity()))
 				.append(UiFormat.gp(item.getTotalValue()));
 		}
 		if (items.size() > MAX_TOOLTIP_ITEMS)

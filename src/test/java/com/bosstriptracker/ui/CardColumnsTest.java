@@ -1,13 +1,11 @@
 package com.bosstriptracker.ui;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class CardColumnsTest
 {
 	private static final int GAP = 6;
-	private static final int PITCH = 292;
 
 	@Test
 	public void aTallCardIsOneColumn()
@@ -15,18 +13,17 @@ public class CardColumnsTest
 		CardColumns layout = CardColumns.tall(new int[]{100, 174, 174, 310, 76}, GAP);
 		assertEquals(1, layout.getColumns());
 		assertEquals(100 + 174 + 174 + 310 + 76 + 4 * GAP, layout.getHeight());
+		assertEquals(layout.getHeight(), layout.heightOf(0));
 		assertEquals(0, layout.columnOf(4));
 	}
 
 	/**
-	 * A full year's sections: two columns come out nearest a preview's shape, the split the one whose taller column
-	 * is shortest.
+	 * A full year's sections go in two columns, split where the taller column is shortest.
 	 */
 	@Test
-	public void aWideCardTakesTheColumnsThatShowLargestInAPreview()
+	public void aWideCardSplitsWhereItsTallerColumnIsShortest()
 	{
-		int[] heights = {100, 174, 174, 310, 76};
-		CardColumns layout = CardColumns.wide(heights, GAP, PITCH, 8, columns -> 110);
+		CardColumns layout = CardColumns.wide(new int[]{100, 174, 174, 310, 76}, GAP);
 		assertEquals(2, layout.getColumns());
 		// Totals and highlights (416) beside loot, most played and drops (436)
 		assertEquals(174 + 174 + 76 + 2 * GAP, layout.getHeight());
@@ -35,9 +32,8 @@ public class CardColumnsTest
 		assertEquals(1, layout.columnOf(2));
 		assertEquals(0, layout.columnOf(3));
 		assertEquals(1, layout.columnOf(4));
-		double wide = CardColumns.previewScale(2 * PITCH + 8, layout.getHeight() + 110);
-		double tall = CardColumns.previewScale(PITCH + 8, CardColumns.tall(heights, GAP).getHeight() + 110);
-		assertTrue(wide > 1.5 * tall);
+		assertEquals(100 + 310 + GAP, layout.heightOf(0));
+		assertEquals(layout.getHeight(), layout.heightOf(1));
 	}
 
 	/**
@@ -46,7 +42,7 @@ public class CardColumnsTest
 	@Test
 	public void amongEqualSplitsTheBlocksKeepTheirOrder()
 	{
-		CardColumns layout = CardColumns.wide(new int[]{200, 200, 200, 200}, GAP, PITCH, 8, columns -> 110);
+		CardColumns layout = CardColumns.wide(new int[]{200, 200, 200, 200}, GAP);
 		assertEquals(2, layout.getColumns());
 		assertEquals(0, layout.columnOf(0));
 		assertEquals(0, layout.columnOf(1));
@@ -55,21 +51,22 @@ public class CardColumnsTest
 	}
 
 	/**
-	 * A card with little on it already fits a preview: more columns would only shrink it.
+	 * A wide card is two columns whatever is on it, and never more: every wide card is the same width, and one with
+	 * a lot on it is longer.
 	 */
 	@Test
-	public void aShortCardStaysOneColumn()
+	public void aWideCardIsAlwaysTwoColumns()
 	{
-		assertEquals(1, CardColumns.wide(new int[]{78, 60}, GAP, PITCH, 8, columns -> 110).getColumns());
-		assertEquals(1, CardColumns.wide(new int[]{400}, GAP, PITCH, 8, columns -> 110).getColumns());
-		assertEquals(1, CardColumns.wide(new int[0], GAP, PITCH, 8, columns -> 110).getColumns());
-	}
-
-	@Test
-	public void aPictureThatFitsThePreviewKeepsItsSize()
-	{
-		assertEquals(1.0, CardColumns.previewScale(500, 300), 1e-9);
-		assertEquals(0.5, CardColumns.previewScale(1_100, 300), 1e-9);
-		assertEquals(0.25, CardColumns.previewScale(600, 1_400), 1e-9);
+		assertEquals(2, CardColumns.wide(new int[]{78, 60}, GAP).getColumns());
+		assertEquals(78, CardColumns.wide(new int[]{78, 60}, GAP).getHeight());
+		CardColumns one = CardColumns.wide(new int[]{400}, GAP);
+		assertEquals(2, one.getColumns());
+		assertEquals(400, one.getHeight());
+		assertEquals(0, one.heightOf(1));
+		assertEquals(2, CardColumns.wide(new int[0], GAP).getColumns());
+		assertEquals(0, CardColumns.wide(new int[0], GAP).getHeight());
+		CardColumns many = CardColumns.wide(new int[]{300, 300, 300, 300, 300, 300, 300, 300, 300}, GAP);
+		assertEquals(2, many.getColumns());
+		assertEquals(5 * 300 + 4 * GAP, many.getHeight());
 	}
 }

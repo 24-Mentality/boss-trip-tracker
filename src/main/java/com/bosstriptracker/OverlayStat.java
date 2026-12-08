@@ -13,20 +13,20 @@ public enum OverlayStat
 {
 	KILLS_PER_HOUR("Kills per hour (KPH)"),
 	TIME_TO_GOAL("Time to goal (TTG)"),
-	KILLS_DONE("Goal KC done"),
-	KILLS_LEFT("Goal KC left"),
-	CURRENT_KILL("Current KC"),
+	KILLS_DONE("Goal kills done"),
+	KILLS_LEFT("Goal kills left"),
+	CURRENT_KILL("Current kill"),
 	TRIP_TIME("Trip time"),
-	KILLS("Trip KC"),
-	AVERAGE_KILL("Avg KC"),
-	PB("PB (fastest this trip)"),
+	KILLS("Kills this trip"),
+	AVERAGE_KILL("Avg kill"),
+	PB("Trip best (fastest kill)"),
 	NET_PROFIT("Net profit"),
 	NET_GP_PER_HOUR("Net GP/hr"),
 	PROFIT_GOAL("Profit goal"),
-	LUCK("Luck status"),
-	KC_TODAY("KC today"),
-	KC_THIS_WEEK("KC this week"),
-	KC_THIS_MONTH("KC this month");
+	LUCK("Luck"),
+	KC_TODAY("Kills today"),
+	KC_THIS_WEEK("Kills this week"),
+	KC_THIS_MONTH("Kills this month");
 
 	private final String label;
 

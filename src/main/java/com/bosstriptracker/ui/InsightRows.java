@@ -186,10 +186,10 @@ final class InsightRows
 				+ " trip's hits. Click to show only these trips." : "");
 			rows.add(new String[]{"<html><font color='#ffffff'>" + UiFormat.html(name.equals(setup.getName()) ? name : name + "...")
 				+ "</font></html>", tip});
-			rows.add(new String[]{"<html><font color='#a5a5a5'>GP/hr:</font> " + colored(UiFormat.gp(setup.getNetPerHour()),
+			rows.add(new String[]{"<html><font color='#a5a5a5'>Net GP/hr:</font> " + colored(UiFormat.gp(setup.getNetPerHour()),
 				UiFormat.profitColor(setup.getNetPerHour())) + " <font color='#a5a5a5'>· " + words.unitsTitle() + "/hr:</font> "
 				+ colored(String.format(Locale.ROOT, "%.1f", setup.getKillsPerHour()), Color.WHITE) + "</html>", tip});
-			rows.add(new String[]{"<html><font color='#a5a5a5'>Cost/" + words.getUnit() + ":</font> "
+			rows.add(new String[]{"<html><font color='#a5a5a5'>Costs/" + words.getUnit() + ":</font> "
 				+ colored(UiFormat.gp(setup.getCostPerKill()), Color.WHITE) + " <font color='#a5a5a5'>· "
 				+ String.format(Locale.ROOT, "%,d", setup.getTrips()) + (setup.getTrips() == 1 ? " trip" : " trips") + "</font></html>",
 				tip});
@@ -258,10 +258,10 @@ final class InsightRows
 						+ hourCount(view.hours(forecast.getNinetyKills()))),
 						"Fighting time for those " + words.units() + " at your tracked pace of "
 							+ String.format(Locale.ROOT, "%.1f", view.getKillsPerHour()) + " an hour."});
-					rows.add(new String[]{UiFormat.pair("Supplies", UiFormat.gp(view.cost(forecast.getMedianKills())) + " to "
+					rows.add(new String[]{UiFormat.pair("Costs", UiFormat.gp(view.cost(forecast.getMedianKills())) + " to "
 						+ UiFormat.gp(view.cost(forecast.getNinetyKills()))),
 						"Supplies, items left behind and death costs for those " + words.units() + ", at "
-							+ UiFormat.fullGp(Math.round(view.getCostPerKill())) + " a " + words.getUnit() + " as tracked. Loot isn't taken off."});
+							+ UiFormat.fullGp(Math.round(view.getCostPerKill())) + " per " + words.getUnit() + " as tracked. Loot isn't taken off."});
 				}
 			}
 		}

@@ -122,8 +122,8 @@ final class ShareCardRenderer
 		return y + h;
 	}
 
-	private static final String KILL_COUNT = "Kill count";
-	private static final String TOTAL_LOOT = "Total loot";
+	private static final String KILL_COUNT = "KC";
+	private static final String TOTAL_LOOT = "All loot";
 	private static final int HEADER_COLUMN_GAP = 14;
 
 	private static String killCount(ShareCard card)
@@ -181,10 +181,10 @@ final class ShareCardRenderer
 		int left = PAD + INNER;
 		int right = WIDTH - PAD - INNER;
 
-		text(g, bold, TEXT, "Luck Status:", left, y + 17);
+		text(g, bold, TEXT, "Luck:", left, y + 17);
 		if (card.getTier() != null)
 		{
-			text(g, bold, UiFormat.tierColor(card.getTier()), card.getTier().getLabel(), left + width(g, bold, "Luck Status:") + 6, y + 17);
+			text(g, bold, UiFormat.tierColor(card.getTier()), card.getTier().getLabel(), left + width(g, bold, "Luck:") + 6, y + 17);
 		}
 		textRight(g, small, UiFormat.MUTED_TEXT, (card.isAllTime() ? "All-time (Loot Tracker)" : "Tracked " + card.getWords().units())
 			+ (card.isApproximate() ? " · approx." : ""), right, y + 16);
@@ -193,7 +193,7 @@ final class ShareCardRenderer
 			: String.format(Locale.ROOT, card.getUniquesExpected() >= 10 ? "%.1f" : "%.2f", card.getUniquesExpected());
 		int half = (right - left) / 2;
 		pair(g, "Uniques", card.getUniquesReceived() + " / " + expected, left, y + 36);
-		pair(g, "Dry streak", card.getWords().kc(card.getDryKills()), left + half, y + 36);
+		pair(g, "Dry streak", card.getWords().count(card.getDryKills()), left + half, y + 36);
 		if (card.isRatesPending())
 		{
 			// Nothing to compare with until Jagex publishes the table
@@ -201,25 +201,25 @@ final class ShareCardRenderer
 		}
 		else if (card.getDueInKills() > 0)
 		{
-			pair(g, "Next unique due in", card.getWords().kc(card.getDueInKills()), left, y + 54);
+			pair(g, "Due in", card.getWords().count(card.getDueInKills()), left, y + 54);
 		}
 		else
 		{
-			pair(g, "Overdue", "+" + card.getWords().kc(-card.getDueInKills()), UiFormat.LOSS, left, y + 54);
+			pair(g, "Overdue", "+" + card.getWords().count(-card.getDueInKills()), UiFormat.LOSS, left, y + 54);
 		}
 		if (!card.isRatesPending())
 		{
 			pair(g, "Rate", "1/" + UiFormat.oneIn(card.getUniqueRate()), left + half, y + 54);
 		}
-		pair(g, "Worst dry streak", card.getWords().kc(card.getLongestDryStreak()), left, y + 72);
+		pair(g, "Worst dry streak", card.getWords().count(card.getLongestDryStreak()), left, y + 72);
 		if (card.getTeamDryStreak() != null)
 		{
 			// Anyone's purple resets it, unlike the dry streak above
-			pair(g, "Team dry streak", card.getWords().kc(card.getTeamDryStreak()), left + half, y + 72);
+			pair(g, "Team dry streak", card.getWords().count(card.getTeamDryStreak()), left + half, y + 72);
 		}
 		else if (card.getLastUniqueKc() != null)
 		{
-			pair(g, "Last Unique", String.format(Locale.ROOT, "%,d", card.getLastUniqueKc()), left + half, y + 72);
+			pair(g, "Last unique", String.format(Locale.ROOT, "KC %,d", card.getLastUniqueKc()), left + half, y + 72);
 		}
 
 		// One icon and count per unique, then the pet (the detailed card has them in its drop chances)
@@ -329,8 +329,7 @@ final class ShareCardRenderer
 		card(g, y, h);
 		int left = PAD + INNER;
 		int right = WIDTH - PAD - INNER;
-		text(g, bold, TEXT, card.getRecentTrips().isEmpty() ? "Recent trips" : "Last " + card.getRecentTrips().size()
-			+ (card.getRecentTrips().size() == 1 ? " trip" : " trips"), left, y + 17);
+		text(g, bold, TEXT, "Recent trips", left, y + 17);
 		textRight(g, small, UiFormat.MUTED_TEXT, String.format(Locale.ROOT, "%,d trips tracked", card.getTrips()), right, y + 16);
 
 		int row = y + 36;

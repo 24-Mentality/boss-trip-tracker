@@ -13,7 +13,7 @@ public enum LuckTier
 {
 	LUCKY_AS_RUCK("LUCKY AS RUCK"),
 	LUCKY("Lucky"),
-	ON_RATE("On Rate"),
+	ON_RATE("On rate"),
 	DRY("Dry"),
 	DRY_AS_RUCK("DRY AS RUCK"),
 	/**

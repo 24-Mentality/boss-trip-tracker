@@ -12,6 +12,7 @@ import com.bosstriptracker.persistence.HistoryStore;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.tracking.DeathReplay;
 import com.bosstriptracker.tracking.TripTracker;
+import com.bosstriptracker.ui.CardPreviews;
 import com.bosstriptracker.ui.PanelActions;
 import com.bosstriptracker.ui.SectionStates;
 import com.bosstriptracker.ui.ShareCardExporter;
@@ -44,6 +45,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -571,13 +573,25 @@ public class BossTripTrackerPlugin extends Plugin
 	{
 		if (tracked == null)
 		{
-			trackerPanel.showMessage("Wrapped", "Not enough tracked yet: a " + (year ? "year" : "month")
-				+ " needs " + period.getMinTrips() + " finished trips across your bosses.", false);
+			trackerPanel.showMessage("Wrapped", tooFewTrips(period), false);
 			return;
 		}
 		exporter.share(tracked.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage("Wrapped", message, false),
 			notice -> trackerPanel.showNotice(notice + noticeEnd));
 	}
+
+	/**
+	 * Why a period has no Wrapped card.
+	 */
+	private static String tooFewTrips(WrappedPeriod period)
+	{
+		return "Not enough tracked yet: a " + (period.isYear() ? "year" : "month") + " needs " + period.getMinTrips()
+			+ " finished trips across your bosses.";
+	}
+
+	private static final String NO_PRICES = "RuneLite's prices haven't loaded yet, so the loot can't be valued. Try again in a moment.";
+	private static final String NO_RECORDS = "Log in first. The card is made from the boss kill counts and loot RuneLite's Chat"
+		+ " Commands and Loot Tracker plugins have saved for the account, and it has none yet.";
 
 	/**
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
@@ -587,15 +601,12 @@ public class BossTripTrackerPlugin extends Plugin
 	{
 		if (!priced)
 		{
-			trackerPanel.showMessage(AllTimePvm.TITLE, "RuneLite's prices haven't loaded yet, so the loot can't be"
-				+ " valued. Try again in a moment.", false);
+			trackerPanel.showMessage(AllTimePvm.TITLE, NO_PRICES, false);
 			return;
 		}
 		if (read == null)
 		{
-			trackerPanel.showMessage(AllTimePvm.TITLE, "Log in first. The card is made from the boss kill counts and"
-				+ " loot RuneLite's Chat Commands and Loot Tracker plugins have saved for the account, and it has none yet.",
-				false);
+			trackerPanel.showMessage(AllTimePvm.TITLE, NO_RECORDS, false);
 			return;
 		}
 		exporter.share(read.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
@@ -611,10 +622,14 @@ public class BossTripTrackerPlugin extends Plugin
 	 */
 	private static final String WRAPPED_SHAPE_KEY = "wrappedShape";
 	/**
-	 * A hidden setting: "true" when the most valuable drops are drawn as tiles, on Home and on the cards; unset for the
-	 * list. Permanent once released.
+	 * A hidden setting: "true" when the most valuable drops are drawn as tiles on the Wrapped and all-time cards; unset
+	 * for the list. Permanent once released.
 	 */
 	private static final String DROPS_AS_TILES_KEY = "dropsAsTiles";
+	/**
+	 * A hidden setting: "true" when Home lists its most valuable drops; unset for tiles. Permanent once released.
+	 */
+	private static final String HOME_DROPS_AS_LIST_KEY = "homeDropsAsList";
 	/**
 	 * A hidden setting: the ids of the bosses that don't open the panel when their area is entered; unset when every
 	 * boss does.
@@ -795,6 +810,25 @@ public class BossTripTrackerPlugin extends Plugin
 			}
 		}
 
+		@Override
+		public boolean homeDropsAsTiles()
+		{
+			return !Boolean.parseBoolean(configManager.getConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY));
+		}
+
+		@Override
+		public void setHomeDropsAsTiles(boolean tiles)
+		{
+			if (tiles)
+			{
+				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY);
+			}
+			else
+			{
+				configManager.setConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY, "true");
+			}
+		}
+
 		private void shareWrapped(WrappedPeriod period)
 		{
 			TripTracker tracker = tripTracker;
@@ -824,6 +858,28 @@ public class BossTripTrackerPlugin extends Plugin
 				ranks.gained(account, from, until.isAfter(now) ? now : until, found -> SwingUtilities.invokeLater(() ->
 					exportWrapped(found == null ? tracked : tracked.withFacts(found.facts(names)), year, period, hidden, shape, tiles,
 						trackerPanel, exporter, found == null ? NO_RANKS : "")));
+			});
+		}
+
+		@Override
+		public void previewCards(YearMonth month, Consumer<CardPreviews> then)
+		{
+			TripTracker tracker = tripTracker;
+			ShareCardExporter exporter = shareCardExporter;
+			boolean showName = config.shareShowName();
+			boolean ranks = config.wiseOldManRanks();
+			clientThread.invokeLater(() ->
+			{
+				LocalDate today = LocalDate.now();
+				WrappedPeriod yearPeriod = WrappedPeriod.yearFor(today);
+				WrappedPeriod monthPeriod = month == null ? WrappedPeriod.monthFor(today) : WrappedPeriod.month(month);
+				Wrapped year = tracker.wrapped(yearPeriod, showName);
+				Wrapped monthCard = tracker.wrapped(monthPeriod, showName);
+				boolean priced = tracker.pricesLoaded();
+				AllTimePvm allTime = priced ? tracker.allTimePvm(showName) : null;
+				CardPreviews previews = new CardPreviews(year, tooFewTrips(yearPeriod), monthCard, tooFewTrips(monthPeriod), allTime,
+					priced ? NO_RECORDS : NO_PRICES, ranks);
+				SwingUtilities.invokeLater(() -> exporter.loadIcons(previews, () -> then.accept(previews)));
 			});
 		}
 

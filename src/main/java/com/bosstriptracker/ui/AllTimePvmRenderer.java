@@ -36,16 +36,12 @@ final class AllTimePvmRenderer
 	private static final int HIGHLIGHT_ROW = 36;
 	private static final int NOTE_LINE = 11;
 	/**
-	 * Marks a figure that a footnote explains.
-	 */
-	private static final String NOTED = "*";
-	/**
 	 * What the card is made from, so nobody reads the loot as profit.
 	 */
 	private static final String SOURCE_NOTE = "From RuneLite's Loot Tracker%s and Chat Commands. Loot at today's prices, before"
 		+ " supplies and other costs.";
-	private static final String PARTIAL_NOTE = NOTED + " RuneLite's Loot Tracker recorded only some of these kills. The loot shown is"
-		+ " from those.";
+	private static final String PARTIAL_NOTE = "Where RuneLite's Loot Tracker recorded the loot of only some of a boss's kills,"
+		+ " how many is in brackets, and the loot per kill is from those.";
 	/**
 	 * A boss is marked when the Loot Tracker has fewer of its kills than this share of the game's count.
 	 */
@@ -157,27 +153,6 @@ final class AllTimePvmRenderer
 		truncations = 0;
 		CardHeader.Content top = header(card, icons, sprites);
 		List<Block> blocks = new ArrayList<>();
-		if (!card.getTopLoot().isEmpty())
-		{
-			blocks.add(new Block(24 + card.getTopLoot().size() * BOSS_ROW, (g, y) -> drawTopLoot(g, card, icons, sprites, y)));
-		}
-		if (!card.getMostKilled().isEmpty())
-		{
-			blocks.add(new Block(24 + card.getMostKilled().size() * KILL_ROW + 4, (g, y) -> drawMostKilled(g, card, y)));
-		}
-		if (!card.getBiggestDrops().isEmpty())
-		{
-			blocks.add(new Block(dropsHeight(card), (g, y) -> drawDrops(g, card, icons, y)));
-		}
-		if (!card.getHighlights().isEmpty())
-		{
-			blocks.add(new Block(22 + card.getHighlights().size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, card, y)));
-		}
-		if (!card.getPets().isEmpty())
-		{
-			blocks.add(new Block(petsHeight(card.getPets().size()), (g, y) -> drawPets(g, card, icons, y)));
-		}
-		int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
 		int strip = card.getTopDrop() == null ? 0 : DropTiles.STRIP_HEIGHT + GAP;
 		BufferedImage measure = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
 		Graphics2D measuring = measure.createGraphics();
@@ -186,9 +161,28 @@ final class AllTimePvmRenderer
 		int headerHeight;
 		try
 		{
-			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP)
-				: CardColumns.wide(heights, GAP, WIDTH - PAD, PAD,
-					columns -> strip + around(notes(measuring, card, width(columns)).size(), header.height(measuring, top, width(columns))));
+			if (!card.getTopLoot().isEmpty())
+			{
+				blocks.add(new Block(24 + card.getTopLoot().size() * BOSS_ROW, (g, y) -> drawTopLoot(g, card, icons, sprites, y)));
+			}
+			if (!card.getMostKilled().isEmpty())
+			{
+				blocks.add(new Block(24 + card.getMostKilled().size() * KILL_ROW + 4, (g, y) -> drawMostKilled(g, card, y)));
+			}
+			if (!card.getBiggestDrops().isEmpty())
+			{
+				blocks.add(new Block(dropsHeight(measuring, card), (g, y) -> drawDrops(g, card, icons, y)));
+			}
+			if (!card.getHighlights().isEmpty())
+			{
+				blocks.add(new Block(22 + card.getHighlights().size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, card, y)));
+			}
+			if (!card.getPets().isEmpty())
+			{
+				blocks.add(new Block(petsHeight(card.getPets().size()), (g, y) -> drawPets(g, card, icons, y)));
+			}
+			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
+			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP) : CardColumns.wide(heights, GAP);
 			notes = notes(measuring, card, width(layout.getColumns()));
 			headerHeight = header.height(measuring, top, width(layout.getColumns()));
 		}
@@ -226,6 +220,7 @@ final class AllTimePvmRenderer
 				}
 				y[column] += blocks.get(i).height + GAP;
 			}
+			CardPaint.levelColumns(g, layout, CARD, PAD, WIDTH - PAD, WIDTH - 2 * PAD, first);
 
 			int foot = first + layout.getHeight() + GAP;
 			AllTimePvm.DropLine best = card.getTopDrop();
@@ -275,7 +270,7 @@ final class AllTimePvmRenderer
 	}
 
 	/**
-	 * The lines under the sections: where the card's figures are from, and what the ones marked {@link #NOTED} are.
+	 * The lines under the sections: where the card's figures are from, and what a count in brackets is.
 	 */
 	private List<String> notes(Graphics2D g, AllTimePvm card, int width)
 	{
@@ -306,11 +301,41 @@ final class AllTimePvmRenderer
 		content.title = CardPaint.TITLE_PREFIX + AllTimePvm.TITLE;
 		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
 		content.named = card.getPlayerName() != null;
-		content.captions = new String[]{"Boss kills", "Bosses", "Loot", "Kills with loot", "Pets"};
-		content.values = new String[]{number(card.getKills()), number(card.getBosses()), UiFormat.gp(card.getLoot()),
-			number(card.getLootKills()), number(card.getPets().size())};
-		content.colors = new Color[]{null, null, UiFormat.profitColor(card.getLoot()), null, null};
-		content.firstRow = 2;
+		boolean tasks = card.getCombatTasks() > 0;
+		boolean slots = card.getLogSlots() > 0;
+		List<String> captions = new ArrayList<>();
+		List<String> values = new ArrayList<>();
+		List<Color> colors = new ArrayList<>();
+		if (!tasks && !slots)
+		{
+			total(captions, values, colors, "Boss kills", number(card.getKills()), null);
+			total(captions, values, colors, "Bosses", number(card.getBosses()), null);
+			content.firstRow = captions.size();
+			total(captions, values, colors, "All loot", UiFormat.gp(card.getLoot()), UiFormat.profitColor(card.getLoot()));
+			total(captions, values, colors, "Kills with loot", number(card.getLootKills()), null);
+			total(captions, values, colors, "Pets", number(card.getPets().size()), null);
+		}
+		else
+		{
+			// The game's own counts, when it has sent them: the short figures in one row, the long ones in the other
+			total(captions, values, colors, "Boss kills", number(card.getKills()), null);
+			total(captions, values, colors, "Bosses", number(card.getBosses()), null);
+			total(captions, values, colors, "Pets", number(card.getPets().size()), null);
+			if (tasks)
+			{
+				total(captions, values, colors, "Combat tasks", number(card.getCombatTasks()), null);
+			}
+			content.firstRow = captions.size();
+			total(captions, values, colors, "All loot", UiFormat.gp(card.getLoot()), UiFormat.profitColor(card.getLoot()));
+			total(captions, values, colors, "Kills with loot", number(card.getLootKills()), null);
+			if (slots)
+			{
+				total(captions, values, colors, "Log slots", logSlots(card.getLogSlots(), card.getLogSlotsMax()), null);
+			}
+		}
+		content.captions = captions.toArray(new String[0]);
+		content.values = values.toArray(new String[0]);
+		content.colors = colors.toArray(new Color[0]);
 		return content;
 	}
 
@@ -429,12 +454,13 @@ final class AllTimePvmRenderer
 	}
 
 	/**
-	 * "4,342 kills* · 10K a kill": marked for the footnote when the loot is from fewer kills than that.
+	 * "4,342 kills · 10K per kill", or "4,342 kills (3,900 with loot) · 10K per kill" when the loot is from fewer kills.
 	 */
 	static String detail(AllTimePvm.Boss boss)
 	{
 		String kills = number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills");
-		return kills + (partial(boss) ? NOTED : "") + " · " + UiFormat.gp(boss.lootPerKill()) + " a kill";
+		return kills + (partial(boss) ? " (" + number(boss.getLootKills()) + " with loot)" : "") + " · "
+			+ UiFormat.gp(boss.lootPerKill()) + " per kill";
 	}
 
 	private void drawMostKilled(Graphics2D g, AllTimePvm card, int y)
@@ -469,24 +495,29 @@ final class AllTimePvmRenderer
 		return drop.getBossName() + (drop.getCount() > 1 ? String.format(Locale.ROOT, " · x%,d received", drop.getCount()) : "");
 	}
 
-	private static int dropsHeight(AllTimePvm card)
+	private static List<DropTiles.Tile> tiles(AllTimePvm card)
 	{
-		return 24 + (card.isDropTiles() ? DropTiles.height(card.getBiggestDrops().size()) + 6 : card.getBiggestDrops().size() * BOSS_ROW);
+		List<DropTiles.Tile> tiles = new ArrayList<>();
+		for (AllTimePvm.DropLine drop : card.getBiggestDrops())
+		{
+			tiles.add(new DropTiles.Tile(drop.getItemId(), drop.getCount(), drop.total(), drop.getItemName(), drop.getBossName()));
+		}
+		return tiles;
+	}
+
+	private int dropsHeight(Graphics2D g, AllTimePvm card)
+	{
+		return 24 + (card.isDropTiles() ? DropTiles.height(g, small, tiles(card), LEFT, RIGHT) + 6 : card.getBiggestDrops().size() * BOSS_ROW);
 	}
 
 	private void drawDrops(Graphics2D g, AllTimePvm card, IntFunction<Image> icons, int y)
 	{
-		card(g, y, dropsHeight(card));
+		card(g, y, dropsHeight(g, card));
 		CardPaint.text(g, bold, TEXT, "Most valuable drops", LEFT, y + 17);
 		int row = y + 22;
 		if (card.isDropTiles())
 		{
-			List<DropTiles.Tile> tiles = new ArrayList<>();
-			for (AllTimePvm.DropLine drop : card.getBiggestDrops())
-			{
-				tiles.add(new DropTiles.Tile(drop.getItemId(), drop.getCount(), drop.total(), drop.getItemName()));
-			}
-			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, row + 2);
+			truncations += DropTiles.draw(g, bold, small, tiles(card), icons, LEFT, RIGHT, row + 2);
 			return;
 		}
 		for (AllTimePvm.DropLine drop : card.getBiggestDrops())
@@ -519,7 +550,7 @@ final class AllTimePvmRenderer
 	private void drawPets(Graphics2D g, AllTimePvm card, IntFunction<Image> icons, int y)
 	{
 		card(g, y, petsHeight(card.getPets().size()));
-		CardPaint.text(g, bold, TEXT, "Pets " + number(card.getPets().size()), LEFT, y + 17);
+		CardPaint.text(g, bold, TEXT, "Pets: " + number(card.getPets().size()), LEFT, y + 17);
 		for (int i = 0; i < card.getPets().size(); i++)
 		{
 			int x = LEFT + (i % PETS_PER_ROW) * PET_CELL;
@@ -533,21 +564,38 @@ final class AllTimePvmRenderer
 		return DATE.format(Instant.ofEpochMilli(at).atZone(zone));
 	}
 
+	private static void total(List<String> captions, List<String> values, List<Color> colors, String caption, String value, Color color)
+	{
+		captions.add(caption);
+		values.add(value);
+		colors.add(color);
+	}
+
+	/**
+	 * "1,045/1,699", or the filled slots alone when the game didn't say how many there are.
+	 */
+	static String logSlots(int filled, int max)
+	{
+		return max > 0 ? number(filled) + "/" + number(max) : number(filled);
+	}
+
 	private static String number(long n)
 	{
 		return String.format(Locale.ROOT, "%,d", n);
 	}
 
 	/**
-	 * "1:19" from 79.2 seconds, "1:02:03" past an hour.
+	 * "1:19.2" from 79.2 seconds: to the tenth, as the game gives a best time (a tick is 0.6 s). Past an hour the
+	 * seconds alone ("1:02:03"), as a tenth says nothing there.
 	 */
 	static String time(double seconds)
 	{
-		long whole = Math.max(0, (long) Math.floor(seconds));
+		long tenths = Math.max(0, Math.round(seconds * 10));
+		long whole = tenths / 10;
 		long hours = whole / 3_600;
 		long minutes = whole % 3_600 / 60;
 		return hours > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, whole % 60)
-			: String.format(Locale.ROOT, "%d:%02d", minutes, whole % 60);
+			: String.format(Locale.ROOT, "%d:%02d.%d", minutes, whole % 60, tenths % 10);
 	}
 
 	private String fit(Graphics2D g, Font font, String text, int maxWidth)

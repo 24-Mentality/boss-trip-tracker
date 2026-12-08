@@ -58,20 +58,21 @@ public class AllTimePvmRendererTest
 	}
 
 	/**
-	 * Laid out wide, the same card is as wide as its columns and keeps more of its size in a chat's preview.
+	 * Laid out wide, the same card is two columns, as wide as a wide Wrapped card, and shorter than the tall one.
 	 */
 	@Test
-	public void aWideCardShowsLargerInAPreview() throws Exception
+	public void aWideCardIsTwoColumnsWhateverIsOnIt() throws Exception
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
 		BufferedImage tall = tall(renderer, full(), AllTimePvmRendererTest::placeholderIcon);
 		BufferedImage wide = renderer.render(full(), CardShape.WIDE, AllTimePvmRendererTest::placeholderIcon, id -> null);
 		ImageIO.write(wide, "PNG", new File("build/all-time-wide-preview.png"));
 		assertEquals(0, renderer.getTruncations());
-		assertTrue(wide.getWidth() > tall.getWidth() && wide.getHeight() < tall.getHeight());
-		assertEquals(0, (wide.getWidth() - 2 * 8) % (2 * 292));
-		assertTrue(CardColumns.previewScale(wide.getWidth(), wide.getHeight())
-			> 1.5 * CardColumns.previewScale(tall.getWidth(), tall.getHeight()));
+		assertEquals(2 * (2 * 292 + 8), wide.getWidth());
+		assertTrue(wide.getHeight() < tall.getHeight());
+		assertEquals(wide.getWidth(), renderer.render(full().withDropTiles(true), CardShape.WIDE, id -> null, id -> null).getWidth());
+		assertEquals(wide.getWidth(), renderer.render(full().without(EnumSet.allOf(WrappedSection.class)), CardShape.WIDE, id -> null,
+			id -> null).getWidth());
 	}
 
 	/**
@@ -209,8 +210,7 @@ public class AllTimePvmRendererTest
 			assertEquals(shape + " tiles", 0, renderer.getTruncations());
 			BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)), shape, id -> null,
 				id -> null);
-			// (a wide card may lay its columns out anew, so only the one-column card is sure to be shorter)
-			assertTrue(shape != CardShape.TALL || noStrip.getHeight() < list.getHeight());
+			assertTrue(noStrip.getHeight() < list.getHeight());
 		}
 		assertEquals("Drop of all-time", AllTimePvmRenderer.TOP_DROP_CAPTION);
 		assertEquals("Theatre of Blood: Hard Mode · x12 received", AllTimePvmRenderer.topDropDetail(card.getTopDrop()));
@@ -237,24 +237,31 @@ public class AllTimePvmRendererTest
 	}
 
 	@Test
+	public void logSlotsReadAsFilledOfAll()
+	{
+		assertEquals("1,045/1,699", AllTimePvmRenderer.logSlots(1_045, 1_699));
+		assertEquals("1,045", AllTimePvmRenderer.logSlots(1_045, 0));
+	}
+
+	@Test
 	public void theLootIsSaidToBeFromFewerKillsWhenItIs()
 	{
-		assertEquals("4,342 kills* · 10K a kill",
+		assertEquals("4,342 kills (35 with loot) · 10K per kill",
 			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Vorkath", 1, 0, 4_342, 35, 350_000, null)));
-		assertEquals("1,058 kills · 455K a kill",
+		assertEquals("1,058 kills · 455K per kill",
 			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Maggot King", 1, 0, 1_058, 1_058, 481_390_000L, null)));
 		// A handful the Loot Tracker missed isn't worth a mark
-		assertEquals("1,064 kills · 454K a kill",
+		assertEquals("1,064 kills · 454K per kill",
 			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Maggot King", 1, 0, 1_064, 1_060, 481_390_000L, null)));
-		assertEquals("1 kill · 5,000 a kill", AllTimePvmRenderer.detail(new AllTimePvm.Boss("Nex", 1, 0, null, 1, 5_000, null)));
+		assertEquals("1 kill · 5,000 per kill", AllTimePvmRenderer.detail(new AllTimePvm.Boss("Nex", 1, 0, null, 1, 5_000, null)));
 	}
 
 	@Test
 	public void bestTimesReadAsMinutesAndSeconds()
 	{
-		assertEquals("1:19", AllTimePvmRenderer.time(79.2));
-		assertEquals("0:48", AllTimePvmRenderer.time(48.6));
-		assertEquals("16:03", AllTimePvmRenderer.time(963.0));
+		assertEquals("1:19.2", AllTimePvmRenderer.time(79.2));
+		assertEquals("0:48.6", AllTimePvmRenderer.time(48.6));
+		assertEquals("16:03.0", AllTimePvmRenderer.time(963.0));
 		assertEquals("1:36:38", AllTimePvmRenderer.time(5_798.4));
 	}
 
@@ -293,6 +300,9 @@ public class AllTimePvmRendererTest
 				new AllTimePvm.DropLine(15, "Zaryte vambraces", 7, 88_500_000L, "Nex")))
 			.topDrop(new AllTimePvm.DropLine(10, "Scythe of vitur (uncharged)", 12, 1_234_500_000L, "Theatre of Blood: Hard Mode"))
 			.pets(pets)
+			.combatTasks(9_999)
+			.logSlots(1_699)
+			.logSlotsMax(1_699)
 			.createdAt(NOW)
 			.build();
 	}

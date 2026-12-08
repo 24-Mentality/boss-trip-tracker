@@ -1279,7 +1279,7 @@ public class ViewBuilder
 		{
 			double each = (double) item.getQuantity() / kills;
 			String use = (each < 0.05 ? "Less than 0.1" : "About " + String.format(Locale.ROOT, each >= 100 ? "%,.0f" : "%,.1f", each))
-				+ (item.isCharges() ? " charges" : item.isPerDose() ? " doses" : "") + " a " + words.getUnit();
+				+ (item.isCharges() ? " charges" : item.isPerDose() ? " doses" : "") + " per " + words.getUnit();
 			noted.add(item.withNote(item.getNote() == null ? use : item.getNote() + " " + use + "."));
 		}
 		return noted;

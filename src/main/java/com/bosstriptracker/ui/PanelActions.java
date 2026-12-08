@@ -90,11 +90,27 @@ public interface PanelActions
 	void shareWrappedMonth(java.time.YearMonth month);
 
 	/**
-	 * @return whether the most valuable drops are drawn as tiles, on Home and on the Wrapped and all-time cards
+	 * @return whether the most valuable drops are drawn as tiles on the Wrapped and all-time cards; a list otherwise
 	 */
 	boolean dropsAsTiles();
 
 	void setDropsAsTiles(boolean tiles);
+
+	/**
+	 * @return whether Home shows its most valuable drops as tiles, which it does until the list is chosen
+	 */
+	boolean homeDropsAsTiles();
+
+	void setHomeDropsAsTiles(boolean tiles);
+
+	/**
+	 * Makes the year's, the month's and the all-time cards for Customize to preview, before its choices are applied and
+	 * with their icons loaded. Nothing is copied, saved or looked up online.
+	 *
+	 * @param month the month's card to make; null for this month
+	 * @param then  called on the Swing thread
+	 */
+	void previewCards(java.time.YearMonth month, java.util.function.Consumer<CardPreviews> then);
 
 	/**
 	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.

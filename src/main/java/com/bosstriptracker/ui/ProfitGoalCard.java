@@ -42,7 +42,10 @@ class ProfitGoalCard extends JPanel
 	private final JLabel left = new JLabel();
 	private final GoalBar progress = new GoalBar();
 	private final JPanel details = new JPanel(new BorderLayout(0, 2));
-	private final JLabel setLink = link("Set a profit goal");
+	private final JLabel setLink = link("Set a goal");
+	private final JPanel links = new JPanel(new BorderLayout(5, 0));
+	private boolean hasGoal;
+	private boolean folded;
 
 	ProfitGoalCard(ItemIcons icons, Runnable onSet)
 	{
@@ -70,10 +73,9 @@ class ProfitGoalCard extends JPanel
 
 		heading.setFont(FontManager.getRunescapeBoldFont());
 		heading.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		JPanel links = new JPanel(new BorderLayout());
 		links.setOpaque(false);
 		links.add(setLink, BorderLayout.WEST);
-		links.add(change, BorderLayout.EAST);
+		links.add(change, BorderLayout.CENTER);
 		JPanel top = new JPanel(new BorderLayout(5, 0));
 		top.setOpaque(false);
 		top.add(icon, BorderLayout.WEST);
@@ -93,11 +95,29 @@ class ProfitGoalCard extends JPanel
 		setGoal(null);
 	}
 
+	/**
+	 * @param eye what folds the card away, put at the end of its heading as the page's other sections have theirs
+	 */
+	void setFold(JComponent eye)
+	{
+		links.add(eye, BorderLayout.EAST);
+	}
+
+	/**
+	 * Folded away, the card is its heading alone.
+	 */
+	void setFolded(boolean open)
+	{
+		folded = !open;
+		details.setVisible(hasGoal && !folded);
+	}
+
 	void setGoal(ProfitGoalView goal)
 	{
+		hasGoal = goal != null;
 		setLink.setVisible(goal == null);
 		change.setVisible(goal != null);
-		details.setVisible(goal != null);
+		details.setVisible(goal != null && !folded);
 		icon.set(icons, goal == null || goal.getItemId() <= 0 ? ItemID.COINS : goal.getItemId(), 0,
 			goal == null || goal.getItemId() <= 0 ? COIN_PILE : 1);
 		UiFormat.setText(heading, heading(goal));
@@ -143,11 +163,11 @@ class ProfitGoalCard extends JPanel
 	 */
 	static String barText(ProfitGoalView goal)
 	{
-		return figure(goal) + String.format(Locale.ROOT, " · %.1f%%", goal.getProgress() * 100);
+		return figure(goal) + " · " + UiFormat.percent(goal.getProgress());
 	}
 
 	/**
-	 * "868M to go · 124 trips · 41 h": what is left, and about how long that is at the boss last shown.
+	 * "868M to go · 124 trips · 41h": what is left, and about how long that is at the boss last shown.
 	 */
 	static String summary(ProfitGoalView goal)
 	{
@@ -162,7 +182,7 @@ class ProfitGoalCard extends JPanel
 	}
 
 	/**
-	 * "About 31 trips · 42 h"; null once reached or while the shown boss has no positive rate.
+	 * "About 31 trips · 42h"; null once reached or while the shown boss has no positive rate.
 	 */
 	static String pace(ProfitGoalView goal)
 	{
@@ -181,7 +201,7 @@ class ProfitGoalCard extends JPanel
 		if (hours != null)
 		{
 			text += (trips != null ? " · " : "") + (hours > FAR ? String.format(Locale.ROOT, "%,d+", FAR)
-				: hours < 10 ? String.format(Locale.ROOT, "%.1f", hours) : String.format(Locale.ROOT, "%,.0f", hours)) + " h";
+				: hours < 10 ? String.format(Locale.ROOT, "%.1f", hours) : String.format(Locale.ROOT, "%,.0f", hours)) + "h";
 		}
 		return text;
 	}

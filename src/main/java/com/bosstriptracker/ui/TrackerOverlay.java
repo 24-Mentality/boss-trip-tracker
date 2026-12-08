@@ -72,19 +72,19 @@ public class TrackerOverlay extends OverlayPanel
 	static final int ROW_WIDTH = ComponentConstants.STANDARD_WIDTH - 2 * BORDER_SIZE
 		- (ROWS_AND_ICON_BORDER.x + ROWS_AND_ICON_BORDER.width) - ICON_WIDTH - ROWS_AND_ICON_GAP;
 	private static final Color BAR_BACKGROUND = new Color(61, 56, 49);
-	// Row labels; KPH becomes "Raids/hr" for a raid, the KC labels stay KC
+	// Row labels, named as the panel names them; KPH becomes "Raids/hr" for a raid
 	static final String TIME_TO_GOAL = "TTG:";
-	static final String KC_DONE = "KC done:";
-	static final String KC_LEFT = "KC left:";
-	static final String CURRENT_KC = "Current KC:";
-	static final String LAST_KC = "Last KC:";
-	static final String TRIP_KC = "Trip KC:";
-	static final String AVERAGE_KC = "Avg KC:";
-	static final String TODAY_KC = "Today KC:";
-	static final String WEEK_KC = "Week KC:";
-	static final String MONTH_KC = "Month KC:";
+	static final String KC_DONE = "Kills done:";
+	static final String KC_LEFT = "Kills left:";
+	static final String CURRENT_KC = "Current kill:";
+	static final String LAST_KC = "Last kill:";
+	static final String TRIP_KC = "Kills:";
+	static final String AVERAGE_KC = "Avg kill:";
+	static final String TODAY_KC = "Today:";
+	static final String WEEK_KC = "Week:";
+	static final String MONTH_KC = "Month:";
 	static final String TRIP_TIME = "Trip time:";
-	static final String PB = "PB:";
+	static final String PB = "Trip best:";
 	static final String NET_PROFIT = "Net profit:";
 	static final String NET_GP_PER_HOUR = "Net GP/hr:";
 	static final String PROFIT_GOAL = "Profit goal:";
@@ -366,12 +366,11 @@ public class TrackerOverlay extends OverlayPanel
 	}
 
 	/**
-	 * "412M / 1B · 41%": what the trips since the goal was set have made, the target, and how far along that is.
+	 * "412M / 1B · 41.2%": what the trips since the goal was set have made, the target, and how far along that is.
 	 */
 	static String profitGoal(ProfitGoalView goal)
 	{
-		return UiFormat.gp(goal.getEarned()) + " / " + UiFormat.gp(goal.getTarget()) + " · "
-			+ Math.round(Math.floor(goal.getProgress() * 100)) + "%";
+		return UiFormat.gp(goal.getEarned()) + " / " + UiFormat.gp(goal.getTarget()) + " · " + UiFormat.percent(goal.getProgress());
 	}
 
 	/**

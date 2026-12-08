@@ -168,10 +168,10 @@ public class TrackerOverlayTest
 	public void profitGoalRowShowsHowFarAlongItIs()
 	{
 		ProfitGoalView goal = new ProfitGoalView(1_000_000_000L, 0, null, 412_600_000L, 1, 0, 0, "Vorkath");
-		assertEquals("412M / 1B · 41%", TrackerOverlay.profitGoal(goal));
+		assertEquals("412M / 1B · 41.2%", TrackerOverlay.profitGoal(goal));
 		// Never rounded up to done; a loss so far is 0%, past the target 100%
-		assertEquals("999M / 1B · 99%", TrackerOverlay.profitGoal(new ProfitGoalView(1_000_000_000L, 0, null, 999_900_000L, 1, 0, 0, "V")));
-		assertEquals("-2M / 250M · 0%", TrackerOverlay.profitGoal(new ProfitGoalView(250_000_000L, 0, null, -2_000_000L, 1, 0, 0, "V")));
+		assertEquals("999M / 1B · 99.9%", TrackerOverlay.profitGoal(new ProfitGoalView(1_000_000_000L, 0, null, 999_900_000L, 1, 0, 0, "V")));
+		assertEquals("-2M / 250M · 0.0%", TrackerOverlay.profitGoal(new ProfitGoalView(250_000_000L, 0, null, -2_000_000L, 1, 0, 0, "V")));
 		assertEquals("1.2B / 1B · 100%", TrackerOverlay.profitGoal(new ProfitGoalView(1_000_000_000L, 0, null, 1_200_000_000L, 1, 0, 0, "V")));
 
 		enabled = true;

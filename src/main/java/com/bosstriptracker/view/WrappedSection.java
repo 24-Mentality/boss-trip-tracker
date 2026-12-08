@@ -15,7 +15,7 @@ public enum WrappedSection
 	// Highlights, in the order a card lists them: it shows the first Wrapped.MAX_HIGHLIGHTS that are ticked, have
 	// something to say and don't tell a story an earlier one told. More are on to start with than a card holds, so
 	// one that drops out has another to take its place
-	BEST_BOSS("Most profitable boss (GP/hr)", Kind.HIGHLIGHT, true),
+	BEST_BOSS("Most profitable boss per hour", Kind.HIGHLIGHT, true),
 	BEST_TRIP("Most profitable trip", Kind.HIGHLIGHT, true),
 	BEST_MONTH("Most profitable month (day, on a month card)", Kind.HIGHLIGHT, true),
 	MOST_USED_SUPPLY("Most used food or potion", Kind.HIGHLIGHT, true),
@@ -29,16 +29,16 @@ public enum WrappedSection
 	// months pass no round kill count
 	NEW_LOG_SLOTS("New collection log slots", Kind.HIGHLIGHT, true),
 	RETURN_ON_SUPPLIES("Loot for every GP spent", Kind.HIGHLIGHT, true),
-	KC_MILESTONE("Kill count milestone passed", Kind.HIGHLIGHT, true),
+	KC_MILESTONE("KC milestone passed", Kind.HIGHLIGHT, true),
 	MOST_OF_ONE_UNIQUE("Most of one unique", Kind.HIGHLIGHT, false),
-	POTIONS_DRUNK("Potions drunk and food eaten", Kind.HIGHLIGHT, false),
+	POTIONS_DRUNK("Potions drunk", Kind.HIGHLIGHT, false),
 	BEST_WEEKDAY("Most profitable weekday", Kind.HIGHLIGHT, false),
 	FAVOURITE_WEAPON("Most used weapon", Kind.HIGHLIGHT, false),
 	DRIEST_STREAK("Driest streak", Kind.HIGHLIGHT, false),
 	DEATHLESS_RUN("Longest run without dying", Kind.HIGHLIGHT, false),
 	BEST_DAY("Most profitable day", Kind.HIGHLIGHT, false),
-	NEW_BOSSES("Bosses first killed", Kind.HIGHLIGHT, false),
-	BEST_TRIP_RATE("Highest GP/hr on a trip", Kind.HIGHLIGHT, false),
+	NEW_BOSSES("First killed in the year or month", Kind.HIGHLIGHT, false),
+	BEST_TRIP_RATE("Highest net GP/hr on a trip", Kind.HIGHLIGHT, false),
 	BIGGEST_TRIP("Most kills in one trip", Kind.HIGHLIGHT, false),
 	UNIQUES("Most valuable drops and pets", Kind.SECTION, true),
 	BIGGEST_DROP("Drop of the month / year", Kind.SECTION, true),

@@ -251,6 +251,17 @@ public class AllTimePvm
 	 */
 	List<Integer> pets;
 	long createdAt;
+	/**
+	 * The account's combat achievement tasks done, from the game's own count; 0 when it wasn't sent (unverified at
+	 * login: the game may only send it once the Combat Achievements interface has been opened).
+	 */
+	int combatTasks;
+	/**
+	 * Collection Log slots filled and the number there are, from the game's own count; 0 when it wasn't sent
+	 * (unverified at login, as above).
+	 */
+	int logSlots;
+	int logSlotsMax;
 
 	/**
 	 * @return this card without the sections left off

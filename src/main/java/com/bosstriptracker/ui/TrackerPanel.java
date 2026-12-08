@@ -115,7 +115,7 @@ public class TrackerPanel extends PluginPanel
 		this.itemManager = itemManager;
 		this.actions = actions;
 		ItemIcons icons = ItemIcons.of(itemManager, spriteManager);
-		homeTab = new HomePanel(icons, actions, () -> promptProfitGoal(actions),
+		homeTab = new HomePanel(icons, actions, sectionStates, () -> promptProfitGoal(actions),
 			(bossId, tripId) -> showTrip(bossId, tripId, actions),
 			bossId ->
 			{
@@ -740,10 +740,11 @@ public class TrackerPanel extends PluginPanel
 	{
 		timer.stop();
 		noticeTimer.stop();
+		homeTab.shutDown();
 	}
 
 	/**
-	 * A short confirmation under the tabs that hides itself after a few seconds, e.g. "Copied to clipboard".
+	 * A short confirmation under the tabs that hides itself after a few seconds, e.g. "Copied to the clipboard".
 	 */
 	public void showNotice(String text)
 	{
