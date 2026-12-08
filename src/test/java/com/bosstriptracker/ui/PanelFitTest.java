@@ -96,10 +96,20 @@ public class PanelFitTest
 			// The account's own name heads the page, and the all-time card's lists are on it
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
 			for (String title : new String[]{"Top bosses by loot", "Most killed", "Best drops", "Drop of the month", "Drop of the year",
-				"Drop of all-time", "Most valuable drops", "View as list", "Highlights", "Luck on uniques", "Pets: 62", "Recent trips*", "Bosses",
+				"Drop of all-time", "Most valuable drops", "View as list", "Highlights", "Luckiest boss", "Driest boss", "Pets: 62", "Recent trips*", "Bosses",
 				"This year · 2026", "This week and month", "Share PvM Wrapped cards"})
 			{
 				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
+			}
+			// From now outward: the week and month and the newest trips, then this year, then all-time, then the bosses
+			int last = -1;
+			for (String title : new String[]{"Share PvM Wrapped cards", "This week and month", "Recent trips*", "This year · 2026",
+				"Best drops", "Top bosses by loot", "Most killed", "Most valuable drops", "Highlights", "Luckiest boss", "Pets: 62", "Bosses"})
+			{
+				JLabel label = find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText()));
+				int y = SwingUtilities.convertPoint(label, 0, 0, panel).y;
+				assertTrue(title + " comes after the section before it", y > last);
+				last = y;
 			}
 			// Home starts with the most valuable drops as tiles; as a list, the link offers the tiles back
 			actions.setHomeDropsAsTiles(false);
@@ -354,7 +364,7 @@ public class PanelFitTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			String folded = "home.goal=closed,home.year=closed,home.periods=closed,home.loot=closed,home.killed=closed,"
-				+ "home.best=closed,home.drops=closed,home.highlights=closed,home.luck=closed,home.pets=closed,home.recent=closed,"
+				+ "home.best=closed,home.drops=closed,home.highlights=closed,home.pets=closed,home.recent=closed,"
 				+ "home.bosses=closed";
 			TrackerPanel panel = new TrackerPanel(null, new SectionStates(folded, saved -> { }), new NoActions(), BOSS);
 			panel.onActivate();

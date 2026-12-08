@@ -55,10 +55,11 @@ import net.runelite.client.util.ImageUtil;
 
 
 /**
- * The Home page: the account across every boss, laid out like the all-time card. The share card buttons first, then
- * the totals, the profit goal, this year, week and month, the all-time card's own lists (bosses by loot and by kills,
- * the most valuable drops, highlights, pets), the luckiest and driest boss, the newest trips, and every boss's icon
- * to jump to it. Figures that only cover what this plugin tracked are marked with an asterisk.
+ * The Home page: the account across every boss, laid out like the all-time card, from now outward. The share card
+ * buttons, the totals and the profit goal; this week and month and the newest trips; this year and the drops of the
+ * month, year and all-time; the all-time card's own lists (bosses by loot and by kills, the most valuable drops, the
+ * highlights with the luckiest and driest boss, pets); and every boss's icon, ticked when it opens the panel on entry.
+ * Figures that only cover what this plugin tracked are marked with an asterisk. Each section folds away.
  */
 class HomePanel extends JPanel
 {
@@ -122,8 +123,6 @@ class HomePanel extends JPanel
 	private final JLabel dropsLayout = new JLabel();
 	private final Section highlightsCard;
 	private final JPanel highlightRows = column();
-	private final Section luckCard;
-	private final JPanel luckRows = column();
 	private final Section petsCard;
 	private final JPanel petGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
 	private final Section recentCard;
@@ -174,7 +173,6 @@ class HomePanel extends JPanel
 		this.bestCard = new Section("home.best", "Best drops");
 		this.dropsCard = new Section("home.drops", "Most valuable drops");
 		this.highlightsCard = new Section("home.highlights", "Highlights");
-		this.luckCard = new Section("home.luck", "Luck on uniques");
 		this.petsCard = new Section("home.pets", "Pets");
 		this.recentCard = new Section("home.recent", "Recent trips" + TRACKED);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -194,9 +192,8 @@ class HomePanel extends JPanel
 		profitGoalCard.setAlignmentX(LEFT_ALIGNMENT);
 		profitGoalCard.setFold(fold("home.goal", profitGoalCard::setFolded));
 		content.add(profitGoalCard);
-		content.add(spacer());
-		content.add(yearCard());
 
+		// From now outward: this week and month and the latest trips, then this year, then all-time, then the setting
 		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
 		{
 			@Override
@@ -210,21 +207,24 @@ class HomePanel extends JPanel
 		periods.add(week);
 		periods.add(month);
 		addSection(new Section("home.periods", "This week and month"), periods);
+		addSection(recentCard, recentRows);
+
+		content.add(spacer());
+		content.add(yearCard());
+		// The drop of the month, the year and all-time: the bridge from the periods to the all-time lists
+		addSection(bestCard, bestRows);
 
 		addSection(lootCard, lootRows);
 		addSection(killedCard, killedRows);
-		addSection(bestCard, bestRows);
 		addSection(dropsCard, dropRows);
 		dropTiles.setOpaque(false);
 		dropTiles.setAlignmentX(LEFT_ALIGNMENT);
 		dropsCard.body.add(dropTiles);
 		dropsCard.body.add(dropsLayout());
 		addSection(highlightsCard, highlightRows);
-		addSection(luckCard, luckRows);
 		petGrid.setOpaque(false);
 		petGrid.setAlignmentX(LEFT_ALIGNMENT);
 		addSection(petsCard, petGrid);
-		addSection(recentCard, recentRows);
 		content.add(spacer());
 		content.add(bossesCard());
 
@@ -653,7 +653,6 @@ class HomePanel extends JPanel
 			updateBest(home);
 			updateDrops(home);
 			updateHighlights(home);
-			updateLuck(home);
 			updatePets(home);
 			updateRecent(home);
 		}
@@ -954,15 +953,18 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * The all-time card's highlights other than luck, which has its own card below.
+	 * The all-time card's highlights, in its order: your luckiest and driest boss, then the rest.
 	 */
 	private void updateHighlights(HomeView home)
 	{
 		highlightRows.removeAll();
+		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
+		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
 		if (home.getAllTime() != null)
 		{
 			for (AllTimePvm.Highlight line : home.getAllTime().getHighlights())
 			{
+				// Luck is above, from this plugin's own lines (they carry the boss's id for a click)
 				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST || line.getKind() == AllTimePvm.Highlight.Kind.DRIEST)
 				{
 					continue;
@@ -1026,21 +1028,13 @@ class HomePanel extends JPanel
 		rows.add(new IconRow(icon, name, true, detail, null, color, -1, help, click));
 	}
 
-	private void updateLuck(HomeView home)
-	{
-		luckRows.removeAll();
-		show(luckCard, home.getLuckiest() != null || home.getDriest() != null);
-		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
-		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
-	}
-
 	private void addLuck(String caption, HomeView.Luck luck, String end, Color color, String than)
 	{
 		if (luck == null)
 		{
 			return;
 		}
-		addHighlight(luckRows, caption, share(end, luck), color, itemIcon(luck.getIconItemId()), luck.getBossName(), luckDetail(luck),
+		addHighlight(highlightRows, caption, share(end, luck), color, itemIcon(luck.getIconItemId()), luck.getBossName(), luckDetail(luck),
 			luckHelp(luck, than), luck.getBossId() == null ? null : () -> onShowBoss.accept(luck.getBossId()));
 	}
 
