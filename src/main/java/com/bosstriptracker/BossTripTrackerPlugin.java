@@ -19,6 +19,7 @@ import com.bosstriptracker.ui.TrackerOverlay;
 import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.AllTimePvm;
+import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.WrappedSection;
@@ -53,6 +54,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ClientShutdown;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -89,6 +91,9 @@ public class BossTripTrackerPlugin extends Plugin
 
 	@Inject
 	private ItemManager itemManager;
+
+	@Inject
+	private SpriteManager spriteManager;
 
 	@Inject
 	private ClientToolbar clientToolbar;
@@ -180,7 +185,7 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
-		shareCardExporter = new ShareCardExporter(client, itemManager, imageCapture, chatMessageManager, executor);
+		shareCardExporter = new ShareCardExporter(client, itemManager, spriteManager, imageCapture, chatMessageManager, executor);
 		recapStore = new DeathRecapStore(gson, this::getPluginDirectory, executor);
 		// Death replays are scaled and encoded on a thread of their own, so a save never waits behind one
 		replayExecutor = Executors.newSingleThreadExecutor(r ->
@@ -532,6 +537,10 @@ public class BossTripTrackerPlugin extends Plugin
 	 * A hidden setting: the sections left off the Wrapped and all-time cards, by name.
 	 */
 	private static final String WRAPPED_HIDDEN_KEY = "wrappedHidden";
+	/**
+	 * A hidden setting: those cards' shape, by name; unset for a wide card.
+	 */
+	private static final String WRAPPED_SHAPE_KEY = "wrappedShape";
 
 	private class Actions implements PanelActions
 	{
@@ -659,6 +668,7 @@ public class BossTripTrackerPlugin extends Plugin
 			WrappedPeriod period = year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today);
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
+			CardShape shape = wrappedShape();
 			clientThread.invokeLater(() ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
@@ -671,7 +681,7 @@ public class BossTripTrackerPlugin extends Plugin
 							+ " needs " + period.getMinTrips() + " finished trips across your bosses.", false);
 						return;
 					}
-					exporter.share(card, message -> trackerPanel.showMessage("Wrapped", message, false),
+					exporter.share(card, shape, message -> trackerPanel.showMessage("Wrapped", message, false),
 						() -> trackerPanel.showNotice(card.getTitle() + " copied to clipboard"));
 				});
 			});
@@ -685,6 +695,7 @@ public class BossTripTrackerPlugin extends Plugin
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
+			CardShape shape = wrappedShape();
 			clientThread.invokeLater(() ->
 			{
 				boolean priced = tracker.pricesLoaded();
@@ -705,7 +716,7 @@ public class BossTripTrackerPlugin extends Plugin
 							false);
 						return;
 					}
-					exporter.share(card, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+					exporter.share(card, shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
 						() -> trackerPanel.showNotice(AllTimePvm.TITLE + " card copied to clipboard"));
 				});
 			});
@@ -720,13 +731,34 @@ public class BossTripTrackerPlugin extends Plugin
 		@Override
 		public void setWrappedHidden(Set<WrappedSection> hidden)
 		{
-			if (hidden.isEmpty())
+			// Nothing to save when the choice is the one a card starts with
+			String saved = WrappedSection.save(hidden);
+			if (saved.isEmpty())
 			{
 				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY);
 			}
 			else
 			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, WrappedSection.save(hidden));
+				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, saved);
+			}
+		}
+
+		@Override
+		public CardShape wrappedShape()
+		{
+			return CardShape.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY));
+		}
+
+		@Override
+		public void setWrappedShape(CardShape shape)
+		{
+			if (shape == CardShape.WIDE)
+			{
+				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY);
+			}
+			else
+			{
+				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY, shape.name());
 			}
 		}
 

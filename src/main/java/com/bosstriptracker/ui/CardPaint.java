@@ -4,6 +4,9 @@ import java.awt.Font;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntFunction;
 
 /**
  * Drawing helpers shared by the images the plugin makes (the share card, the Wrapped card).
@@ -37,6 +40,42 @@ final class CardPaint
 	static int width(Graphics2D g, Font font, String text)
 	{
 		return g.getFontMetrics(font).stringWidth(text);
+	}
+
+	/**
+	 * A boss's icon: its own from the hiscores when it has one and it is there, else an item's.
+	 */
+	static Image bossIcon(IntFunction<Image> items, IntFunction<Image> sprites, int itemId, int spriteId)
+	{
+		Image sprite = spriteId > 0 ? sprites.apply(spriteId) : null;
+		return sprite != null ? sprite : itemId > 0 ? items.apply(itemId) : null;
+	}
+
+	/**
+	 * @return the text broken into lines no wider than {@code maxWidth}, at its spaces
+	 */
+	static List<String> wrap(Graphics2D g, Font font, String text, int maxWidth)
+	{
+		List<String> lines = new ArrayList<>();
+		String line = "";
+		for (String word : text.split(" "))
+		{
+			String longer = line.isEmpty() ? word : line + " " + word;
+			if (!line.isEmpty() && width(g, font, longer) > maxWidth)
+			{
+				lines.add(line);
+				line = word;
+			}
+			else
+			{
+				line = longer;
+			}
+		}
+		if (!line.isEmpty())
+		{
+			lines.add(line);
+		}
+		return lines;
 	}
 
 	/**

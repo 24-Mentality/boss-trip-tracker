@@ -29,6 +29,10 @@ import org.junit.Test;
 public class WrappedTest
 {
 	private static final long HOUR = 3_600_000L;
+	/**
+	 * The hiscore icon of a boss this plugin doesn't track.
+	 */
+	private static final int SPRITE = 4_321;
 	private static final long DAY = 24 * HOUR;
 	// 2026-12-01 00:00 UTC
 	private static final long DEC_1 = 1_796_083_200_000L;
@@ -209,7 +213,7 @@ public class WrappedTest
 		{
 			items.put((Integer) drops[i], (Integer) drops[i + 1]);
 		}
-		return new AllTimePvm.BossRecord(name, 0, Collections.singleton(key), kills, null, first, last, items);
+		return new AllTimePvm.BossRecord(name, 0, SPRITE, Collections.singleton(key), kills, null, first, last, items);
 	}
 
 	/**
@@ -312,9 +316,9 @@ public class WrappedTest
 		long july = DEC_1 - 153 * DAY;
 		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())),
 			new Wrapped.Records(Arrays.asList(
-				new AllTimePvm.BossRecord("Vorkath", 0, Collections.singleton("drops_NPC_Vorkath"), 35, 4_342, july, NOW,
+				new AllTimePvm.BossRecord("Vorkath", 0, SPRITE, Collections.singleton("drops_NPC_Vorkath"), 35, 4_342, july, NOW,
 					Collections.emptyMap()),
-				new AllTimePvm.BossRecord("Yama", 0, Collections.singleton("drops_NPC_Yama"), 28, 30, july, NOW,
+				new AllTimePvm.BossRecord("Yama", 0, SPRITE, Collections.singleton("drops_NPC_Yama"), 28, 30, july, NOW,
 					Collections.emptyMap())), id -> 0, id -> id),
 			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
 		Wrapped.Fact fresh = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.NEW_BOSSES).findFirst().get();

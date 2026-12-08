@@ -70,6 +70,10 @@ public class AllTimePvm
 		 */
 		int iconItemId;
 		/**
+		 * The boss's icon on the hiscores, for one this plugin doesn't track; 0 if it isn't on them.
+		 */
+		int iconSpriteId;
+		/**
 		 * The Loot Tracker keys of the records behind it, such as "drops_NPC_Maggot King".
 		 */
 		Set<String> recordKeys;
@@ -91,9 +95,14 @@ public class AllTimePvm
 	{
 		String name;
 		/**
-		 * 0 for none.
+		 * The icon of a boss this plugin tracks, else the boss's dearest drop; 0 for none.
 		 */
 		int iconItemId;
+		/**
+		 * The boss's icon on the hiscores, drawn in place of the item's when there is one; 0 for a boss this plugin
+		 * tracks or one that isn't on the hiscores.
+		 */
+		int iconSpriteId;
 		/**
 		 * The game's own kill count, every mode together; null if Chat Commands has none.
 		 */
@@ -204,6 +213,7 @@ public class AllTimePvm
 	{
 		String name;
 		int iconItemId;
+		int iconSpriteId;
 		int lootKills;
 		long first = Long.MAX_VALUE;
 		long last;
@@ -229,7 +239,7 @@ public class AllTimePvm
 	 * boss this plugin tracks. A boss's records are taken together.
 	 */
 	private static Map<String, Tally> tallies(Map<String, Integer> counts, List<Record> records, Map<String, String> hiscoreBosses,
-		Map<String, Integer> supportedIcons)
+		Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons)
 	{
 		Map<String, Tally> tallies = new LinkedHashMap<>();
 		for (Record record : records)
@@ -254,6 +264,7 @@ public class AllTimePvm
 			{
 				tally.iconItemId = supportedIcons.get(record.key());
 			}
+			tally.iconSpriteId = hiscoreSprite(hiscoreSprites, key);
 			tally.lootKills += record.getKills();
 			if (record.getFirst() > 0)
 			{
@@ -270,14 +281,15 @@ public class AllTimePvm
 	 * Each boss the Loot Tracker has loot for, whether or not this plugin tracks it; the arguments are {@link #of}'s.
 	 */
 	public static List<BossRecord> bossRecords(Map<String, Integer> killCounts, List<Record> records,
-		Map<String, String> hiscoreBosses, Map<String, Integer> supportedIcons)
+		Map<String, String> hiscoreBosses, Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons)
 	{
 		List<BossRecord> bosses = new ArrayList<>();
 		Map<String, Integer> counts = counts(killCounts);
-		for (Map.Entry<String, Tally> e : tallies(counts, records, hiscoreBosses, supportedIcons).entrySet())
+		for (Map.Entry<String, Tally> e : tallies(counts, records, hiscoreBosses, hiscoreSprites, supportedIcons).entrySet())
 		{
 			Tally tally = e.getValue();
-			bosses.add(new BossRecord(tally.name, tally.iconItemId, Collections.unmodifiableSet(tally.recordKeys), tally.lootKills,
+			bosses.add(new BossRecord(tally.name, tally.iconItemId, tally.iconItemId > 0 ? 0 : tally.iconSpriteId,
+				Collections.unmodifiableSet(tally.recordKeys), tally.lootKills,
 				counts.get(e.getKey()), tally.first == Long.MAX_VALUE ? 0 : tally.first, tally.last, Collections.unmodifiableMap(tally.drops)));
 		}
 		return bosses;
@@ -288,17 +300,20 @@ public class AllTimePvm
 	 * @param personalBests  Chat Commands' saved best times in seconds, by name
 	 * @param records        the Loot Tracker's NPC and event records
 	 * @param hiscoreBosses  the bosses on the hiscores, {@link #key} to name: what tells a boss's count from a lap count
+	 * @param hiscoreSprites those bosses' icons on the hiscores, {@link #key} to sprite: the icon of a boss this plugin
+	 *                       doesn't track
 	 * @param supportedIcons the icon of each boss this plugin tracks, by its Loot Tracker key; these always count
 	 * @param pets           pet item ids
 	 * @param prices         an item's price today; 0 for one that can't be traded
 	 * @return the card, or null when RuneLite has no boss kill or loot for the account
 	 */
 	public static AllTimePvm of(Map<String, Integer> killCounts, Map<String, Double> personalBests, List<Record> records,
-		Map<String, String> hiscoreBosses, Map<String, Integer> supportedIcons, List<Integer> pets, IntToLongFunction prices,
+		Map<String, String> hiscoreBosses, Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons,
+		List<Integer> pets, IntToLongFunction prices,
 		IntFunction<String> names, String playerName, long now)
 	{
 		Map<String, Integer> counts = counts(killCounts);
-		Map<String, Tally> tallies = tallies(counts, records, hiscoreBosses, supportedIcons);
+		Map<String, Tally> tallies = tallies(counts, records, hiscoreBosses, hiscoreSprites, supportedIcons);
 		for (String key : counts.keySet())
 		{
 			String name = hiscoreName(hiscoreBosses, key);
@@ -307,6 +322,7 @@ public class AllTimePvm
 				// Killed, but the Loot Tracker has nothing (it wasn't on, or the record is over a year old)
 				Tally tally = new Tally();
 				tally.name = name;
+				tally.iconSpriteId = hiscoreSprite(hiscoreSprites, key);
 				tallies.put(key, tally);
 			}
 		}
@@ -353,7 +369,8 @@ public class AllTimePvm
 						price, seen.getBossName()));
 				}
 			}
-			Boss boss = new Boss(tally.name, best, counts.get(e.getKey()), tally.lootKills, bossLoot, personalBests.get(e.getKey()));
+			Boss boss = new Boss(tally.name, best, tally.iconItemId > 0 ? 0 : tally.iconSpriteId, counts.get(e.getKey()), tally.lootKills,
+				bossLoot, personalBests.get(e.getKey()));
 			bosses.add(boss);
 			since = Math.min(since, tally.first);
 			loot += bossLoot;
@@ -399,6 +416,16 @@ public class AllTimePvm
 	{
 		String name = hiscoreBosses.get(key);
 		return name != null ? name : hiscoreBosses.get(key + "s");
+	}
+
+	private static int hiscoreSprite(Map<String, Integer> hiscoreSprites, String key)
+	{
+		Integer sprite = hiscoreSprites.get(key);
+		if (sprite == null)
+		{
+			sprite = hiscoreSprites.get(key + "s");
+		}
+		return sprite == null ? 0 : Math.max(0, sprite);
 	}
 
 	private static <T> List<T> first(List<T> list, int n)

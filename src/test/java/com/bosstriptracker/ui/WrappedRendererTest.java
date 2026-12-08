@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.Words;
 import java.awt.Color;
@@ -23,6 +24,8 @@ import com.bosstriptracker.model.LuckTier;
 import com.bosstriptracker.view.WrappedSection;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.IntFunction;
 
 public class WrappedRendererTest
 {
@@ -38,7 +41,7 @@ public class WrappedRendererTest
 	public void aFullYearFitsAt600Px() throws Exception
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
-		BufferedImage image = renderer.render(full(), WrappedRendererTest::placeholderIcon);
+		BufferedImage image = tall(renderer, full(), WrappedRendererTest::placeholderIcon);
 		// For looking at the layout
 		File out = new File("build/wrapped-preview.png");
 		out.getParentFile().mkdirs();
@@ -66,9 +69,9 @@ public class WrappedRendererTest
 			.pets(Collections.emptyList())
 			.createdAt(NOW)
 			.build();
-		BufferedImage image = renderer.render(thin, id -> null);
+		BufferedImage image = tall(renderer, thin, id -> null);
 		assertEquals(0, renderer.getTruncations());
-		assertTrue(image.getHeight() < renderer.render(full(), id -> null).getHeight() / 2);
+		assertTrue(image.getHeight() < tall(renderer, full(), id -> null).getHeight() / 2);
 	}
 
 	/**
@@ -81,32 +84,103 @@ public class WrappedRendererTest
 		Wrapped rare = full();
 		Wrapped ordinary = rare.toBuilder().driest(new Wrapped.Streak("Vorkath", 84, KILLS, 1 / 1.5)).build();
 		Wrapped none = rare.toBuilder().driest(null).build();
-		int withStreak = renderer.render(rare, id -> null).getHeight();
-		assertEquals(renderer.render(none, id -> null).getHeight(), renderer.render(ordinary, id -> null).getHeight());
-		assertTrue(withStreak > renderer.render(ordinary, id -> null).getHeight());
+		int withStreak = tall(renderer, rare, id -> null).getHeight();
+		assertEquals(tall(renderer, none, id -> null).getHeight(), tall(renderer, ordinary, id -> null).getHeight());
+		assertTrue(withStreak > tall(renderer, ordinary, id -> null).getHeight());
 
 		Wrapped bare = rare.without(java.util.EnumSet.allOf(com.bosstriptracker.view.WrappedSection.class));
 		assertTrue(bare.getTopBosses().isEmpty());
-		assertTrue(renderer.render(bare, id -> null).getHeight() < withStreak / 3);
+		assertTrue(tall(renderer, bare, id -> null).getHeight() < withStreak / 3);
 		assertEquals(0, renderer.getTruncations());
 	}
 
 	/**
-	 * RuneLite's records add two things to the card, and a card without them is the height it always was.
+	 * RuneLite's records add a line under the totals, the loot by boss and a footnote saying what the marked figures
+	 * are; a card without them has none of the three.
 	 */
 	@Test
-	public void recordsAddTheAllLootLinesAndLootByBoss()
+	public void recordsAddTheAllLootLineLootByBossAndAFootnote()
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped with = full();
 		Wrapped without = with.toBuilder().recordLoot(0).recordKills(0).lootByBoss(Collections.emptyList()).build();
 		int rows = with.getLootByBoss().size();
-		assertEquals(2 * (50 + 24 + rows * 30 + 6), renderer.render(with, WrappedRendererTest::placeholderIcon).getHeight()
-			- renderer.render(without, WrappedRendererTest::placeholderIcon).getHeight());
-		assertEquals("123B of it from 123,456 kills outside tracked trips,", WrappedRenderer.recordsNote(with)[0]);
-		assertEquals("123,456 kills · 12,345 on tracked trips", WrappedRenderer.lootDetail(with.getLootByBoss().get(0)));
-		assertEquals("1,234 kills · not tracked", WrappedRenderer.lootDetail(with.getLootByBoss().get(2)));
-		assertEquals("123 raids", WrappedRenderer.lootDetail(with.getLootByBoss().get(3)));
+		int added = (tall(renderer, with, WrappedRendererTest::placeholderIcon).getHeight()
+			- tall(renderer, without, WrappedRendererTest::placeholderIcon).getHeight()) / 2;
+		// The line, the section, and two to four lines of footnote
+		int noteLines = (added - (24 + 24 + rows * 30 + 6) - 3) / 11;
+		assertEquals(24 + 24 + rows * 30 + 6 + noteLines * 11 + 3, added);
+		assertTrue(noteLines >= 2 && noteLines <= 4);
+		assertEquals(0, renderer.getTruncations());
+		assertEquals("Loot by boss*", WrappedRenderer.lootTitle(with));
+		// Every kill of every boss on a tracked trip: nothing to mark
+		assertEquals("Loot by boss", WrappedRenderer.lootTitle(with.toBuilder()
+			.lootByBoss(Collections.singletonList(with.getLootByBoss().get(3))).build()));
+	}
+
+	/**
+	 * Laid out wide, the same card has its sections side by side: nothing is cut short, and far more of it survives a
+	 * chat's preview than of the tall card.
+	 */
+	@Test
+	public void aWideCardShowsLargerInAPreview() throws Exception
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		BufferedImage tall = tall(renderer, full(), WrappedRendererTest::placeholderIcon);
+		BufferedImage wide = renderer.render(full(), CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null);
+		ImageIO.write(wide, "PNG", new File("build/wrapped-wide-preview.png"));
+		assertEquals(0, renderer.getTruncations());
+		assertTrue(wide.getWidth() > tall.getWidth() && wide.getHeight() < tall.getHeight());
+		assertEquals(0, (wide.getWidth() - 2 * 8) % (2 * 292));
+		assertTrue(CardColumns.previewScale(wide.getWidth(), wide.getHeight())
+			> 1.5 * CardColumns.previewScale(tall.getWidth(), tall.getHeight()));
+		// A card with little on it stays one column
+		Wrapped bare = full().without(EnumSet.allOf(WrappedSection.class)).toBuilder().recordLoot(0).recordKills(0).build();
+		assertEquals(600, renderer.render(bare, CardShape.WIDE, id -> null, id -> null).getWidth());
+	}
+
+	/**
+	 * Every boss row has an icon, a boss this plugin doesn't track from the hiscores, and the card draws exactly the
+	 * icons it says it does: those are the ones loaded before it is drawn.
+	 */
+	@Test
+	public void everyBossHasAnIconAndTheCardListsTheIconsItDraws()
+	{
+		Wrapped card = full().toBuilder().lootByBoss(Arrays.asList(
+			new Wrapped.LootLine("Maggot King", 6, 0, 799_000_000L, 1_060, 292, KILLS),
+			new Wrapped.LootLine("Kree'arra", 11_832, 77, 57_900_000L, 57, 0, KILLS),
+			new Wrapped.LootLine("General Graardor", 11_834, 78, 12_300_000L, 40, 0, KILLS),
+			new Wrapped.LootLine("Hespori", 22_994, 0, 1_200_000L, 12, 0, KILLS))).build();
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Set<Integer> items = new TreeSet<>();
+		Set<Integer> sprites = new TreeSet<>();
+		for (CardShape shape : CardShape.values())
+		{
+			renderer.render(card, shape, id ->
+			{
+				items.add(id);
+				return placeholderIcon(id);
+			}, id ->
+			{
+				sprites.add(id);
+				return placeholderIcon(id);
+			});
+		}
+		assertEquals(new TreeSet<>(Arrays.asList(77, 78)), sprites);
+		assertEquals(sprites, new TreeSet<>(WrappedRenderer.spriteIcons(card)));
+		// The dearest drops of the two with a hiscore icon are loaded as the fallback, and not drawn
+		Set<Integer> listed = new TreeSet<>(WrappedRenderer.itemIcons(card));
+		assertTrue(listed.containsAll(items));
+		listed.removeAll(items);
+		assertEquals(new TreeSet<>(Arrays.asList(11_832, 11_834)), listed);
+		for (Wrapped.LootLine boss : card.getLootByBoss())
+		{
+			assertTrue(boss.getName(), boss.getIconItemId() > 0 || boss.getIconSpriteId() > 0);
+		}
+		for (Wrapped.BossLine boss : card.getTopBosses())
+		{
+			assertTrue(boss.getName(), items.contains(boss.getIconItemId()));
+		}
 	}
 
 	private static List<Wrapped.Fact> everyFact()
@@ -148,12 +222,12 @@ public class WrappedRendererTest
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped bare = full().toBuilder().bestBoss(null).bestTrip(null).biggestDrop(null).mostDeaths(null).worstDeath(null)
 			.driest(null).busiestDay(null).build();
-		int none = renderer.render(bare, WrappedRendererTest::placeholderIcon).getHeight();
+		int none = tall(renderer, bare, WrappedRendererTest::placeholderIcon).getHeight();
 		List<Wrapped.Fact> facts = everyFact();
 		assertEquals(18, facts.size());
 		for (Wrapped.Fact fact : facts)
 		{
-			BufferedImage image = renderer.render(bare.toBuilder().facts(Collections.singletonList(fact)).build(),
+			BufferedImage image = tall(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
 				WrappedRendererTest::placeholderIcon);
 			assertEquals(fact.getSection().name(), 0, renderer.getTruncations());
 			assertEquals(fact.getSection().name(), none + 2 * (22 + 36 + 6), image.getHeight());
@@ -168,33 +242,40 @@ public class WrappedRendererTest
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped all = full().toBuilder().facts(everyFact()).build();
-		BufferedImage image = renderer.render(all, WrappedRendererTest::placeholderIcon);
+		BufferedImage image = tall(renderer, all, WrappedRendererTest::placeholderIcon);
 		ImageIO.write(image, "PNG", new File("build/wrapped-highlights-preview.png"));
 		assertEquals(0, renderer.getTruncations());
 		Graphics2D g = image.createGraphics();
 		List<String> captions = renderer.highlightCaptions(g, all);
 		assertEquals(Wrapped.MAX_HIGHLIGHTS, captions.size());
-		assertEquals("Best boss", captions.get(0));
-		assertEquals("Best trip", captions.get(1));
-		assertTrue(captions.get(2).startsWith("Biggest drop"));
-		assertEquals("Fastest delve", captions.get(3));
-		assertEquals("Luckiest drop · 12,345 delves after the one before", captions.get(4));
-		assertEquals("Longest deathless run", captions.get(5));
-		assertEquals("Best day", captions.get(6));
-		assertEquals("Most deaths", captions.get(7));
+		List<String> onToStartWith = Arrays.asList("Most profitable boss per hour", "Most profitable trip",
+			"Most valuable drop · Thermonuclear Smoke Devil", "Luckiest drop · 12,345 delves after the one before",
+			"Driest streak · 1 in 1,235 go this long without a unique", "Most deaths at one boss", "Most expensive death",
+			"Busiest day · kills, delves and raids");
+		assertEquals(onToStartWith, captions);
+		// With only what is ticked by default, the card is the same: the ones on to start with fill it
+		assertEquals(onToStartWith, renderer.highlightCaptions(g, all.without(WrappedSection.defaults())));
 
-		// Unticking the ones above lets the next through, down to those that are off until ticked
+		// Unticking the ones above lets the next through
 		Set<WrappedSection> hidden = EnumSet.of(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BIGGEST_DROP,
-			WrappedSection.FASTEST_KILL, WrappedSection.LUCKIEST_DROP, WrappedSection.DEATHLESS_RUN, WrappedSection.BEST_DAY,
-			WrappedSection.MOST_DEATHS, WrappedSection.WORST_DEATH, WrappedSection.DRIEST_STREAK, WrappedSection.BUSIEST_DAY);
+			WrappedSection.LUCKIEST_DROP, WrappedSection.DRIEST_STREAK, WrappedSection.MOST_DEATHS, WrappedSection.WORST_DEATH,
+			WrappedSection.BUSIEST_DAY);
 		captions = renderer.highlightCaptions(g, all.without(hidden));
-		assertEquals(Arrays.asList("Most used food or potion", "First killed in September 2026 · 12 bosses",
-			"Luck on tracked kills · 1234.5 uniques expected", "Best month", "Best trip by GP/hr", "Worst trip",
-			"Cheapest boss · supplies and other costs", "Most in one trip · 27 Sep"), captions);
-		// And with only what is ticked by default, the ones that are off never show
-		captions = renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden));
-		assertEquals(Arrays.asList("Most used food or potion", "First killed in September 2026 · 12 bosses"), captions);
+		assertEquals(Arrays.asList("Fastest delve", "Longest run without dying", "Most profitable day",
+			"First killed in September 2026 · 12 bosses", "Luck on uniques · 1234.5 expected", "Most profitable month",
+			"Highest GP/hr on a trip", "Most delves in one trip · 27 Sep"), captions);
+		// And those are off until ticked
+		assertTrue(renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden)).isEmpty());
 		g.dispose();
+	}
+
+	@Test
+	public void whatTheBossesCountInIsSaidInFull()
+	{
+		assertEquals("kills", WrappedRenderer.unitWords(Collections.emptyList()));
+		assertEquals("delves", WrappedRenderer.unitWords(Collections.singletonList("delves")));
+		assertEquals("kills and delves", WrappedRenderer.unitWords(Arrays.asList("kills", "delves")));
+		assertEquals("kills, delves and raids", WrappedRenderer.unitWords(Arrays.asList("kills", "delves", "raids")));
 	}
 
 	@Test
@@ -245,11 +326,11 @@ public class WrappedRendererTest
 			.recordLoot(123_456_700_000L)
 			.recordKills(123_456)
 			.lootByBoss(Arrays.asList(
-				new Wrapped.LootLine("Thermonuclear Smoke Devil", 6, 123_456_700_000L, 123_456, 12_345, KILLS),
-				new Wrapped.LootLine("Doom of Mokhaiotl", 1, 12_345_600_000L, 12_345, 1_234, DELVES),
-				new Wrapped.LootLine("Chambers of Xeric Challenge Mode", 7, 1_234_500_000L, 1_234, 0, KILLS),
-				new Wrapped.LootLine("Fractured Archive", 2, 123_400_000L, 123, 123, RAIDS),
-				new Wrapped.LootLine("Phantom Muspah", 4, 1_200_000L, 12, 0, KILLS)))
+				new Wrapped.LootLine("Thermonuclear Smoke Devil", 6, 0, 123_456_700_000L, 123_456, 12_345, KILLS),
+				new Wrapped.LootLine("Doom of Mokhaiotl", 1, 0, 12_345_600_000L, 12_345, 1_234, DELVES),
+				new Wrapped.LootLine("Chambers of Xeric Challenge Mode", 7, 0, 1_234_500_000L, 1_234, 0, KILLS),
+				new Wrapped.LootLine("Fractured Archive", 2, 0, 123_400_000L, 123, 123, RAIDS),
+				new Wrapped.LootLine("Phantom Muspah", 4, 0, 1_200_000L, 12, 0, KILLS)))
 			.bestBoss(bosses.get(1))
 			.topBosses(bosses)
 			.bestTrip(new Wrapped.TripLine("Doom of Mokhaiotl", 1_790_500_000_000L, 1_234_500_000L))
@@ -262,6 +343,11 @@ public class WrappedRendererTest
 			.busiestDay(new Wrapped.Day(LocalDate.of(2026, 9, 23), 1_234))
 			.createdAt(NOW)
 			.build();
+	}
+
+	private static BufferedImage tall(WrappedRenderer renderer, Wrapped card, IntFunction<Image> icons)
+	{
+		return renderer.render(card, CardShape.TALL, icons, id -> null);
 	}
 
 	private static Image placeholderIcon(int itemId)

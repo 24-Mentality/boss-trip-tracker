@@ -633,6 +633,17 @@ public class PanelFitTest
 	private static class NoActions implements PanelActions
 	{
 		@Override
+		public com.bosstriptracker.view.CardShape wrappedShape()
+		{
+			return com.bosstriptracker.view.CardShape.WIDE;
+		}
+
+		@Override
+		public void setWrappedShape(com.bosstriptracker.view.CardShape shape)
+		{
+		}
+
+		@Override
 		public void setTripTags(String tripId, List<String> tags)
 		{
 		}

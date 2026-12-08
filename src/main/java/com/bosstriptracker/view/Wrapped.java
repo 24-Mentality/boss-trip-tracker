@@ -89,7 +89,15 @@ public class Wrapped
 	public static class LootLine
 	{
 		String name;
+		/**
+		 * The icon of a boss this plugin tracks, else the boss's dearest drop.
+		 */
 		int iconItemId;
+		/**
+		 * The boss's icon on the hiscores, drawn in place of the item's when there is one; 0 for a boss this plugin
+		 * tracks or one that isn't on the hiscores.
+		 */
+		int iconSpriteId;
 		long loot;
 		int kills;
 		/**
@@ -97,6 +105,14 @@ public class Wrapped
 		 */
 		int trackedKills;
 		Words words;
+
+		/**
+		 * Some of it is from RuneLite's Loot Tracker and not from tracked trips.
+		 */
+		public boolean hasRecordLoot()
+		{
+			return trackedKills < kills;
+		}
 	}
 
 	/**
@@ -543,6 +559,10 @@ public class Wrapped
 				line.words = Words.of(boss);
 				mine.since(record.getFirst(), records.getCanonical());
 			}
+			else
+			{
+				line.iconSpriteId = record.getIconSpriteId();
+			}
 			int inRecord = record.getKills() * (boss == null ? 1 : boss.recordKillUnits());
 			int extraKills = Math.max(0, inRecord - (mine == null ? 0 : mine.poolKills));
 			if (mine != null)
@@ -640,7 +660,8 @@ public class Wrapped
 			{
 				if (line.loot > 0)
 				{
-					lootByBoss.add(new LootLine(line.name, line.iconItemId, line.loot, line.kills, line.trackedKills, line.words));
+					lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.trackedKills,
+						line.words));
 				}
 			}
 			lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed().thenComparing(LootLine::getName));
@@ -749,6 +770,7 @@ public class Wrapped
 	{
 		final String name;
 		int iconItemId;
+		int iconSpriteId;
 		/**
 		 * The icon is the dearest drop, for a boss this plugin has no icon for.
 		 */

@@ -3,6 +3,7 @@ package com.bosstriptracker.ui;
 import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.AllTimePvm;
+import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.Wrapped;
 import java.awt.Image;
 import java.awt.Toolkit;
@@ -11,10 +12,11 @@ import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
 import java.time.ZoneId;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -31,6 +33,7 @@ import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.ui.DrawManager;
 import net.runelite.client.util.AsyncBufferedImage;
 import net.runelite.client.util.ImageCapture;
@@ -50,6 +53,7 @@ public class ShareCardExporter
 
 	private final Client client;
 	private final ItemManager itemManager;
+	private final SpriteManager spriteManager;
 	private final ImageCapture imageCapture;
 	private final ChatMessageManager chatMessageManager;
 	private final ExecutorService executor;
@@ -58,11 +62,12 @@ public class ShareCardExporter
 	private final AllTimePvmRenderer allTimeRenderer = new AllTimePvmRenderer(ZoneId.systemDefault());
 	private final DeathRecapRenderer recapRenderer = new DeathRecapRenderer(ZoneId.systemDefault());
 
-	public ShareCardExporter(Client client, ItemManager itemManager, ImageCapture imageCapture,
+	public ShareCardExporter(Client client, ItemManager itemManager, SpriteManager spriteManager, ImageCapture imageCapture,
 		ChatMessageManager chatMessageManager, ExecutorService executor)
 	{
 		this.client = client;
 		this.itemManager = itemManager;
+		this.spriteManager = spriteManager;
 		this.imageCapture = imageCapture;
 		this.chatMessageManager = chatMessageManager;
 		this.executor = executor;
@@ -82,55 +87,29 @@ public class ShareCardExporter
 			onMessage.accept("Log in first so there is something to share.");
 			return;
 		}
-		withIcons(iconIds(card), icons -> export(renderer.render(card, icons::get, detailed), card.getBossName() + " share card",
-			onMessage, onCopied));
+		withIcons(iconIds(card), Collections.emptySet(), icons -> export(renderer.render(card, icons.items::get, detailed),
+			card.getBossName() + " share card", icons.missing, onMessage, onCopied));
 	}
 
 	/**
 	 * Copies and saves a Wrapped card. Call on the Swing thread.
 	 */
-	public void share(Wrapped card, Consumer<String> onMessage, Runnable onCopied)
+	public void share(Wrapped card, CardShape shape, Consumer<String> onMessage, Runnable onCopied)
 	{
-		Set<Integer> ids = new LinkedHashSet<>();
-		for (Wrapped.BossLine boss : card.getTopBosses())
-		{
-			ids.add(boss.getIconItemId());
-		}
-		for (Wrapped.Drop drop : card.getUniques())
-		{
-			ids.add(drop.getItemId());
-		}
-		for (Wrapped.Drop drop : card.getPets())
-		{
-			ids.add(drop.getItemId());
-		}
-		withIcons(ids, icons -> export(wrappedRenderer.render(card, icons::get), card.getTitle(), onMessage, onCopied));
+		// The renderer says which icons it draws, so none it draws goes unloaded
+		withIcons(WrappedRenderer.itemIcons(card), WrappedRenderer.spriteIcons(card), icons ->
+			export(wrappedRenderer.render(card, shape, icons.items::get, icons.sprites::get), card.getTitle(), icons.missing,
+				onMessage, onCopied));
 	}
 
 	/**
 	 * Copies and saves the all-time card. Call on the Swing thread.
 	 */
-	public void share(AllTimePvm card, Consumer<String> onMessage, Runnable onCopied)
+	public void share(AllTimePvm card, CardShape shape, Consumer<String> onMessage, Runnable onCopied)
 	{
-		Set<Integer> ids = new LinkedHashSet<>();
-		int header = AllTimePvmRenderer.headerIcon(card);
-		if (header > 0)
-		{
-			ids.add(header);
-		}
-		for (AllTimePvm.Boss boss : card.getTopLoot())
-		{
-			if (boss.getIconItemId() > 0)
-			{
-				ids.add(boss.getIconItemId());
-			}
-		}
-		for (AllTimePvm.DropLine drop : card.getBiggestDrops())
-		{
-			ids.add(drop.getItemId());
-		}
-		ids.addAll(card.getPets());
-		withIcons(ids, icons -> export(allTimeRenderer.render(card, icons::get), AllTimePvm.TITLE, onMessage, onCopied));
+		withIcons(AllTimePvmRenderer.itemIcons(card), AllTimePvmRenderer.spriteIcons(card), icons ->
+			export(allTimeRenderer.render(card, shape, icons.items::get, icons.sprites::get), AllTimePvm.TITLE, icons.missing,
+				onMessage, onCopied));
 	}
 
 	/**
@@ -138,7 +117,7 @@ public class ShareCardExporter
 	 */
 	public void share(DeathRecapView recap, Consumer<String> onMessage, Runnable onCopied)
 	{
-		export(recapRenderer.render(recap), recap.getBossName() + " death recap", onMessage, onCopied);
+		export(recapRenderer.render(recap), recap.getBossName() + " death recap", 0, onMessage, onCopied);
 	}
 
 	/**
@@ -150,8 +129,8 @@ public class ShareCardExporter
 		ShareCard card = state == null ? null : ShareCard.from(state, showName, System.currentTimeMillis());
 		if (card != null)
 		{
-			withIcons(iconIds(card), icons -> save(renderer.render(card, icons::get, detailed), card.getBossName() + " share card",
-				card.getBossName() + " share card", "saved to your screenshots folder"));
+			withIcons(iconIds(card), Collections.emptySet(), icons -> save(renderer.render(card, icons.items::get, detailed),
+				card.getBossName() + " share card", card.getBossName() + " share card", "saved to your screenshots folder"));
 		}
 	}
 
@@ -204,35 +183,66 @@ public class ShareCardExporter
 		return ids;
 	}
 
-	private void withIcons(Set<Integer> ids, Consumer<Map<Integer, Image>> then)
+	/**
+	 * The icons a card is drawn with.
+	 */
+	private static final class Icons
 	{
-		if (ids.isEmpty())
+		final Map<Integer, Image> items = new ConcurrentHashMap<>();
+		/**
+		 * By sprite id: the hiscores' icons of bosses.
+		 */
+		final Map<Integer, Image> sprites = new ConcurrentHashMap<>();
+		/**
+		 * How many hadn't loaded when the wait for them ended: the card is drawn without those.
+		 */
+		int missing;
+	}
+
+	/**
+	 * @param items   item ids
+	 * @param sprites sprite ids
+	 * @param then    called on the Swing thread once every icon has loaded, or after a short wait
+	 */
+	private void withIcons(Set<Integer> items, Set<Integer> sprites, Consumer<Icons> then)
+	{
+		Icons icons = new Icons();
+		if (items.isEmpty() && sprites.isEmpty())
 		{
-			then.accept(new HashMap<>());
+			then.accept(icons);
 			return;
 		}
 
-		// Icons load asynchronously; render once all are in, or after a short wait
-		Map<Integer, Image> icons = new HashMap<>();
-		AtomicInteger pending = new AtomicInteger(ids.size());
+		// Icons load asynchronously, on the client thread
+		AtomicInteger pending = new AtomicInteger(items.size() + sprites.size());
 		AtomicBoolean done = new AtomicBoolean();
 		Runnable finish = () ->
 		{
 			if (done.compareAndSet(false, true))
 			{
+				icons.missing = pending.get();
 				then.accept(icons);
 			}
 		};
-		for (int id : ids)
+		Runnable loaded = () ->
+		{
+			if (pending.decrementAndGet() == 0)
+			{
+				SwingUtilities.invokeLater(finish);
+			}
+		};
+		for (int id : items)
 		{
 			AsyncBufferedImage image = itemManager.getImage(id);
-			icons.put(id, image);
-			image.onLoaded(() ->
+			icons.items.put(id, image);
+			image.onLoaded(loaded);
+		}
+		for (int id : sprites)
+		{
+			spriteManager.getSpriteAsync(id, 0, image ->
 			{
-				if (pending.decrementAndGet() == 0)
-				{
-					SwingUtilities.invokeLater(finish);
-				}
+				icons.sprites.put(id, image);
+				loaded.run();
 			});
 		}
 		Timer fallback = new Timer(ICON_WAIT_MS, e -> finish.run());
@@ -241,9 +251,10 @@ public class ShareCardExporter
 	}
 
 	/**
-	 * @param what the image's name, in the chat message and as its file name, e.g. "Vorkath share card"
+	 * @param what         the image's name, in the chat message and as its file name, e.g. "Vorkath share card"
+	 * @param missingIcons how many of its icons hadn't loaded when it was drawn
 	 */
-	private void export(BufferedImage image, String what, Consumer<String> onMessage, Runnable onCopied)
+	private void export(BufferedImage image, String what, int missingIcons, Consumer<String> onMessage, Runnable onCopied)
 	{
 		try
 		{
@@ -256,6 +267,11 @@ public class ShareCardExporter
 			return;
 		}
 		onCopied.run();
+		if (missingIcons > 0)
+		{
+			onMessage.accept(missingIcons + (missingIcons == 1 ? " icon hadn't" : " icons hadn't") + " loaded when the card was drawn, so"
+				+ " it is missing from the picture. Share it again in a moment.");
+		}
 
 		String fileName = what;
 		try

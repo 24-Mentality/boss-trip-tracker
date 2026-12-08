@@ -31,6 +31,9 @@ public class AllTimePvmTest
 
 	private static final Map<Integer, Long> PRICES = ImmutableMap.of(FANG, 90_000_000L, BONES, 5_000L, HILT, 400_000_000L,
 		RUNE, 200L);
+	private static final int VORKATH_SPRITE = 4_321;
+	private static final Map<String, Integer> SPRITES = ImmutableMap.of("vorkath", VORKATH_SPRITE, "maggot king", 4_322,
+		"lunar chests", 4_323);
 	private static final Map<String, String> HISCORES = ImmutableMap.<String, String>builder()
 		.put("vorkath", "Vorkath")
 		.put("kraken", "Kraken")
@@ -43,7 +46,7 @@ public class AllTimePvmTest
 
 	private static AllTimePvm card(Map<String, Integer> killCounts, List<AllTimePvm.Record> records)
 	{
-		return AllTimePvm.of(killCounts, ImmutableMap.of("vorkath", 79.2, "theatre of blood 4 players", 963.0), records, HISCORES,
+		return AllTimePvm.of(killCounts, ImmutableMap.of("vorkath", 79.2, "theatre of blood 4 players", 963.0), records, HISCORES, SPRITES,
 			ImmutableMap.of("drops_NPC_Maggot King", 555), Collections.singletonList(PET),
 			id -> PRICES.getOrDefault(id, 0L), id -> "Item " + id, "Name", NOW);
 	}
@@ -176,7 +179,7 @@ public class AllTimePvmTest
 	public void lootIsWhatThePriceFunctionSays()
 	{
 		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("maggot king", 10), Collections.emptyMap(),
-			Collections.singletonList(npc("Maggot King", 10, 1, FANG, 7, BONES, 10)), HISCORES,
+			Collections.singletonList(npc("Maggot King", 10, 1, FANG, 7, BONES, 10)), HISCORES, SPRITES,
 			ImmutableMap.of("drops_NPC_Maggot King", 555), Collections.emptyList(),
 			id -> id == FANG ? 91_000_000L : 0L, id -> null, null, NOW);
 		assertEquals(7 * 91_000_000L, card.getLoot());
@@ -192,7 +195,7 @@ public class AllTimePvmTest
 	public void twoDropsAtOnePriceWithNoNamesSortByItem()
 	{
 		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("vorkath", 10), Collections.emptyMap(),
-			Collections.singletonList(npc("Vorkath", 10, 1, HILT, 1, FANG, 1, BONES, 1)), HISCORES, Collections.emptyMap(),
+			Collections.singletonList(npc("Vorkath", 10, 1, HILT, 1, FANG, 1, BONES, 1)), HISCORES, SPRITES, Collections.emptyMap(),
 			Collections.emptyList(), id -> 1_000L, id -> null, null, NOW);
 		assertEquals(Arrays.asList(FANG, BONES, HILT),
 			card.getBiggestDrops().stream().map(AllTimePvm.DropLine::getItemId).collect(Collectors.toList()));
@@ -211,7 +214,7 @@ public class AllTimePvmTest
 				new AllTimePvm.Record(true, "Vorkath", 2, 3_000, 4_000, ImmutableMap.of(BONES, 4)),
 				new AllTimePvm.Record(false, "Maggot King", 7, 0, 0, ImmutableMap.of(RUNE, 3)),
 				new AllTimePvm.Record(false, "Goblin", 400, 1, 2, ImmutableMap.of(BONES, 400))),
-			HISCORES, ImmutableMap.of("drops_NPC_Maggot King", 555));
+			HISCORES, SPRITES, ImmutableMap.of("drops_NPC_Maggot King", 555));
 		assertEquals(2, bosses.size());
 		AllTimePvm.BossRecord vorkath = bosses.get(0);
 		assertEquals("Vorkath", vorkath.getName());
@@ -220,9 +223,12 @@ public class AllTimePvmTest
 		assertEquals(9_000, vorkath.getLast());
 		assertEquals(ImmutableMap.of(FANG, 1, BONES, 24), vorkath.getDrops());
 		assertTrue(vorkath.getRecordKeys().contains("drops_NPC_Vorkath") && vorkath.getRecordKeys().contains("drops_EVENT_Vorkath"));
+		// A boss this plugin doesn't track has its icon from the hiscores; one it tracks has the plugin's own
 		assertEquals(0, vorkath.getIconItemId());
+		assertEquals(VORKATH_SPRITE, vorkath.getIconSpriteId());
 		AllTimePvm.BossRecord maggot = bosses.get(1);
 		assertEquals(555, maggot.getIconItemId());
+		assertEquals(0, maggot.getIconSpriteId());
 		// No dates saved
 		assertEquals(0, maggot.getFirst());
 	}
@@ -248,9 +254,10 @@ public class AllTimePvmTest
 	{
 		// With no choice made, the highlights that are off until ticked are left off and nothing else
 		Set<WrappedSection> defaults = WrappedSection.defaults();
-		assertTrue(defaults.contains(WrappedSection.LUCK) && defaults.contains(WrappedSection.RICHEST_BOSS));
-		assertTrue(!defaults.contains(WrappedSection.FASTEST_KILL) && !defaults.contains(WrappedSection.BEST_TRIP)
-			&& !defaults.contains(WrappedSection.ALL_TIME_PETS));
+		assertTrue(defaults.contains(WrappedSection.LUCK) && defaults.contains(WrappedSection.RICHEST_BOSS)
+			&& defaults.contains(WrappedSection.FASTEST_KILL));
+		assertTrue(!defaults.contains(WrappedSection.BUSIEST_DAY) && !defaults.contains(WrappedSection.WORST_DEATH)
+			&& !defaults.contains(WrappedSection.BEST_TRIP) && !defaults.contains(WrappedSection.ALL_TIME_PETS));
 		assertEquals(defaults, WrappedSection.parse(null));
 		assertEquals(defaults, WrappedSection.parse(""));
 		assertEquals("", WrappedSection.save(defaults));
@@ -268,5 +275,17 @@ public class AllTimePvmTest
 		older.add(WrappedSection.BEST_TRIP);
 		older.add(WrappedSection.ALL_TIME_PETS);
 		assertEquals(older, WrappedSection.parse("BEST_TRIP,ALL_TIME_PETS"));
+	}
+
+	/**
+	 * The highlights on to start with are as many as a card lists, so none of them pushes another off it.
+	 */
+	@Test
+	public void theHighlightsOnToStartWithAllFitOnACard()
+	{
+		long on = Arrays.stream(WrappedSection.values())
+			.filter(section -> section.getKind() == WrappedSection.Kind.HIGHLIGHT && section.isDefaultOn())
+			.count();
+		assertEquals(Wrapped.MAX_HIGHLIGHTS, on);
 	}
 }

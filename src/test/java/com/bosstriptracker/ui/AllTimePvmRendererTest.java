@@ -1,8 +1,10 @@
 package com.bosstriptracker.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.view.AllTimePvm;
+import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.WrappedSection;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -15,6 +17,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.IntFunction;
 import javax.imageio.ImageIO;
 import org.junit.Test;
 
@@ -29,7 +34,7 @@ public class AllTimePvmRendererTest
 	public void aFullCardFitsAt600Px() throws Exception
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		BufferedImage image = renderer.render(full(), AllTimePvmRendererTest::placeholderIcon);
+		BufferedImage image = tall(renderer, full(), AllTimePvmRendererTest::placeholderIcon);
 		// For looking at the layout
 		File out = new File("build/all-time-preview.png");
 		out.getParentFile().mkdirs();
@@ -38,12 +43,75 @@ public class AllTimePvmRendererTest
 		assertEquals(0, renderer.getTruncations());
 	}
 
+	/**
+	 * Laid out wide, the same card is as wide as its columns and keeps more of its size in a chat's preview.
+	 */
+	@Test
+	public void aWideCardShowsLargerInAPreview() throws Exception
+	{
+		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
+		BufferedImage tall = tall(renderer, full(), AllTimePvmRendererTest::placeholderIcon);
+		BufferedImage wide = renderer.render(full(), CardShape.WIDE, AllTimePvmRendererTest::placeholderIcon, id -> null);
+		ImageIO.write(wide, "PNG", new File("build/all-time-wide-preview.png"));
+		assertEquals(0, renderer.getTruncations());
+		assertTrue(wide.getWidth() > tall.getWidth() && wide.getHeight() < tall.getHeight());
+		assertEquals(0, (wide.getWidth() - 2 * 8) % (2 * 292));
+		assertTrue(CardColumns.previewScale(wide.getWidth(), wide.getHeight())
+			> 1.5 * CardColumns.previewScale(tall.getWidth(), tall.getHeight()));
+	}
+
+	/**
+	 * Every boss row has an icon, a boss this plugin doesn't track from the hiscores, and the card draws exactly the
+	 * icons it says it does: those are the ones loaded before it is drawn.
+	 */
+	@Test
+	public void everyBossHasAnIconAndTheCardListsTheIconsItDraws()
+	{
+		List<AllTimePvm.Boss> loot = Arrays.asList(
+			new AllTimePvm.Boss("Maggot King", 1, 0, 1_058, 1_058, 481_390_000L, null),
+			new AllTimePvm.Boss("Kree'arra", 11_832, 77, 57, 57, 57_900_000L, null),
+			new AllTimePvm.Boss("Hespori", 22_994, 0, 12, 12, 1_200_000L, null));
+		AllTimePvm card = full().toBuilder().topLoot(loot).mostKilled(Arrays.asList(loot.get(1), loot.get(0))).build();
+		Set<Integer> items = new TreeSet<>();
+		Set<Integer> sprites = new TreeSet<>();
+		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
+		for (CardShape shape : CardShape.values())
+		{
+			renderer.render(card, shape, id ->
+			{
+				items.add(id);
+				return placeholderIcon(id);
+			}, id ->
+			{
+				sprites.add(id);
+				return placeholderIcon(id);
+			});
+		}
+		// Kree'arra's own icon from the hiscores, in the header and in its row; its dearest drop is only the fallback
+		assertEquals(new TreeSet<>(Arrays.asList(77)), sprites);
+		assertEquals(sprites, new TreeSet<>(AllTimePvmRenderer.spriteIcons(card)));
+		assertTrue(AllTimePvmRenderer.itemIcons(card).containsAll(items));
+		assertTrue(items.contains(1) && items.contains(22_994) && !items.contains(11_832));
+		for (AllTimePvm.Boss boss : card.getTopLoot())
+		{
+			assertTrue(boss.getName(), boss.getIconItemId() > 0 || boss.getIconSpriteId() > 0);
+		}
+		// With the hiscore icon not loaded, the dearest drop stands in
+		Set<Integer> fallback = new TreeSet<>();
+		renderer.render(card, CardShape.TALL, id ->
+		{
+			fallback.add(id);
+			return placeholderIcon(id);
+		}, id -> null);
+		assertTrue(fallback.contains(11_832));
+	}
+
 	@Test
 	public void sectionsLeftOffMakeAShorterCard()
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		int whole = renderer.render(full(), id -> null).getHeight();
-		int bare = renderer.render(full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
+		int whole = tall(renderer, full(), id -> null).getHeight();
+		int bare = tall(renderer, full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
 			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS)), id -> null).getHeight();
 		assertTrue(bare < whole / 3);
 		assertEquals(0, renderer.getTruncations());
@@ -56,7 +124,7 @@ public class AllTimePvmRendererTest
 	public void aKillCountAloneMakesACard()
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		AllTimePvm.Boss kraken = new AllTimePvm.Boss("Kraken", 0, 735, 0, 0, null);
+		AllTimePvm.Boss kraken = new AllTimePvm.Boss("Kraken", 0, 0, 735, 0, 0, null);
 		AllTimePvm card = AllTimePvm.builder()
 			.kills(735).bosses(1).loot(0).lootKills(0)
 			.topLoot(Collections.emptyList())
@@ -65,19 +133,22 @@ public class AllTimePvmRendererTest
 			.pets(Collections.emptyList())
 			.createdAt(NOW)
 			.build();
-		assertTrue(renderer.render(card, id -> null).getHeight() > 200);
+		assertTrue(tall(renderer, card, id -> null).getHeight() > 200);
 		assertEquals(0, renderer.getTruncations());
-		assertEquals(0, AllTimePvmRenderer.headerIcon(card));
+		assertNull(AllTimePvmRenderer.headerBoss(card));
 	}
 
 	@Test
 	public void theLootIsSaidToBeFromFewerKillsWhenItIs()
 	{
-		assertEquals("4,342 kills · loot from 35 · 10K a kill",
-			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Vorkath", 1, 4_342, 35, 350_000, null)));
+		assertEquals("4,342 kills* · 10K a kill",
+			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Vorkath", 1, 0, 4_342, 35, 350_000, null)));
 		assertEquals("1,058 kills · 455K a kill",
-			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Maggot King", 1, 1_058, 1_058, 481_390_000L, null)));
-		assertEquals("1 kill · 5,000 a kill", AllTimePvmRenderer.detail(new AllTimePvm.Boss("Nex", 1, null, 1, 5_000, null)));
+			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Maggot King", 1, 0, 1_058, 1_058, 481_390_000L, null)));
+		// A handful the Loot Tracker missed isn't worth a mark
+		assertEquals("1,064 kills · 454K a kill",
+			AllTimePvmRenderer.detail(new AllTimePvm.Boss("Maggot King", 1, 0, 1_064, 1_060, 481_390_000L, null)));
+		assertEquals("1 kill · 5,000 a kill", AllTimePvmRenderer.detail(new AllTimePvm.Boss("Nex", 1, 0, null, 1, 5_000, null)));
 	}
 
 	@Test
@@ -92,14 +163,14 @@ public class AllTimePvmRendererTest
 	private static AllTimePvm full()
 	{
 		List<AllTimePvm.Boss> loot = Arrays.asList(
-			new AllTimePvm.Boss("Thermonuclear Smoke Devil", 1, 12_345, 12_345, 12_345_600_000L, 5_798.4),
-			new AllTimePvm.Boss("Tombs of Amascut", 2, 1_234, 999, 1_234_500_000L, null),
-			new AllTimePvm.Boss("Phosani's Nightmare", 3, 4_342, 35, 999_900_000L, 291.6),
-			new AllTimePvm.Boss("Doom of Mokhaiotl", 4, null, 86, 456_700_000L, null),
-			new AllTimePvm.Boss("Duke Sucellus", 5, 1_083, 1_081, 1_200_000L, 49.2));
+			new AllTimePvm.Boss("Thermonuclear Smoke Devil", 1, 0, 12_345, 12_345, 12_345_600_000L, 5_798.4),
+			new AllTimePvm.Boss("Tombs of Amascut", 2, 0, 1_234, 999, 1_234_500_000L, null),
+			new AllTimePvm.Boss("Phosani's Nightmare", 3, 0, 4_342, 35, 999_900_000L, 291.6),
+			new AllTimePvm.Boss("Doom of Mokhaiotl", 4, 0, null, 86, 456_700_000L, null),
+			new AllTimePvm.Boss("Duke Sucellus", 5, 0, 1_083, 1_081, 1_200_000L, 49.2));
 		List<AllTimePvm.Boss> killed = Arrays.asList(
 			loot.get(0),
-			new AllTimePvm.Boss("Theatre of Blood: Hard Mode", 0, 11_111, 0, 0, 5_798.4),
+			new AllTimePvm.Boss("Theatre of Blood: Hard Mode", 0, 0, 11_111, 0, 0, 5_798.4),
 			loot.get(2), loot.get(1), loot.get(4));
 		List<Integer> pets = new ArrayList<>();
 		for (int i = 0; i < 14; i++)
@@ -122,6 +193,11 @@ public class AllTimePvmRendererTest
 			.pets(pets)
 			.createdAt(NOW)
 			.build();
+	}
+
+	private static BufferedImage tall(AllTimePvmRenderer renderer, AllTimePvm card, IntFunction<Image> icons)
+	{
+		return renderer.render(card, CardShape.TALL, icons, id -> null);
 	}
 
 	private static Image placeholderIcon(int itemId)

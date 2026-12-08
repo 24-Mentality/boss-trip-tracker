@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.model.TripMath;
+import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.GreenLogView;
 import com.bosstriptracker.view.InsightsView;
@@ -39,11 +40,13 @@ import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JRadioButton;
 import javax.swing.SwingConstants;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
@@ -221,10 +224,10 @@ class LifetimePanel extends JPanel
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
 		wrappedCustomise.addActionListener(e -> customiseWrapped());
 		wrappedAllTime.setToolTipText(UiFormat.tooltip("Every boss on one card from what RuneLite itself has saved, so it works"
-			+ " before you've tracked a trip: your kill counts, the loot the Loot Tracker has, your biggest drops, best times"
+			+ " before you've tracked a trip: your kill counts, the loot the Loot Tracker has, your most valuable drops, best times"
 			+ " and pets. Loot only: RuneLite keeps no supplies, time or deaths. Copied to the clipboard and saved to your"
 			+ " screenshots folder."));
-		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose what goes on the Wrapped and all-time cards."));
+		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the Wrapped and all-time cards and what goes on them."));
 		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
 		{
 			button.setFocusPainted(false);
@@ -572,6 +575,21 @@ class LifetimePanel extends JPanel
 		Set<WrappedSection> hidden = actions.wrappedHidden();
 		JPanel list = new JPanel();
 		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+		JLabel shapeHeading = new JLabel("Shape");
+		shapeHeading.setFont(FontManager.getRunescapeBoldFont());
+		shapeHeading.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
+		shapeHeading.setAlignmentX(LEFT_ALIGNMENT);
+		list.add(shapeHeading);
+		JRadioButton wide = new JRadioButton("Wide: sections side by side, to read in a chat's preview",
+			actions.wrappedShape() == CardShape.WIDE);
+		JRadioButton tall = new JRadioButton("Tall: one long column, as a phone shows it", actions.wrappedShape() == CardShape.TALL);
+		ButtonGroup shapes = new ButtonGroup();
+		for (JRadioButton shape : new JRadioButton[]{wide, tall})
+		{
+			shapes.add(shape);
+			shape.setAlignmentX(LEFT_ALIGNMENT);
+			list.add(shape);
+		}
 		Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
 		for (WrappedSection.Kind kind : WrappedSection.Kind.values())
 		{
@@ -579,7 +597,7 @@ class LifetimePanel extends JPanel
 				: kind == WrappedSection.Kind.HIGHLIGHT ? "Their highlights" : "All-time card";
 			JLabel heading = new JLabel(title);
 			heading.setFont(FontManager.getRunescapeBoldFont());
-			heading.setBorder(BorderFactory.createEmptyBorder(kind == WrappedSection.Kind.SECTION ? 0 : 8, 0, 2, 0));
+			heading.setBorder(BorderFactory.createEmptyBorder(8, 0, 2, 0));
 			heading.setAlignmentX(LEFT_ALIGNMENT);
 			list.add(heading);
 			if (kind == WrappedSection.Kind.HIGHLIGHT)
@@ -629,6 +647,7 @@ class LifetimePanel extends JPanel
 			}
 		});
 		actions.setWrappedHidden(chosen);
+		actions.setWrappedShape(tall.isSelected() ? CardShape.TALL : CardShape.WIDE);
 	}
 
 	/**
@@ -640,8 +659,8 @@ class LifetimePanel extends JPanel
 		LocalDate today = LocalDate.now();
 		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).title());
 		UiFormat.setText(wrappedMonth, WrappedPeriod.monthFor(today).getFrom().getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
-		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, best boss and trip, biggest"
-			+ " drop, deaths, uniques. Copied to the clipboard and saved to your screenshots folder.";
+		String wrappedHelp = "Every boss's tracked trips in the %s on one card: time, profit, your most profitable boss and"
+			+ " trip, most valuable drop, deaths, uniques. Copied to the clipboard and saved to your screenshots folder.";
 		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
 		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")));
 

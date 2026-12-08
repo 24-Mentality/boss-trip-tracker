@@ -85,6 +85,13 @@ public interface PanelActions
 	void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden);
 
 	/**
+	 * @return how the Wrapped and all-time cards are laid out
+	 */
+	com.bosstriptracker.view.CardShape wrappedShape();
+
+	void setWrappedShape(com.bosstriptracker.view.CardShape shape);
+
+	/**
 	 * Copies a death recap as an image and saves it to the screenshots folder.
 	 */
 	void shareRecap(com.bosstriptracker.view.DeathRecapView recap);

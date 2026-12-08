@@ -54,6 +54,7 @@ class PvmRecords
 		final Map<String, Double> personalBests = new HashMap<>();
 		final List<AllTimePvm.Record> records = new ArrayList<>();
 		final Map<String, String> hiscoreBosses = new HashMap<>();
+		final Map<String, Integer> hiscoreSprites = new HashMap<>();
 		final Map<String, Integer> supportedIcons = new HashMap<>();
 	}
 
@@ -76,7 +77,7 @@ class PvmRecords
 				petIds.add(pet);
 			}
 		}
-		return AllTimePvm.of(saved.killCounts, saved.personalBests, saved.records, saved.hiscoreBosses, saved.supportedIcons,
+		return AllTimePvm.of(saved.killCounts, saved.personalBests, saved.records, saved.hiscoreBosses, saved.hiscoreSprites, saved.supportedIcons,
 			Collections.unmodifiableList(petIds), prices::price, prices::name, playerName, now);
 	}
 
@@ -87,7 +88,7 @@ class PvmRecords
 	{
 		Saved saved = load(bosses, prices);
 		return saved == null ? Collections.emptyList()
-			: AllTimePvm.bossRecords(saved.killCounts, saved.records, saved.hiscoreBosses, saved.supportedIcons);
+			: AllTimePvm.bossRecords(saved.killCounts, saved.records, saved.hiscoreBosses, saved.hiscoreSprites, saved.supportedIcons);
 	}
 
 	private Saved load(List<BossDefinition> bosses, PriceService prices)
@@ -145,6 +146,7 @@ class PvmRecords
 			if (skill.getType() == HiscoreSkillType.BOSS && !SKILLING.contains(skill))
 			{
 				out.hiscoreBosses.put(AllTimePvm.key(skill.getName()), skill.getName());
+				out.hiscoreSprites.put(AllTimePvm.key(skill.getName()), skill.getSpriteId());
 			}
 		}
 		for (BossDefinition boss : bosses)
