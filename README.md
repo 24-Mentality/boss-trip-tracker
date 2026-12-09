@@ -554,8 +554,9 @@ from the kill-count message, and your drop from the Loot Tracker's event (it lan
 floor). The game splits each kill's loot pile by contribution and says what the whole pile
 was ("Nex dropped: ..."), so the plugin keeps your share of it, and whether the game named you
 the fight's MVP (the MVP cell; nobody else's name is kept). The kill timer starts with the
-game's fight clock, 28 ticks after Nex appears. The team size is the players in the chamber
-at the kill, you included (counted, never named). Luck: the team's chance of a unique is 1/43
+game's fight clock, 28 ticks after Nex appears. The team size is the most players in the
+chamber during the fight, you included (counted, never named), so a teammate who leaves
+before the kill still counts. Luck: the team's chance of a unique is 1/43
 (each Torva piece and the Nihil horn 1/258, Zaryte vambraces 1/172, the Ancient hilt 1/516;
 Nexling 1/500, taken as shared the same way), and yours is that times your share of the kill's
 loot, which the game also uses for uniques; luck is marked approximate. Past kills from

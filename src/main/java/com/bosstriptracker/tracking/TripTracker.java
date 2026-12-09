@@ -198,6 +198,11 @@ public class TripTracker
 	private long pendingEntryCostAt;
 	private Map<String, Long> teamPile;
 	private Kill teamPileKill;
+	/**
+	 * The most players seen in the area since the boss appeared, for {@link BossDefinition#isTeamCountedInArea()}
+	 * bosses: a teammate who leaves or dies before the kill was still in the team (Nex, KC 3,068 of 2026-12-09).
+	 */
+	private int teamPeak;
 	private DeathRecord pendingDeath;
 	/**
 	 * The trip with {@link #pendingDeath}, and the death's place in it: the trip has ended, so the death is changed
@@ -1454,6 +1459,10 @@ public class TripTracker
 		{
 			raids.tick(client::getVarbitValue);
 		}
+		if (s.inArea && s.currentTrip != null && s.tripBoss.isTeamCountedInArea() && loot.getFightStartedAt() != null)
+		{
+			teamPeak = Math.max(teamPeak, playersInArea(s.tripBoss));
+		}
 
 		// Raids don't pause while idle: the time between rooms is part of the raid
 		if (s.inArea && s.currentTrip != null && s.suspendedAt == null && s.inLairPause == null && !RaidSession.isRaid(s.tripBoss)
@@ -1756,7 +1765,8 @@ public class TripTracker
 			loot.recordKill(killCount.getCount(), variantForKillName(s.tripBoss, killCount.getName()), tick, now);
 			if (s.tripBoss.isTeamCountedInArea() && loot.getLootKill() != null)
 			{
-				loot.getLootKill().setPartySize(playersInArea(s.tripBoss));
+				loot.getLootKill().setPartySize(Math.max(teamPeak, playersInArea(s.tripBoss)));
+				teamPeak = 0;
 			}
 			return;
 		}
@@ -2289,6 +2299,11 @@ public class TripTracker
 		if (boss != null && boss.isFightStartOnSpawn())
 		{
 			loot.fightStarts(System.currentTimeMillis() + boss.fightStartAfterSpawnMs());
+			if (boss.isTeamCountedInArea())
+			{
+				// A new fight's team
+				teamPeak = 0;
+			}
 		}
 	}
 

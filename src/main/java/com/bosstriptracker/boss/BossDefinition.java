@@ -211,8 +211,9 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * The team's size is the players standing in the area when the kill is announced, you included (Nex, on a world
-	 * where anyone in the chamber fights her). False where the boss has no team or the game says it some other way.
+	 * The team's size is the most players standing in the area between the boss appearing and the kill, you included
+	 * (Nex, on a world where anyone in the chamber fights her). False where the boss has no team or the game says it
+	 * some other way.
 	 */
 	public boolean isTeamCountedInArea()
 	{
