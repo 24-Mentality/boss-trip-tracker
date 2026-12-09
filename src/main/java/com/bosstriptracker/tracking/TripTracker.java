@@ -592,6 +592,10 @@ public class TripTracker
 	 */
 	private Valuation profitGoalValuation;
 	private Valuation shownValuation;
+	/**
+	 * The account type varbit (VarbitID.IRONMAN) as last read while logged in; 0 (not an ironman) until then.
+	 */
+	private int accountType;
 
 	/**
 	 * The boss's uniques by name, for picking a teammate's drop.
@@ -3054,7 +3058,13 @@ public class TripTracker
 	private Valuation priceBasis()
 	{
 		PriceBasis basis = config.priceBasis();
-		s.priceBasis = (basis == null ? PriceBasis.AUTOMATIC : basis).resolve(client.getVarbitValue(VarbitID.IRONMAN));
+		// The game's varbits can't be read before it has loaded them (the client throws when the plugin starts with the
+		// client), and the account type only means something once logged in: until then the last one read is kept
+		if (client.getGameState() == GameState.LOGGED_IN)
+		{
+			accountType = client.getVarbitValue(VarbitID.IRONMAN);
+		}
+		s.priceBasis = (basis == null ? PriceBasis.AUTOMATIC : basis).resolve(accountType);
 		viewBuilder.setPriceBasis(s.priceBasis, s.priceBasis == PriceBasis.TODAY ? System.currentTimeMillis() / 600_000L : 0);
 		s.valuation = viewBuilder.getValuation();
 		return s.valuation;
