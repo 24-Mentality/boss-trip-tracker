@@ -396,6 +396,41 @@ public class SupplyAccountingTest
 		assertEquals(2_000, used.get(0).totalValue());
 	}
 
+	/**
+	 * Eat clicked many times gives one bite per bite, and the clicks left over don't make the fish deposited two ticks
+	 * later eaten: Nex's bank before the third trip of 2026-12-09 (ticks from the log; 4 eaten, 3 deposited, which
+	 * was saved as 7 eaten).
+	 */
+	@Test
+	public void atTheBankSpareEatClicksDontCountADeposit()
+	{
+		int eaten = 0;
+		clicks.add(2367, "Eat", ItemID.ANGLERFISH);
+		eaten += quantity(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -1L)), clicks, 2367), ItemID.ANGLERFISH);
+		for (int tick : new int[]{2371, 2371, 2372, 2372, 2372})
+		{
+			clicks.add(tick, "Eat", ItemID.ANGLERFISH);
+		}
+		eaten += quantity(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -1L)), clicks, 2372), ItemID.ANGLERFISH);
+		clicks.add(2378, "Eat", ItemID.ANGLERFISH);
+		clicks.add(2378, "Eat", ItemID.ANGLERFISH);
+		eaten += quantity(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -1L, ItemID.SHARK, 5L)), clicks, 2378),
+			ItemID.ANGLERFISH);
+		for (int tick : new int[]{2379, 2379, 2380, 2380, 2380, 2381, 2381, 2381})
+		{
+			clicks.add(tick, "Eat", ItemID.ANGLERFISH);
+		}
+		eaten += quantity(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -1L)), clicks, 2381), ItemID.ANGLERFISH);
+		assertEquals(4, eaten);
+		// The deposit of the other three
+		assertTrue(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -3L)), clicks, 2383).isEmpty());
+
+		// A new click after the bite still counts the next bite
+		clicks.add(2384, "Eat", ItemID.ANGLERFISH);
+		assertEquals(1, quantity(accounting.eatenOrDrunk(change(ImmutableMap.of(ItemID.ANGLERFISH, -1L)), clicks, 2384),
+			ItemID.ANGLERFISH));
+	}
+
 	@Test
 	public void atTheBankNothingIsUsedWithoutAnEatOrDrinkClick()
 	{

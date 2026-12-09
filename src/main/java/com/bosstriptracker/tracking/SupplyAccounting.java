@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -324,15 +325,33 @@ class SupplyAccounting
 	List<ItemEntry> eatenOrDrunk(Change change, RecentClicks clicks, int tick)
 	{
 		Change clicked = new Change();
+		// One bite or sip per item and tick, whatever the clicks: Eat clicked eight times gives two or three bites, so
+		// a bite takes the latest click on its item and every earlier one with it. Otherwise the clicks left over could
+		// explain that item being deposited a tick or two later (2026-12-09: 4 Anglerfish eaten at Nex's bank, the 3
+		// deposited after them counted as eaten too, on two trips)
+		Map<Integer, RecentClicks.Click> latest = new LinkedHashMap<>();
 		for (RecentClicks.Click click : clicks.all())
 		{
-			if (click.consumed || click.itemId <= 0 || tick - click.tick > RecentClicks.MATCH_TICKS
-				|| !(OPTION_EAT.equals(click.option) || OPTION_DRINK.equals(click.option))
-				|| change.removed.getOrDefault(click.itemId, 0L) <= clicked.removed.getOrDefault(click.itemId, 0L))
+			if (!isEatOrDrink(click) || click.consumed || tick - click.tick > RecentClicks.MATCH_TICKS
+				|| change.removed.getOrDefault(click.itemId, 0L) <= 0)
 			{
 				continue;
 			}
-			click.consumed = true;
+			RecentClicks.Click seen = latest.get(click.itemId);
+			if (seen == null || click.tick >= seen.tick)
+			{
+				latest.put(click.itemId, click);
+			}
+		}
+		for (RecentClicks.Click click : latest.values())
+		{
+			for (RecentClicks.Click other : clicks.all())
+			{
+				if (isEatOrDrink(other) && other.itemId == click.itemId && other.tick <= click.tick)
+				{
+					other.consumed = true;
+				}
+			}
 			clicked.removed.merge(click.itemId, 1L, Long::sum);
 
 			PriceService.DoseInfo dose = items.doseInfo(click.itemId);
@@ -353,6 +372,11 @@ class SupplyAccounting
 		}
 		clicked.usedInConversions.addAll(change.usedInConversions);
 		return consumption(clicked);
+	}
+
+	private static boolean isEatOrDrink(RecentClicks.Click click)
+	{
+		return click.itemId > 0 && (OPTION_EAT.equals(click.option) || OPTION_DRINK.equals(click.option));
 	}
 
 	/**
