@@ -17,7 +17,7 @@ public class BossOptionsTest
 		List<BossOption> options = BossOptions.of(BossRegistry.standard().all(),
 			boss -> boss.getId().equals(FracturedArchiveBoss.ID));
 		List<String> names = options.stream().map(BossOption::getName).collect(Collectors.toList());
-		assertEquals(List.of("Doom of Mokhaiotl", "Duke Sucellus", "Leviathan", "Maggot King", "Nex", "Nightmare",
+		assertEquals(List.of("Doom of Mokhaiotl", "Duke Sucellus", "Fortis Colosseum", "Leviathan", "Maggot King", "Nex", "Nightmare",
 			"Phantom Muspah", "Vardorvis", "Vorkath", "Whisperer", "Fractured Archive", "Theatre of Blood"), names);
 		for (BossOption option : options)
 		{
@@ -39,7 +39,7 @@ public class BossOptionsTest
 			.filter(BossOption::isBeta)
 			.map(BossOption::getName)
 			.collect(Collectors.toList());
-		assertEquals(List.of("Fractured Archive"), beta);
+		assertEquals(List.of("Fortis Colosseum", "Fractured Archive"), beta);
 		assertFalse(BossOption.header("Bosses", false).isBeta());
 	}
 

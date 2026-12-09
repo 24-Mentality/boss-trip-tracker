@@ -37,6 +37,7 @@ import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
+import com.bosstriptracker.view.RunStakeView;
 import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.HiscoreRanks;
@@ -227,6 +228,11 @@ public class TripTracker
 	 * Last time the player dealt a hitsplat in the lair (or entered it), for the idle pause.
 	 */
 	private long lastActivityAt;
+	/**
+	 * The Colosseum's between-waves screen as last read, and the trip it was read on.
+	 */
+	private ColosseumScreen.Reading stakeReading;
+	private Trip stakeTrip;
 	private boolean runeIdsLoaded;
 
 	private long lastPeriodicSave;
@@ -1401,6 +1407,11 @@ public class TripTracker
 			// The part of the region that isn't the trip area (Nex's bank lobby)
 			regionBoss = null;
 		}
+		if (regionBoss != null && regionBoss.isInstanceRequired(region) && !client.getTopLevelWorldView().isInstance())
+		{
+			// The same template region outside the instance (Varlamore's surface outside the Fortis Colosseum)
+			regionBoss = null;
+		}
 		if (s.inArea && regionBoss == null
 			&& s.areaBoss.isStillInside(client::getVarbitValue, region, client.getTopLevelWorldView().isInstance()))
 		{
@@ -1463,6 +1474,10 @@ public class TripTracker
 		if (s.inArea && s.currentTrip != null && RaidSession.isRaid(s.tripBoss))
 		{
 			raids.tick(client::getVarbitValue);
+		}
+		if (s.inArea && s.currentTrip != null && s.tripBoss.isRunAtStake())
+		{
+			readRunStake();
 		}
 		if (s.inArea && s.currentTrip != null && s.tripBoss.isTeamCountedInArea() && loot.getFightStartedAt() != null)
 		{
@@ -3177,9 +3192,44 @@ public class TripTracker
 			.corruptBackup(s.corruptBackup)
 			.unsaved(s.unsaved)
 			.killStartedAt(fighting ? loot.getFightStartedAt() : null)
+			.runStake(live ? runStake() : null)
 			.playerName(s.history == null ? null : s.history.getLastDisplayName())
 			.build();
 		stateListener.accept(state);
+	}
+
+	/**
+	 * Reads what's at stake from the Fortis Colosseum's between-waves screen while it's open. Kept until the next
+	 * reading or the end of the trip; never saved.
+	 */
+	private void readRunStake()
+	{
+		if (stakeTrip != s.currentTrip)
+		{
+			stakeTrip = s.currentTrip;
+			stakeReading = null;
+		}
+		ColosseumScreen.Reading reading = ColosseumScreen.read(client);
+		if (reading != null && !reading.equals(stakeReading))
+		{
+			stakeReading = reading;
+			s.viewDirty = true;
+		}
+	}
+
+	/**
+	 * The open trip's run at stake, from the last screen read on it; null if none was read.
+	 */
+	private RunStakeView runStake()
+	{
+		if (s.currentTrip == null || stakeTrip != s.currentTrip || stakeReading == null || !s.tripBoss.isRunAtStake())
+		{
+			return null;
+		}
+		int done = stakeReading.getWavesDone() >= 0 ? stakeReading.getWavesDone() : s.currentTrip.getKills().size();
+		Long finish = s.tripBoss.ifRunFinished(stakeReading.getAtStake(), done, stakeReading.getNextWaveValue(), prices::price);
+		return finish == null ? null : new RunStakeView(done, s.tripBoss.getRunLength(), stakeReading.getAtStake(),
+			stakeReading.getNextWaveValue(), finish);
 	}
 
 	/**

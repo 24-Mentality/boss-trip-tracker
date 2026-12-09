@@ -1,0 +1,431 @@
+package com.bosstriptracker.boss;
+
+import com.bosstriptracker.tracking.ChatPatterns;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntToLongFunction;
+import java.util.function.IntUnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
+import net.runelite.http.api.loottracker.LootRecordType;
+
+/**
+ * The Fortis Colosseum. A trip is one run: it starts when you walk into the lobby (or at "Wave: 1" if you're already
+ * there), each wave completed is a counted unit, and it ends when you claim the chest (RuneLite's "Fortis Colosseum"
+ * loot event), when you die (back to the lobby, the run's rewards forfeited) or when you leave. From the diagnostic
+ * logs of 2026-12-09 (two runs, deaths on waves 7 and 8, nothing claimed); rates and averages from the OSRS Wiki.
+ * <p>
+ * Unverified (not yet in a log): the claim and its loot event's items, a unique, wave 12 and its messages.
+ */
+public final class FortisColosseumBoss extends TableBoss
+{
+	public static final String ID = "fortis_colosseum";
+	/**
+	 * The lobby (bank chest, Minimus outside the arena door): not instanced, other players about.
+	 */
+	public static final int LOBBY_REGION_ID = 7316;
+	/**
+	 * The arena: template region 7216, instanced. Varlamore's surface outside the Colosseum is the same template
+	 * region, not instanced, so only the instance tells them apart.
+	 */
+	public static final int ARENA_REGION_ID = 7216;
+	public static final int WAVES = 12;
+	public static final String PAST_RUN = "run";
+	public static final String LOOT_EVENT = "Fortis Colosseum";
+	/**
+	 * The quiver (untradeable) can be traded to Minimus for this many Sunfire splinters (OSRS Wiki).
+	 */
+	public static final int QUIVER_SPLINTERS = 4_000;
+
+	/**
+	 * "Wave: 3" (with a "@mes_hl_red@" colour marker in front).
+	 */
+	private static final Pattern WAVE_STARTED = Pattern.compile("^(?:@\\w+@)?Wave: (\\d+)$");
+	/**
+	 * "Wave 3 completed! Wave duration: @mes_hl_red@1:27.00". The time is exactly the ticks from "Wave: 3" (both runs).
+	 * Wave 12's wording is assumed to match (unverified).
+	 */
+	private static final Pattern WAVE_COMPLETE = Pattern.compile("^Wave (\\d+) completed! Wave duration: (?:@\\w+@)?(\\d[\\d:.]*\\d)");
+
+	/**
+	 * The average value of each wave's common loot, waves 1 to 12 (OSRS Wiki, Rewards Chest (Fortis Colosseum), read
+	 * 2026-12-09; waves 9 to 12 from a summary, to be checked). Wave 1 is always 80 splinters, 20,880 on the game's own
+	 * screen too.
+	 */
+	private static final long[] AVERAGE_VALUE = {0, 20_880, 42_552, 48_961, 59_615, 118_131, 119_806, 227_477, 252_488,
+		409_079, 512_541, 767_933, 1_395_902};
+	/**
+	 * Each wave's own unique roll from wave 4 (OSRS Wiki): the echo crystal, any Sunfire fanatic piece (a third each)
+	 * and, from wave 7, Tonalztics of ralos. They add up to the wiki's "any unique" per wave (1/124 at 4 to 1/12 at 12).
+	 */
+	private static final double[] ECHO_RATES = {0, 0, 0, 0, 1 / 310.0, 1 / 275.0, 1 / 240.0, 1 / 218.67, 1 / 181.33,
+		1 / 144.0, 1 / 106.67, 1 / 69.33, 1 / 32.0};
+	private static final double[] FANATIC_RATES = {0, 0, 0, 0, 1 / 206.67, 1 / 183.33, 1 / 160.0, 1 / 145.78, 1 / 120.89,
+		1 / 96.0, 1 / 71.11, 1 / 46.22, 1 / 21.33};
+	private static final double[] TONALZTICS_RATES = {0, 0, 0, 0, 0, 0, 0, 1 / 1_312.0, 1 / 1_088.0, 1 / 864.0, 1 / 640.0,
+		1 / 416.0, 1 / 192.0};
+	/**
+	 * Smol heredit: a 1/200 roll on completing wave 12 (OSRS Wiki). The second roll offered for trading the quiver in is
+	 * the player's choice and isn't counted.
+	 */
+	private static final double PET_RATE = 1 / 200.0;
+	/**
+	 * A successful echo crystal roll gives 2 or 3 crystals 1 time in 10 (OSRS Wiki): 1.15 crystals per roll.
+	 */
+	private static final double ECHO_PER_ROLL = 0.9 + 0.1 * 2.5;
+
+	private static final List<Integer> FANATIC_PIECES = ImmutableList.of(ItemID.SUNFIRE_HELM, ItemID.SUNFIRE_BODY,
+		ItemID.SUNFIRE_LEGS);
+
+	private static final List<BossVariant> VARIANTS = waves();
+
+	private static final List<ExpectedDrop> DROPS = ImmutableList.of(
+		new ExpectedDrop(ItemID.ECHO_CRYSTAL, DropKind.UNIQUE, c -> rate(c, ECHO_RATES)),
+		new ExpectedDrop(ItemID.SUNFIRE_HELM, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+		new ExpectedDrop(ItemID.SUNFIRE_BODY, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+		new ExpectedDrop(ItemID.SUNFIRE_LEGS, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+		new ExpectedDrop(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, DropKind.UNIQUE, c -> rate(c, TONALZTICS_RATES)),
+		new ExpectedDrop(ItemID.SOLHEREDITPET, DropKind.PET, FortisColosseumBoss::petRate));
+
+	/**
+	 * The OSRS Wiki's reward table groups, with what the two logged runs showed.
+	 */
+	private static final Map<Integer, String> LOOT_CATEGORIES = LootCategories.builder()
+		.put(LootCategories.UNIQUES, ItemID.ECHO_CRYSTAL, ItemID.SUNFIRE_HELM, ItemID.SUNFIRE_BODY, ItemID.SUNFIRE_LEGS,
+			ItemID.TONALZTICS_OF_RALOS_UNCHARGED, ItemID.SOLHEREDITPET, ItemID.DIZANAS_QUIVER_UNCHARGED)
+		.put(LootCategories.GEAR, ItemID.RUNE_PLATEBODY, ItemID.RUNE_CHAINBODY, ItemID.RUNE_PLATELEGS,
+			ItemID.RUNE_PLATESKIRT, ItemID.RUNE_FULL_HELM, ItemID.RUNE_KITESHIELD, ItemID.RUNE_2H_SWORD,
+			ItemID.DRAGON_PLATELEGS)
+		.put(LootCategories.RUNES_AND_AMMO, ItemID.DEATHRUNE, ItemID.CHAOSRUNE, ItemID.MCANNONBALL,
+			ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, ItemID.DRAGON_ARROWHEADS)
+		.put(LootCategories.RESOURCES, ItemID.SUNFIRESPLINTER, ItemID.RUNITE_ORE)
+		.put(LootCategories.HERBS_AND_SEEDS, ItemID.SNAPDRAGON_SEED, ItemID.RANARR_SEED, ItemID.TORSTOL_SEED)
+		.build();
+
+	/**
+	 * RuneLite's Loot Tracker records each claim as one kill of the "Fortis Colosseum" event (5 claims on the account,
+	 * read 2026-12-09); Chat Commands' "sol heredit" counts wave-12 completions only.
+	 */
+	private static final List<AllTimeSource> ALL_TIME = ImmutableList.of(
+		new AllTimeSource("drops_EVENT_" + LOOT_EVENT, "sol heredit", null));
+
+	static final BossData DATA = BossData.builder()
+		.id(ID)
+		.displayName("Fortis Colosseum")
+		.iconItemId(ItemID.SOLHEREDITPET)
+		.beta(true)
+		// Minimus: the game names no kill after him, so Sol Heredit's kill-count message (if wave 12 sends one) can't
+		// count wave 12 a second time on top of "Wave 12 completed!"
+		.nameNpcId(NpcID.COLOSSEUM_MASTER)
+		.bossNpcIds(ImmutableSet.of(NpcID.COLOSSEUM_SOL_P1))
+		.variants(VARIANTS)
+		.regions(ImmutableSet.of(LOBBY_REGION_ID, ARENA_REGION_ID))
+		.drops(DROPS)
+		.allTimeSources(ALL_TIME)
+		.lootCategories(LOOT_CATEGORIES)
+		.unitNoun("wave")
+		.areaNoun("Colosseum")
+		.emptyStateText("No runs yet. Enter the Fortis Colosseum to start one.")
+		.build();
+
+	public FortisColosseumBoss()
+	{
+		super(DATA);
+	}
+
+	private static List<BossVariant> waves()
+	{
+		ImmutableList.Builder<BossVariant> waves = ImmutableList.builder();
+		for (int wave = 1; wave <= WAVES; wave++)
+		{
+			// Each wave has its own rates but no chip: a kill's variant only carries its wave
+			waves.add(new BossVariant(variantFor(wave), "Wave " + wave, false, false));
+		}
+		return waves.build();
+	}
+
+	/**
+	 * The variant stored on a kill for a wave: "wave1" to "wave12".
+	 */
+	public static String variantFor(int wave)
+	{
+		return "wave" + Math.max(1, Math.min(WAVES, wave));
+	}
+
+	/**
+	 * @return the wave a kill's variant stands for, 0 for none
+	 */
+	public static int waveOf(String variant)
+	{
+		if (variant == null || !variant.startsWith("wave"))
+		{
+			return 0;
+		}
+		try
+		{
+			int wave = Integer.parseInt(variant.substring(4));
+			return wave >= 1 && wave <= WAVES ? wave : 0;
+		}
+		catch (NumberFormatException e)
+		{
+			return 0;
+		}
+	}
+
+	/**
+	 * A past wave of unknown number, from the all-time records: the average over a full run's waves, so a claim's
+	 * worth of them ({@link #recordKillUnits()}) expects what a full run would.
+	 */
+	private static double rate(KillContext context, double[] rates)
+	{
+		if (PAST_RUN.equals(context.getVariant()))
+		{
+			double sum = 0;
+			for (int wave = 1; wave <= WAVES; wave++)
+			{
+				sum += rates[wave];
+			}
+			return sum / WAVES;
+		}
+		return rates[waveOf(context.getVariant())];
+	}
+
+	private static double petRate(KillContext context)
+	{
+		if (PAST_RUN.equals(context.getVariant()))
+		{
+			return PET_RATE / WAVES;
+		}
+		return waveOf(context.getVariant()) == WAVES ? PET_RATE : 0;
+	}
+
+	/**
+	 * @return the wave "Wave: N" starts, or 0
+	 */
+	public static int waveStarted(String text)
+	{
+		Matcher m = WAVE_STARTED.matcher(text);
+		return m.matches() ? Integer.parseInt(m.group(1)) : 0;
+	}
+
+	@Override
+	public KillReport killReport(String text)
+	{
+		Matcher m = WAVE_COMPLETE.matcher(text);
+		if (!m.find())
+		{
+			return null;
+		}
+		int wave = Integer.parseInt(m.group(1));
+		return new KillReport(null, variantFor(wave), DoomOfMokhaiotlBoss.timeMs(m.group(2)));
+	}
+
+	@Override
+	public boolean isFightStartOnSpawn()
+	{
+		return false;
+	}
+
+	/**
+	 * The wave's clock runs from "Wave: N" itself: its duration was exactly the ticks from that message to "completed"
+	 * on all 13 waves logged.
+	 */
+	@Override
+	public Long fightStartDelayMs(String text)
+	{
+		return waveStarted(text) > 0 ? 0L : null;
+	}
+
+	@Override
+	public boolean isTripStartMessage(String text)
+	{
+		return waveStarted(text) == 1;
+	}
+
+	/**
+	 * Unverified: no claim has been logged. The name and type are those of RuneLite's saved record
+	 * ("drops_EVENT_Fortis Colosseum").
+	 */
+	@Override
+	public boolean isLootEvent(String name, LootRecordType type, String bossName)
+	{
+		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
+	}
+
+	@Override
+	public boolean isLootEventEndsTrip()
+	{
+		return true;
+	}
+
+	/**
+	 * The arena's template region is also the surface outside the Colosseum: it's only the arena when instanced.
+	 */
+	@Override
+	public boolean isInstanceRequired(int region)
+	{
+		return region == ARENA_REGION_ID;
+	}
+
+	@Override
+	public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced)
+	{
+		return false;
+	}
+
+	/**
+	 * Dying sends you back to the lobby (both logged deaths), still in the area: the run ends there, and the next
+	 * "Wave: 1" starts another.
+	 */
+	@Override
+	public boolean isDeathRespawnInside()
+	{
+		return true;
+	}
+
+	/**
+	 * An ordinary gravestone in the lobby: "Check", "Unlock", then "Payment has been taken from your bank: 422,000 x
+	 * Coins" on both logged deaths. The payment message replaces the estimate made at death.
+	 */
+	@Override
+	public boolean isGravestoneFeeEstimated()
+	{
+		return true;
+	}
+
+	@Override
+	public Set<Integer> getGraveHelperNpcs()
+	{
+		return FracturedArchiveBoss.GRAVESTONES;
+	}
+
+	@Override
+	public Long reclaimFee(String text)
+	{
+		return ChatPatterns.bankPayment(text);
+	}
+
+	@Override
+	public boolean isRunAtStake()
+	{
+		return true;
+	}
+
+	@Override
+	public int getRunLength()
+	{
+		return WAVES;
+	}
+
+	@Override
+	public Long ifRunFinished(long atStake, int unitsDone, Long nextUnitValue, IntToLongFunction price)
+	{
+		return ifYouFinish(atStake, unitsDone, nextUnitValue, price);
+	}
+
+	@Override
+	public KillContext pastKillContext(String variant, int pastTeamSize)
+	{
+		return new KillContext(PAST_RUN, null);
+	}
+
+	/**
+	 * RuneLite's record counts claims, and a claim can come after any wave; each is taken as a full run of
+	 * {@link #WAVES} waves (an assumption: an early claim had fewer).
+	 */
+	@Override
+	public int recordKillUnits()
+	{
+		return WAVES;
+	}
+
+	/**
+	 * The Collection Log page's counts aren't known yet (no page read in a log): none is used.
+	 */
+	@Override
+	public Integer collectionLogKills(Map<String, Integer> counts, String variant)
+	{
+		return null;
+	}
+
+	@Override
+	public boolean isLuckApproximate()
+	{
+		return true;
+	}
+
+	@Override
+	public String getLuckNote()
+	{
+		return "Each wave completed has its own rates: uniques from wave 4, more likely every wave, and Smol heredit on "
+			+ "wave 12. RuneLite's record counts claims, not waves, so each past claim is taken as a full " + WAVES
+			+ "-wave run (an early claim had fewer waves). Each Sunfire fanatic piece is a third of the armour chance; "
+			+ "the game gives a full set before a duplicate.";
+	}
+
+	@Override
+	public String getLuckKillsName()
+	{
+		return "waves";
+	}
+
+	@Override
+	public String getLuckKillsLabel()
+	{
+		return "Waves";
+	}
+
+	/**
+	 * The expected value of completing one wave, at today's prices: the wiki's average common loot, each unique's
+	 * chance times its price (the echo crystal at 1.15 a roll), and on wave 12 Dizana's quiver at
+	 * {@link #QUIVER_SPLINTERS} Sunfire splinters (it's untradeable). The pet counts as nothing.
+	 *
+	 * @param price today's price of an item
+	 */
+	public static long expectedWaveValue(int wave, IntToLongFunction price)
+	{
+		if (wave < 1 || wave > WAVES)
+		{
+			return 0;
+		}
+		double value = AVERAGE_VALUE[wave]
+			+ ECHO_RATES[wave] * ECHO_PER_ROLL * price.applyAsLong(ItemID.ECHO_CRYSTAL)
+			+ TONALZTICS_RATES[wave] * price.applyAsLong(ItemID.TONALZTICS_OF_RALOS_UNCHARGED);
+		for (int piece : FANATIC_PIECES)
+		{
+			value += FANATIC_RATES[wave] / 3 * price.applyAsLong(piece);
+		}
+		if (wave == WAVES)
+		{
+			value += (double) QUIVER_SPLINTERS * price.applyAsLong(ItemID.SUNFIRESPLINTER);
+		}
+		return Math.round(value);
+	}
+
+	/**
+	 * What the run would come to if you finish it: what's at stake, the next wave's loot as the game shows it (already
+	 * rolled), and the expected value of every wave after it to {@link #WAVES}.
+	 *
+	 * @param atStake       the chest's total now
+	 * @param wavesDone     the last wave completed (0 before wave 1)
+	 * @param nextWaveValue the next wave's value from the screen, or null if it wasn't read (its expected value then)
+	 */
+	public static long ifYouFinish(long atStake, int wavesDone, Long nextWaveValue, IntToLongFunction price)
+	{
+		if (wavesDone >= WAVES)
+		{
+			return atStake;
+		}
+		long total = atStake + (nextWaveValue != null ? nextWaveValue : expectedWaveValue(wavesDone + 1, price));
+		for (int wave = wavesDone + 2; wave <= WAVES; wave++)
+		{
+			total += expectedWaveValue(wave, price);
+		}
+		return total;
+	}
+}

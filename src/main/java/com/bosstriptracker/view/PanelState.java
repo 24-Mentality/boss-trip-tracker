@@ -123,6 +123,11 @@ public class PanelState
 	 */
 	Long killStartedAt;
 	/**
+	 * The shown boss's run at stake (the Fortis Colosseum): what the chest holds and what finishing would bring; null
+	 * when there's none to show.
+	 */
+	RunStakeView runStake;
+	/**
 	 * Your display name, for share cards; null if unknown.
 	 */
 	String playerName;

@@ -21,6 +21,11 @@ class CurrentTripPanel extends JPanel
 	private final JLabel status = new JLabel();
 	private final TripSummaryCard summary = new TripSummaryCard();
 	/**
+	 * What a run's chest holds and what finishing would bring (the Fortis Colosseum); hidden otherwise.
+	 */
+	private final RunStakeCard stake = new RunStakeCard();
+	private final JPanel stakeHolder = new JPanel(new BorderLayout());
+	/**
 	 * The share card's luck section as a panel card.
 	 */
 	private final LuckOverviewCard luckOverview;
@@ -70,6 +75,12 @@ class CurrentTripPanel extends JPanel
 		luckHolder.add(luckOverview, BorderLayout.CENTER);
 		add(luckHolder);
 		add(goalSpacer);
+		stakeHolder.setOpaque(false);
+		stakeHolder.setAlignmentX(LEFT_ALIGNMENT);
+		stakeHolder.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
+		stakeHolder.add(stake, BorderLayout.CENTER);
+		stakeHolder.setVisible(false);
+		add(stakeHolder);
 		add(summary);
 		add(detailsHolder);
 
@@ -91,6 +102,9 @@ class CurrentTripPanel extends JPanel
 			luckOverview.update(state.getLifetime().getDryness(), state.getBoss());
 		}
 		UiFormat.setText(status, statusText(state));
+
+		stake.setStake(state.getRunStake());
+		stakeHolder.setVisible(state.getRunStake() != null);
 
 		summary.setVisible(trip != null);
 		if (trip != null)

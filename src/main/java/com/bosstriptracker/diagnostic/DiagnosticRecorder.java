@@ -459,7 +459,10 @@ public class DiagnosticRecorder
 			record("ENTRANCE", nearLair ? "entered region outside the lair" : "left region outside the lair");
 		}
 
-		boolean nowInLair = registry.forRegion(region) != null;
+		BossDefinition regionBoss = registry.forRegion(region);
+		// The Fortis Colosseum's arena shares its template region with Varlamore's surface: only the instance counts
+		boolean nowInLair = regionBoss != null
+			&& (!regionBoss.isInstanceRequired(region) || client.getTopLevelWorldView().isInstance());
 		if (nowInLair != inLair)
 		{
 			inLair = nowInLair;

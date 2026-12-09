@@ -67,14 +67,15 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
 Desert Treasure II (Vardorvis, Duke Sucellus, the Whisperer and the Leviathan), Vorkath, the
-Phantom Muspah, the Doom of Mokhaiotl and Nex; and the raids: the Theatre of Blood (Entry, Normal and
-Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and supplies; luck once Jagex
-publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
+Phantom Muspah, the Doom of Mokhaiotl, Nex and the Fortis Colosseum; and the raids: the Theatre
+of Blood (Entry, Normal and Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and
+supplies; luck once Jagex publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta:** the Fractured Archive is marked **beta** in the dropdown, and so is the Theatre of
-Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and haven't been
-checked through a whole completed raid in game yet, so their tracking and numbers may be off.
+**Beta:** the Fractured Archive and the Fortis Colosseum are marked **beta** in the dropdown, and
+so is the Theatre of Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and
+haven't been checked through a whole completed raid or run in game yet, so their tracking and
+numbers may be off.
 If something looks wrong at any boss, please open an issue.
 
 ## Requirements
@@ -562,6 +563,23 @@ loot, which the game also uses for uniques; luck is marked approximate. Past kil
 RuneLite's records use **Typical team size for past kills** (Nex section, default 4) with an
 equal share each. Not seen in game yet: a death (the reclaim chest's 100,000 coin fee is the
 wiki's and is recorded at death), a private instance's fee, a unique.
+
+For the Fortis Colosseum (beta): a trip is one run. It starts when you enter the lobby (or at
+"Wave: 1" if you're already there after a claim or a death), each wave completed is the trip's
+unit (with the game's wave duration, timed from "Wave: N"), and it ends when you claim the chest
+(the Loot Tracker's "Fortis Colosseum" event; the loot goes on the last wave), when you die, or
+when you leave. Dying sends you back to the lobby with the run's rewards forfeited: the trip ends
+there, and the gravestone fee is estimated at death and replaced by the bank payment message
+when you check the grave. While a run is open, the Trip tab shows **If you keep going**: what the
+chest holds (read from the between-waves screen, as the game shows it), the next wave's loot
+(already rolled, and shown by the game before the wave), and what the run would come to if you
+finish it: those two, plus each later wave's average loot from the OSRS Wiki and each unique's
+chance at today's prices, plus Dizana's quiver on wave 12 at 4,000 Sunfire splinters (it can't
+be sold). That figure assumes you finish; it's never counted as loot and isn't on share cards.
+Luck uses each wave's own rates (uniques from wave 4, Smol heredit on wave 12) and is marked
+approximate; RuneLite's record counts claims, so each past claim is taken as a full 12-wave run.
+Chat Commands' "sol heredit" count is wave-12 completions. Not seen in game yet: a claim, a
+unique, wave 12.
 
 For Phosani's Nightmare: a trip runs from drinking from the Pool of Nightmares until you
 leave the dream (through the barrier, which works like walking out of the Maggot King's lair,

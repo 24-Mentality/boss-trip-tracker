@@ -687,6 +687,45 @@ public abstract class BossDefinition
 	}
 
 	/**
+	 * Whether this template region of the boss's is only its area when instanced (the Fortis Colosseum's arena shares
+	 * its template region with Varlamore's surface outside).
+	 */
+	public boolean isInstanceRequired(int region)
+	{
+		return false;
+	}
+
+	/**
+	 * A run whose rewards build up and are lost on a death until claimed (the Fortis Colosseum's waves): the Trip tab
+	 * shows what's at stake and what the run would come to if finished. Never saved as loot.
+	 */
+	public boolean isRunAtStake()
+	{
+		return false;
+	}
+
+	/**
+	 * The units in a full run (the Colosseum's 12 waves); 0 for none.
+	 */
+	public int getRunLength()
+	{
+		return 0;
+	}
+
+	/**
+	 * What a run at stake would come to if finished, at today's prices.
+	 *
+	 * @param atStake       what's at stake now
+	 * @param unitsDone     units completed so far
+	 * @param nextUnitValue the next unit's loot as the game shows it, or null if unknown
+	 * @return the total, or null for a boss without runs at stake
+	 */
+	public Long ifRunFinished(long atStake, int unitsDone, Long nextUnitValue, java.util.function.IntToLongFunction price)
+	{
+		return null;
+	}
+
+	/**
 	 * Whether a kill is on the kill-count scale used for the dry streak (Entry Mode raids have their own count).
 	 */
 	public boolean countsTowardKillCount(Kill kill)
