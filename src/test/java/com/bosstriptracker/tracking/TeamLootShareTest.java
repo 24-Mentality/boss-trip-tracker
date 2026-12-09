@@ -19,6 +19,10 @@ public class TeamLootShareTest
 		assertEquals(33 / 103.0, TeamLootShare.share(
 			Map.of("saradomin brew(4)", 14L, "super restore(4)", 7L, "nihil shard", 82L),
 			Map.of("Saradomin brew(4)", 4L, "Super restore(4)", 2L, "Nihil shard", 27L)), 1e-12);
+		// As MVP (KC 3,061): the Big bones aren't in the pile, and the MVP's larger share shows (37.5%)
+		assertEquals((810 + 269) / (double) (2_158 + 716), TeamLootShare.share(
+			Map.of("steel cannonball", 2_158L, "death rune", 716L),
+			Map.of("Big bones", 1L, "Steel cannonball", 810L, "Death rune", 269L)), 1e-12);
 	}
 
 	@Test

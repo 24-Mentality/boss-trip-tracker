@@ -45,6 +45,10 @@ public final class NexBoss extends TableBoss
 	private static final Pattern PILE = Pattern.compile("^Nex dropped: (.+?)\\.?$");
 	private static final Pattern STACK = Pattern.compile("^([\\d,]+) x (.+)$");
 	private static final Pattern MVP = Pattern.compile("^The MVP for this fight was: (.+?)\\.?$");
+	/**
+	 * When you are the MVP the game doesn't name you (2026-12-09, KC 3,061, with Big bones in your drop).
+	 */
+	private static final String YOU_WERE_MVP = "You were the MVP for this fight!";
 	private static final Pattern DOOR = Pattern.compile("^The door devours ([\\d,]+) Ancient essence as it opens\\.$");
 
 	@Override
@@ -165,10 +169,27 @@ public final class NexBoss extends TableBoss
 	}
 
 	@Override
-	public String mvpName(String text)
+	public Boolean youWereMvp(String text, String yourName)
 	{
-		Matcher m = MVP.matcher(text.trim());
-		return m.matches() ? m.group(1).trim() : null;
+		String trimmed = text.trim();
+		if (trimmed.equals(YOU_WERE_MVP))
+		{
+			return true;
+		}
+		Matcher m = MVP.matcher(trimmed);
+		if (!m.matches())
+		{
+			return null;
+		}
+		return yourName == null ? null : normalName(m.group(1)).equalsIgnoreCase(normalName(yourName));
+	}
+
+	/**
+	 * Names in chat may carry a non-breaking space where the name has a space.
+	 */
+	private static String normalName(String name)
+	{
+		return name.replace('\u00A0', ' ').trim();
 	}
 
 	@Override

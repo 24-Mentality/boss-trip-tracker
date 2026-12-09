@@ -1896,13 +1896,14 @@ public class TripTracker
 			}
 			return true;
 		}
-		String mvp = s.tripBoss.mvpName(text);
+		Player player = client.getLocalPlayer();
+		String yourName = player == null || player.getName() == null ? null : Text.sanitize(player.getName());
+		Boolean mvp = s.tripBoss.youWereMvp(text, yourName);
 		if (mvp != null)
 		{
-			Player player = client.getLocalPlayer();
-			if (thisKill && player != null && player.getName() != null)
+			if (thisKill)
 			{
-				kill.setMvp(Text.sanitize(mvp).equalsIgnoreCase(Text.sanitize(player.getName())));
+				kill.setMvp(mvp);
 				s.viewDirty = true;
 				keeper.requestSave();
 			}

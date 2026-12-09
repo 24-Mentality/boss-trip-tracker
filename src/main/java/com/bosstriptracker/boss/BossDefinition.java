@@ -231,9 +231,11 @@ public abstract class BossDefinition
 
 	/**
 	 * @param text a game message without colour tags
-	 * @return the name in the game's "MVP for this fight" message, or null. Only compared with yours, never stored.
+	 * @param yourName your display name, sanitized; null if not known yet
+	 * @return whether the game's MVP message names you, or null if the message isn't one (or doesn't say). Another
+	 * player's name is only compared with yours, never kept.
 	 */
-	public String mvpName(String text)
+	public Boolean youWereMvp(String text, String yourName)
 	{
 		return null;
 	}

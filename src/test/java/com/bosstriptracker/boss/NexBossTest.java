@@ -124,13 +124,20 @@ public class NexBossTest
 		Map<String, Long> first = nex.teamLootPile("Nex dropped: 13,407 x Air rune, 659 x Blood rune");
 		assertEquals(Map.of("air rune", 13_407L, "blood rune", 659L), first);
 		Map<String, Long> second = nex.teamLootPile("Nex dropped: 14 x Saradomin brew(4), 7 x Super restore(4), 82 x Nihil shard");
+		assertEquals(Map.of("air rune", 14_248L, "ecumenical key shard", 53L),
+			nex.teamLootPile("Nex dropped: 14,248 x Air rune, 53 x Ecumenical key shard"));
 		assertEquals(Map.of("saradomin brew(4)", 14L, "super restore(4)", 7L, "nihil shard", 82L), second);
 		assertNull(nex.teamLootPile("You dealt 605 (22%) damage to Nex in 3m 18s"));
 		assertNull(nex.teamLootPile("PLAYER1 received a drop: 4,258 x Air rune (Nex)"));
 
-		assertEquals("PLAYER8", nex.mvpName("The MVP for this fight was: PLAYER8."));
-		assertEquals("Some Name", nex.mvpName("The MVP for this fight was: Some Name."));
-		assertNull(nex.mvpName("Your Nex kill count is: 3,059."));
+		// Someone else, you by name, and the game's own line for you (KC 3,061)
+		assertEquals(Boolean.FALSE, nex.youWereMvp("The MVP for this fight was: PLAYER8.", "Some Name"));
+		assertEquals(Boolean.TRUE, nex.youWereMvp("The MVP for this fight was: Some\u00A0name.", "Some Name"));
+		assertEquals(Boolean.TRUE, nex.youWereMvp("You were the MVP for this fight!", "Some Name"));
+		assertEquals(Boolean.TRUE, nex.youWereMvp("You were the MVP for this fight!", null));
+		assertNull(nex.youWereMvp("The MVP for this fight was: PLAYER8.", null));
+		assertNull(nex.youWereMvp("Your Nex kill count is: 3,059.", "Some Name"));
+		assertNull(new VorkathBoss().youWereMvp("You were the MVP for this fight!", "Some Name"));
 
 		assertEquals(new EntryCost(ItemID.ANCIENT_ESSENCE, 35), nex.entryCost("The door devours 35 Ancient essence as it opens."));
 		assertEquals(new EntryCost(ItemID.ANCIENT_ESSENCE, 1_200), nex.entryCost("The door devours 1,200 Ancient essence as it opens."));
@@ -167,6 +174,10 @@ public class NexBossTest
 	@Test
 	public void theFightClockStartsTwentyEightTicksAfterNexAppears()
 	{
+		// And the three kills after them: 15304 to 15880 (5:28.80), 16038 to 16591 (5:15.00), 16675 to 17287 (5:50.40)
+		assertEquals((15880 - 15304 - 548) * 600L, nex.fightStartAfterSpawnMs());
+		assertEquals((16591 - 16038 - 525) * 600L, nex.fightStartAfterSpawnMs());
+		assertEquals((17287 - 16675 - 584) * 600L, nex.fightStartAfterSpawnMs());
 		assertEquals((14108 - 13524 - 556) * 600L, nex.fightStartAfterSpawnMs());
 		assertEquals((14816 - 14238 - 550) * 600L, nex.fightStartAfterSpawnMs());
 		assertEquals(0, new VorkathBoss().fightStartAfterSpawnMs());
