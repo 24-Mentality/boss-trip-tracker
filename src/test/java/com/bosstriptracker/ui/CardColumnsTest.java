@@ -69,4 +69,50 @@ public class CardColumnsTest
 		assertEquals(2, many.getColumns());
 		assertEquals(5 * 300 + 4 * GAP, many.getHeight());
 	}
+
+	/**
+	 * A block held to a side stays there even where the other side would make the card shorter: the drops on the left
+	 * and the highlights and pets on the right of every card.
+	 */
+	@Test
+	public void aBlockHeldToASideStaysThere()
+	{
+		int any = CardColumns.ANY;
+		// Loot by boss, drops (left), highlights (right), pets (right)
+		CardColumns layout = CardColumns.wide(new int[]{204, 204, 310, 52}, GAP,
+			new int[]{any, CardColumns.LEFT, CardColumns.RIGHT, CardColumns.RIGHT});
+		assertEquals(CardColumns.LEFT, layout.columnOf(1));
+		assertEquals(CardColumns.RIGHT, layout.columnOf(2));
+		assertEquals(CardColumns.RIGHT, layout.columnOf(3));
+		// Loot by boss goes where it keeps the card shortest: beside the drops (414 against 368)
+		assertEquals(CardColumns.LEFT, layout.columnOf(0));
+		assertEquals(204 + 204 + GAP, layout.getHeight());
+
+		// Held to the right, a lone block stays on the right
+		CardColumns right = CardColumns.wide(new int[]{100}, GAP, new int[]{CardColumns.RIGHT});
+		assertEquals(CardColumns.RIGHT, right.columnOf(0));
+		assertEquals(0, right.heightOf(0));
+		assertEquals(100, right.getHeight());
+
+		// The drops on the left even when the other column is far taller
+		CardColumns uneven = CardColumns.wide(new int[]{500, 100}, GAP, new int[]{CardColumns.RIGHT, CardColumns.LEFT});
+		assertEquals(CardColumns.LEFT, uneven.columnOf(1));
+		assertEquals(500, uneven.getHeight());
+	}
+
+	/**
+	 * With nothing held, the layout is the one {@link CardColumns#wide(int[], int)} always gave.
+	 */
+	@Test
+	public void withNothingHeldTheFirstBlockStaysLeft()
+	{
+		int[] heights = {100, 174, 174, 310, 76};
+		CardColumns free = CardColumns.wide(heights, GAP, new int[]{CardColumns.ANY, CardColumns.ANY, CardColumns.ANY,
+			CardColumns.ANY, CardColumns.ANY});
+		for (int i = 0; i < heights.length; i++)
+		{
+			assertEquals(CardColumns.wide(heights, GAP).columnOf(i), free.columnOf(i));
+		}
+		assertEquals(CardColumns.LEFT, free.columnOf(0));
+	}
 }

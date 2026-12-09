@@ -84,11 +84,21 @@ final class AllTimePvmRenderer
 	{
 		final int height;
 		final Painter painter;
+		/**
+		 * The column it is held to on a wide card, or {@link CardColumns#ANY}.
+		 */
+		final int side;
 
 		Block(int height, Painter painter)
 		{
+			this(height, painter, CardColumns.ANY);
+		}
+
+		Block(int height, Painter painter, int side)
+		{
 			this.height = height;
 			this.painter = painter;
+			this.side = side;
 		}
 	}
 
@@ -171,18 +181,20 @@ final class AllTimePvmRenderer
 			}
 			if (!card.getBiggestDrops().isEmpty())
 			{
-				blocks.add(new Block(dropsHeight(measuring, card), (g, y) -> drawDrops(g, card, icons, y)));
+				blocks.add(new Block(dropsHeight(measuring, card), (g, y) -> drawDrops(g, card, icons, y), CardColumns.LEFT));
 			}
 			if (!card.getHighlights().isEmpty())
 			{
-				blocks.add(new Block(22 + card.getHighlights().size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, card, y)));
+				blocks.add(new Block(22 + card.getHighlights().size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, card, y), CardColumns.RIGHT));
 			}
 			if (!card.getPets().isEmpty())
 			{
-				blocks.add(new Block(petsHeight(card.getPets().size()), (g, y) -> drawPets(g, card, icons, y)));
+				blocks.add(new Block(petsHeight(card.getPets().size()), (g, y) -> drawPets(g, card, icons, y), CardColumns.RIGHT));
 			}
 			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
-			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP) : CardColumns.wide(heights, GAP);
+			// As on the Wrapped cards: the drops on the left, the highlights and pets on the right
+			int[] sides = blocks.stream().mapToInt(block -> block.side).toArray();
+			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP) : CardColumns.wide(heights, GAP, sides);
 			notes = notes(measuring, card, width(layout.getColumns()));
 			headerHeight = header.height(measuring, top, width(layout.getColumns()));
 		}

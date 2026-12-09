@@ -325,6 +325,11 @@ public class Wrapped
 	long net;
 	int deaths;
 	/**
+	 * The account's combat achievement tasks done when the card was made, from the game's own count (not those done in
+	 * the period: the game keeps no dates); 0 when it wasn't sent.
+	 */
+	int combatTasks;
+	/**
 	 * Loot and kills outside the tracked trips, from RuneLite's Loot Tracker records that fall wholly inside the period;
 	 * the loot at today's prices. 0 when there are none.
 	 */

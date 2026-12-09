@@ -976,7 +976,8 @@ public class TripTracker
 			: Wrapped.Records.NONE;
 		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
 		// The card travels without the settings beside it, so it says what its tracked loot is valued at
-		return card == null ? null : card.withValuedAt(s.priceBasis.wrappedNote());
+		return card == null ? null : card.withValuedAt(s.priceBasis.wrappedNote()).toBuilder()
+			.combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
 
 	/**

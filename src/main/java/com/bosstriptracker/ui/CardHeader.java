@@ -60,6 +60,11 @@ final class CardHeader
 		 * How many of the totals go in the first row when they are under the name; 0 for all in one row.
 		 */
 		int firstRow;
+		/**
+		 * Where each row after the first starts when the totals are under the name and the {@link #firstRow} split would
+		 * cut one short (a narrow card); null to keep that split.
+		 */
+		int[] narrowRows;
 	}
 
 	CardHeader(Font regular, Font bold, Font small)
@@ -96,7 +101,7 @@ final class CardHeader
 		{
 			return besideHeight(beside);
 		}
-		return NAMES + rows(content).length * ROW + (content.captions.length > 0 ? 4 : 0);
+		return NAMES + stackedRows(g, content, width).length * ROW + (content.captions.length > 0 ? 4 : 0);
 	}
 
 	private static int besideHeight(Beside beside)
@@ -242,7 +247,7 @@ final class CardHeader
 		cut += name.equals(content.name) ? 0 : 1;
 		CardPaint.text(g, regular, content.named ? TEXT : UiFormat.MUTED_TEXT, name, x, y + 36);
 
-		int[][] rows = rows(content);
+		int[][] rows = stackedRows(g, content, width);
 		int[] starts = starts(g, content, rows, right - left);
 		int top = y + NAMES;
 		for (int[] row : rows)
@@ -313,6 +318,55 @@ final class CardHeader
 		CardPaint.text(g, small, UiFormat.MUTED_TEXT, content.captions[i], x, captionBaseline);
 		Color color = content.colors != null && content.colors[i] != null ? content.colors[i] : TEXT;
 		CardPaint.text(g, bold, color, value, x, captionBaseline + 16);
+	}
+
+	/**
+	 * The totals' rows under the names: the usual split, or the narrow one where the usual would cut a total short.
+	 */
+	private int[][] stackedRows(Graphics2D g, Content content, int width)
+	{
+		int[][] rows = rows(content);
+		if (content.narrowRows == null || fits(g, content, rows, width - 2 * (PAD + INNER)))
+		{
+			return rows;
+		}
+		int[][] narrow = new int[content.narrowRows.length + 1][];
+		int start = 0;
+		for (int i = 0; i < content.narrowRows.length; i++)
+		{
+			narrow[i] = new int[]{start, content.narrowRows[i]};
+			start = content.narrowRows[i];
+		}
+		narrow[content.narrowRows.length] = new int[]{start, content.captions.length};
+		return narrow;
+	}
+
+	/**
+	 * Whether every total of these rows fits under the names, in equal shares of the width or as {@link #starts} sets
+	 * them out.
+	 */
+	private boolean fits(Graphics2D g, Content content, int[][] rows, int room)
+	{
+		boolean equalFits = true;
+		for (int[] row : rows)
+		{
+			int cell = room / (row[1] - row[0]);
+			for (int i = row[0]; i < row[1]; i++)
+			{
+				equalFits &= cellWidth(g, content, i) <= cell - 2;
+			}
+		}
+		if (equalFits)
+		{
+			return true;
+		}
+		int[] columns = columns(g, content, rows);
+		int total = (columns.length - 1) * CELL_GAP / 2;
+		for (int column : columns)
+		{
+			total += column;
+		}
+		return columns.length >= 2 && total <= room;
 	}
 
 	/**

@@ -70,35 +70,75 @@ final class CardColumns
 	 */
 	static CardColumns wide(int[] heights, int gap)
 	{
+		int[] sides = new int[heights.length];
+		java.util.Arrays.fill(sides, ANY);
+		return wide(heights, gap, sides);
+	}
+
+	/**
+	 * A block that may go in either column.
+	 */
+	static final int ANY = -1;
+	static final int LEFT = 0;
+	static final int RIGHT = 1;
+
+	/**
+	 * Two columns, as {@link #wide(int[], int)}, with some blocks held to a side so a section is in the same place on
+	 * every card.
+	 *
+	 * @param sides each block's column ({@link #LEFT} or {@link #RIGHT}), or {@link #ANY}
+	 */
+	static CardColumns wide(int[] heights, int gap, int[] sides)
+	{
 		int[] column = new int[heights.length];
-		int[] best = column.clone();
-		int[] bestSums = sums(heights, column, WIDE_COLUMNS, gap);
-		int bestHeight = Math.max(bestSums[0], bestSums[1]);
+		int[] best = null;
+		int[] bestSums = null;
+		int bestHeight = Integer.MAX_VALUE;
 		// Every way of numbering the blocks' columns, counted up like an odometer from 0, 0, .. 0: the first found of
-		// a height is the one earliest in reading order. The first block stays in the first column, so no split is
-		// tried again with its columns swapped
+		// a height is the one earliest in reading order (with nothing held to a side, the first block in the first
+		// column, as its columns swapped come later)
 		while (true)
 		{
+			if (fits(column, sides))
+			{
+				int[] sums = sums(heights, column, WIDE_COLUMNS, gap);
+				int height = Math.max(sums[0], sums[1]);
+				if (height < bestHeight)
+				{
+					best = column.clone();
+					bestSums = sums;
+					bestHeight = height;
+				}
+			}
 			int i = heights.length - 1;
-			while (i >= 1 && column[i] == WIDE_COLUMNS - 1)
+			while (i >= 0 && column[i] == WIDE_COLUMNS - 1)
 			{
 				column[i--] = 0;
 			}
-			if (i < 1)
+			if (i < 0)
 			{
 				break;
 			}
 			column[i]++;
-			int[] sums = sums(heights, column, WIDE_COLUMNS, gap);
-			int height = Math.max(sums[0], sums[1]);
-			if (height < bestHeight)
-			{
-				best = column.clone();
-				bestSums = sums;
-				bestHeight = height;
-			}
+		}
+		if (best == null)
+		{
+			// Only when there are no blocks
+			return new CardColumns(WIDE_COLUMNS, column, new int[WIDE_COLUMNS], 0);
 		}
 		return new CardColumns(WIDE_COLUMNS, best, bestSums, bestHeight);
+	}
+
+	private static boolean fits(int[] column, int[] sides)
+	{
+		for (int i = 0; i < column.length; i++)
+		{
+			if (sides[i] != ANY && sides[i] != column[i])
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static int[] sums(int[] heights, int[] column, int columns, int gap)

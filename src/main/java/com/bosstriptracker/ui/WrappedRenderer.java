@@ -110,11 +110,21 @@ final class WrappedRenderer
 	{
 		final int height;
 		final Painter painter;
+		/**
+		 * The column it is held to on a wide card, or {@link CardColumns#ANY}.
+		 */
+		final int side;
 
 		Block(int height, Painter painter)
 		{
+			this(height, painter, CardColumns.ANY);
+		}
+
+		Block(int height, Painter painter, int side)
+		{
 			this.height = height;
 			this.painter = painter;
+			this.side = side;
 		}
 	}
 
@@ -182,17 +192,24 @@ final class WrappedRenderer
 			{
 				blocks.add(new Block(24 + card.getLootByBoss().size() * BOSS_ROW, (g, y) -> drawLoot(g, card, icons, sprites, y)));
 			}
+			// The same sections on the same side of every card, the all-time card's too: the drops on the left,
+			// the highlights and pets on the right
+			if (!card.getTopDrops().isEmpty())
+			{
+				blocks.add(new Block(dropsHeight(measuring, card), (g, y) -> drawDrops(g, card, icons, y), CardColumns.LEFT));
+			}
 			if (!highlights.isEmpty())
 			{
-				blocks.add(new Block(22 + highlights.size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, highlights, y)));
+				blocks.add(new Block(22 + highlights.size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, highlights, y), CardColumns.RIGHT));
 			}
-			if (!card.getTopDrops().isEmpty() || !card.getPets().isEmpty())
+			if (!card.getPets().isEmpty())
 			{
-				blocks.add(new Block(dropsHeight(measuring, card), (g, y) -> drawDrops(g, card, icons, y)));
+				blocks.add(new Block(petsHeight(card), (g, y) -> drawPets(g, card, icons, y), CardColumns.RIGHT));
 			}
 			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
+			int[] sides = blocks.stream().mapToInt(block -> block.side).toArray();
 			int strip = card.getBiggestDrop() == null ? 0 : DropTiles.STRIP_HEIGHT + GAP;
-			CardColumns layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP) : CardColumns.wide(heights, GAP);
+			CardColumns layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP) : CardColumns.wide(heights, GAP, sides);
 			int width = width(layout.getColumns());
 			List<String> notes = notes(measuring, card, width);
 			int headerHeight = header.height(measuring, top, width);
@@ -332,15 +349,21 @@ final class WrappedRenderer
 		// read the same; the footnote says so
 		cell(captions, values, colors, "All kills", String.format(Locale.ROOT, "%,d", card.allKills()), null);
 		cell(captions, values, colors, "Trips", String.format(Locale.ROOT, "%,d", card.getTrips()), null);
+		// The account's total now, as on the all-time card: "-" when the game hasn't sent it
+		cell(captions, values, colors, "Combat tasks", card.getCombatTasks() > 0 ? String.format(Locale.ROOT, "%,d", card.getCombatTasks()) : "-", null);
 		cell(captions, values, colors, "All loot", UiFormat.gp(card.allLoot()), UiFormat.profitColor(card.allLoot()));
 		content.firstRow = captions.size();
 		cell(captions, values, colors, "Tracked loot", UiFormat.gp(card.getLoot()), null);
 		cell(captions, values, colors, "Costs", UiFormat.gp(card.getCosts()), null);
 		cell(captions, values, colors, "Deaths", String.format(Locale.ROOT, "%,d", card.getDeaths()), null);
+		cell(captions, values, colors, "Pets", String.format(Locale.ROOT, "%,d", card.petCount()), null);
 		cell(captions, values, colors, "Net profit", UiFormat.gp(card.getNet()), UiFormat.profitColor(card.getNet()));
 		content.captions = captions.toArray(new String[0]);
 		content.values = values.toArray(new String[0]);
 		content.colors = colors.toArray(new Color[0]);
+		// A tall card can't fit five to a row: PvM time, All kills, Trips, Combat tasks / All loot, Tracked loot, Costs /
+		// Deaths, Pets, Net profit
+		content.narrowRows = new int[]{4, 7};
 		return content;
 	}
 
@@ -675,7 +698,7 @@ final class WrappedRenderer
 
 	private static int petsHeight(Wrapped card)
 	{
-		return card.getPets().isEmpty() ? 0 : ((card.getPets().size() + PETS_PER_ROW - 1) / PETS_PER_ROW) * PET_ROW + 2;
+		return 24 + ((card.getPets().size() + PETS_PER_ROW - 1) / PETS_PER_ROW) * PET_ROW;
 	}
 
 	private static List<DropTiles.Tile> tiles(Wrapped card)
@@ -690,55 +713,54 @@ final class WrappedRenderer
 
 	private int dropsHeight(Graphics2D g, Wrapped card)
 	{
-		int drops = card.getTopDrops().isEmpty() ? 0
-			: card.isDropTiles() ? DropTiles.height(g, small, tiles(card), LEFT, RIGHT) + 6 : card.getTopDrops().size() * BOSS_ROW;
-		return 24 + drops + petsHeight(card);
+		return 24 + (card.isDropTiles() ? DropTiles.height(g, small, tiles(card), LEFT, RIGHT) + 6 : card.getTopDrops().size() * BOSS_ROW);
 	}
 
 	private void drawDrops(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
 	{
 		card(g, y, dropsHeight(g, card));
-		// The list takes in the Loot Tracker's drops too, so it is marked as the other such figures are
-		String title = (card.getTopDrops().isEmpty() ? "" : DROPS_TITLE)
-			+ (!card.getTopDrops().isEmpty() && card.petCount() > 0 ? " · " : "") + (card.petCount() > 0 ? "Pets: " + card.petCount() : "");
-		CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
+		CardPaint.text(g, bold, TEXT, DROPS_TITLE, LEFT, y + 17);
 		int row = y + 22;
-		if (card.isDropTiles() && !card.getTopDrops().isEmpty())
+		if (card.isDropTiles())
 		{
-			List<DropTiles.Tile> tiles = tiles(card);
-			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, row + 2);
-			row += DropTiles.height(g, small, tiles, LEFT, RIGHT) + 6;
+			truncations += DropTiles.draw(g, bold, small, tiles(card), icons, LEFT, RIGHT, row + 2);
+			return;
 		}
-		else
+		for (Wrapped.Drop drop : card.getTopDrops())
 		{
-			for (Wrapped.Drop drop : card.getTopDrops())
+			CardPaint.icon(g, icons.apply(drop.getItemId()), LEFT, row + 3, 25, 22);
+			int x = LEFT + 30;
+			// What all of them came to, not the price of one
+			String value = UiFormat.gp(drop.getValue());
+			int valueWidth = CardPaint.width(g, bold, value) + 6;
+			String count = drop.getCount() > 1 ? String.format(Locale.ROOT, " x%,d", drop.getCount()) : "";
+			int countWidth = count.isEmpty() ? 0 : CardPaint.width(g, regular, count);
+			String name = fit(g, regular, drop.getItemName() == null ? "Item" : drop.getItemName(), RIGHT - x - valueWidth - countWidth);
+			CardPaint.text(g, regular, Color.WHITE, name, x, row + 13);
+			if (!count.isEmpty())
 			{
-				CardPaint.icon(g, icons.apply(drop.getItemId()), LEFT, row + 3, 25, 22);
-				int x = LEFT + 30;
-				// What all of them came to, not the price of one
-				String value = UiFormat.gp(drop.getValue());
-				int valueWidth = CardPaint.width(g, bold, value) + 6;
-				String count = drop.getCount() > 1 ? String.format(Locale.ROOT, " x%,d", drop.getCount()) : "";
-				int countWidth = count.isEmpty() ? 0 : CardPaint.width(g, regular, count);
-				String name = fit(g, regular, drop.getItemName() == null ? "Item" : drop.getItemName(), RIGHT - x - valueWidth - countWidth);
-				CardPaint.text(g, regular, Color.WHITE, name, x, row + 13);
-				if (!count.isEmpty())
-				{
-					CardPaint.text(g, regular, UiFormat.UNIQUE_BORDER, count, x + CardPaint.width(g, regular, name), row + 13);
-				}
-				CardPaint.textRight(g, bold, UiFormat.profitColor(drop.getValue()), value, RIGHT, row + 13);
-				String detail = (drop.getBossName() == null ? "" : drop.getBossName())
-					+ (drop.getCount() > 1 ? " · " + UiFormat.gp(drop.getValue() / drop.getCount()) + " each" : "");
-				CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail, RIGHT - x), x, row + 26);
-				row += BOSS_ROW;
+				CardPaint.text(g, regular, UiFormat.UNIQUE_BORDER, count, x + CardPaint.width(g, regular, name), row + 13);
 			}
+			CardPaint.textRight(g, bold, UiFormat.profitColor(drop.getValue()), value, RIGHT, row + 13);
+			String detail = (drop.getBossName() == null ? "" : drop.getBossName())
+				+ (drop.getCount() > 1 ? " · " + UiFormat.gp(drop.getValue() / drop.getCount()) + " each" : "");
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail, RIGHT - x), x, row + 26);
+			row += BOSS_ROW;
 		}
+	}
+
+	/**
+	 * The pets received in the period, as the all-time card draws its own.
+	 */
+	private void drawPets(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
+	{
+		card(g, y, petsHeight(card));
+		CardPaint.text(g, bold, TEXT, "Pets: " + card.petCount(), LEFT, y + 17);
 		for (int i = 0; i < card.getPets().size(); i++)
 		{
-			Wrapped.Drop pet = card.getPets().get(i);
 			int x = LEFT + (i % PETS_PER_ROW) * PET_CELL;
-			int petY = row + 3 + (i / PETS_PER_ROW) * PET_ROW;
-			CardPaint.icon(g, icons.apply(pet.getItemId()), x, petY, 27, 24);
+			int petY = y + 22 + (i / PETS_PER_ROW) * PET_ROW;
+			CardPaint.icon(g, icons.apply(card.getPets().get(i).getItemId()), x, petY, 27, 24);
 		}
 	}
 
