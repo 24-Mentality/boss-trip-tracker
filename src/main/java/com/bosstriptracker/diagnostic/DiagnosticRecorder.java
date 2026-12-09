@@ -50,6 +50,7 @@ import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.ScriptID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InterfaceID;
@@ -340,6 +341,88 @@ public class DiagnosticRecorder
 			+ " and the Forgotten Four");
 	}
 
+	/**
+	 * The screens a run's rewards are shown on before they're claimed: the Colosseum's between-waves screen (this
+	 * wave's loot and the next one's), its reward screens and chest, and the Doom's end-of-level screen.
+	 */
+	private static final Set<Integer> REWARD_SCREENS = ImmutableSet.of(InterfaceID.COLOSSEUM_INTERMISSION_2,
+		InterfaceID.COLOSSEUM_REWARD, InterfaceID.COLOSSEUM_REWARD_CHEST, InterfaceID.COLOSSEUM_REWARD_CHEST_2,
+		InterfaceID.DOM_END_LEVEL_UI);
+	/**
+	 * What each open reward screen held when last written, so a screen is written once and again only when it changes.
+	 */
+	private final Map<Integer, String> rewardScreens = new HashMap<>();
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		if (enabled && REWARD_SCREENS.contains(event.getGroupId()))
+		{
+			record("SCREEN", "opened group=" + event.getGroupId());
+		}
+	}
+
+	/**
+	 * Writes each open reward screen's texts and items (component, then the text or the item), when they change. The
+	 * items are filled in by the game's scripts after the screen opens, so it's read every tick while open.
+	 */
+	private void recordRewardScreens()
+	{
+		for (int group : REWARD_SCREENS)
+		{
+			Widget root = client.getWidget(group, 0);
+			if (root == null || root.isHidden())
+			{
+				rewardScreens.remove(group);
+				continue;
+			}
+			StringBuilder sb = new StringBuilder();
+			describeWidget(root, sb, 0);
+			String contents = sb.toString();
+			if (!contents.equals(rewardScreens.put(group, contents)))
+			{
+				record("SCREEN", "group=" + group + " [" + contents + "]");
+			}
+		}
+	}
+
+	private void describeWidget(Widget widget, StringBuilder sb, int depth)
+	{
+		if (widget == null || widget.isHidden() || depth > 10)
+		{
+			return;
+		}
+		String text = widget.getText();
+		boolean item = widget.getItemId() > 0 && widget.getItemQuantity() > 0;
+		if ((text != null && !text.isEmpty()) || item)
+		{
+			sb.append(sb.length() == 0 ? "" : ", ").append(widget.getId() & 0xFFFF);
+			if (widget.getIndex() >= 0)
+			{
+				sb.append('.').append(widget.getIndex());
+			}
+			sb.append('=');
+			if (item)
+			{
+				sb.append(describeItem(widget.getItemId(), widget.getItemQuantity()));
+			}
+			else
+			{
+				sb.append('"').append(text).append('"');
+			}
+		}
+		for (Widget[] children : new Widget[][]{widget.getStaticChildren(), widget.getDynamicChildren(), widget.getNestedChildren()})
+		{
+			if (children != null)
+			{
+				for (Widget child : children)
+				{
+					describeWidget(child, sb, depth + 1);
+				}
+			}
+		}
+	}
+
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
@@ -352,6 +435,7 @@ public class DiagnosticRecorder
 		if (enabled)
 		{
 			learnNames(player);
+			recordRewardScreens();
 		}
 
 		LocalPoint localPoint = player.getLocalLocation();
