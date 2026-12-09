@@ -465,7 +465,7 @@ tick=21546 region=12132 inLair=false CHAT type=GAMEMESSAGE name="" sender="null"
 tick=21546 region=12132 inLair=false CHAT type=GAMEMESSAGE name="" sender="null" message="CA_ID:514|Congratulations, you've completed a grandmaster combat task: @ach_comp@Duke Sucellus Speed-Runner</col> (6 points)."
 tick=21546 region=12132 inLair=false GROUND spawned Chaos rune (562) x100 ownership=1 at=3039,6451,0
 tick=21546 region=12132 inLair=false CHAT type=GAMEMESSAGE name="" sender="null" message="You have a sneaking suspicion that you would have received a medium scroll box."
-tick=21546 region=12132 inLair=false CHAT type=GAMEMESSAGE name="" sender="null" message="<col=005f00>24 Mentality received a drop: 100 x Chaos rune</col> <col=106f10>(Duke Sucellus)</col>"
+tick=21546 region=12132 inLair=false CHAT type=GAMEMESSAGE name="" sender="null" message="<col=005f00>PLAYER1 received a drop: 100 x Chaos rune</col> <col=106f10>(Duke Sucellus)</col>"
 tick=21546 region=12132 inLair=false HITSPLAT type=16 amount=1 target=npc:12192 weapon=22325 shield=-1 amulet=29801
 tick=21546 region=12132 inLair=false LOOT name="Duke Sucellus" type=NPC combatLevel=758 amount=1 items=[Chaos rune (562) x100]
 tick=21560 region=12132 inLair=false MENU option="Take" target="<col=ff9040>Chaos rune (100)" action=GROUND_ITEM_THIRD_OPTION id=562 itemId=-1 itemOp=-1 param0=55 param1=67
