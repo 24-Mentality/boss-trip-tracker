@@ -1708,6 +1708,10 @@ public class TripTracker
 			}
 			return;
 		}
+		if (event.getType() == ChatMessageType.SPAM && barrelDose(message, tick, now))
+		{
+			return;
+		}
 		if (ChatPatterns.isQuiverFilled(message))
 		{
 			supplies.quiverFilled(tick);
@@ -2527,7 +2531,10 @@ public class TripTracker
 
 	private void endTrip(TripEndReason reason, long at)
 	{
-		// A trip that ends where you stand (a death or a claim at the Doom of Mokhaiotl) still has its clock running
+		// A trip that ends where you stand (a death or a claim at the Doom of Mokhaiotl or the Fortis Colosseum) still
+		// has its drops to settle: the instance's floor is lost all the same. Already done when leaving the area
+		supplies.finalizeDrops();
+		// ... and its clock running
 		TripClock.stop(s.currentTrip, goal(), at);
 		attemptCost.finish(s.currentTrip);
 		s.inLairPause = null;
@@ -3196,6 +3203,29 @@ public class TripTracker
 			.playerName(s.history == null ? null : s.history.getLastDisplayName())
 			.build();
 		stateListener.accept(state);
+	}
+
+	/**
+	 * A dose drunk from the chugging barrel: one drink message per potion it holds, in the "Drink" click's tick or the
+	 * next. The same messages come from drinking a potion itself, whose dose the inventory already shows.
+	 *
+	 * @return whether the message was one
+	 */
+	private boolean barrelDose(String message, int tick, long now)
+	{
+		String name = ChuggingBarrel.drunk(Text.removeTags(message));
+		if (name == null || !recentClicks.hasWithin("Drink", ChuggingBarrel.ITEM_ID, tick, ChuggingBarrel.MESSAGE_TICKS))
+		{
+			return false;
+		}
+		Integer potion = ChuggingBarrel.potion(name);
+		if (potion == null)
+		{
+			log.debug("Unknown potion from the chugging barrel: {}", name);
+			return true;
+		}
+		supplies.barrelDose(potion, tick, now);
+		return true;
 	}
 
 	/**

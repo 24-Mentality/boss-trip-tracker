@@ -50,6 +50,23 @@ class RecentClicks
 		return false;
 	}
 
+	/**
+	 * @return whether this option was clicked on this item no more than {@code ticks} ticks ago (at most
+	 * {@link #MATCH_TICKS})
+	 */
+	boolean hasWithin(String option, int itemId, int tick, int ticks)
+	{
+		for (Click click : clicks)
+		{
+			if (tick - click.tick <= Math.min(ticks, MATCH_TICKS) && tick >= click.tick && click.itemId == itemId
+				&& option.equals(click.option))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	void prune(int tick)
 	{
 		while (!clicks.isEmpty() && tick - clicks.peekFirst().tick > MATCH_TICKS * 2)

@@ -369,22 +369,23 @@ class SupplyRecorder
 			loot.matchPickups(gained, tick);
 		}
 
+		// Next to a change in the bank the rest of a change may be a deposit or a withdrawal, so only what was itself
+		// clicked Eat, Drink or Cast counts: food eaten with the bank open still belongs to the trip that starts within
+		// the minute, and a deposit at a bank inside a trip's area (the Fortis Colosseum's lobby) is never used up
+		boolean nearBank = isNearBank(tick, lastBankTick);
 		List<ItemEntry> used;
 		if (tick <= s.ignoreDeltasUntilTick && !diedThisTick)
 		{
 			used = Collections.emptyList();
 		}
-		else if (trackingTrip)
+		else if (nearBank)
 		{
-			used = accounting.consumption(change);
+			used = accounting.eatenOrDrunk(change, recentClicks, tick);
 		}
 		else
 		{
-			// Outside a trip a change counts only with an Eat, Drink or Cast click behind it (below). Next to a
-			// change in the bank the rest of it may be a deposit or a withdrawal, so only what was itself clicked
-			// counts: food eaten with the bank open still belongs to the trip that starts within the minute.
-			List<ItemEntry> clicked = accounting.eatenOrDrunk(change, recentClicks, tick);
-			used = tick - lastBankTick <= CLICK_MATCH_TICKS ? clicked : accounting.consumption(change);
+			// Outside a trip a change counts only with an Eat, Drink or Cast click behind it (below)
+			used = accounting.consumption(change);
 		}
 		if (trackingTrip)
 		{
@@ -411,11 +412,55 @@ class SupplyRecorder
 			used = raids.freeSupplies().paidFor(used);
 		}
 
-		if (trackingTrip && !recentClicks.has(OPTION_POLISH, -1, tick))
+		if (trackingTrip && !nearBank && !recentClicks.has(OPTION_POLISH, -1, tick))
 		{
 			loot.inventoryGained(gained, tick);
 		}
 
+		record(used, trackingTrip, tick, now, recentClicks.has(-1, tick, CONSUME_OPTIONS::contains));
+	}
+
+	/**
+	 * A dose drunk from the chugging barrel ({@link ChuggingBarrel}): it never shows in the inventory, so it's
+	 * counted from its message, like a dose drunk from the potion itself.
+	 *
+	 * @param potionItemId the potion's 4-dose item
+	 */
+	void barrelDose(int potionItemId, int tick, long now)
+	{
+		PriceService.DoseInfo dose = prices.doseInfo(potionItemId);
+		ItemEntry entry;
+		if (dose != null)
+		{
+			PriceService.FullDose full = prices.fullDose(dose.getFamily(), potionItemId, dose.getDoses());
+			entry = new ItemEntry(full.getItemId(), 1, prices.pricePerDose(full));
+		}
+		else
+		{
+			entry = new ItemEntry(potionItemId, 1, Math.round(prices.price(potionItemId) / 4.0));
+		}
+		entry.setPerDose(true);
+		boolean trackingTrip = s.inArea && s.currentTrip != null && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
+		List<ItemEntry> used = Collections.singletonList(entry);
+		if (trackingTrip)
+		{
+			onEaten.accept(entry.getItemId());
+			if (s.tripBoss.isAcquiredInsideFree())
+			{
+				used = raids.freeSupplies().paidFor(used);
+			}
+		}
+		record(used, trackingTrip, tick, now, true);
+	}
+
+	/**
+	 * Puts used supplies on the open trip, on a trip waiting just outside, or aside for the trip that may start within
+	 * the minute.
+	 *
+	 * @param consumeClicked an Eat, Drink or Cast click is behind them
+	 */
+	private void record(List<ItemEntry> used, boolean trackingTrip, int tick, long now, boolean consumeClicked)
+	{
 		if (used.isEmpty())
 		{
 			return;
@@ -430,8 +475,7 @@ class SupplyRecorder
 			s.viewDirty = true;
 			keeper.requestSave();
 		}
-		else if (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside
-			&& recentClicks.has(-1, tick, CONSUME_OPTIONS::contains))
+		else if (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside && consumeClicked)
 		{
 			// Waiting just outside the lair: the trip is still open
 			for (ItemEntry entry : used)
@@ -441,11 +485,18 @@ class SupplyRecorder
 			s.viewDirty = true;
 			keeper.requestSave();
 		}
-		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies()
-			&& recentClicks.has(-1, tick, CONSUME_OPTIONS::contains))
+		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies() && consumeClicked)
 		{
 			preEntryUses.addLast(new PreEntryUse(now, used));
 		}
+	}
+
+	/**
+	 * Whether a change in this tick may be a deposit or a withdrawal: the bank changed in the last few ticks.
+	 */
+	static boolean isNearBank(int tick, int lastBankTick)
+	{
+		return tick - lastBankTick <= CLICK_MATCH_TICKS;
 	}
 
 	/**

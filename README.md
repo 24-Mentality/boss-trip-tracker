@@ -607,7 +607,10 @@ For the Maggot King:
   was read from your inventory, so nothing is counted twice.
 - Supplies are everything used up in the lair, across inventory, equipment, rune pouch and the
   ammo in a Dizana's quiver (moving ammo into the quiver costs nothing; firing it does).
-  Potions are counted per dose. Gear switches don't count, and worn gear is never a supply:
+  Potions are counted per dose, including a dose of each potion drunk from a chugging barrel
+  (counted from the game's drink messages, since the barrel's doses never pass through your
+  inventory). Items deposited or withdrawn at a bank inside a trip's area (the Fortis Colosseum's
+  lobby) aren't supplies. Gear switches don't count, and worn gear is never a supply:
   a charged weapon running dry, Barrows gear degrading or a blood fury turning back into an
   amulet of fury costs nothing (its charges are costed as they're used). Ammo still counts,
   and so does jewellery that breaks, such as a ring of recoil. Putting darts, scales, blood

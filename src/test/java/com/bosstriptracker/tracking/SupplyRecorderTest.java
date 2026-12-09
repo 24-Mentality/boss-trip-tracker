@@ -27,6 +27,17 @@ public class SupplyRecorderTest
 	}
 
 	@Test
+	public void changesNextToTheBankAreOnlyWhatWasClicked()
+	{
+		// 2026-12-09 at the Fortis Colosseum's lobby, inside the trip's area: the Saturated heart deposited in the
+		// bank's own tick was costed at 67.7M
+		assertTrue(SupplyRecorder.isNearBank(133, 133));
+		assertTrue(SupplyRecorder.isNearBank(136, 133));
+		assertFalse(SupplyRecorder.isNearBank(137, 133));
+		assertFalse(SupplyRecorder.isNearBank(500, -100));
+	}
+
+	@Test
 	public void aTripInProgressTakesItsOwnSupplies()
 	{
 		assertFalse(SupplyRecorder.isBeforeTrip(true, true, false));
