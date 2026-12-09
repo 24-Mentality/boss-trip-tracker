@@ -126,7 +126,7 @@ public class NexBossTest
 		Map<String, Long> second = nex.teamLootPile("Nex dropped: 14 x Saradomin brew(4), 7 x Super restore(4), 82 x Nihil shard");
 		assertEquals(Map.of("saradomin brew(4)", 14L, "super restore(4)", 7L, "nihil shard", 82L), second);
 		assertNull(nex.teamLootPile("You dealt 605 (22%) damage to Nex in 3m 18s"));
-		assertNull(nex.teamLootPile("24 Mentality received a drop: 4,258 x Air rune (Nex)"));
+		assertNull(nex.teamLootPile("PLAYER1 received a drop: 4,258 x Air rune (Nex)"));
 
 		assertEquals("PLAYER8", nex.mvpName("The MVP for this fight was: PLAYER8."));
 		assertEquals("Some Name", nex.mvpName("The MVP for this fight was: Some Name."));
