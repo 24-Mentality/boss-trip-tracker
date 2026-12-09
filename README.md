@@ -67,14 +67,15 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
 Desert Treasure II (Vardorvis, Duke Sucellus, the Whisperer and the Leviathan), Vorkath, the
-Phantom Muspah and the Doom of Mokhaiotl; and the raids: the Theatre of Blood (Entry, Normal and
+Phantom Muspah, the Doom of Mokhaiotl and Nex; and the raids: the Theatre of Blood (Entry, Normal and
 Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and supplies; luck once Jagex
 publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta:** the Fractured Archive is marked **beta** in the dropdown, and so is the Theatre of
-Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and haven't been
-checked through a whole completed raid in game yet, so their tracking and numbers may be off.
+**Beta:** Nex and the Fractured Archive are marked **beta** in the dropdown, and so is the
+Theatre of Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and haven't
+been checked through a whole trip or completed raid in game yet, so their tracking and numbers
+may be off.
 If something looks wrong at any boss, please open an issue.
 
 ## Requirements
@@ -545,6 +546,23 @@ from 6, rarer the shallower the level, "deep" from level 9) and is marked approx
 record counts claims rather than levels, so each past claim is taken as a 7-level run. No
 kill-count message was seen, so there is no Chat Commands key.
 
+For Nex (beta): a trip runs from passing the Ancient Barrier into her chamber until you leave it
+(the altar's teleport, the barrier, another teleport, or dying). The bank lobby is the same
+area of the map but isn't part of a trip, so going back to bank ends one. Each time the door to
+the lobby takes Ancient essence, that essence is a cost of the trip that follows. Kills come
+from the kill-count message, and your drop from the Loot Tracker's event (it lands on the
+floor). The game splits each kill's loot pile by contribution and says what the whole pile
+was ("Nex dropped: ..."), so the plugin keeps your share of it, and whether the game named you
+the fight's MVP (the MVP cell; nobody else's name is kept). The kill timer starts with the
+game's fight clock, 28 ticks after Nex appears. The team size is the players in the chamber
+at the kill, you included (counted, never named). Luck: the team's chance of a unique is 1/43
+(each Torva piece and the Nihil horn 1/258, Zaryte vambraces 1/172, the Ancient hilt 1/516;
+Nexling 1/500, taken as shared the same way), and yours is that times your share of the kill's
+loot, which the game also uses for uniques; luck is marked approximate. Past kills from
+RuneLite's records use **Typical team size for past kills** (Nex section, default 4) with an
+equal share each. Not seen in game yet: a death (the reclaim chest's 100,000 coin fee is the
+wiki's and is recorded at death), a private instance's fee, a unique.
+
 For Phosani's Nightmare: a trip runs from drinking from the Pool of Nightmares until you
 leave the dream (through the barrier, which works like walking out of the Maggot King's lair,
 by teleport, or by dying). The trip starts once the pool's message or Phosani's Nightmare
@@ -640,7 +658,9 @@ the background, so the game never waits for it. A single-file history from an ol
 (`history-<account>.json`) is moved into the folder at login, checked, and then kept as
 `history-<account>.json.v5-backup-<date>` (the newest 3 backups are kept). If such a file turns up
 beside a folder that already exists, the folder is never replaced: trips the folder doesn't have
-are added to it and the file is kept as a backup. A save that can't be written (a full disk, a
+are added to it and the file is kept as a backup. When an update adds to what is saved (as the
+one bringing Nex did), the whole folder is first copied beside it as
+`history-<account>.v<old version>-backup`, once. A save that can't be written (a full disk, a
 read-only folder) is tried again until it is, with a warning in the panel meanwhile.
 
 ## Credits

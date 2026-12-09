@@ -73,6 +73,10 @@ public class ViewBuilder
 	 * The "Typical team size for past raids" setting, for all-time raid records that don't say the team size.
 	 */
 	private int pastTeamSize = 4;
+	/**
+	 * Bosses with a typical team size of their own ("Typical team size for past Nex kills"), by boss id.
+	 */
+	private final Map<String, Integer> bossPastTeamSizes = new HashMap<>();
 	private String tagFilter;
 
 	private final Setups setups;
@@ -156,6 +160,19 @@ public class ViewBuilder
 	public void setPastTeamSize(int pastTeamSize)
 	{
 		this.pastTeamSize = Math.max(1, pastTeamSize);
+	}
+
+	/**
+	 * A boss's own typical team size for its past kills, in place of the raids' one.
+	 */
+	public void setPastTeamSize(String bossId, int pastTeamSize)
+	{
+		bossPastTeamSizes.put(bossId, Math.max(1, pastTeamSize));
+	}
+
+	private int pastTeamSize(BossDefinition boss)
+	{
+		return bossPastTeamSizes.getOrDefault(boss.getId(), pastTeamSize);
 	}
 
 	/**
@@ -447,7 +464,7 @@ public class ViewBuilder
 		boolean includeTodayValue, long now, Trip openTrip, long historyVersion)
 	{
 		boolean sameHistory = cache.boss == boss && cache.history == history && Objects.equals(cache.variant, variant)
-			&& cache.historyVersion == historyVersion && cache.pastTeamSize == pastTeamSize && cache.openTrip == openTrip
+			&& cache.historyVersion == historyVersion && cache.pastTeamSize == pastTeamSize(boss) && cache.openTrip == openTrip
 			&& Objects.equals(cache.tag, tagFilter) && cache.valuation == valuation;
 		if (!sameHistory)
 		{
@@ -457,7 +474,7 @@ public class ViewBuilder
 			cache.tag = tagFilter;
 			cache.valuation = valuation;
 			cache.historyVersion = historyVersion;
-			cache.pastTeamSize = pastTeamSize;
+			cache.pastTeamSize = pastTeamSize(boss);
 			cache.openTrip = openTrip;
 			cache.closed = new LifetimeTotals(zone);
 			List<Trip> finished = new ArrayList<>();
@@ -583,7 +600,7 @@ public class ViewBuilder
 		for (Kill kill : trip.getKills())
 		{
 			hash = 31 * hash + Objects.hash(kill.getKillCount(), kill.getEndedAt(), kill.getChoice(), kill.getVariant(),
-				kill.getPartySize(), kill.isPet(), kill.getTeamUniques());
+				kill.getPartySize(), kill.isPet(), kill.getTeamUniques(), kill.getLootShare(), kill.getMvp());
 			for (ItemEntry entry : kill.getLoot())
 			{
 				hash = 31 * hash + Objects.hash(entry.getItemId(), entry.getQuantity());
@@ -939,11 +956,11 @@ public class ViewBuilder
 		int kills = counts.getLootKills();
 		if (counts.getVariantKillCounts().isEmpty())
 		{
-			pastKills.put(boss.pastKillContext(null, pastTeamSize), kills);
+			pastKills.put(boss.pastKillContext(null, pastTeamSize(boss)), kills);
 		}
 		else
 		{
-			counts.getVariantKillCounts().forEach((mode, count) -> pastKills.put(boss.pastKillContext(mode, pastTeamSize), count));
+			counts.getVariantKillCounts().forEach((mode, count) -> pastKills.put(boss.pastKillContext(mode, pastTeamSize(boss)), count));
 		}
 
 		// The Loot Tracker saves its record some seconds after a drop. Tracked loot kills since its last save aren't
@@ -982,7 +999,7 @@ public class ViewBuilder
 					continue;
 				}
 				KillContext past = boss.pastKillContext(counts.getVariantKillCounts().isEmpty() ? null : kill.getVariant(),
-					pastTeamSize);
+					pastTeamSize(boss));
 				Integer left = pastKills.get(past);
 				if (left != null && left > 0)
 				{

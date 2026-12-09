@@ -21,7 +21,7 @@ public class CollectionLogPagesTest
 	public void everyTrackedBossHasExactlyOnePage()
 	{
 		String[] pages = {"Vorkath", "Vardorvis", "Maggot King", "The Leviathan", "Duke Sucellus", "Doom of Mokhaiotl",
-			"The Nightmare", "Phantom Muspah", "The Whisperer", "The Fractured Archive", "Theatre of Blood"};
+			"The Nightmare", "Phantom Muspah", "The Whisperer", "The Fractured Archive", "Theatre of Blood", "Nex"};
 		Set<String> claimed = new HashSet<>();
 		for (String page : pages)
 		{
@@ -39,7 +39,7 @@ public class CollectionLogPagesTest
 		}
 		assertEquals(registry.all().size(), claimed.size());
 		// Pages of bosses the plugin doesn't track
-		for (String page : new String[]{"Nex", "Abyssal Sire", "Chambers of Xeric", "Tombs of Amascut"})
+		for (String page : new String[]{"Corporeal Beast", "Abyssal Sire", "Chambers of Xeric", "Tombs of Amascut"})
 		{
 			for (BossDefinition boss : registry.all())
 			{

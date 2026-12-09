@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.MaggotKingBoss;
+import com.bosstriptracker.boss.NexBoss;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.Kill;
@@ -121,5 +122,26 @@ public class ImportSanitizerTest
 		history.getProfitGoal().setTargetGp(0);
 		ImportSanitizer.sanitize(history, ImmutableSet.of(MaggotKingBoss.ID));
 		assertNull(history.getProfitGoal());
+	}
+
+	@Test
+	public void schema9FieldsAreCleaned()
+	{
+		String json = "{\"schemaVersion\": 9, \"bosses\": {\"" + NexBoss.ID + "\": {\"trips\": ["
+			+ "{\"id\": \"a\", \"startedAt\": 1000, \"endedAt\": 61000, \"kills\": ["
+			+ "{\"lootShare\": 0.32, \"mvp\": true}, {\"lootShare\": 0}, {\"lootShare\": 7.5, \"mvp\": false},"
+			+ " {\"lootShare\": -1}, {\"lootShare\": 1}]}]}}}";
+		AccountHistory history = HistoryCodec.decode(gson, json).getHistory();
+
+		ImportSanitizer.sanitize(history, ImmutableSet.of(NexBoss.ID));
+
+		java.util.List<com.bosstriptracker.model.Kill> kills = history.getBosses().get(NexBoss.ID).getTrips().get(0).getKills();
+		assertEquals(0.32, kills.get(0).getLootShare(), 1e-12);
+		assertEquals(Boolean.TRUE, kills.get(0).getMvp());
+		assertNull(kills.get(1).getLootShare());
+		assertNull(kills.get(2).getLootShare());
+		assertEquals(Boolean.FALSE, kills.get(2).getMvp());
+		assertNull(kills.get(3).getLootShare());
+		assertEquals(1.0, kills.get(4).getLootShare(), 1e-12);
 	}
 }

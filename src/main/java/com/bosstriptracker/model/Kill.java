@@ -42,6 +42,16 @@ public class Kill
 	 * game's broadcast where there is one, or entered by you. Null for none. Added in schema 8.
 	 */
 	private List<ItemEntry> teamDrops;
+	/**
+	 * Your share of a loot pile split between the team by contribution (Nex: your drop against "Nex dropped: ..."),
+	 * from more than 0 to 1; null where the boss has no such pile or the message was missed. Added in schema 9.
+	 */
+	private Double lootShare;
+	/**
+	 * Whether the game named you the fight's MVP (Nex); null where it doesn't say. Who it was otherwise is never
+	 * stored. Added in schema 9.
+	 */
+	private Boolean mvp;
 
 	/**
 	 * @return teammates' uniques, never null (and not to be changed: use {@link #setTeamDrops})
@@ -64,6 +74,8 @@ public class Kill
 		copy.teamUniques = teamUniques == null ? new ArrayList<>() : new ArrayList<>(teamUniques);
 		copy.pet = pet;
 		copy.teamDrops = teamDrops == null ? null : copies(teamDrops);
+		copy.lootShare = lootShare;
+		copy.mvp = mvp;
 		return copy;
 	}
 

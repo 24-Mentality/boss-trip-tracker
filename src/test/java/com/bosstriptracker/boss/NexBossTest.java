@@ -1,12 +1,13 @@
 package com.bosstriptracker.boss;
 
-import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.Trip;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import java.util.Map;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -53,25 +54,58 @@ public class NexBossTest
 	}
 
 	@Test
-	public void killsWithoutATeamSizeUseTheTypicalOne()
+	public void killsWithoutAShareOrTeamSizeUseTheTypicalTeam()
 	{
 		assertEquals(NexBoss.TEAM_UNIQUE_RATE / NexBoss.TYPICAL_TEAM_SIZE, nex.anyUniqueChance(KillContext.DEFAULT), 1e-12);
-		assertEquals(Integer.valueOf(NexBoss.TYPICAL_TEAM_SIZE), nex.pastKillContext(null, 2).getPartySize());
-		assertNull(nex.pastKillContext(null, 2).getVariant());
+		// Past kills take the "Typical team size for past kills" setting
+		assertEquals(Integer.valueOf(3), nex.pastKillContext(null, 3).getPartySize());
+		assertEquals(Integer.valueOf(1), nex.pastKillContext(null, 0).getPartySize());
+		assertNull(nex.pastKillContext(null, 3).getVariant());
+		assertNull(nex.pastKillContext(null, 3).getLootShare());
 		// A team size of 0 can't divide
 		assertEquals(NexBoss.TEAM_UNIQUE_RATE, nex.anyUniqueChance(new KillContext(null, 0)), 1e-12);
 	}
 
+	/**
+	 * Your chance is the team's times your share of the kill's loot (32% on the second kill of 2026-12-09), whatever
+	 * the team's size; a share outside 0 to 1 falls back to the team size.
+	 */
 	@Test
-	public void bigBonesMarkTheMvpsKills()
+	public void yourShareOfTheLootSetsYourChance()
+	{
+		KillContext context = new KillContext(null, 3, 33 / 103.0);
+		assertEquals(NexBoss.TEAM_UNIQUE_RATE * 33 / 103.0, nex.anyUniqueChance(context), 1e-12);
+		double uniques = 0;
+		for (ExpectedDrop drop : nex.getDrops())
+		{
+			if (drop.getKind() == DropKind.UNIQUE)
+			{
+				uniques += drop.chance(context);
+			}
+		}
+		assertEquals(nex.anyUniqueChance(context), uniques, 1e-12);
+		ExpectedDrop pet = nex.getDrops().stream().filter(d -> d.getKind() == DropKind.PET).findFirst().get();
+		assertEquals(NexBoss.TEAM_PET_RATE * 33 / 103.0, pet.chance(context), 1e-12);
+		assertEquals(NexBoss.TEAM_UNIQUE_RATE / 3, nex.anyUniqueChance(new KillContext(null, 3, 0.0)), 1e-12);
+		assertEquals(NexBoss.TEAM_UNIQUE_RATE / 3, nex.anyUniqueChance(new KillContext(null, 3, 1.5)), 1e-12);
+		assertEquals(NexBoss.TEAM_UNIQUE_RATE, nex.anyUniqueChance(new KillContext(null, 3, 1.0)), 1e-12);
+
+		Kill kill = new Kill();
+		kill.setPartySize(3);
+		kill.setLootShare(0.32);
+		assertEquals(0.32, KillContext.of(kill).getLootShare(), 1e-12);
+	}
+
+	@Test
+	public void theMvpCellCountsKillsTheGameNamedYou()
 	{
 		Kill mvp = new Kill();
-		mvp.getLoot().add(new ItemEntry(ItemID.BIG_BONES, 1, 200));
-		mvp.getLoot().add(new ItemEntry(ItemID.BLOODRUNE, 300, 300));
+		mvp.setMvp(true);
 		Kill other = new Kill();
-		other.getLoot().add(new ItemEntry(ItemID.BLOODRUNE, 280, 300));
+		other.setMvp(false);
 		assertTrue(NexBoss.isMvp(mvp));
 		assertFalse(NexBoss.isMvp(other));
+		assertFalse(NexBoss.isMvp(new Kill()));
 
 		Trip trip = new Trip();
 		trip.getKills().add(mvp);
@@ -81,11 +115,71 @@ public class NexBossTest
 		assertEquals("MVP", nex.getProfitCell().getLabel());
 	}
 
+	/**
+	 * The messages of the 2026-12-09 log, without their colour tags.
+	 */
 	@Test
-	public void nexIsNotTrackedUntilAKillHasBeenLogged()
+	public void readsTheGamesMessages()
 	{
-		assertNull(BossRegistry.standard().byId(NexBoss.ID));
-		assertNull(BossRegistry.standard().forRegion(NexBoss.PRISON_REGION_ID));
+		Map<String, Long> first = nex.teamLootPile("Nex dropped: 13,407 x Air rune, 659 x Blood rune");
+		assertEquals(Map.of("air rune", 13_407L, "blood rune", 659L), first);
+		Map<String, Long> second = nex.teamLootPile("Nex dropped: 14 x Saradomin brew(4), 7 x Super restore(4), 82 x Nihil shard");
+		assertEquals(Map.of("saradomin brew(4)", 14L, "super restore(4)", 7L, "nihil shard", 82L), second);
+		assertNull(nex.teamLootPile("You dealt 605 (22%) damage to Nex in 3m 18s"));
+		assertNull(nex.teamLootPile("24 Mentality received a drop: 4,258 x Air rune (Nex)"));
+
+		assertEquals("PLAYER8", nex.mvpName("The MVP for this fight was: PLAYER8."));
+		assertEquals("Some Name", nex.mvpName("The MVP for this fight was: Some Name."));
+		assertNull(nex.mvpName("Your Nex kill count is: 3,059."));
+
+		assertEquals(new EntryCost(ItemID.ANCIENT_ESSENCE, 35), nex.entryCost("The door devours 35 Ancient essence as it opens."));
+		assertEquals(new EntryCost(ItemID.ANCIENT_ESSENCE, 1_200), nex.entryCost("The door devours 1,200 Ancient essence as it opens."));
+		assertNull(nex.entryCost("You climb down the rope."));
+		// Other bosses read none of them
+		assertNull(new VorkathBoss().teamLootPile("Nex dropped: 14 x Saradomin brew(4)"));
+		assertNull(new VorkathBoss().entryCost("The door devours 35 Ancient essence as it opens."));
+	}
+
+	/**
+	 * The bank lobby and the chamber are one region, split by the Ancient Barrier: positions from the log.
+	 */
+	@Test
+	public void theChamberIsPastTheBarrier()
+	{
+		BossRegistry registry = BossRegistry.standard();
+		assertSame(registry.byId(NexBoss.ID), registry.forRegion(NexBoss.PRISON_REGION_ID));
+		assertFalse(nex.isInsideArea(2888, 5208, 0));
+		assertFalse(nex.isInsideArea(2898, 5203, 0));
+		assertFalse(nex.isInsideArea(2907, 5204, 0));
+		assertTrue(nex.isInsideArea(2914, 5194, 0));
+		assertTrue(nex.isInsideArea(2930, 5203, 0));
+		assertTrue(nex.isInsideArea(2937, 5201, 0));
+		assertTrue(nex.isTeamCountedInArea());
+		// Every other boss's region is its area
+		assertTrue(new VorkathBoss().isInsideArea(0, 0, 0));
+		assertFalse(new VorkathBoss().isTeamCountedInArea());
+	}
+
+	/**
+	 * The fight clock: Nex appeared at tick 13524 and 14238, the kill-count messages came at 14108 and 14816 with
+	 * fight durations of 5:33.60 (556 ticks) and 5:30.00 (550).
+	 */
+	@Test
+	public void theFightClockStartsTwentyEightTicksAfterNexAppears()
+	{
+		assertEquals((14108 - 13524 - 556) * 600L, nex.fightStartAfterSpawnMs());
+		assertEquals((14816 - 14238 - 550) * 600L, nex.fightStartAfterSpawnMs());
+		assertEquals(0, new VorkathBoss().fightStartAfterSpawnMs());
+		assertTrue(nex.isFightStartOnSpawn());
+	}
+
+	@Test
+	public void nexIsTrackedAsBeta()
+	{
+		assertSame(BossRegistry.standard().byId(NexBoss.ID).getClass(), NexBoss.class);
+		assertTrue(nex.isBeta());
+		assertTrue(nex.isLuckApproximate());
+		assertEquals(NexBoss.RECLAIM_FEE, nex.getDeathFee());
 		assertEquals(LootCategories.UNIQUES, nex.lootCategory(ItemID.NIHIL_HORN, 0));
 		assertEquals(LootCategories.CONSUMABLES, nex.lootCategory(ItemID.SHARK, 0));
 	}

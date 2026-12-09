@@ -158,6 +158,10 @@ public final class ImportSanitizer
 			{
 				kill.setPartySize(null);
 			}
+			if (kill.getLootShare() != null && !(kill.getLootShare() > 0 && kill.getLootShare() <= 1))
+			{
+				kill.setLootShare(null);
+			}
 			dropped += sanitize(kill.getLoot());
 			if (kill.getTeamDrops() != null)
 			{

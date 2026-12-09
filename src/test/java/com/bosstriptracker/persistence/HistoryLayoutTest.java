@@ -195,6 +195,9 @@ public class HistoryLayoutTest
 		trip.setSplitSize(4);
 		Kill kill = trip.getKills().get(0);
 		kill.setTeamDrops(new java.util.ArrayList<>(Collections.singletonList(new ItemEntry(22486, 1, 1_500_000_000))));
+		// Schema 9
+		kill.setLootShare(0.32);
+		kill.setMvp(true);
 		DeathRecord death = new DeathRecord();
 		death.setAt(trip.getStartedAt() + 1000);
 		death.setAttemptSupplyCost(54_321L);
@@ -234,6 +237,8 @@ public class HistoryLayoutTest
 		assertEquals(Integer.valueOf(212), same.getWeaponHits().get(31113));
 		assertEquals(Long.valueOf(12), same.getCarriedIn().get(13441));
 		assertEquals(1, same.getKills().get(0).teamDrops().size());
+		assertEquals(0.32, same.getKills().get(0).getLootShare(), 1e-12);
+		assertEquals(Boolean.TRUE, same.getKills().get(0).getMvp());
 		assertEquals(250_000_000, loaded.getProfitGoal().getTargetGp());
 	}
 

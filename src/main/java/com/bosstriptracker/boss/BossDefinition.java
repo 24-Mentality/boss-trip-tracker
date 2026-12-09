@@ -193,6 +193,62 @@ public abstract class BossDefinition
 	}
 
 	/**
+	 * Whether a point in one of {@link #getRegions()} is in the trip area, in template coordinates. True everywhere
+	 * by default; Nex's bank lobby shares the chamber's region and isn't part of a trip.
+	 */
+	public boolean isInsideArea(int x, int y, int plane)
+	{
+		return true;
+	}
+
+	/**
+	 * For {@link #isFightStartOnSpawn()} bosses: how long after the boss appears the game's fight clock starts (Nex:
+	 * 28 ticks, while she calls her mages).
+	 */
+	public long fightStartAfterSpawnMs()
+	{
+		return 0;
+	}
+
+	/**
+	 * The team's size is the players standing in the area when the kill is announced, you included (Nex, on a world
+	 * where anyone in the chamber fights her). False where the boss has no team or the game says it some other way.
+	 */
+	public boolean isTeamCountedInArea()
+	{
+		return false;
+	}
+
+	/**
+	 * @param text a game message without colour tags
+	 * @return the whole team's loot pile by item name in lower case, from the boss's own message (Nex: "Nex dropped:
+	 * 13,407 x Air rune, 659 x Blood rune"), or null
+	 */
+	public Map<String, Long> teamLootPile(String text)
+	{
+		return null;
+	}
+
+	/**
+	 * @param text a game message without colour tags
+	 * @return the name in the game's "MVP for this fight" message, or null. Only compared with yours, never stored.
+	 */
+	public String mvpName(String text)
+	{
+		return null;
+	}
+
+	/**
+	 * @param text a game message without colour tags
+	 * @return what the way in took (Nex's door: "The door devours 35 Ancient essence as it opens."), charged to the
+	 * next trip, or null
+	 */
+	public EntryCost entryCost(String text)
+	{
+		return null;
+	}
+
+	/**
 	 * A known flat fee for getting items back after a death (Torfinn's 100,000 at Vorkath), recorded at death and
 	 * replaced by the payment message if one is seen; 0 for none.
 	 */

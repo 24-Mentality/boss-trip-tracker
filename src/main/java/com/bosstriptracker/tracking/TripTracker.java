@@ -5,16 +5,19 @@ import com.bosstriptracker.BossTripTrackerConfig;
 import com.bosstriptracker.boss.AllTimeSource;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.DropKind;
+import com.bosstriptracker.boss.EntryCost;
 import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.KillReport;
 import com.bosstriptracker.boss.LootChoice;
+import com.bosstriptracker.boss.NexBoss;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.AllTimeCounts;
 import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.CollectionLogSnapshot;
 import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.EggPop;
+import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.KillGoal;
 import com.bosstriptracker.model.ProfitGoal;
@@ -138,6 +141,14 @@ public class TripTracker
 	private static final long PUSH_INTERVAL_MS = 1_000;
 	private static final int HISTORY_PAGE = PanelState.HISTORY_PAGE;
 	private static final long ACTIVE_SAVE_INTERVAL_MS = 60_000;
+	/**
+	 * How long a way in that took something (Nex's door) waits for its trip: the bank lobby is in between.
+	 */
+	private static final long ENTRY_COST_WINDOW_MS = TimeUnit.MINUTES.toMillis(30);
+	/**
+	 * The team's pile and MVP come in the kill-count message's tick (Nex, 2026-12-09).
+	 */
+	private static final int TEAM_LOOT_TICKS = 2;
 
 	private static final String OPTION_DROP = SupplyAccounting.OPTION_DROP;
 	private static final String OPTION_POLISH = SupplyAccounting.OPTION_POLISH;
@@ -182,6 +193,11 @@ public class TripTracker
 
 	private final LeaveDelay leaveDelay = new LeaveDelay();
 	private final EntryEvidence entryEvidence = new EntryEvidence();
+	private EntryCost pendingEntryCost;
+	private BossDefinition pendingEntryCostBoss;
+	private long pendingEntryCostAt;
+	private Map<String, Long> teamPile;
+	private Kill teamPileKill;
 	private DeathRecord pendingDeath;
 	/**
 	 * The trip with {@link #pendingDeath}, and the death's place in it: the trip has ended, so the death is changed
@@ -1367,8 +1383,14 @@ public class TripTracker
 			endTripAtDeath(tick, s.deathEndsTripAt);
 		}
 
-		int region = WorldPoint.fromLocalInstance(client, player.getLocalLocation()).getRegionID();
+		WorldPoint at = WorldPoint.fromLocalInstance(client, player.getLocalLocation());
+		int region = at.getRegionID();
 		BossDefinition regionBoss = s.untrackedWorld ? null : registry.forRegion(region);
+		if (regionBoss != null && !regionBoss.isInsideArea(at.getX(), at.getY(), at.getPlane()))
+		{
+			// The part of the region that isn't the trip area (Nex's bank lobby)
+			regionBoss = null;
+		}
 		if (s.inArea && regionBoss == null
 			&& s.areaBoss.isStillInside(client::getVarbitValue, region, client.getTopLevelWorldView().isInstance()))
 		{
@@ -1701,6 +1723,10 @@ public class TripTracker
 			loot.resetKillState();
 			openTrip(s.areaBoss, now);
 		}
+		if (!s.inArea)
+		{
+			entryCost(text, now);
+		}
 		if (!s.inArea || s.currentTrip == null)
 		{
 			return;
@@ -1728,6 +1754,15 @@ public class TripTracker
 		if (killCount != null && isKillName(s.tripBoss, killCount.getName()))
 		{
 			loot.recordKill(killCount.getCount(), variantForKillName(s.tripBoss, killCount.getName()), tick, now);
+			if (s.tripBoss.isTeamCountedInArea() && loot.getLootKill() != null)
+			{
+				loot.getLootKill().setPartySize(playersInArea(s.tripBoss));
+			}
+			return;
+		}
+
+		if (teamLootMessage(text, tick))
+		{
 			return;
 		}
 
@@ -1764,6 +1799,7 @@ public class TripTracker
 			items.merge(stack.getId(), (long) stack.getQuantity(), Long::sum);
 		}
 		loot.lootEvent(items);
+		teamShareFromLoot();
 		if (s.tripBoss.isLootEventEndsTrip())
 		{
 			// Claiming the rewards ends the run (the Doom of Mokhaiotl)
@@ -1782,6 +1818,125 @@ public class TripTracker
 		else if (actor instanceof NPC && bossNpcIds.contains(((NPC) actor).getId()))
 		{
 			loot.bossDied(System.currentTimeMillis());
+		}
+	}
+
+	/**
+	 * The way into a boss's area took something (Nex's door: 35 Ancient essence, taken from outside the inventory, so
+	 * only the message shows it): charged to that boss's next trip if it starts soon after.
+	 */
+	private void entryCost(String text, long now)
+	{
+		for (BossDefinition boss : registry.all())
+		{
+			EntryCost cost = boss.entryCost(text);
+			if (cost != null)
+			{
+				pendingEntryCost = cost;
+				pendingEntryCostBoss = boss;
+				pendingEntryCostAt = now;
+				return;
+			}
+		}
+	}
+
+	private void chargeEntryCost(BossDefinition boss, long now)
+	{
+		EntryCost cost = pendingEntryCost;
+		boolean charged = cost != null && pendingEntryCostBoss == boss && now - pendingEntryCostAt <= ENTRY_COST_WINDOW_MS;
+		pendingEntryCost = null;
+		pendingEntryCostBoss = null;
+		if (charged)
+		{
+			ItemEntries.merge(s.currentTrip.getSupplies(), new ItemEntry(cost.getItemId(), cost.getQuantity(),
+				prices.price(cost.getItemId())));
+		}
+	}
+
+	/**
+	 * Players standing in the boss's trip area, you included: the team on a world where everyone there fights (Nex).
+	 * Only counted, never named.
+	 */
+	private int playersInArea(BossDefinition boss)
+	{
+		int count = 0;
+		for (Player p : client.getTopLevelWorldView().players())
+		{
+			if (p == null)
+			{
+				continue;
+			}
+			WorldPoint at = WorldPoint.fromLocalInstance(client, p.getLocalLocation());
+			if (boss.getRegions().contains(at.getRegionID()) && boss.isInsideArea(at.getX(), at.getY(), at.getPlane()))
+			{
+				count++;
+			}
+		}
+		return Math.max(1, count);
+	}
+
+	/**
+	 * The team's whole loot pile and the fight's MVP, in the kill's own tick (Nex). The MVP's name is only compared with
+	 * yours.
+	 *
+	 * @return whether the message was one of them
+	 */
+	private boolean teamLootMessage(String text, int tick)
+	{
+		Kill kill = loot.getLootKill();
+		boolean thisKill = kill != null && tick - loot.getLastKillTick() <= TEAM_LOOT_TICKS;
+		Map<String, Long> pile = s.tripBoss.teamLootPile(text);
+		if (pile != null)
+		{
+			if (thisKill)
+			{
+				teamPile = pile;
+				teamPileKill = kill;
+				teamShareFromLoot();
+			}
+			return true;
+		}
+		String mvp = s.tripBoss.mvpName(text);
+		if (mvp != null)
+		{
+			Player player = client.getLocalPlayer();
+			if (thisKill && player != null && player.getName() != null)
+			{
+				kill.setMvp(Text.sanitize(mvp).equalsIgnoreCase(Text.sanitize(player.getName())));
+				s.viewDirty = true;
+				keeper.requestSave();
+			}
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Your share of the kill's pile, once both the pile and your drop are in (the drop's loot event comes after the
+	 * pile's message in the same tick).
+	 */
+	private void teamShareFromLoot()
+	{
+		Kill kill = teamPileKill;
+		if (kill == null || kill != loot.getLootKill() || kill.getLoot().isEmpty())
+		{
+			return;
+		}
+		Map<String, Long> yours = new HashMap<>();
+		for (ItemEntry entry : kill.getLoot())
+		{
+			String name = prices.name(entry.getItemId());
+			if (name != null)
+			{
+				yours.merge(name, entry.getQuantity(), Long::sum);
+			}
+		}
+		Double share = TeamLootShare.share(teamPile, yours);
+		if (share != null)
+		{
+			kill.setLootShare(share);
+			s.viewDirty = true;
+			keeper.requestSave();
 		}
 	}
 
@@ -2132,7 +2287,7 @@ public class TripTracker
 		bossNpcSeen(boss, event.getNpc());
 		if (boss != null && boss.isFightStartOnSpawn())
 		{
-			loot.fightStarts(System.currentTimeMillis());
+			loot.fightStarts(System.currentTimeMillis() + boss.fightStartAfterSpawnMs());
 		}
 	}
 
@@ -2148,7 +2303,7 @@ public class TripTracker
 		if (boss != null && boss.isFightStartOnSpawn() && event.getOld() != null
 			&& !boss.getBossNpcIds().contains(event.getOld().getId()))
 		{
-			loot.fightStarts(System.currentTimeMillis());
+			loot.fightStarts(System.currentTimeMillis() + boss.fightStartAfterSpawnMs());
 		}
 	}
 
@@ -2254,6 +2409,7 @@ public class TripTracker
 		if (newTrip)
 		{
 			supplies.carriedIn(ledger.current());
+			chargeEntryCost(boss, now);
 		}
 
 		historyChanged();
@@ -2898,6 +3054,7 @@ public class TripTracker
 		lastPushAt = System.currentTimeMillis();
 		BossDefinition boss = s.selectedBoss;
 		viewBuilder.setPastTeamSize(config.tobPastTeamSize());
+		viewBuilder.setPastTeamSize(NexBoss.ID, config.nexPastTeamSize());
 		viewBuilder.setTagFilter(s.selectedTag);
 		Valuation valuation = priceBasis();
 		if (valuation != shownValuation)

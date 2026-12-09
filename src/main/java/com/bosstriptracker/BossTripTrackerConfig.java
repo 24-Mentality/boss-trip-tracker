@@ -32,28 +32,28 @@ public interface BossTripTrackerConfig extends Config
 	@ConfigSection(
 		name = "Charges",
 		description = "Charged item costs",
-		position = 2
+		position = 3
 	)
 	String chargesSection = "charges";
 
 	@ConfigSection(
 		name = "Loot alerts",
 		description = "Notifications for good drops",
-		position = 3
+		position = 4
 	)
 	String alertsSection = "alerts";
 
 	@ConfigSection(
 		name = "Display",
 		description = "Side panel options",
-		position = 4
+		position = 5
 	)
 	String displaySection = "display";
 
 	@ConfigSection(
 		name = "Overlay",
 		description = "An optional box on the game screen with your kill goal, trip times and profit",
-		position = 5
+		position = 6
 	)
 	String overlaySection = "overlay";
 
@@ -65,9 +65,16 @@ public interface BossTripTrackerConfig extends Config
 	String theatreSection = "theatreOfBlood";
 
 	@ConfigSection(
+		name = "Nex",
+		description = "Settings that only apply to Nex",
+		position = 2
+	)
+	String nexSection = "nex";
+
+	@ConfigSection(
 		name = "Screenshots",
 		description = "Save images automatically a few seconds after a unique or pet",
-		position = 6
+		position = 7
 	)
 	String screenshotSection = "screenshots";
 
@@ -220,6 +227,20 @@ public interface BossTripTrackerConfig extends Config
 	)
 	@Range(min = 1, max = 5)
 	default int tobPastTeamSize()
+	{
+		return 4;
+	}
+
+	@ConfigItem(
+		keyName = "nexPastTeamSize",
+		name = "Typical team size for past kills",
+		description = "Nex kills from RuneLite's all-time records don't say the team size; luck assumes this one, with an"
+			+ " equal share each. Kills this plugin tracks use your own share of each kill's loot.",
+		section = nexSection,
+		position = 0
+	)
+	@Range(min = 1, max = 80)
+	default int nexPastTeamSize()
 	{
 		return 4;
 	}

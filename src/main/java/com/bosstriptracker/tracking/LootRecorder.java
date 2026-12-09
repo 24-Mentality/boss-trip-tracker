@@ -123,6 +123,14 @@ class LootRecorder
 	}
 
 	/**
+	 * The tick of the last kill-count message.
+	 */
+	int getLastKillTick()
+	{
+		return lastKillTick;
+	}
+
+	/**
 	 * When the fight in progress started, for the live kill timer; null between kills.
 	 */
 	Long getFightStartedAt()

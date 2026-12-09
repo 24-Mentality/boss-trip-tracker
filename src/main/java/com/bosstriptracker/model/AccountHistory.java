@@ -13,12 +13,13 @@ import lombok.Data;
  * schema 6 is the folder layout (HistoryLayout); schema 7 adds the Collection Log page read for each boss
  * (BossHistory.collectionLog) with no change to existing data; schema 8 adds optional fields that are left out of the
  * file while empty (Trip.tags, weaponHits, carriedIn and splitSize, Kill.teamDrops, DeathRecord.attemptSupplyCost,
- * CollectionLogSnapshot.missing and the account's profitGoal), so older data is written back unchanged.
+ * CollectionLogSnapshot.missing and the account's profitGoal), so older data is written back unchanged; schema 9 adds two
+ * more such fields to kills (Kill.lootShare and mvp, for Nex).
  */
 @Data
 public class AccountHistory
 {
-	public static final int CURRENT_SCHEMA_VERSION = 8;
+	public static final int CURRENT_SCHEMA_VERSION = 9;
 
 	private int schemaVersion = CURRENT_SCHEMA_VERSION;
 	private long accountHash;
