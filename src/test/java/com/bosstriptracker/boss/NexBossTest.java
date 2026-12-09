@@ -185,10 +185,10 @@ public class NexBossTest
 	}
 
 	@Test
-	public void nexIsTrackedAsBeta()
+	public void nexIsTracked()
 	{
 		assertSame(BossRegistry.standard().byId(NexBoss.ID).getClass(), NexBoss.class);
-		assertTrue(nex.isBeta());
+		assertFalse(nex.isBeta());
 		assertTrue(nex.isLuckApproximate());
 		assertEquals(NexBoss.RECLAIM_FEE, nex.getDeathFee());
 		assertEquals(LootCategories.UNIQUES, nex.lootCategory(ItemID.NIHIL_HORN, 0));

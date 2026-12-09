@@ -10,7 +10,7 @@ import com.bosstriptracker.boss.DropKind;
 import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
-import com.bosstriptracker.boss.NexBoss;
+import com.bosstriptracker.boss.FracturedArchiveBoss;
 import com.bosstriptracker.boss.NightmareBoss;
 import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.view.AllTimePvm;
@@ -250,12 +250,12 @@ public class PanelFitTest
 			check(panel, "verified boss", problems);
 			assertNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:")));
 
-			BossDefinition nex = new NexBoss();
-			assertTrue(nex.isBeta());
+			BossDefinition beta = new FracturedArchiveBoss();
+			assertTrue(beta.isBeta());
 			panel.update(state.toBuilder()
-				.boss(nex)
-				.bosses(Collections.singletonList(new BossOption(nex.getId(), nex.getDisplayName(),
-					nex.getIconItemId(), true, false, true)))
+				.boss(beta)
+				.bosses(Collections.singletonList(new BossOption(beta.getId(), beta.getDisplayName(),
+					beta.getIconItemId(), true, false, true)))
 				.build());
 			check(panel, "beta boss", problems);
 			JLabel note = find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:"));

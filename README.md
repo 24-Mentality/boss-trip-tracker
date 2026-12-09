@@ -72,10 +72,9 @@ Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and supplies; luc
 publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta:** Nex and the Fractured Archive are marked **beta** in the dropdown, and so is the
-Theatre of Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and haven't
-been checked through a whole trip or completed raid in game yet, so their tracking and numbers
-may be off.
+**Beta:** the Fractured Archive is marked **beta** in the dropdown, and so is the Theatre of
+Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and haven't been
+checked through a whole completed raid in game yet, so their tracking and numbers may be off.
 If something looks wrong at any boss, please open an issue.
 
 ## Requirements
@@ -546,7 +545,7 @@ from 6, rarer the shallower the level, "deep" from level 9) and is marked approx
 record counts claims rather than levels, so each past claim is taken as a 7-level run. No
 kill-count message was seen, so there is no Chat Commands key.
 
-For Nex (beta): a trip runs from passing the Ancient Barrier into her chamber until you leave it
+For Nex: a trip runs from passing the Ancient Barrier into her chamber until you leave it
 (the altar's teleport, the barrier, another teleport, or dying). The bank lobby is the same
 area of the map but isn't part of a trip, so going back to bank ends one. Each time the door to
 the lobby takes Ancient essence, that essence is a cost of the trip that follows. Kills come

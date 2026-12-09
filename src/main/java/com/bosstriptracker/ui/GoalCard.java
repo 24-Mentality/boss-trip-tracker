@@ -223,9 +223,9 @@ class GoalCard extends JPanel
 
 		setStats(
 			killsPerHour > 0 ? String.format(Locale.ROOT, "%.1f", killsPerHour) : NOT_AVAILABLE,
-			count(doneKills),
+			cardCount(doneKills),
 			remaining == 0 ? "Done" : toGoal != null ? timeToGoal(toGoal) : NOT_AVAILABLE,
-			count(remaining));
+			cardCount(remaining));
 
 		progress.setMaximumValue(Math.max(1, target));
 		progress.setValue(Math.min(doneKills, target));
@@ -241,6 +241,15 @@ class GoalCard extends JPanel
 	static String count(int n)
 	{
 		return n >= 10_000 ? String.format(Locale.ROOT, "%.1fK", n / 1000.0) : String.format(Locale.ROOT, "%,d", n);
+	}
+
+	/**
+	 * The card's own, narrower form: whole thousands from 10,000 ("12K"), so "Raids done: 12K" fits beside the icon at
+	 * the sidebar's width where "Raids done: 12.3K" doesn't. The overlay keeps {@link #count}.
+	 */
+	static String cardCount(int n)
+	{
+		return n >= 10_000 ? (n / 1000) + "K" : count(n);
 	}
 
 	static String timeToGoal(long ms)
