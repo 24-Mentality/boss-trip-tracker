@@ -16,7 +16,7 @@ import javax.swing.JPanel;
 import net.runelite.client.ui.ColorScheme;
 
 /**
- * Headline numbers for one trip: a time card (time, kills, average and fastest kill) and a profit card
+ * Headline numbers for one trip: a time card (time, kills and the current kill; average and fastest kill) and a profit card
  * (net, GP/hr, a boss-specific cell, loot, costs, deaths). For a trip in progress, {@link #tick(long)} keeps the timer
  * and GP/hr live.
  */
@@ -77,9 +77,13 @@ class TripSummaryCard extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 
-		JPanel timeCells = new JPanel(new FitRowLayout(4));
+		// Two rows in the profit card's three columns: five cells in one row cut off their captions at sidebar width
+		// with longer units ("Avg delve", "Waves")
+		JPanel timeCells = new JPanel(new GridLayout(2, 3, 4, 3));
 		timeCells.setOpaque(false);
-		for (StatCell cell : new StatCell[]{time, kills, averageKill, fastestKill, currentKill})
+		JPanel empty = new JPanel();
+		empty.setOpaque(false);
+		for (JPanel cell : new JPanel[]{time, kills, currentKill, averageKill, fastestKill, empty})
 		{
 			timeCells.add(cell);
 		}

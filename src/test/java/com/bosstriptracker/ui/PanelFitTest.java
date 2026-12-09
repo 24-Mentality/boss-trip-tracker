@@ -31,6 +31,9 @@ import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.Words;
+import com.bosstriptracker.view.RunStakeView;
+import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
+import com.bosstriptracker.boss.FortisColosseumBoss;
 import com.bosstriptracker.view.Wrapped;
 import java.awt.Component;
 import java.awt.Graphics2D;
@@ -175,6 +178,23 @@ public class PanelFitTest
 			{
 				panel.selectTab(tab);
 				check(panel, "raid tab " + tab, problems);
+			}
+
+			// Longer units on the time card ("Avg delve", "Waves"), and a run at stake at its widest
+			for (BossDefinition boss : new BossDefinition[]{new DoomOfMokhaiotlBoss(), new FortisColosseumBoss()})
+			{
+				PanelState base = worstCaseState(PanelState.Status.IN_TRIP, false);
+				panel.update(base.toBuilder()
+					.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
+					.runStake(new RunStakeView(11, 12, 99_999_999_999L, 99_999_999_999L, 99_999_999_999L))
+					.build());
+				panel.selectTab(TrackerPanel.TRIP);
+				check(panel, boss.getDisplayName() + " trip", problems);
+				assertNotNull(find(panel, RunStakeCard.class));
+				if (boss instanceof FortisColosseumBoss)
+				{
+					preview(panel, "build/panel-colosseum-preview.png", 560);
+				}
 			}
 			panel.shutDown();
 		});
