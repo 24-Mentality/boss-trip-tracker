@@ -21,7 +21,7 @@ public class CollectionLogPagesTest
 	public void everyTrackedBossHasExactlyOnePage()
 	{
 		String[] pages = {"Vorkath", "Vardorvis", "Maggot King", "The Leviathan", "Duke Sucellus", "Doom of Mokhaiotl",
-			"The Nightmare", "Phantom Muspah", "The Whisperer", "The Fractured Archive", "Theatre of Blood", "Nex", "Fortis Colosseum"};
+			"The Nightmare", "Phantom Muspah", "The Whisperer", "The Fractured Archive", "Theatre of Blood", "Nex", "Fortis Colosseum", "Yama"};
 		Set<String> claimed = new HashSet<>();
 		for (String page : pages)
 		{

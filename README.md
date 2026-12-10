@@ -67,14 +67,14 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
 
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
 Desert Treasure II (Vardorvis, Duke Sucellus, the Whisperer and the Leviathan), Vorkath, the
-Phantom Muspah, the Doom of Mokhaiotl, Nex and the Fortis Colosseum; and the raids: the Theatre
+Phantom Muspah, the Doom of Mokhaiotl, Nex, the Fortis Colosseum and Yama; and the raids: the Theatre
 of Blood (Entry, Normal and Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and
 supplies; luck once Jagex publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta:** the Fractured Archive and the Fortis Colosseum are marked **beta** in the dropdown, and
+**Beta:** the Fractured Archive, the Fortis Colosseum and Yama are marked **beta** in the dropdown, and
 so is the Theatre of Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and
-haven't been checked through a whole completed raid or run in game yet, so their tracking and
+haven't been checked through a whole completed raid, run or tracked trip in game yet, so their tracking and
 numbers may be off.
 If something looks wrong at any boss, please open an issue.
 
@@ -533,6 +533,16 @@ which matched the game's clock on both logged kills (it respawns 50 ticks after 
 puts your items in a gravestone outside the instance, with the fee estimated at death as for
 the Forgotten Four. Luck: Venator shard 1/100; Muphin 1/2,500; the Ancient icon and Frozen
 cache are tertiaries. Ancient essence is loot.
+
+For Yama (beta): a trip runs from entering his domain (Travel on the Voice of Yama) until you
+leave or die; the Chasm of Fire outside is the waiting area. The game calls kills "successes",
+and those are read as kills. The kill timer starts 3 ticks after Yama appears, which matched the
+game's clock on both logged kills. Dying is always dangerous: items go to a grave by the Voice of
+Yama, with the fee estimated at death and replaced by the bank payment message when you check
+the grave (no death has been logged there yet). Luck: each Oathplate piece 1/600, the Soulflame
+horn 1/300 (any unique 1/120); Yami 1/2,500; the dossier and the Forgotten lockbox as tertiaries.
+Duos weren't logged: there each player rolls their own loot at a chance scaled by their share of
+the damage, which isn't counted yet, so every kill is taken as solo. Contracts aren't costed yet.
 
 For the Doom of Mokhaiotl: a trip is one delve run. It starts when you enter the burrow's
 lobby (or at "Delve level: 1" if you're already there after a claim or a death), each level

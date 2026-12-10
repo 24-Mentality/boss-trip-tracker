@@ -23,7 +23,7 @@ public final class BossRegistry
 			.add(new MaggotKingBoss(), new NightmareBoss(), new TheatreOfBloodBoss(), new FracturedArchiveBoss())
 			.addAll(ForgottenFourBoss.all())
 			.add(new VorkathBoss(), new PhantomMuspahBoss(), new DoomOfMokhaiotlBoss(), new NexBoss(),
-				new FortisColosseumBoss())
+				new FortisColosseumBoss(), new YamaBoss())
 			.build());
 	}
 

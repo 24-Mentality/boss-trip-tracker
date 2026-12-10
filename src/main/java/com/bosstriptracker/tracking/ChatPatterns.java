@@ -10,7 +10,10 @@ import net.runelite.client.util.Text;
  */
 public final class ChatPatterns
 {
-	private static final Pattern KILL_COUNT = Pattern.compile("^Your (.+) kill count is: ([\\d,]+)\\.?$");
+	/**
+	 * Yama's message says "success count" ("Your Yama success count is: 177.", diagnostic log of 2026-12-10).
+	 */
+	private static final Pattern KILL_COUNT = Pattern.compile("^Your (.+) (?:kill|success) count is: ([\\d,]+)\\.?$");
 	/**
 	 * Anywhere in the message: Phosani's Nightmare puts the team size first ("Team size: Solo Fight duration: ...").
 	 */
