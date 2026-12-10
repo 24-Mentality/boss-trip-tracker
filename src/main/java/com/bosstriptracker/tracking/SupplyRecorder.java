@@ -67,6 +67,10 @@ class SupplyRecorder
 	};
 	private final Map<Integer, Long> pendingDrops = new HashMap<>();
 	/**
+	 * Dropped in the area before a run there opened; the run that starts within the minute takes them on.
+	 */
+	private final PreTripDrops preTripDrops = new PreTripDrops();
+	/**
 	 * Worn ammo, and a worn weapon that stacks (knives, darts): your own lands on the floor and can be picked back up.
 	 */
 	private final Set<Integer> wornAmmo = new HashSet<>();
@@ -130,6 +134,7 @@ class SupplyRecorder
 	void reset()
 	{
 		pendingDrops.clear();
+		preTripDrops.clear();
 		preEntryUses.clear();
 	}
 
@@ -151,6 +156,7 @@ class SupplyRecorder
 	void ownDropPickedUp(int itemId, long quantity)
 	{
 		pendingDrops.computeIfPresent(itemId, (id, q) -> q - quantity > 0 ? q - quantity : null);
+		preTripDrops.pickedUp(itemId, quantity);
 	}
 
 	/**
@@ -193,10 +199,12 @@ class SupplyRecorder
 			}
 		}
 		preEntryUses.clear();
+		preTripDrops.take(now).forEach((itemId, quantity) -> pendingDrops.merge(itemId, quantity, Long::sum));
 	}
 
 	void prune(long now)
 	{
+		preTripDrops.prune(now);
 		while (!preEntryUses.isEmpty() && now - preEntryUses.peekFirst().at > PRE_ENTRY_WINDOW_MS)
 		{
 			preEntryUses.removeFirst();
@@ -341,6 +349,18 @@ class SupplyRecorder
 		boolean diedThisTick = s.dead && tick == s.deathTick;
 		boolean trackingTrip = s.inArea && s.currentTrip != null && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
 		Map<Integer, Long> dropped = accounting.takeDrops(change, recentClicks, tick, convertedItems);
+		// The barrel holds doses filled at the bank; they're counted from its drink messages, and the barrel itself
+		// is never used up (Drink clicked and deposited two ticks later at the Colosseum lobby's chest, 2026-12-09)
+		removed.remove(ChuggingBarrel.ITEM_ID);
+		if (!trackingTrip && isDropBeforeRun(s.inArea, s.currentTrip != null, s.dead))
+		{
+			preTripDrops.dropped(now, dropped);
+			// Picked back up before the run: a gain away from the bank (next to it, it's a withdrawal)
+			if (!isNearBank(tick, lastBankTick))
+			{
+				gained.forEach(preTripDrops::pickedUp);
+			}
+		}
 		if (trackingTrip)
 		{
 			dropped.forEach((itemId, quantity) -> pendingDrops.merge(itemId, quantity, Long::sum));
@@ -508,6 +528,15 @@ class SupplyRecorder
 	static boolean isBeforeTrip(boolean inArea, boolean tripOpen, boolean dead)
 	{
 		return !dead && (!inArea || !tripOpen);
+	}
+
+	/**
+	 * Whether a drop may belong to a run about to start in place: inside the area, alive, with no trip open (between
+	 * a run's death or claim and the next "Wave: 1" or "Delve level: 1").
+	 */
+	static boolean isDropBeforeRun(boolean inArea, boolean tripOpen, boolean dead)
+	{
+		return inArea && !tripOpen && !dead;
 	}
 
 	void finalizeDrops()
