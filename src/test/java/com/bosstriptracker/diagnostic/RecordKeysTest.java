@@ -17,6 +17,9 @@ public class RecordKeysTest
 		assertTrue(RecordKeys.isPlannedBoss("phosani's nightmare"));
 		assertTrue(RecordKeys.isPlannedBoss("nightmare"));
 		assertTrue(RecordKeys.isPlannedBoss("drops_NPC_Nex"));
+		assertTrue(RecordKeys.isPlannedBoss("drops_NPC_Yama"));
+		assertTrue(RecordKeys.isPlannedBoss("yama"));
+		assertTrue(RecordKeys.isPlannedBoss("drops_EVENT_Fortis Colosseum"));
 		assertTrue(RecordKeys.isPlannedBoss("nex"));
 		assertTrue(RecordKeys.isPlannedBoss("drops_EVENT_Theatre of Blood"));
 		assertTrue(RecordKeys.isPlannedBoss("theatre of blood hard mode"));

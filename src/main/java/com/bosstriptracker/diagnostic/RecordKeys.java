@@ -15,7 +15,7 @@ final class RecordKeys
 	 */
 	private static final Pattern PLANNED_BOSSES = Pattern.compile(
 		"\\b(nightmare|nex|theatre of blood|verzik|fractured archive|tfa|vardorvis|duke sucellus|whisperer|leviathan"
-			+ "|vorkath|phantom muspah|muspah|doom of mokhaiotl|mokhaiotl)\\b");
+			+ "|vorkath|phantom muspah|muspah|doom of mokhaiotl|mokhaiotl|fortis colosseum|sol heredit|yama)\\b");
 	private static final Pattern KILLS = Pattern.compile("\"kills\"\\s*:\\s*(\\d+)");
 
 	private RecordKeys()
