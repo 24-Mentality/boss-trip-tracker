@@ -481,8 +481,8 @@ logging out). Spectating a raid from the Strategy board isn't a trip.
   "No rates yet" and count your uniques (Rondache, Zorya's tome, Horn of Bran, Ascension
   crossbows, Obligator) and the pet without expecting any. Rates will be added once they're
   known.
-- Potions drunk from a chugging barrel inside the raid aren't tracked yet (the barrel's
-  contents aren't in your inventory).
+- Potions drunk from a chugging barrel are counted a dose at a time from the game's drink
+  messages, as at every boss.
 
 For Vardorvis, Duke Sucellus, the Whisperer and the Leviathan (each its own boss in the
 dropdown): a trip runs from entering the arena (the ritual site, the Duke's chamber, the
@@ -544,7 +544,14 @@ seconds after "Delve level: N" (within one tick on all nine logged levels). Luck
 level's own rates (Mokhaiotl cloth from level 2, Eye of Ayak from 3, Avernic treads from 4, Dom
 from 6, rarer the shallower the level, "deep" from level 9) and is marked approximate. RuneLite's
 record counts claims rather than levels, so each past claim is taken as a 7-level run. No
-kill-count message was seen, so there is no Chat Commands key.
+kill-count message was seen, so there is no Chat Commands key. While a run is open, the Trip
+tab shows **If you keep going**: what the run holds (the value on the burrow's end-of-level
+screen), the next level's average loot, and what you'd have by level 8 (past level 8, one
+more level). The game doesn't show a level's loot in advance, so each level is an average:
+common loot from your own claimed runs (a sample of claims until you have three) scaled by
+the level's multiplier from the OSRS Wiki, the level's guaranteed Demon tears, and each
+unique's chance at today's prices. It assumes you survive; it's never counted as loot and
+isn't on share cards.
 
 For Nex: a trip runs from passing the Ancient Barrier into her chamber until you leave it
 (the altar's teleport, the barrier, another teleport, or dying). The bank lobby is the same
@@ -636,7 +643,9 @@ For the Maggot King:
   boss. The Sanguinesti staff, the tridents and the Crystal halberd haven't been checked
   against the game's own charge counts yet; the others have.
 - Items you drop in the lair and don't pick up again are a "Dropped" cost. Items worth under
-  100 gp each, such as empty vials, are ignored.
+  100 gp each, such as empty vials, are ignored. Where a run starts in place (the Fortis
+  Colosseum's arena, the Doom's lobby), an item dropped in the minute before the run starts
+  belongs to that run.
 - Gravestone moves paid to the aranei scout are recorded as death costs.
 - Tarnished drops are pending until you polish them (anywhere, any time later). The
   result replaces the oldest pending drop of that type and is valued at the GE price then.

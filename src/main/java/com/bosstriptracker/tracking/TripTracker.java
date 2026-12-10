@@ -11,6 +11,8 @@ import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.KillReport;
 import com.bosstriptracker.boss.LootChoice;
 import com.bosstriptracker.boss.NexBoss;
+import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
+import com.bosstriptracker.boss.RunOutlook;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.AllTimeCounts;
 import com.bosstriptracker.model.BossHistory;
@@ -37,7 +39,6 @@ import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.RunStakeView;
 import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.HiscoreRanks;
@@ -231,7 +232,7 @@ public class TripTracker
 	/**
 	 * The Colosseum's between-waves screen as last read, and the trip it was read on.
 	 */
-	private ColosseumScreen.Reading stakeReading;
+	private StakeReading stakeReading;
 	private Trip stakeTrip;
 	private boolean runeIdsLoaded;
 
@@ -3229,8 +3230,8 @@ public class TripTracker
 	}
 
 	/**
-	 * Reads what's at stake from the Fortis Colosseum's between-waves screen while it's open. Kept until the next
-	 * reading or the end of the trip; never saved.
+	 * Reads what's at stake from the run's screen while it's open (the Fortis Colosseum's between-waves screen, the Doom
+	 * of Mokhaiotl's end-of-level screen). Kept until the next reading or the end of the trip; never saved.
 	 */
 	private void readRunStake()
 	{
@@ -3239,7 +3240,8 @@ public class TripTracker
 			stakeTrip = s.currentTrip;
 			stakeReading = null;
 		}
-		ColosseumScreen.Reading reading = ColosseumScreen.read(client);
+		StakeReading reading = DoomOfMokhaiotlBoss.ID.equals(s.tripBoss.getId()) ? DoomScreen.read(client)
+			: ColosseumScreen.read(client);
 		if (reading != null && !reading.equals(stakeReading))
 		{
 			stakeReading = reading;
@@ -3250,16 +3252,16 @@ public class TripTracker
 	/**
 	 * The open trip's run at stake, from the last screen read on it; null if none was read.
 	 */
-	private RunStakeView runStake()
+	private RunOutlook runStake()
 	{
 		if (s.currentTrip == null || stakeTrip != s.currentTrip || stakeReading == null || !s.tripBoss.isRunAtStake())
 		{
 			return null;
 		}
-		int done = stakeReading.getWavesDone() >= 0 ? stakeReading.getWavesDone() : s.currentTrip.getKills().size();
-		Long finish = s.tripBoss.ifRunFinished(stakeReading.getAtStake(), done, stakeReading.getNextWaveValue(), prices::price);
-		return finish == null ? null : new RunStakeView(done, s.tripBoss.getRunLength(), stakeReading.getAtStake(),
-			stakeReading.getNextWaveValue(), finish);
+		int done = stakeReading.getUnitsDone() >= 0 ? stakeReading.getUnitsDone() : s.currentTrip.getKills().size();
+		BossHistory bossHistory = s.history == null ? null : s.history.getBosses().get(s.tripBoss.getId());
+		return s.tripBoss.runOutlook(stakeReading.getAtStake(), done, stakeReading.getNextUnitValue(), prices::price,
+			bossHistory == null ? Collections.emptyList() : bossHistory.getTrips());
 	}
 
 	/**

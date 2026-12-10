@@ -1,11 +1,18 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.model.ItemEntry;
+import com.bosstriptracker.model.Kill;
+import com.bosstriptracker.model.Trip;
+import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.tracking.ChatPatterns;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntToLongFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.runelite.api.gameval.ItemID;
@@ -41,26 +48,53 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	private static final long FIGHT_START_DELAY_MS = 5 * 600;
 
 	/**
-	 * "Delve level: 3" (with a "@mes_hl_red@" colour marker in front).
+	 * A level as the game writes it: "3", or past level 8 "8+ (9)" (2026-12-09, the first level 9 logged), whose level
+	 * is the number in brackets.
 	 */
-	private static final Pattern LEVEL_STARTED = Pattern.compile("^(?:@\\w+@)?Delve level: (\\d+)$");
+	private static final String LEVEL = "(?:\\d+\\+ \\((\\d+)\\)|(\\d+))";
 	/**
-	 * "Delve level: 3 duration: @mes_hl_red@1:30.00. Personal best: @mes_hl_red@0:58.20"; the first-ever completion's
-	 * wording ("(new personal best)") is assumed to start the same way.
+	 * "Delve level: 3" or "Delve level: 8+ (9)" (with a "@mes_hl_red@" colour marker in front).
 	 */
-	private static final Pattern LEVEL_COMPLETE = Pattern.compile("^Delve level: (\\d+) duration: (?:@\\w+@)?(\\d[\\d:.]*\\d)");
+	private static final Pattern LEVEL_STARTED = Pattern.compile("^(?:@\\w+@)?Delve level: " + LEVEL + "$");
+	/**
+	 * "Delve level: 3 duration: @mes_hl_red@1:30.00. Personal best: @mes_hl_red@0:58.20", "Delve level: 7 duration:
+	 * @mes_hl_red@1:09.00 (new personal best)" and "Delve level: 8+ (9) duration: @mes_hl_red@1:24.60 (new personal
+	 * best)". Not "Delve level 1 - 8 duration:" (no colon after "level"), the game's time for levels 1 to 8.
+	 */
+	private static final Pattern LEVEL_COMPLETE = Pattern.compile("^Delve level: " + LEVEL + " duration: (?:@\\w+@)?(\\d[\\d:.]*\\d)");
 	private static final Pattern TIME = Pattern.compile("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$");
 	public static final String LOOT_EVENT = "Doom of Mokhaiotl";
 
 	/**
 	 * Unique rates by level (OSRS Wiki): the cloth from level 2, the Eye from 3, the treads from 4, each its own roll.
 	 */
-	private static final double[] UNIQUE_RATES = {0, 0, 1 / 2_500.0, 1 / 2_000.0, 1 / 1_350.0, 1 / 810.0, 1 / 810.0,
-		1 / 810.0, 1 / 630.0, 1 / 540.0};
+	private static final double[] UNIQUE_RATES = {0, 0, 1 / 2_500.0, 1 / 2_000.0, 1 / 1_350.0, 1 / 810.0, 1 / 765.0,
+		1 / 720.0, 1 / 630.0, 1 / 540.0};
 	private static final double[] PET_RATES = {0, 0, 0, 0, 0, 0, 1 / 1_000.0, 1 / 750.0, 1 / 500.0, 1 / 250.0};
 	private static final int CLOTH_FROM = 2;
 	private static final int EYE_FROM = 3;
 	private static final int TREADS_FROM = 4;
+	private static final Set<Integer> UNIQUE_IDS = ImmutableSet.of(ItemID.MOKHAIOTL_CLOTH, ItemID.EYE_OF_AYAK_UNCHARGED,
+		ItemID.AVERNIC_TREADS, ItemID.DOMPET);
+
+	/**
+	 * Each level rolls once on the regular table with its quantities scaled by 1 + M (OSRS Wiki, read 2026-12-09), and
+	 * gives a fixed number of Demon tears from level 3 (100 from level 8 on; the log of 2026-12-09 shows +50, +60, +70,
+	 * +80, +90, +100 and +100 on levels 3 to 9). Index = level, 9 and deeper share the last.
+	 */
+	private static final double[] MULTIPLIER = {0, -0.5, -0.35, 0, 0.05, 0.10, 0.12, 0.14, 0.17, 0.20};
+	private static final int[] GUARANTEED_TEARS = {0, 0, 0, 50, 60, 70, 80, 90, 100, 100};
+	/**
+	 * The "If you keep going" goal: the game times levels 1 to 8 as a run ("Delve level 1 - 8 duration").
+	 */
+	public static final int GOAL_LEVEL = 8;
+	/**
+	 * The regular table's value per level before the level's multiplier, with tears and uniques left out, until you
+	 * have {@link #OWN_RUNS_NEEDED} claimed runs of your own: from the nine claimed runs of 2026-11-22 to 2026-12-09
+	 * (2.25M of such loot over 64.9 weighted levels; one run with four Dragon platelegs).
+	 */
+	static final long DEFAULT_COMMON_PER_LEVEL = 35_000;
+	static final int OWN_RUNS_NEEDED = 3;
 
 	private static final List<BossVariant> VARIANTS = levels();
 
@@ -187,7 +221,15 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	public static int levelStarted(String text)
 	{
 		Matcher m = LEVEL_STARTED.matcher(text);
-		return m.matches() ? Integer.parseInt(m.group(1)) : 0;
+		return m.matches() ? level(m) : 0;
+	}
+
+	/**
+	 * The level from a match of {@link #LEVEL}: the bracketed one past level 8, else the plain one.
+	 */
+	private static int level(Matcher m)
+	{
+		return Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(2));
 	}
 
 	@Override
@@ -198,8 +240,8 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 		{
 			return null;
 		}
-		int level = Integer.parseInt(m.group(1));
-		return new KillReport(null, variantFor(level), timeMs(m.group(2)));
+		int level = level(m);
+		return new KillReport(null, variantFor(level), timeMs(m.group(3)));
 	}
 
 	static Long timeMs(String time)
@@ -336,5 +378,136 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	public String getLuckKillsLabel()
 	{
 		return "Delves";
+	}
+
+	@Override
+	public boolean isRunAtStake()
+	{
+		return true;
+	}
+
+	/**
+	 * The burrow's loot so far is lost on a death until claimed: what it holds (the end-of-level screen's value), the
+	 * next level's expected loot, and the expected total by level {@link #GOAL_LEVEL} (one more level past it).
+	 */
+	@Override
+	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown, IntToLongFunction price,
+		List<Trip> pastTrips)
+	{
+		CommonLoot common = commonPerLevel(pastTrips);
+		int next = unitsDone + 1;
+		long nextValue = expectedLevelValue(next, common.perLevel, price);
+		String source = common.runs >= OWN_RUNS_NEEDED
+			? "your " + common.runs + " claimed runs"
+			: "a sample of claimed runs (yours from " + OWN_RUNS_NEEDED + " claims)";
+		String how = "Common loot from " + source + ": about " + String.format(Locale.ENGLISH, "%,d", common.perLevel)
+			+ " gp a level, scaled by each level's multiplier from the OSRS Wiki; plus the level's guaranteed Demon tears"
+			+ " and each unique's chance at today's prices (the pet counts as nothing). Dying loses everything at stake."
+			+ " Never counted as loot.";
+		if (next <= GOAL_LEVEL)
+		{
+			long total = atStake;
+			for (int level = next; level <= GOAL_LEVEL; level++)
+			{
+				total += expectedLevelValue(level, common.perLevel, price);
+			}
+			String levels = next == GOAL_LEVEL ? "level " + GOAL_LEVEL : "levels " + next + " to " + GOAL_LEVEL;
+			return new RunOutlook("Level", unitsDone, atStake, nextValue, false, "To level " + GOAL_LEVEL, total,
+				"At stake, plus the average loot of " + levels + ". " + how);
+		}
+		return new RunOutlook("Level", unitsDone, atStake, nextValue, false, "One more level", atStake + nextValue,
+			"At stake, plus the average loot of level " + next + ". " + how);
+	}
+
+	/**
+	 * The expected loot of completing one level at today's prices.
+	 *
+	 * @param commonPerLevel the regular table's value per level before the level's multiplier
+	 */
+	public static long expectedLevelValue(int level, long commonPerLevel, IntToLongFunction price)
+	{
+		if (level < 1)
+		{
+			return 0;
+		}
+		int at = Math.min(level, DEEP_LEVEL);
+		double value = commonPerLevel * (1 + MULTIPLIER[at])
+			+ (double) GUARANTEED_TEARS[at] * price.applyAsLong(ItemID.DEMON_TEAR);
+		double unique = UNIQUE_RATES[at];
+		value += (level >= CLOTH_FROM ? unique * price.applyAsLong(ItemID.MOKHAIOTL_CLOTH) : 0)
+			+ (level >= EYE_FROM ? unique * price.applyAsLong(ItemID.EYE_OF_AYAK_UNCHARGED) : 0)
+			+ (level >= TREADS_FROM ? unique * price.applyAsLong(ItemID.AVERNIC_TREADS) : 0);
+		return Math.round(value);
+	}
+
+	static final class CommonLoot
+	{
+		final long perLevel;
+		final int runs;
+
+		CommonLoot(long perLevel, int runs)
+		{
+			this.perLevel = perLevel;
+			this.runs = runs;
+		}
+	}
+
+	/**
+	 * The regular table's value per level before each level's multiplier, from claimed runs (each claim's loot is on
+	 * its last delve): their loot at the prices recorded, less the uniques and the guaranteed Demon tears, over the
+	 * sum of 1 + M of their levels. {@link #DEFAULT_COMMON_PER_LEVEL} with fewer than {@link #OWN_RUNS_NEEDED} runs.
+	 */
+	static CommonLoot commonPerLevel(List<Trip> trips)
+	{
+		double value = 0;
+		double weight = 0;
+		int runs = 0;
+		for (Trip trip : trips == null ? Collections.<Trip>emptyList() : trips)
+		{
+			if (trip.isOpen() || trip.getEndReason() != TripEndReason.COMPLETED || trip.getKills().isEmpty())
+			{
+				continue;
+			}
+			double tripWeight = 0;
+			long guaranteedTears = 0;
+			long loot = 0;
+			long tearsPrice = 0;
+			long tearsHeld = 0;
+			for (Kill kill : trip.getKills())
+			{
+				int level = levelOf(kill.getVariant());
+				if (level > 0)
+				{
+					int at = Math.min(level, DEEP_LEVEL);
+					tripWeight += 1 + MULTIPLIER[at];
+					guaranteedTears += GUARANTEED_TEARS[at];
+				}
+				for (ItemEntry item : kill.getLoot())
+				{
+					if (UNIQUE_IDS.contains(item.getItemId()))
+					{
+						continue;
+					}
+					loot += item.totalValue();
+					if (item.getItemId() == ItemID.DEMON_TEAR)
+					{
+						tearsHeld += item.getQuantity();
+						tearsPrice = item.getPriceEach();
+					}
+				}
+			}
+			if (tripWeight <= 0 || loot <= 0)
+			{
+				continue;
+			}
+			value += loot - Math.min(guaranteedTears, tearsHeld) * tearsPrice;
+			weight += tripWeight;
+			runs++;
+		}
+		if (runs < OWN_RUNS_NEEDED || weight <= 0)
+		{
+			return new CommonLoot(DEFAULT_COMMON_PER_LEVEL, runs);
+		}
+		return new CommonLoot(Math.max(0, Math.round(value / weight)), runs);
 	}
 }

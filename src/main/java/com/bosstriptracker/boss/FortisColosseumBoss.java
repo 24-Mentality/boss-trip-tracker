@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.tracking.ChatPatterns;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
@@ -316,16 +317,32 @@ public final class FortisColosseumBoss extends TableBoss
 		return true;
 	}
 
-	@Override
+	/**
+	 * The waves in a full run.
+	 */
 	public int getRunLength()
 	{
 		return WAVES;
 	}
 
 	@Override
-	public Long ifRunFinished(long atStake, int unitsDone, Long nextUnitValue, IntToLongFunction price)
+	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown, IntToLongFunction price,
+		List<Trip> pastTrips)
 	{
-		return ifYouFinish(atStake, unitsDone, nextUnitValue, price);
+		if (unitsDone >= WAVES)
+		{
+			return new RunOutlook("Wave", unitsDone, atStake, null, false, null, null, null);
+		}
+		int next = unitsDone + 1;
+		Long nextValue = nextUnitShown != null ? nextUnitShown : expectedWaveValue(next, price);
+		String after = next + 1 > WAVES ? ""
+			: ", then the average loot of " + (next + 1 == WAVES ? "wave " + WAVES : "waves " + (next + 1) + " to " + WAVES)
+			+ " from the OSRS Wiki with each unique's chance at today's prices";
+		String note = "At stake, plus wave " + next + "'s loot" + (nextUnitShown != null ? " as shown" : " on average")
+			+ after + ", and Dizana's quiver on wave " + WAVES + " at " + String.format(java.util.Locale.ENGLISH, "%,d", QUIVER_SPLINTERS)
+			+ " Sunfire splinters (it can't be sold; the pet counts as nothing). Assumes you finish. Never counted as loot.";
+		return new RunOutlook("Wave", unitsDone, atStake, nextValue, nextUnitShown != null, "If you finish",
+			ifYouFinish(atStake, unitsDone, nextUnitShown, price), note);
 	}
 
 	@Override

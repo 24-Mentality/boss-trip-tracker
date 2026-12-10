@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
@@ -35,30 +34,10 @@ public final class ColosseumScreen
 	}
 
 	/**
-	 * What the screen showed.
-	 */
-	@Value
-	public static class Reading
-	{
-		/**
-		 * The last wave completed (0 before wave 1), or -1 if the title wasn't read.
-		 */
-		int wavesDone;
-		/**
-		 * The chest's total: lost on a death, claimed with "Claim".
-		 */
-		long atStake;
-		/**
-		 * The next wave's loot value as the game shows it, or null if it wasn't read.
-		 */
-		Long nextWaveValue;
-	}
-
-	/**
 	 * @return what the screen's texts say, or null when there's no total (the screen isn't the between-waves one, or
 	 * its texts haven't been filled in yet)
 	 */
-	public static Reading parse(List<String> titleTexts, List<String> leftTexts, String nextValueText)
+	public static StakeReading parse(List<String> titleTexts, List<String> leftTexts, String nextValueText)
 	{
 		Long total = null;
 		for (String text : leftTexts)
@@ -93,7 +72,7 @@ public final class ColosseumScreen
 				break;
 			}
 		}
-		return new Reading(wavesDone, total, number(VALUE, nextValueText));
+		return new StakeReading(wavesDone, total, number(VALUE, nextValueText));
 	}
 
 	private static Long number(Pattern pattern, String text)
@@ -122,7 +101,7 @@ public final class ColosseumScreen
 	 *
 	 * @return the reading, or null if the screen isn't open or not filled in yet
 	 */
-	public static Reading read(Client client)
+	public static StakeReading read(Client client)
 	{
 		Widget root = client.getWidget(InterfaceID.ColosseumIntermission2.INFINITY);
 		if (root == null || root.isHidden())
@@ -138,7 +117,7 @@ public final class ColosseumScreen
 	/**
 	 * The texts of a widget and everything under it.
 	 */
-	private static List<String> texts(Widget widget)
+	static List<String> texts(Widget widget)
 	{
 		List<String> out = new ArrayList<>();
 		collect(widget, out, 0);

@@ -696,8 +696,8 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * A run whose rewards build up and are lost on a death until claimed (the Fortis Colosseum's waves): the Trip tab
-	 * shows what's at stake and what the run would come to if finished. Never saved as loot.
+	 * A run whose rewards build up and are lost on a death until claimed (the Fortis Colosseum's waves, the Doom of
+	 * Mokhaiotl's levels): the Trip tab shows what's at stake and what going on would bring. Never saved as loot.
 	 */
 	public boolean isRunAtStake()
 	{
@@ -705,22 +705,17 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * The units in a full run (the Colosseum's 12 waves); 0 for none.
-	 */
-	public int getRunLength()
-	{
-		return 0;
-	}
-
-	/**
-	 * What a run at stake would come to if finished, at today's prices.
+	 * What a run at stake holds and what going on would bring, at today's prices.
 	 *
-	 * @param atStake       what's at stake now
+	 * @param atStake       what's at stake now, from the game's screen
 	 * @param unitsDone     units completed so far
-	 * @param nextUnitValue the next unit's loot as the game shows it, or null if unknown
-	 * @return the total, or null for a boss without runs at stake
+	 * @param nextUnitShown the next unit's loot as the game shows it, or null if it doesn't
+	 * @param price         today's price of an item
+	 * @param pastTrips     this boss's saved trips (the Doom averages its common loot over your claimed runs)
+	 * @return the outlook, or null for a boss without runs at stake
 	 */
-	public Long ifRunFinished(long atStake, int unitsDone, Long nextUnitValue, java.util.function.IntToLongFunction price)
+	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown, java.util.function.IntToLongFunction price,
+		List<Trip> pastTrips)
 	{
 		return null;
 	}

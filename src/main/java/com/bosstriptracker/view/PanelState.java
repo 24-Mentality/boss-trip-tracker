@@ -1,6 +1,7 @@
 package com.bosstriptracker.view;
 
 import com.bosstriptracker.boss.BossDefinition;
+import com.bosstriptracker.boss.RunOutlook;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -123,10 +124,10 @@ public class PanelState
 	 */
 	Long killStartedAt;
 	/**
-	 * The shown boss's run at stake (the Fortis Colosseum): what the chest holds and what finishing would bring; null
-	 * when there's none to show.
+	 * The shown boss's run at stake (the Fortis Colosseum, the Doom of Mokhaiotl): what it holds and what going on
+	 * would bring; null when there's none to show.
 	 */
-	RunStakeView runStake;
+	RunOutlook runStake;
 	/**
 	 * Your display name, for share cards; null if unknown.
 	 */

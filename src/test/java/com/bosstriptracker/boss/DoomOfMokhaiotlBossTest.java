@@ -53,6 +53,14 @@ public class DoomOfMokhaiotlBossTest
 		assertEquals(Long.valueOf(90_000), report.getDurationMs());
 		assertEquals("deep", boss.killReport("Delve level: 12 duration: @mes_hl_red@2:00.00 (new personal best)").getVariant());
 		assertNull(boss.killReport("@mes_hl_red@Delve level: 3"));
+		// Past level 8 (2026-12-09): "8+ (9)", whose level is the bracketed one; the 1-to-8 time isn't a level
+		assertEquals(9, DoomOfMokhaiotlBoss.levelStarted("@mes_hl_red@Delve level: 8+ (9)"));
+		assertEquals(Long.valueOf(3_000), boss.fightStartDelayMs("@mes_hl_red@Delve level: 8+ (9)"));
+		KillReport deep = boss.killReport("Delve level: 8+ (9) duration: @mes_hl_red@1:24.60 (new personal best)");
+		assertEquals("deep", deep.getVariant());
+		assertEquals(Long.valueOf(84_600), deep.getDurationMs());
+		assertEquals("level7", boss.killReport("Delve level: 7 duration: @mes_hl_red@1:09.00 (new personal best)").getVariant());
+		assertNull(boss.killReport("Delve level 1 - 8 duration: @mes_hl_red@10:15.00 (new personal best)"));
 		assertNull(boss.killReport("Your Vorkath kill count is: 4,339."));
 	}
 
@@ -78,7 +86,10 @@ public class DoomOfMokhaiotlBossTest
 		assertEquals(1 / 2_500.0, boss.anyUniqueChance(context(2)), 1e-12);
 		assertEquals(2 / 2_000.0, boss.anyUniqueChance(context(3)), 1e-12);
 		assertEquals(3 / 1_350.0, boss.anyUniqueChance(context(4)), 1e-12);
-		assertEquals(3 / 810.0, boss.anyUniqueChance(context(7)), 1e-12);
+		assertEquals(3 / 810.0, boss.anyUniqueChance(context(5)), 1e-12);
+		// Levels 6 and 7 per the wiki's table read on 2026-12-09
+		assertEquals(3 / 765.0, boss.anyUniqueChance(context(6)), 1e-12);
+		assertEquals(3 / 720.0, boss.anyUniqueChance(context(7)), 1e-12);
 		assertEquals(3 / 630.0, boss.anyUniqueChance(context(8)), 1e-12);
 		assertEquals(3 / 540.0, boss.anyUniqueChance(new KillContext("deep", null)), 1e-12);
 		assertEquals(0, chance(ItemID.AVERNIC_TREADS, context(3)), 0);
@@ -89,11 +100,11 @@ public class DoomOfMokhaiotlBossTest
 		// A past delve of unknown level: the average over a 7-level run, and a record claim counts as 7 of them, so
 		// 1,446 delves (the user's Collection Log total) expect about 3 uniques, not 19
 		KillContext past = boss.pastKillContext(null, 4);
-		double runChance = 1 / 2_500.0 + 2 / 2_000.0 + 3 / 1_350.0 + 3 * 3 / 810.0;
+		double runChance = 1 / 2_500.0 + 2 / 2_000.0 + 3 / 1_350.0 + 3 / 810.0 + 3 / 765.0 + 3 / 720.0;
 		assertEquals(runChance / 7, boss.anyUniqueChance(past), 1e-12);
 		assertEquals((1 / 1_000.0 + 1 / 750.0) / 7, boss.getPet().chance(past), 1e-12);
 		assertEquals(7, boss.recordKillUnits());
-		assertEquals(3.04, 1_446 * boss.anyUniqueChance(past), 0.01);
+		assertEquals(3.18, 1_446 * boss.anyUniqueChance(past), 0.01);
 		// Nothing is expected of a kill without a level
 		assertEquals(0, boss.anyUniqueChance(KillContext.DEFAULT), 0);
 		assertTrue(boss.isLuckApproximate());

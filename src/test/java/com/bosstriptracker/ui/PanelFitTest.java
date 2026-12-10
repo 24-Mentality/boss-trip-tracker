@@ -31,7 +31,6 @@ import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.Words;
-import com.bosstriptracker.view.RunStakeView;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
 import com.bosstriptracker.boss.FortisColosseumBoss;
 import com.bosstriptracker.view.Wrapped;
@@ -186,7 +185,8 @@ public class PanelFitTest
 				PanelState base = worstCaseState(PanelState.Status.IN_TRIP, false);
 				panel.update(base.toBuilder()
 					.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
-					.runStake(new RunStakeView(11, 12, 99_999_999_999L, 99_999_999_999L, 99_999_999_999L))
+					.runStake(boss.runOutlook(99_999_999_999L, boss instanceof FortisColosseumBoss ? 11 : 7, 99_999_999_999L,
+						id -> 99_999_999_999L, Collections.emptyList()))
 					.build());
 				panel.selectTab(TrackerPanel.TRIP);
 				check(panel, boss.getDisplayName() + " trip", problems);
@@ -194,6 +194,16 @@ public class PanelFitTest
 				if (boss instanceof FortisColosseumBoss)
 				{
 					preview(panel, "build/panel-colosseum-preview.png", 560);
+				}
+				else
+				{
+					preview(panel, "build/panel-doom-preview.png", 560);
+					// Past level 8: "Level 10 loot" and "One more level"
+					panel.update(base.toBuilder()
+						.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
+						.runStake(boss.runOutlook(99_999_999_999L, 9, null, id -> 99_999_999_999L, Collections.emptyList()))
+						.build());
+					check(panel, boss.getDisplayName() + " trip past level 8", problems);
 				}
 			}
 			panel.shutDown();
