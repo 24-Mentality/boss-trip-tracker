@@ -85,7 +85,7 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	private static final double[] MULTIPLIER = {0, -0.5, -0.35, 0, 0.05, 0.10, 0.12, 0.14, 0.17, 0.20};
 	private static final int[] GUARANTEED_TEARS = {0, 0, 0, 50, 60, 70, 80, 90, 100, 100};
 	/**
-	 * The "If you keep going" goal: the game times levels 1 to 8 as a run ("Delve level 1 - 8 duration").
+	 * The "Estimated loot" goal: the game times levels 1 to 8 as a run ("Delve level 1 - 8 duration").
 	 */
 	public static final int GOAL_LEVEL = 8;
 	/**
@@ -136,7 +136,7 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 		.drops(DROPS)
 		.allTimeSources(ALL_TIME)
 		.lootCategories(LOOT_CATEGORIES)
-		.unitNoun("delve")
+		.unitNoun("wave")
 		.areaNoun("burrow")
 		.emptyStateText("No trips yet. Descend into the Doom of Mokhaiotl's burrow to start one.")
 		.build();
@@ -411,12 +411,12 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 			{
 				total += expectedLevelValue(level, common.perLevel, price);
 			}
-			String levels = next == GOAL_LEVEL ? "level " + GOAL_LEVEL : "levels " + next + " to " + GOAL_LEVEL;
-			return new RunOutlook("Level", unitsDone, atStake, nextValue, false, "To level " + GOAL_LEVEL, total,
-				"At stake, plus the average loot of " + levels + ". " + how);
+			String levels = next == GOAL_LEVEL ? "wave " + GOAL_LEVEL : "waves " + next + " to " + GOAL_LEVEL;
+			return new RunOutlook("Wave", unitsDone, atStake, nextValue, false, "To wave " + GOAL_LEVEL, total,
+				"At stake, plus the average loot of " + levels + " (the game's delve levels). " + how);
 		}
-		return new RunOutlook("Level", unitsDone, atStake, nextValue, false, "One more level", atStake + nextValue,
-			"At stake, plus the average loot of level " + next + ". " + how);
+		return new RunOutlook("Wave", unitsDone, atStake, nextValue, false, "One more wave", atStake + nextValue,
+			"At stake, plus the average loot of wave " + next + " (delve level " + next + "). " + how);
 	}
 
 	/**

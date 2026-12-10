@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.BossTripTrackerConfig;
 import com.bosstriptracker.OverlayOptionalStat;
 import com.bosstriptracker.OverlayStat;
+import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
+import com.bosstriptracker.boss.FortisColosseumBoss;
 import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.view.GoalView;
 import com.bosstriptracker.view.LifetimeView;
@@ -137,19 +139,20 @@ public class TrackerOverlayTest
 		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
 		java.awt.FontMetrics metrics = g.getFontMetrics(FontManager.getRunescapeSmallFont());
 		// Worst cases: big goals, long trips, 10-minute kills, billions of gp
-		for (Words words : new Words[]{Words.of(new MaggotKingBoss()), Words.of(new TheatreOfBloodBoss())})
+		for (Words words : new Words[]{Words.of(new MaggotKingBoss()), Words.of(new TheatreOfBloodBoss()),
+			Words.of(new FortisColosseumBoss()), Words.of(new DoomOfMokhaiotlBoss())})
 		{
 			assertRowsFit(metrics, new String[][]{
 				{TrackerOverlay.killsPerHour(words), "99.9"},
 				{TrackerOverlay.TIME_TO_GOAL, "100h+"},
 				{TrackerOverlay.KC_DONE, "12.3K"},
 				{TrackerOverlay.KC_LEFT, "87.7K"},
-				{TrackerOverlay.CURRENT_KC, "9:59"},
-				{TrackerOverlay.LAST_KC, "9:59.9"},
+				{TrackerOverlay.unitTimer(true, words), "9:59"},
+				{TrackerOverlay.unitTimer(false, words), TrackerOverlay.lastUnitTime(599_900L, words)},
 				{TrackerOverlay.TRIP_TIME, TrackerOverlay.tripTime(9 * 3_600_000L + 59 * 60_000L + 59_000L)},
 				{TrackerOverlay.TRIP_TIME, TrackerOverlay.tripTime(12 * 3_600_000L)},
-				{TrackerOverlay.TRIP_KC, "999"},
-				{TrackerOverlay.AVERAGE_KC, "9:59.9"},
+				{TrackerOverlay.inUnits(TrackerOverlay.TRIP_KC, words), "999"},
+				{TrackerOverlay.inUnits(TrackerOverlay.AVERAGE_KC, words), "9:59.9"},
 				{TrackerOverlay.PB, "9:59.9"},
 				{TrackerOverlay.NET_PROFIT, "-12.4B"},
 				{TrackerOverlay.NET_GP_PER_HOUR, "-985M"},
@@ -159,6 +162,24 @@ public class TrackerOverlayTest
 			});
 		}
 		g.dispose();
+	}
+
+	/**
+	 * At wave-based bosses the rows say "wave" where they'd say "kill".
+	 */
+	@Test
+	public void rowsNameTheBossUnit()
+	{
+		Words waves = Words.of(new FortisColosseumBoss());
+		assertEquals("Wave time:", TrackerOverlay.unitTimer(true, waves));
+		assertEquals("Wave time:", TrackerOverlay.unitTimer(false, Words.of(new DoomOfMokhaiotlBoss())));
+		assertEquals("Avg wave:", TrackerOverlay.inUnits(TrackerOverlay.AVERAGE_KC, waves));
+		assertEquals("Waves:", TrackerOverlay.inUnits(TrackerOverlay.TRIP_KC, waves));
+		assertEquals("Current kill:", TrackerOverlay.unitTimer(true, Words.of(new MaggotKingBoss())));
+		assertEquals("Last kill:", TrackerOverlay.unitTimer(false, Words.of(new MaggotKingBoss())));
+		assertEquals("Raid time:", TrackerOverlay.unitTimer(true, Words.of(new TheatreOfBloodBoss())));
+		assertEquals("2:49", TrackerOverlay.lastUnitTime(169_200L, waves));
+		assertEquals("2:49.2", TrackerOverlay.lastUnitTime(169_200L, Words.of(new MaggotKingBoss())));
 	}
 
 	/**

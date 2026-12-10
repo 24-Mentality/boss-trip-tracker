@@ -179,7 +179,7 @@ public class PanelFitTest
 				check(panel, "raid tab " + tab, problems);
 			}
 
-			// Longer units on the time card ("Avg delve", "Waves"), and a run at stake at its widest
+			// Longer units on the time card ("Avg wave", "Waves"), and a run at stake at its widest
 			for (BossDefinition boss : new BossDefinition[]{new DoomOfMokhaiotlBoss(), new FortisColosseumBoss()})
 			{
 				PanelState base = worstCaseState(PanelState.Status.IN_TRIP, false);
@@ -198,7 +198,7 @@ public class PanelFitTest
 				else
 				{
 					preview(panel, "build/panel-doom-preview.png", 560);
-					// Past level 8: "Level 10 loot" and "One more level"
+					// Past level 8: "Wave 10 loot" and "One more wave"
 					panel.update(base.toBuilder()
 						.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
 						.runStake(boss.runOutlook(99_999_999_999L, 9, null, id -> 99_999_999_999L, Collections.emptyList()))

@@ -371,4 +371,15 @@ public class AllTimePvmTest
 		assertEquals(Arrays.asList(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.NEW_LOG_SLOTS,
 			WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.KC_MILESTONE), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}
+
+	/**
+	 * Home names each pet on its icon's tooltip: the game's item name, and nothing for a pet whose name isn't known.
+	 */
+	@Test
+	public void petsAreNamed()
+	{
+		java.util.Map<Integer, String> named = AllTimePvm.petNames(java.util.Arrays.asList(11, 12, 13),
+			id -> id == 11 ? "Yami" : id == 12 ? "null" : null);
+		assertEquals(java.util.Collections.singletonMap(11, "Yami"), named);
+	}
 }

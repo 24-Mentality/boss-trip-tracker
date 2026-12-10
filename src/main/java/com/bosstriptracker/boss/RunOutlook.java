@@ -3,7 +3,7 @@ package com.bosstriptracker.boss;
 import lombok.Value;
 
 /**
- * What a run at stake holds and what going on would bring, for the Trip tab's "If you keep going" card (the Fortis
+ * What a run at stake holds and what going on would bring, for the Trip tab's "Estimated loot" card (the Fortis
  * Colosseum's waves, the Doom of Mokhaiotl's levels). A live figure: never saved as loot, never on share cards.
  */
 @Value

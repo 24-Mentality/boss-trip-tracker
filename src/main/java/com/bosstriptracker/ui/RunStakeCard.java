@@ -15,7 +15,7 @@ class RunStakeCard extends InfoCard
 
 	RunStakeCard()
 	{
-		super("If you keep going");
+		super("Estimated loot");
 	}
 
 	void setStake(RunOutlook stake)

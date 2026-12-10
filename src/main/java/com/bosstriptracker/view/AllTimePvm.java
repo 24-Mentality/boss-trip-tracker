@@ -250,6 +250,11 @@ public class AllTimePvm
 	 * Pet item ids, as Chat Commands saved them from the Collection Log.
 	 */
 	List<Integer> pets;
+	/**
+	 * Each pet's name, by item id, for the tooltip on its icon; a pet whose name isn't known isn't here.
+	 */
+	@Builder.Default
+	Map<Integer, String> petNames = Collections.emptyMap();
 	long createdAt;
 	/**
 	 * The account's combat achievement tasks done, from the game's own count; 0 when it wasn't sent (unverified at
@@ -551,8 +556,26 @@ public class AllTimePvm
 				.thenComparing(DropLine::getItemId, Comparator.reverseOrder())).orElse(null))
 			.highlights(highlights(bosses, biggest, luck))
 			.pets(new ArrayList<>(pets))
+			.petNames(petNames(pets, names))
 			.createdAt(now)
 			.build();
+	}
+
+	/**
+	 * The pets' names as the game names their items, in the pets' order.
+	 */
+	static Map<Integer, String> petNames(List<Integer> pets, IntFunction<String> names)
+	{
+		Map<Integer, String> named = new LinkedHashMap<>();
+		for (int pet : pets)
+		{
+			String name = names.apply(pet);
+			if (name != null && !name.isEmpty() && !"null".equalsIgnoreCase(name))
+			{
+				named.put(pet, name);
+			}
+		}
+		return named;
 	}
 
 	/**

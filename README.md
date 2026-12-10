@@ -102,6 +102,8 @@ If something looks wrong at any boss, please open an issue.
   trip best: this trip's fastest kill), the trip's net profit or net GP/hr, your profit goal
   ("412M / 1B · 41.2%", whatever the boss; hidden while no goal is set), your kills today, this
   week or this month (tracked kills, weeks from Monday), and your luck (the Luck card's tier); rows 2 and 3 can also show nothing. With a goal set there is an optional progress bar.
+  At the Fortis Colosseum and the Doom of Mokhaiotl the rows name waves instead of kills ("Wave
+  time", "Avg wave", "Waves"), and at raids, raids.
   Turn it on with **Show overlay** in Configuration → Overlay and pick its rows there. Hold
   Alt and drag the box to move it. By default it only shows during a trip.
 - **Dropdown** (top of the panel): **Home** first, then every boss. Home is your account
@@ -163,7 +165,7 @@ If something looks wrong at any boss, please open an issue.
       at the net profit per trip and per hour of the boss you last had shown. It is drawn with a
       pile of coins, or with the item you're saving for. **Change** sets a new one or clears it.
       It can also be a row of the overlay.
-    - **This week and month:** since Monday and this month: kills (raids and delves counted in), net
+    - **This week and month:** since Monday and this month: kills (raids and waves counted in), net
       profit and net GP/hr of the trips tracked in them.
     - **Recent trips:** your last five finished trips at any boss, each with the boss's icon,
       the day, its kills, how long it took and its net profit. Click one to open it in History
@@ -182,7 +184,7 @@ If something looks wrong at any boss, please open an issue.
     you pick again or restart the client. The top block has the icon of the
     boss you fought longest, the card's name ("OSRS: 2026 Wrapped") and yours, and beside them the totals, each a
     small label over its figure, the same eight on a year's card and a month's: PvM time, all
-    kills (raids and delves counted in), trips and all loot, then tracked loot, costs, deaths
+    kills (raids and waves counted in), trips and all loot, then tracked loot, costs, deaths
     and net profit. Under it: one list of your bosses by loot (the top six), each with
     its kills and, for tracked trips, the time fighting and net GP/hr (from an hour of
     fighting); up to eight highlights; your six **Most valuable drops** (every one of an item
@@ -534,7 +536,7 @@ cache are tertiaries. Ancient essence is loot.
 
 For the Doom of Mokhaiotl: a trip is one delve run. It starts when you enter the burrow's
 lobby (or at "Delve level: 1" if you're already there after a claim or a death), each level
-completed is a delve (the trip's unit, from "Delve level: N duration: ..."), and it ends when
+completed is a wave (the trip's unit, from "Delve level: N duration: ..."), and it ends when
 you claim your rewards ("Claim and leave", which brings the Loot Tracker's "Doom of Mokhaiotl"
 event; the loot goes on the last level), when you die, or when you leave. Dying sends you back
 to the lobby with the run's loot forfeited: the trip ends there, the gravestone fee is estimated
@@ -545,9 +547,9 @@ level's own rates (Mokhaiotl cloth from level 2, Eye of Ayak from 3, Avernic tre
 from 6, rarer the shallower the level, "deep" from level 9) and is marked approximate. RuneLite's
 record counts claims rather than levels, so each past claim is taken as a 7-level run. No
 kill-count message was seen, so there is no Chat Commands key. While a run is open, the Trip
-tab shows **If you keep going**: what the run holds (the value on the burrow's end-of-level
-screen), the next level's average loot, and what you'd have by level 8 (past level 8, one
-more level). The game doesn't show a level's loot in advance, so each level is an average:
+tab shows **Estimated loot**: what the run holds (the value on the burrow's end-of-level
+screen), the next wave's average loot, and what you'd have by wave 8 (past wave 8, one
+more wave). The game doesn't show a level's loot in advance, so each level is an average:
 common loot from your own claimed runs (a sample of claims until you have three) scaled by
 the level's multiplier from the OSRS Wiki, the level's guaranteed Demon tears, and each
 unique's chance at today's prices. It assumes you survive; it's never counted as loot and
@@ -577,7 +579,7 @@ unit (with the game's wave duration, timed from "Wave: N"), and it ends when you
 (the Loot Tracker's "Fortis Colosseum" event; the loot goes on the last wave), when you die, or
 when you leave. Dying sends you back to the lobby with the run's rewards forfeited: the trip ends
 there, and the gravestone fee is estimated at death and replaced by the bank payment message
-when you check the grave. While a run is open, the Trip tab shows **If you keep going**: what the
+when you check the grave. While a run is open, the Trip tab shows **Estimated loot**: what the
 chest holds (read from the between-waves screen, as the game shows it), the next wave's loot
 (already rolled, and shown by the game before the wave), and what the run would come to if you
 finish it: those two, plus each later wave's average loot from the OSRS Wiki and each unique's

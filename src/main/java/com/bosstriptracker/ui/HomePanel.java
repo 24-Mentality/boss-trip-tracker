@@ -31,6 +31,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -731,9 +732,9 @@ class HomePanel extends JPanel
 		// With RuneLite's records placed in the year, the kills and loot take them in; without, tracked trips alone
 		yearKills.setCaption(records ? "Kills" : "Kills" + TRACKED);
 		yearKills.setValue(number(records ? year.getAllKills() : tracked.getKills()));
-		yearKills.help(records ? "Kills, raids and delves this year: " + number(tracked.getKills()) + " on tracked trips, and those of"
+		yearKills.help(records ? "Kills, raids and waves this year: " + number(tracked.getKills()) + " on tracked trips, and those of"
 			+ " RuneLite's Loot Tracker records that began and ended inside the year (as on the year's Wrapped card)."
-			: "Kills, raids and delves on the trips tracked this year.");
+			: "Kills, raids and waves on the trips tracked this year.");
 		yearLoot.setCaption(records ? "All loot" : "Net GP/hr" + TRACKED);
 		if (records)
 		{
@@ -1114,10 +1115,16 @@ class HomePanel extends JPanel
 		UiFormat.setText(petsCard.title, "Pets: " + number(pets.size()));
 		UiFormat.setToolTip(petsCard.title, UiFormat.tooltip("The pets RuneLite's Chat Commands has saved from your Collection Log (open the"
 			+ " log's pets page in game to bring it up to date)."));
+		Map<Integer, String> names = home.getAllTime() == null ? Collections.emptyMap() : home.getAllTime().getPetNames();
 		for (int pet : pets)
 		{
 			IconBox icon = new IconBox(GRID_W, GRID_H);
 			icon.set(icons, pet, 0, 1);
+			String name = names.get(pet);
+			if (name != null)
+			{
+				icon.setToolTipText(name);
+			}
 			petGrid.add(icon);
 		}
 	}
@@ -1351,7 +1358,7 @@ class HomePanel extends JPanel
 			UiFormat.setToolTip(net, UiFormat.tooltip("Net profit of the " + number(period.getTrips())
 				+ (period.getTrips() == 1 ? " trip" : " trips") + " tracked " + when + ", any boss: " + UiFormat.fullGp(period.getNet()) + "."));
 			UiFormat.setText(kills, number(period.getKills()) + (period.getKills() == 1 ? " kill" : " kills"));
-			UiFormat.setToolTip(kills, UiFormat.tooltip("Kills, raids and delves on those trips."));
+			UiFormat.setToolTip(kills, UiFormat.tooltip("Kills, raids and waves on those trips."));
 			UiFormat.setText(rate, UiFormat.gp(period.gpPerHour()) + "/hr");
 			UiFormat.setForeground(rate, UiFormat.profitColor(period.gpPerHour()));
 			UiFormat.setToolTip(rate, UiFormat.tooltip(UiFormat.fullGp(period.gpPerHour()) + " net per hour of fighting ("

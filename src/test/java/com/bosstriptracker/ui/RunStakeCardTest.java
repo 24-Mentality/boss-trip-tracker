@@ -38,19 +38,19 @@ public class RunStakeCardTest
 	}
 
 	@Test
-	public void theDoomGoesToLevelEightThenOneLevelAtATime()
+	public void theDoomGoesToWaveEightThenOneWaveAtATime()
 	{
 		DoomOfMokhaiotlBoss boss = new DoomOfMokhaiotlBoss();
 		List<String[]> rows = RunStakeCard.rows(boss.runOutlook(428_858, 5, null, FREE, Collections.emptyList()));
 		assertEquals(3, rows.size());
-		assertTrue(rows.get(0)[1], rows.get(0)[1].contains("after level 5"));
-		assertTrue(rows.get(1)[0], rows.get(1)[0].contains("Level 6 loot:"));
+		assertTrue(rows.get(0)[1], rows.get(0)[1].contains("after wave 5"));
+		assertTrue(rows.get(1)[0], rows.get(1)[0].contains("Wave 6 loot:"));
 		assertTrue(rows.get(1)[1], rows.get(1)[1].contains("doesn't show it in advance"));
-		assertTrue(rows.get(2)[0], rows.get(2)[0].contains("To level 8:"));
-		assertTrue(rows.get(2)[1], rows.get(2)[1].contains("levels 6 to 8"));
+		assertTrue(rows.get(2)[0], rows.get(2)[0].contains("To wave 8:"));
+		assertTrue(rows.get(2)[1], rows.get(2)[1].contains("waves 6 to 8"));
 
 		List<String[]> deep = RunStakeCard.rows(boss.runOutlook(475_103, 8, null, FREE, Collections.emptyList()));
-		assertTrue(deep.get(1)[0], deep.get(1)[0].contains("Level 9 loot:"));
-		assertTrue(deep.get(2)[0], deep.get(2)[0].contains("One more level:"));
+		assertTrue(deep.get(1)[0], deep.get(1)[0].contains("Wave 9 loot:"));
+		assertTrue(deep.get(2)[0], deep.get(2)[0].contains("One more wave:"));
 	}
 }

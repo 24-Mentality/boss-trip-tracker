@@ -78,7 +78,7 @@ class TripSummaryCard extends JPanel
 		setOpaque(false);
 
 		// Two rows in the profit card's three columns: five cells in one row cut off their captions at sidebar width
-		// with longer units ("Avg delve", "Waves")
+		// with longer units ("Avg wave", "Waves")
 		JPanel timeCells = new JPanel(new GridLayout(2, 3, 4, 3));
 		timeCells.setOpaque(false);
 		JPanel empty = new JPanel();
@@ -263,13 +263,17 @@ class TripSummaryCard extends JPanel
 		{
 			// Counts from the boss spawning, like the game's Fight duration
 			currentKill.setCaption("Current");
-			currentKill.help("Time since the boss spawned, like the game's \"Fight duration\". It stops at the kill.");
+			currentKill.help("kill".equals(words.getUnit())
+				? "Time since the boss spawned, like the game's \"Fight duration\". It stops at the kill."
+				: "Time since this " + words.getUnit() + " began, by the game's own timer. It stops when the " + words.getUnit()
+				+ " is completed.");
 			currentKill.setValue(UiFormat.duration(now - killStartedAt), ColorScheme.LIGHT_GRAY_COLOR, null);
 		}
 		else
 		{
 			currentKill.setCaption("Last");
-			currentKill.help("The \"Fight duration\" of this trip's last kill. During a kill this shows a live timer.");
+			currentKill.help("The time of this trip's last " + words.getUnit() + ", by the game's own timer. During a "
+				+ words.getUnit() + " this shows a live timer.");
 			currentKill.setValue(UiFormat.killTime(trip.getLastKillMs()), UiFormat.MUTED_TEXT, null);
 		}
 	}

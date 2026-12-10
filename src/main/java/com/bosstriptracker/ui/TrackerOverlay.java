@@ -95,6 +95,32 @@ public class TrackerOverlay extends OverlayPanel
 		return "kill".equals(words.getUnit()) ? "KPH:" : words.unitsTitle() + "/hr:";
 	}
 
+	/**
+	 * A label naming the boss's unit in place of "kill": "Avg kill:" becomes "Avg wave:" at the Fortis Colosseum.
+	 */
+	static String inUnits(String label, Words words)
+	{
+		return label.replace("Kills", words.unitsTitle()).replace("kill", words.getUnit());
+	}
+
+	/**
+	 * The live timer's label, and between kills the last one's: "Current kill:" / "Last kill:", or for waves, delves
+	 * and raids "Wave time:" both ways ("Current wave:" doesn't fit the standard width), greyed once it has stopped.
+	 */
+	static String unitTimer(boolean live, Words words)
+	{
+		return "kill".equals(words.getUnit()) ? (live ? CURRENT_KC : LAST_KC) : words.unitTitle() + " time:";
+	}
+
+	/**
+	 * The last kill's time to the tenth, as the game gives it; a wave's, delve's or raid's to the second, since "Wave
+	 * time: 9:59.9" is wider than the standard box.
+	 */
+	static String lastUnitTime(Long ms, Words words)
+	{
+		return "kill".equals(words.getUnit()) || ms == null ? UiFormat.killTime(ms) : UiFormat.duration(ms);
+	}
+
 	private static final String NOT_AVAILABLE = "N/A";
 	/**
 	 * LineComponent needs a few pixels between its two sides.
@@ -297,8 +323,8 @@ public class TrackerOverlay extends OverlayPanel
 				{
 					Long start = s.getKillStartedAt();
 					// Counts from the boss spawning, like the game's Fight duration; the last kill's time between kills
-					rows.add(start != null ? line(CURRENT_KC, UiFormat.duration(now - start), Color.WHITE)
-						: line(LAST_KC, UiFormat.killTime(trip.getLastKillMs()), MUTED));
+					rows.add(start != null ? line(unitTimer(true, words), UiFormat.duration(now - start), Color.WHITE)
+						: line(unitTimer(false, words), lastUnitTime(trip.getLastKillMs(), words), MUTED));
 				}
 				break;
 			case TRIP_TIME:
@@ -310,13 +336,13 @@ public class TrackerOverlay extends OverlayPanel
 			case KILLS:
 				if (trip != null)
 				{
-					rows.add(line(TRIP_KC, String.valueOf(trip.getKills()), Color.WHITE));
+					rows.add(line(inUnits(TRIP_KC, words), String.valueOf(trip.getKills()), Color.WHITE));
 				}
 				break;
 			case AVERAGE_KILL:
 				if (trip != null)
 				{
-					rows.add(line(AVERAGE_KC, UiFormat.killTime(trip.getAverageKillMs()), Color.WHITE));
+					rows.add(line(inUnits(AVERAGE_KC, words), UiFormat.killTime(trip.getAverageKillMs()), Color.WHITE));
 				}
 				break;
 			case PB:

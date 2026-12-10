@@ -507,7 +507,7 @@ public class WrappedTest
 			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
 		assertEquals(12 * 7 - 70, card.getRecordKills());
 		assertEquals(1_000_000L, card.getRecordLoot());
-		assertEquals("delves", card.getLootByBoss().get(0).getWords().units());
+		assertEquals("waves", card.getLootByBoss().get(0).getWords().units());
 	}
 
 	private static Trip stomach(Trip trip)

@@ -30,7 +30,7 @@ public class DoomOfMokhaiotlBossTest
 		assertFalse(boss.isStillInside(v -> 0, 12345, false));
 		assertTrue(boss.getWaitingRegions().isEmpty());
 		assertSame(TripModel.INSTANCE_KILLS, boss.getTripModel());
-		assertEquals("delve", boss.getUnitNoun());
+		assertEquals("wave", boss.getUnitNoun());
 		assertSame(boss, registry.forBossNpc(NpcID.DOM_BOSS_SHIELDED));
 		assertTrue(boss.getShownVariants().isEmpty());
 	}

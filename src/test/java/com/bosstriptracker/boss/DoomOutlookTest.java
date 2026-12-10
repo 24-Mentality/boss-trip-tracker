@@ -16,7 +16,7 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
 /**
- * The Doom of Mokhaiotl's "If you keep going" figures: the common loot per level from claimed runs, each level's
+ * The Doom of Mokhaiotl's "Estimated loot" figures: the common loot per level from claimed runs, each level's
  * multiplier and guaranteed Demon tears, and the uniques' chances.
  */
 public class DoomOutlookTest
@@ -78,14 +78,14 @@ public class DoomOutlookTest
 	{
 		long base = DoomOfMokhaiotlBoss.DEFAULT_COMMON_PER_LEVEL;
 		RunOutlook six = boss.runOutlook(428_858, 6, null, FREE, Collections.emptyList());
-		assertEquals("Level", six.getUnitName());
+		assertEquals("Wave", six.getUnitName());
 		assertEquals(Long.valueOf(Math.round(base * 1.14)), six.getNextUnitValue());
 		assertFalse(six.isNextUnitShown());
-		assertEquals("To level 8", six.getGoalLabel());
+		assertEquals("To wave 8", six.getGoalLabel());
 		assertEquals(Long.valueOf(428_858 + Math.round(base * 1.14) + Math.round(base * 1.17)), six.getGoalValue());
 
 		RunOutlook eight = boss.runOutlook(475_103, 8, null, FREE, Collections.emptyList());
-		assertEquals("One more level", eight.getGoalLabel());
+		assertEquals("One more wave", eight.getGoalLabel());
 		assertEquals(Long.valueOf(475_103 + Math.round(base * 1.2)), eight.getGoalValue());
 
 		assertNull(new VorkathBoss().runOutlook(1, 1, null, FREE, Collections.emptyList()));
