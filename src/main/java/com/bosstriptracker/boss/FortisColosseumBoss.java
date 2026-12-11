@@ -54,12 +54,165 @@ public final class FortisColosseumBoss extends TableBoss
 	private static final Pattern WAVE_COMPLETE = Pattern.compile("^Wave (\\d+) completed! Wave duration: (?:@\\w+@)?(\\d[\\d:.]*\\d)");
 
 	/**
-	 * The average value of each wave's common loot, waves 1 to 12 (OSRS Wiki, Rewards Chest (Fortis Colosseum), read
-	 * 2026-12-09; waves 9 to 12 from a summary, to be checked). Wave 1 is always 80 splinters, 20,880 on the game's own
-	 * screen too.
+	 * Each wave's loot table (OSRS Wiki, Rewards Chest (Fortis Colosseum), read 2026-12-11): one roll per wave, the
+	 * line's weight out of the table's total, at the quantity shown. From wave 4 the uniques are lines of the same table,
+	 * so a unique comes instead of that wave's common loot, never on top of it. The Varlamore token on wave 3 (varies,
+	 * untradeable) is left out. Wave 1 is always 80 splinters: 20,880 on the game's own screen.
 	 */
-	private static final long[] AVERAGE_VALUE = {0, 20_880, 42_552, 48_961, 59_615, 118_131, 119_806, 227_477, 252_488,
-		409_079, 512_541, 767_933, 1_395_902};
+	private static final Line[] EARLY = {
+		new Line(ItemID.RUNE_PLATEBODY, 1), new Line(ItemID.DEATHRUNE, 150), new Line(ItemID.CHAOSRUNE, 150),
+		new Line(ItemID.SUNFIRESPLINTER, 150), new Line(ItemID.MCANNONBALL, 80), new Line(ItemID.RUNE_KITESHIELD, 4),
+		new Line(ItemID.RUNE_CHAINBODY, 1)};
+	private static final Line[] MID = {
+		new Line(ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, 30), new Line(ItemID.SNAPDRAGON_SEED, 1),
+		new Line(ItemID.DRAGON_PLATELEGS, 1), new Line(ItemID.SUNFIRESPLINTER, 500), new Line(ItemID.EARTH_ORB, 80),
+		new Line(ItemID.RUNE_2H_SWORD, 2), new Line(ItemID.GOLD_ORE, 150)};
+	private static final Line[] LATE = {
+		new Line(ItemID.DRAGON_BOLTS_UNFEATHERED, 200), new Line(ItemID.RANARR_SEED, 4),
+		new Line(ItemID.SUNFIRESPLINTER, 1_100), new Line(ItemID.DRAGON_ARROWHEADS, 150),
+		new Line(ItemID.ADAMANTITE_ORE, 100), new Line(ItemID.DEATHRUNE, 250)};
+	private static final Line[] RICH = {
+		new Line(ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, 50), new Line(ItemID.DRAGON_PLATELEGS, 2),
+		new Line(ItemID.SUNFIRESPLINTER, 1_750), new Line(ItemID.RUNE_KITESHIELD, 5), new Line(ItemID.RUNITE_ORE, 12),
+		new Line(ItemID.DEATHRUNE, 300)};
+	private static final Line[] RICHER = {
+		new Line(ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, 75), new Line(ItemID.SUNFIRESPLINTER, 2_500),
+		new Line(ItemID.DRAGON_PLATELEGS, 3), new Line(ItemID.DEATHRUNE, 300), new Line(ItemID.RUNE_WARHAMMER, 5)};
+	private static final Line[] RICHEST = {
+		new Line(ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, 100), new Line(ItemID.RUNE_WARHAMMER, 8),
+		new Line(ItemID.DRAGON_PLATELEGS, 3), new Line(ItemID.SUNFIRESPLINTER, 3_500), new Line(ItemID.DRAGON_ARROWHEADS, 250)};
+	private static final Line[] WAVE_11_RARE = {
+		new Line(ItemID.MCANNONBALL, 2_000), new Line(ItemID.DRAGON_PLATESKIRT, 5), new Line(ItemID.DRAGON_ARROWHEADS, 350),
+		new Line(ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, 150)};
+	private static final Line[] WAVE_12_RARE = {
+		new Line(ItemID.UNCUT_ONYX, 1), new Line(ItemID.DRAGON_PLATESKIRT, 5), new Line(ItemID.RUNE_2H_SWORD, 9),
+		new Line(ItemID.RUNITE_ORE, 35)};
+	/**
+	 * Index = wave. Each wave: its table's total weight, then groups of lines with the weight of each line in the group,
+	 * then the unique lines' weights (one echo crystal, two or three, each Sunfire fanatic piece, Tonalztics).
+	 */
+	static final WaveTable[] TABLES = {
+		null,
+		new WaveTable(1, new Group(1, new Line(ItemID.SUNFIRESPLINTER, 80))),
+		new WaveTable(7, new Group(1, EARLY)),
+		new WaveTable(70, new Group(9, EARLY), new Group(1, MID)),
+		new WaveTable(43_400, uniques(126, 14, 70, 0), new Group(5_535, EARLY), new Group(615, MID)),
+		new WaveTable(19_250, uniques(63, 7, 35, 0), new Group(2_725, MID)),
+		new WaveTable(16_800, uniques(63, 7, 35, 0), new Group(2_375, MID)),
+		new WaveTable(45_920, uniques(189, 21, 105, 35), new Group(5_832, MID), new Group(756, LATE)),
+		new WaveTable(114_240, uniques(567, 63, 315, 105), new Group(14_472, MID), new Group(1_876, RICH)),
+		new WaveTable(21_600, uniques(135, 15, 75, 25), new Group(3_180, LATE), new Group(424, RICHER)),
+		new WaveTable(16_000, uniques(135, 15, 75, 25), new Group(2_340, RICH), new Group(312, RICHEST)),
+		new WaveTable(2_080, uniques(27, 3, 15, 5), new Group(360, RICHER), new Group(50, WAVE_11_RARE)),
+		new WaveTable(4_800, uniques(135, 15, 75, 25), new Group(792, RICHEST), new Group(110, WAVE_12_RARE)),
+	};
+
+	/**
+	 * An item at a fixed quantity (the average, where the wiki gives a range).
+	 */
+	static final class Line
+	{
+		final int itemId;
+		final double quantity;
+
+		Line(int itemId, double quantity)
+		{
+			this.itemId = itemId;
+			this.quantity = quantity;
+		}
+	}
+
+	/**
+	 * Lines that share one weight.
+	 */
+	static final class Group
+	{
+		final int weight;
+		final Line[] lines;
+
+		Group(int weight, Line... lines)
+		{
+			this.weight = weight;
+			this.lines = lines;
+		}
+	}
+
+	static final class WaveTable
+	{
+		final int total;
+		final Group[] groups;
+
+		WaveTable(int total, Group[] uniques, Group... common)
+		{
+			this.total = total;
+			Group[] all = new Group[uniques.length + common.length];
+			System.arraycopy(uniques, 0, all, 0, uniques.length);
+			System.arraycopy(common, 0, all, uniques.length, common.length);
+			this.groups = all;
+		}
+
+		WaveTable(int total, Group... common)
+		{
+			this(total, new Group[0], common);
+		}
+
+		/**
+		 * @return the table's average value at these prices
+		 */
+		double value(IntToLongFunction price)
+		{
+			double sum = 0;
+			for (Group group : groups)
+			{
+				for (Line line : group.lines)
+				{
+					sum += (double) group.weight * line.quantity * price.applyAsLong(line.itemId);
+				}
+			}
+			return sum / total;
+		}
+
+		/**
+		 * @return the share of rolls that give this item
+		 */
+		double chance(int itemId)
+		{
+			double sum = 0;
+			for (Group group : groups)
+			{
+				for (Line line : group.lines)
+				{
+					sum += line.itemId == itemId ? group.weight : 0;
+				}
+			}
+			return sum / total;
+		}
+
+		int weights()
+		{
+			int sum = 0;
+			for (Group group : groups)
+			{
+				sum += group.weight * group.lines.length;
+			}
+			return sum;
+		}
+	}
+
+	/**
+	 * The unique lines: one echo crystal, two or three (2.5 on average), each Sunfire fanatic piece, Tonalztics.
+	 */
+	private static Group[] uniques(int echo, int echoes, int eachPiece, int tonalztics)
+	{
+		return new Group[]{
+			new Group(echo, new Line(ItemID.ECHO_CRYSTAL, 1)),
+			new Group(echoes, new Line(ItemID.ECHO_CRYSTAL, 2.5)),
+			new Group(eachPiece, new Line(ItemID.SUNFIRE_HELM, 1), new Line(ItemID.SUNFIRE_BODY, 1),
+				new Line(ItemID.SUNFIRE_LEGS, 1)),
+			new Group(tonalztics, new Line(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, 1)),
+		};
+	}
+
 	/**
 	 * Each wave's own unique roll from wave 4 (OSRS Wiki): the echo crystal, any Sunfire fanatic piece (a third each)
 	 * and, from wave 7, Tonalztics of ralos. They add up to the wiki's "any unique" per wave (1/124 at 4 to 1/12 at 12).
@@ -75,10 +228,6 @@ public final class FortisColosseumBoss extends TableBoss
 	 * the player's choice and isn't counted.
 	 */
 	private static final double PET_RATE = 1 / 200.0;
-	/**
-	 * A successful echo crystal roll gives 2 or 3 crystals 1 time in 10 (OSRS Wiki): 1.15 crystals per roll.
-	 */
-	private static final double ECHO_PER_ROLL = 0.9 + 0.1 * 2.5;
 
 	private static final List<Integer> FANATIC_PIECES = ImmutableList.of(ItemID.SUNFIRE_HELM, ItemID.SUNFIRE_BODY,
 		ItemID.SUNFIRE_LEGS);
@@ -337,7 +486,7 @@ public final class FortisColosseumBoss extends TableBoss
 		Long nextValue = nextUnitShown != null ? nextUnitShown : expectedWaveValue(next, price);
 		String after = next + 1 > WAVES ? ""
 			: ", then the average loot of " + (next + 1 == WAVES ? "wave " + WAVES : "waves " + (next + 1) + " to " + WAVES)
-			+ " from the OSRS Wiki with each unique's chance at today's prices";
+			+ " from the OSRS Wiki's loot tables at today's prices (a unique comes instead of a wave's common loot)";
 		String note = "At stake, plus wave " + next + "'s loot" + (nextUnitShown != null ? " as shown" : " on average")
 			+ after + ", and Dizana's quiver on wave " + WAVES + " at " + String.format(java.util.Locale.ENGLISH, "%,d", QUIVER_SPLINTERS)
 			+ " Sunfire splinters (it can't be sold; the pet counts as nothing). Assumes you finish. Never counted as loot.";
@@ -398,9 +547,8 @@ public final class FortisColosseumBoss extends TableBoss
 	}
 
 	/**
-	 * The expected value of completing one wave, at today's prices: the wiki's average common loot, each unique's
-	 * chance times its price (the echo crystal at 1.15 a roll), and on wave 12 Dizana's quiver at
-	 * {@link #QUIVER_SPLINTERS} Sunfire splinters (it's untradeable). The pet counts as nothing.
+	 * The expected value of completing one wave, at today's prices: its loot table, uniques included once, and on wave
+	 * 12 Dizana's quiver at {@link #QUIVER_SPLINTERS} Sunfire splinters (it's untradeable). The pet counts as nothing.
 	 *
 	 * @param price today's price of an item
 	 */
@@ -410,18 +558,15 @@ public final class FortisColosseumBoss extends TableBoss
 		{
 			return 0;
 		}
-		double value = AVERAGE_VALUE[wave]
-			+ ECHO_RATES[wave] * ECHO_PER_ROLL * price.applyAsLong(ItemID.ECHO_CRYSTAL)
-			+ TONALZTICS_RATES[wave] * price.applyAsLong(ItemID.TONALZTICS_OF_RALOS_UNCHARGED);
-		for (int piece : FANATIC_PIECES)
-		{
-			value += FANATIC_RATES[wave] / 3 * price.applyAsLong(piece);
-		}
-		if (wave == WAVES)
-		{
-			value += (double) QUIVER_SPLINTERS * price.applyAsLong(ItemID.SUNFIRESPLINTER);
-		}
-		return Math.round(value);
+		return Math.round(TABLES[wave].value(price)) + (wave == WAVES ? quiverValue(price) : 0);
+	}
+
+	/**
+	 * Dizana's quiver as {@link #QUIVER_SPLINTERS} Sunfire splinters. The game's screen values it at nothing.
+	 */
+	static long quiverValue(IntToLongFunction price)
+	{
+		return (long) QUIVER_SPLINTERS * price.applyAsLong(ItemID.SUNFIRESPLINTER);
 	}
 
 	/**
@@ -438,7 +583,10 @@ public final class FortisColosseumBoss extends TableBoss
 		{
 			return atStake;
 		}
-		long total = atStake + (nextWaveValue != null ? nextWaveValue : expectedWaveValue(wavesDone + 1, price));
+		int next = wavesDone + 1;
+		// Wave 12's loot as shown leaves the quiver out (the game values it at nothing): it's added here as anywhere else
+		long total = atStake + (nextWaveValue == null ? expectedWaveValue(next, price)
+			: nextWaveValue + (next == WAVES ? quiverValue(price) : 0));
 		for (int wave = wavesDone + 2; wave <= WAVES; wave++)
 		{
 			total += expectedWaveValue(wave, price);
