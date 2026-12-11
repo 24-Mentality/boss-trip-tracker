@@ -731,6 +731,7 @@ public class ViewBuilder
 		{
 			received.put(drop.getItemId(), new ArrayList<>());
 		}
+		Map<Integer, Integer> trackedLost = new LinkedHashMap<>();
 
 		for (Trip trip : trips)
 		{
@@ -781,6 +782,19 @@ public class ViewBuilder
 						for (long i = 0; i < entry.getQuantity(); i++)
 						{
 							kcs.add(kill.getKillCount());
+						}
+					}
+				}
+				// Uniques a run's screen showed and a death took: rolled, so they count
+				if (kill.getLostUniques() != null)
+				{
+					for (int itemId : kill.getLostUniques())
+					{
+						List<Integer> kcs = received.get(itemId);
+						if (kcs != null)
+						{
+							kcs.add(kill.getKillCount());
+							trackedLost.merge(itemId, 1, Integer::sum);
 						}
 					}
 				}
@@ -856,8 +870,21 @@ public class ViewBuilder
 		DryStreak.Result streak = DryStreak.compute(kills, boss::countsForLuck,
 			kill -> kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId())),
 			lastUniqueKc, allTime == null || !oneScale ? null : allTime.getKillCount());
+		// Lost uniques are never in RuneLite's records or the Collection Log: add the tracked ones and those entered for
+		// runs before tracking
+		Map<Integer, Integer> allLost = new LinkedHashMap<>(trackedLost);
+		if (history.getPastLostUniques() != null)
+		{
+			history.getPastLostUniques().forEach((itemId, count) ->
+			{
+				if (received.containsKey(itemId))
+				{
+					allLost.merge(itemId, count, Integer::sum);
+				}
+			});
+		}
 		DrynessView.AllTime allTimeView = allTime(boss, uniqueDrops, allTime, kills, currentKc,
-			petsFromKills + petsFromEggs, eggPetExpected);
+			petsFromKills + petsFromEggs, eggPetExpected, variant == null ? allLost : trackedLost);
 
 		// Never had a unique at all (RuneLite's all-time record, this plugin, and no KC entered): the streak is the
 		// whole kill count, not just the kills since tracking began
@@ -894,6 +921,9 @@ public class ViewBuilder
 			.chanceThisDry(Math.pow(1 - anyRate, since))
 			.anyUniqueRate(anyRate)
 			.uniquesReceived(uniquesReceived)
+			.uniquesLost(trackedLost.values().stream().mapToInt(Integer::intValue).sum())
+			.pastLostUniques(history.getPastLostUniques() == null ? Collections.emptyMap()
+				: Collections.unmodifiableMap(new LinkedHashMap<>(history.getPastLostUniques())))
 			.expectedUniques(expectedAny)
 			.uniques(uniques)
 			.pet(pet)
@@ -943,7 +973,7 @@ public class ViewBuilder
 	 * All-time figures at the default rates: the Loot Tracker doesn't record the variant or party size of a kill.
 	 */
 	private DrynessView.AllTime allTime(BossDefinition boss, List<ExpectedDrop> uniqueDrops, AllTimeCounts counts,
-		List<Kill> trackedKills, Integer trackedKc, int trackedPets, double eggPetExpected)
+		List<Kill> trackedKills, Integer trackedKc, int trackedPets, double eggPetExpected, Map<Integer, Integer> lost)
 	{
 		if (counts == null)
 		{
@@ -1021,7 +1051,8 @@ public class ViewBuilder
 		for (ExpectedDrop drop : uniqueDrops)
 		{
 			double expected = expected(pastKills, exactKills, drop::chance);
-			int got = counts.dropped(drop.getItemId()) + unsaved.getOrDefault(drop.getItemId(), 0);
+			int got = counts.dropped(drop.getItemId()) + unsaved.getOrDefault(drop.getItemId(), 0)
+				+ lost.getOrDefault(drop.getItemId(), 0);
 			received += got;
 			uniques.add(new DrynessView.Drop(drop.getItemId(), prices.name(drop.getItemId()),
 				averageRate(expected, kills, drop.chance(KillContext.DEFAULT)), expected, got, Collections.emptyList()));
@@ -1046,6 +1077,7 @@ public class ViewBuilder
 				: trackedKc == null ? counts.getKillCount() : Integer.valueOf(Math.max(counts.getKillCount(), trackedKc)))
 			.firstRecordedAt(counts.getFirstRecordedAt())
 			.uniquesReceived(received)
+			.uniquesLost(lost.values().stream().mapToInt(Integer::intValue).sum())
 			.expectedUniques(expectedAny)
 			.uniques(uniques)
 			.pet(pet)

@@ -46,6 +46,11 @@ public class BossHistory
 	 * The boss's Collection Log page as last read; null if never read. Added in schema 7.
 	 */
 	private CollectionLogSnapshot collectionLog;
+	/**
+	 * Uniques offered by a run's reward screen and lost to a death before tracking began, entered by hand: item id to
+	 * count. Luck counts them, as it does the tracked ones (Kill.lostUniques). Null for none. Added in schema 10.
+	 */
+	private Map<Integer, Integer> pastLostUniques;
 
 	/**
 	 * Fills in lists and maps missing from a file (older versions, hand edits), so callers never see null.
@@ -80,6 +85,7 @@ public class BossHistory
 		copy.gameTeamDryStreak = gameTeamDryStreak;
 		copy.gameTeamDryStreakAt = gameTeamDryStreakAt;
 		copy.collectionLog = collectionLog == null ? null : collectionLog.copy();
+		copy.pastLostUniques = pastLostUniques == null ? null : new HashMap<>(pastLostUniques);
 		for (EggPop pop : eggPops)
 		{
 			copy.eggPops.add(pop.copy());

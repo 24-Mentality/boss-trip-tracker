@@ -32,6 +32,20 @@ public interface PanelActions
 	 */
 	void setLastUniqueKc(Integer killCount);
 
+	/**
+	 * Uniques a run's reward screen showed and a death took, from runs before tracking: added to the shown boss's.
+	 */
+	default void addPastLostUnique(int itemId, int count)
+	{
+	}
+
+	/**
+	 * Forgets the shown boss's uniques entered as lost before tracking.
+	 */
+	default void clearPastLostUniques()
+	{
+	}
+
 	void deleteTrip(String tripId);
 
 	/**

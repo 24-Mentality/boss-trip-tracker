@@ -833,6 +833,30 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
+		public void addPastLostUnique(int itemId, int count)
+		{
+			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
+			clientThread.invokeLater(() -> tracker.addPastLostUnique(itemId, count));
+		}
+
+		@Override
+		public void clearPastLostUniques()
+		{
+			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
+			clientThread.invokeLater(tracker::clearPastLostUniques);
+		}
+
+		@Override
 		public void shareCard()
 		{
 			TrackerPanel trackerPanel = panel;

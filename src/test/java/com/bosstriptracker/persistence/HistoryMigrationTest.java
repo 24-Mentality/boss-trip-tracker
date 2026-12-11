@@ -308,6 +308,15 @@ public class HistoryMigrationTest
 		folderIsCopiedWholeBeforeItsFirstSave(8);
 	}
 
+	/**
+	 * The same for a schema 9 folder before the first save at 10 (uniques lost to a death).
+	 */
+	@Test
+	public void schema9FolderIsCopiedWholeBeforeItsFirstSaveAtSchema10() throws Exception
+	{
+		folderIsCopiedWholeBeforeItsFirstSave(9);
+	}
+
 	private void folderIsCopiedWholeBeforeItsFirstSave(int version) throws Exception
 	{
 		AccountHistory old = HistoryCodec.decode(gson, Fixtures.historyV1()).getHistory();
@@ -353,6 +362,7 @@ public class HistoryMigrationTest
 			{
 				assertNull(kill.getLootShare());
 				assertNull(kill.getMvp());
+				assertNull(kill.getLostUniques());
 			}
 		}
 		assertNull(result.getHistory().getProfitGoal());

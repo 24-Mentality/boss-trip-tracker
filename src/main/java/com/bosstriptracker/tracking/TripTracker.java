@@ -12,6 +12,7 @@ import com.bosstriptracker.boss.KillReport;
 import com.bosstriptracker.boss.LootChoice;
 import com.bosstriptracker.boss.NexBoss;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
+import com.bosstriptracker.boss.FortisColosseumBoss;
 import com.bosstriptracker.boss.RunOutlook;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.model.AllTimeCounts;
@@ -65,6 +66,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
 import net.runelite.api.ActorSpotAnim;
@@ -972,6 +974,42 @@ public class TripTracker
 	/**
 	 * Sets (or with null clears) the kill count of your last unique from before tracking, for the shown boss.
 	 */
+	/**
+	 * Adds uniques lost to a death on runs before tracking to the shown boss.
+	 */
+	public void addPastLostUnique(int itemId, int count)
+	{
+		BossHistory boss = writableHistory(s.selectedBoss);
+		if (boss == null || count <= 0 || !s.selectedBoss.isUnique(itemId))
+		{
+			return;
+		}
+		if (boss.getPastLostUniques() == null)
+		{
+			boss.setPastLostUniques(new LinkedHashMap<>());
+		}
+		boss.getPastLostUniques().merge(itemId, Math.min(count, 1000), (a, b) -> Math.min(1000, a + b));
+		historyChanged();
+		keeper.saveNow();
+		pushState();
+	}
+
+	/**
+	 * Forgets the shown boss's uniques entered as lost before tracking.
+	 */
+	public void clearPastLostUniques()
+	{
+		BossHistory boss = writableHistory(s.selectedBoss);
+		if (boss == null || boss.getPastLostUniques() == null)
+		{
+			return;
+		}
+		boss.setPastLostUniques(null);
+		historyChanged();
+		keeper.saveNow();
+		pushState();
+	}
+
 	public void setLastUniqueKc(Integer killCount)
 	{
 		BossHistory boss = writableHistory(s.selectedBoss);
@@ -1822,6 +1860,11 @@ public class TripTracker
 		}
 		loot.lootEvent(items);
 		teamShareFromLoot();
+		if (s.tripBoss.isRunAtStake())
+		{
+			// Claimed uniques are loot now, not lost
+			RunUniques.claimed(s.currentTrip.getKills(), items, s.tripBoss::isUnique);
+		}
 		if (s.tripBoss.isLootEventEndsTrip())
 		{
 			// Claiming the rewards ends the run (the Doom of Mokhaiotl)
@@ -3233,6 +3276,39 @@ public class TripTracker
 		{
 			stakeReading = reading;
 			s.viewDirty = true;
+		}
+		readRunUniques(reading);
+	}
+
+	/**
+	 * Uniques the run's screen shows go on their wave's or level's kill until claimed; any left when the run ends were
+	 * lost to a death, and luck counts them all (the drop was rolled).
+	 */
+	private void readRunUniques(StakeReading reading)
+	{
+		if (s.currentTrip == null || !s.tripBoss.isRunAtStake())
+		{
+			return;
+		}
+		List<Kill> kills = s.currentTrip.getKills();
+		boolean changed;
+		if (DoomOfMokhaiotlBoss.ID.equals(s.tripBoss.getId()))
+		{
+			Map<Integer, Integer> loot = DoomScreen.loot(client);
+			changed = loot != null && RunUniques.cumulative(kills, RunUniques.uniques(loot, s.tripBoss::isUnique));
+		}
+		else
+		{
+			Map<Integer, Integer> loot = ColosseumScreen.lastWaveItems(client);
+			changed = loot != null && reading != null && reading.getUnitsDone() > 0
+				&& RunUniques.wave(kills, FortisColosseumBoss.variantFor(reading.getUnitsDone()),
+				RunUniques.uniques(loot, s.tripBoss::isUnique));
+		}
+		if (changed)
+		{
+			log.debug("Run uniques on {}: {}", s.tripBoss.getId(), kills.stream().map(Kill::getLostUniques).collect(Collectors.toList()));
+			s.viewDirty = true;
+			keeper.requestSave();
 		}
 	}
 

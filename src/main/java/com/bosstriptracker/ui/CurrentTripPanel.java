@@ -37,14 +37,15 @@ class CurrentTripPanel extends JPanel
 	private final DeathRecapPanel.Actions recapActions;
 
 	CurrentTripPanel(ItemManager itemManager, SectionStates sectionStates, Runnable onSetGoal,
-		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, DeathRecapPanel.Actions recapActions)
+		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, Runnable onLostUniques,
+		DeathRecapPanel.Actions recapActions)
 	{
 		this.recapActions = recapActions;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.goalCard = new GoalCard(itemManager, onSetGoal, onPause,
 			onResetGoal);
-		this.luckOverview = new LuckOverviewCard(itemManager, sectionStates, onSetLastUniqueKc);
+		this.luckOverview = new LuckOverviewCard(itemManager, sectionStates, onSetLastUniqueKc, onLostUniques);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 

@@ -66,6 +66,7 @@ class LuckOverviewCard extends JPanel
 	 * Shown when the dry streak can't be placed: no tracked unique and no kill count entered.
 	 */
 	private final JLabel setKcLink = new JLabel("Dry streak off? Set your last unique's KC");
+	private final JLabel lostLink = new JLabel();
 	private final SectionStates states;
 	private BossDefinition boss;
 	/**
@@ -77,7 +78,7 @@ class LuckOverviewCard extends JPanel
 	/**
 	 * @param onSetLastUniqueKc asks for the kill count of your last unique from before tracking (or clears it)
 	 */
-	LuckOverviewCard(ItemManager itemManager, SectionStates states, Runnable onSetLastUniqueKc)
+	LuckOverviewCard(ItemManager itemManager, SectionStates states, Runnable onSetLastUniqueKc, Runnable onLostUniques)
 	{
 		this.states = states;
 		this.hidden = !states.isOpen(STATE_KEY, true);
@@ -126,10 +127,24 @@ class LuckOverviewCard extends JPanel
 		lastUnique.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		lastUnique.addMouseListener(clickTo(onSetLastUniqueKc));
 
+		lostLink.setFont(FontManager.getRunescapeSmallFont());
+		lostLink.setForeground(ColorScheme.BRAND_ORANGE);
+		lostLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		lostLink.setToolTipText(UiFormat.tooltip("A unique the run's reward screen showed, lost to a death before you"
+			+ " claimed, was still rolled, so luck counts it. The plugin counts those on tracked runs itself; click to"
+			+ " enter any from before tracking."));
+		lostLink.addMouseListener(clickTo(onLostUniques));
+		lostLink.setVisible(false);
+
+		JPanel links = new JPanel();
+		links.setLayout(new BoxLayout(links, BoxLayout.Y_AXIS));
+		links.setOpaque(false);
+		links.add(setKcLink);
+		links.add(lostLink);
 		JPanel bottom = new JPanel(new BorderLayout());
 		bottom.setOpaque(false);
 		bottom.add(dropRow, BorderLayout.CENTER);
-		bottom.add(setKcLink, BorderLayout.SOUTH);
+		bottom.add(links, BorderLayout.SOUTH);
 
 		body.setOpaque(false);
 		body.add(stats, BorderLayout.NORTH);
@@ -244,9 +259,14 @@ class LuckOverviewCard extends JPanel
 
 		String expected = luck.isRatesPending() ? "?"
 			: String.format(Locale.ROOT, luck.getExpected() >= 10 ? "%.1f" : "%.2f", luck.getExpected());
-		set(uniques, "Uniques", luck.getReceived() + " / " + expected, null, luck.isRatesPending()
+		String lost = luck.getLost() > 0 ? String.format(Locale.ROOT, " Includes %d lost to a death before claiming.", luck.getLost()) : "";
+		set(uniques, "Uniques", luck.getReceived() + " / " + expected, null, (luck.isRatesPending()
 			? "Uniques received. Nothing is expected until the drop rates are published."
-			: "Uniques received vs expected.");
+			: "Uniques received vs expected.") + lost);
+		int pastLost = dryness.getPastLostUniques().values().stream().mapToInt(Integer::intValue).sum();
+		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost + " (change)"
+			: "Lost a unique to a death before tracking?");
+		lostLink.setVisible(boss.isRunAtStake());
 		set(since, "Dry streak", number(dryness.getKillsSinceUnique()), null,
 			(dryness.isSinceWholeKillCount()
 				? "You haven't had a unique yet (RuneLite's Loot Tracker has none either), so this is your whole kill count"

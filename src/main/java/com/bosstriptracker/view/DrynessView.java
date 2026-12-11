@@ -113,6 +113,16 @@ public class DrynessView
 	 */
 	double anyUniqueRate;
 	int uniquesReceived;
+	/**
+	 * Of the uniques received, those a run's reward screen showed and that were lost to a death (or are still at
+	 * stake): rolled, so counted, but never claimed.
+	 */
+	int uniquesLost;
+	/**
+	 * Uniques entered as lost to a death on runs before tracking: item id to count.
+	 */
+	@Builder.Default
+	Map<Integer, Integer> pastLostUniques = Collections.emptyMap();
 	double expectedUniques;
 	List<Drop> uniques;
 	/**
@@ -160,6 +170,10 @@ public class DrynessView
 		Integer killCount;
 		long firstRecordedAt;
 		int uniquesReceived;
+		/**
+		 * Of the uniques received, those lost to a death on a run (tracked, or entered for runs before tracking).
+		 */
+		int uniquesLost;
 		double expectedUniques;
 		/**
 		 * Same order as the tracked uniques.

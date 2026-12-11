@@ -1,6 +1,7 @@
 package com.bosstriptracker.tracking;
 
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.runelite.api.Client;
@@ -64,6 +65,20 @@ public final class DoomScreen
 		{
 			return null;
 		}
+	}
+
+	/**
+	 * Everything the run holds (LOOT_CONTENTS) while the end-of-level screen is open: item id to quantity. Null if the
+	 * screen isn't open. Client thread only.
+	 */
+	public static Map<Integer, Integer> loot(Client client)
+	{
+		Widget root = client.getWidget(InterfaceID.DomEndLevelUi.UNIVERSE);
+		if (root == null || root.isHidden())
+		{
+			return null;
+		}
+		return ColosseumScreen.items(client.getWidget(InterfaceID.DomEndLevelUi.LOOT_CONTENTS));
 	}
 
 	/**

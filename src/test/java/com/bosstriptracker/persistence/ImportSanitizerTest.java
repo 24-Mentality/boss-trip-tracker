@@ -78,6 +78,22 @@ public class ImportSanitizerTest
 	 * carried and split values are dropped, and a goal that makes no sense is removed.
 	 */
 	@Test
+	public void lostUniquesAreCleaned()
+	{
+		String json = "{\"schemaVersion\": 10, \"bosses\": {\"" + MaggotKingBoss.ID + "\": {"
+			+ "\"pastLostUniques\": {\"28936\": 1, \"0\": 1, \"28939\": -2, \"28933\": 5000},"
+			+ " \"trips\": [{\"id\": \"a\", \"startedAt\": 1000, \"endedAt\": 61000,"
+			+ " \"kills\": [{\"at\": 2000, \"lostUniques\": [28936, null, -1, 0]}]}]}}}";
+		AccountHistory history = HistoryCodec.decode(gson, json).getHistory();
+
+		ImportSanitizer.sanitize(history, ImmutableSet.of(MaggotKingBoss.ID));
+
+		BossHistory boss = history.getBosses().get(MaggotKingBoss.ID);
+		assertEquals(java.util.Collections.singletonMap(28936, 1), boss.getPastLostUniques());
+		assertEquals(java.util.Collections.singletonList(28936), boss.getTrips().get(0).getKills().get(0).getLostUniques());
+	}
+
+	@Test
 	public void schema8FieldsAreCleaned()
 	{
 		String longTag = "abcdefghijklmnopqrstuvwxyz0123456789";

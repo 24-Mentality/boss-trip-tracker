@@ -7,6 +7,7 @@ import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.Splits;
 import com.bosstriptracker.view.TripView;
+import com.bosstriptracker.view.DrynessView;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -25,10 +26,12 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.Timer;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
@@ -123,7 +126,8 @@ public class TrackerPanel extends PluginPanel
 				selectTab(LIFETIME);
 			});
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
-			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions), recapActions(actions));
+			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions),
+			() -> promptLostUniques(actions), recapActions(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
 			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag, new TripCard.SplitMenu()
 			{
@@ -864,6 +868,50 @@ public class TrackerPanel extends PluginPanel
 				return choice.getStartedAt();
 			default:
 				return null;
+		}
+	}
+
+	/**
+	 * Uniques lost to a death on runs before tracking: pick one of the boss's uniques and how many, or clear them all.
+	 */
+	private void promptLostUniques(PanelActions actions)
+	{
+		if (state == null || state.getLifetime() == null || state.getLifetime().getDryness() == null)
+		{
+			return;
+		}
+		DrynessView dryness = state.getLifetime().getDryness();
+		List<DrynessView.Drop> drops = dryness.getUniques();
+		if (drops == null || drops.isEmpty())
+		{
+			return;
+		}
+		StringBuilder entered = new StringBuilder();
+		dryness.getPastLostUniques().forEach((itemId, count) ->
+		{
+			String name = drops.stream().filter(d -> d.getItemId() == itemId).map(DrynessView.Drop::getName).findFirst()
+				.orElse("Item " + itemId);
+			entered.append(entered.length() == 0 ? "" : ", ").append(count).append(" x ").append(name);
+		});
+		JComboBox<String> item = new JComboBox<>(drops.stream().map(DrynessView.Drop::getName).toArray(String[]::new));
+		JSpinner count = new JSpinner(new SpinnerNumberModel(1, 1, 50, 1));
+		JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
+		form.add(new JLabel("<html>A unique a run's reward screen showed and a death took before you claimed was still"
+			+ " rolled, so luck counts it.<br>Tracked runs are counted on their own; add any from before tracking.<br><br>"
+			+ (entered.length() == 0 ? "None entered yet." : "Entered: " + entered + ".") + "</html>"));
+		form.add(item);
+		form.add(count);
+		String[] options = dryness.getPastLostUniques().isEmpty() ? new String[]{"Add", "Cancel"}
+			: new String[]{"Add", "Clear all", "Cancel"};
+		int choice = JOptionPane.showOptionDialog(this, form, "Uniques lost to a death", JOptionPane.DEFAULT_OPTION,
+			JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+		if (choice == 0)
+		{
+			actions.addPastLostUnique(drops.get(item.getSelectedIndex()).getItemId(), (Integer) count.getValue());
+		}
+		else if (choice == 1 && options.length == 3)
+		{
+			actions.clearPastLostUniques();
 		}
 	}
 

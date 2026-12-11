@@ -51,11 +51,16 @@ class LuckSummary
 	 * Each unique with its received and expected count, from the same source.
 	 */
 	List<DrynessView.Drop> uniques;
+	/**
+	 * Of the uniques received, those a run's reward screen showed and a death took.
+	 */
+	int lost;
 
 	static LuckSummary of(DrynessView dryness)
 	{
 		DrynessView.AllTime allTime = dryness.getAllTime();
 		int received = allTime != null ? allTime.getUniquesReceived() : dryness.getUniquesReceived();
+		int lost = allTime != null ? allTime.getUniquesLost() : dryness.getUniquesLost();
 		double expected = allTime != null ? allTime.getExpectedUniques() : dryness.getExpectedUniques();
 		int basisKills = allTime != null ? allTime.getLootKills() : dryness.getLuckKills();
 		Map<Double, Integer> chances = allTime != null ? allTime.getUniqueChances() : dryness.getUniqueChances();
@@ -73,7 +78,7 @@ class LuckSummary
 			: LuckTier.of(atMost, atLeast, expected, dryness.getMinExpectedForRuck());
 		return new LuckSummary(received, expected, basisKills, allTime != null, atMost, atLeast,
 			1 - LuckOdds.atMost(chances, 0), rate, tier, dryness.isLuckApproximate(), dryness.isRatesPending(),
-			dryness.getWords(), allTime != null ? allTime.getUniques() : dryness.getUniques());
+			dryness.getWords(), allTime != null ? allTime.getUniques() : dryness.getUniques(), lost);
 	}
 
 	/**
@@ -109,6 +114,12 @@ class LuckSummary
 		if (approximate)
 		{
 			help.append("\n\nApproximate: your chance is taken as an equal share of the team's, with no deaths.");
+		}
+		if (lost > 0)
+		{
+			help.append("\n\nIncludes ").append(lost).append(lost == 1 ? " unique" : " uniques")
+				.append(" the run's reward screen showed and a death took before you claimed: the drop was rolled, so luck"
+					+ " counts it. The Collection Log doesn't.");
 		}
 		return UiFormat.tooltip(help.toString());
 	}

@@ -89,6 +89,11 @@ public final class ImportSanitizer
 				}
 				dropped += sanitize(trip);
 			}
+			if (boss.getPastLostUniques() != null)
+			{
+				boss.getPastLostUniques().entrySet().removeIf(lost -> lost.getKey() == null || lost.getKey() <= 0 || lost.getValue() == null
+					|| lost.getValue() <= 0 || lost.getValue() > 1000);
+			}
 			CollectionLogSnapshot log = boss.getCollectionLog();
 			if (log != null && log.getMissing() != null)
 			{
@@ -157,6 +162,10 @@ public final class ImportSanitizer
 			if (kill.getPartySize() != null && (kill.getPartySize() < 1 || kill.getPartySize() > MAX_PARTY_SIZE))
 			{
 				kill.setPartySize(null);
+			}
+			if (kill.getLostUniques() != null)
+			{
+				kill.getLostUniques().removeIf(id -> id == null || id <= 0);
 			}
 			if (kill.getLootShare() != null && !(kill.getLootShare() > 0 && kill.getLootShare() <= 1))
 			{

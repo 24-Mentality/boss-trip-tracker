@@ -41,7 +41,7 @@ public class HistoryStore
 	/**
 	 * Folders from schemas before this one are copied aside whole before their first write (see backUpFolder).
 	 */
-	static final int FOLDER_BACKUP_BEFORE = 9;
+	static final int FOLDER_BACKUP_BEFORE = 10;
 	private static final DateTimeFormatter BACKUP_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 	static final int KEPT_BACKUPS = 3;
 	/**
@@ -403,7 +403,7 @@ public class HistoryStore
 	}
 
 	/**
-	 * Schemas 8 and 9 add fields to trips and kills, so month files are written with data an older build doesn't know. Before a
+	 * Schemas 8, 9 and 10 add fields to trips, kills and bosses, so month files are written with data an older build doesn't know. Before a
 	 * folder from an earlier schema is first written, all of it is copied beside it as "history-N.vM-backup" (not
 	 * inside it: every subfolder there is a boss), read back, and its trips counted against the ones just loaded.
 	 * Done once: an existing backup is left alone.

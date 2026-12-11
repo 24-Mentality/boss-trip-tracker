@@ -198,6 +198,9 @@ public class HistoryLayoutTest
 		// Schema 9
 		kill.setLootShare(0.32);
 		kill.setMvp(true);
+		// Schema 10
+		kill.setLostUniques(new java.util.ArrayList<>(Collections.singletonList(28936)));
+		boss.setPastLostUniques(new LinkedHashMap<>(Map.of(28939, 1)));
 		DeathRecord death = new DeathRecord();
 		death.setAt(trip.getStartedAt() + 1000);
 		death.setAttemptSupplyCost(54_321L);
@@ -239,6 +242,9 @@ public class HistoryLayoutTest
 		assertEquals(1, same.getKills().get(0).teamDrops().size());
 		assertEquals(0.32, same.getKills().get(0).getLootShare(), 1e-12);
 		assertEquals(Boolean.TRUE, same.getKills().get(0).getMvp());
+		assertEquals(Collections.singletonList(28936), same.getKills().get(0).getLostUniques());
+		assertEquals(Integer.valueOf(1), loaded.getBosses().get(MaggotKingBoss.ID).getPastLostUniques().get(28939));
+		assertEquals(Collections.singletonList(28936), trip.copy().getKills().get(0).getLostUniques());
 		assertEquals(250_000_000, loaded.getProfitGoal().getTargetGp());
 	}
 

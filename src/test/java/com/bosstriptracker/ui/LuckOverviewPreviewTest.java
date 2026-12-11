@@ -99,6 +99,8 @@ public class LuckOverviewPreviewTest
 		{
 			LuckOverviewCard card = new LuckOverviewCard(null, new SectionStates("", saved -> { }), () ->
 			{
+			}, () ->
+			{
 			});
 			card.update(dryness, boss);
 			placeholderIcons(card);

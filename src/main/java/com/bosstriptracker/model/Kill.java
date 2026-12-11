@@ -52,6 +52,12 @@ public class Kill
 	 * stored. Added in schema 9.
 	 */
 	private Boolean mvp;
+	/**
+	 * Uniques the run's reward screen showed for this wave or level (the Fortis Colosseum's between-waves screen, the
+	 * Doom of Mokhaiotl's end-of-level screen) that weren't claimed: lost to a death, or still at stake while the run
+	 * is open. Item ids, one per item. They were rolled, so luck counts them. Null for none. Added in schema 10.
+	 */
+	private List<Integer> lostUniques;
 
 	/**
 	 * @return teammates' uniques, never null (and not to be changed: use {@link #setTeamDrops})
@@ -76,6 +82,7 @@ public class Kill
 		copy.teamDrops = teamDrops == null ? null : copies(teamDrops);
 		copy.lootShare = lootShare;
 		copy.mvp = mvp;
+		copy.lostUniques = lostUniques == null ? null : new ArrayList<>(lostUniques);
 		return copy;
 	}
 

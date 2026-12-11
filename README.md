@@ -543,7 +543,8 @@ level's own rates (Mokhaiotl cloth from level 2, Eye of Ayak from 3, Avernic tre
 from 6, rarer the shallower the level, "deep" from level 9) and is marked approximate. Open the
 scoreboard in the lobby once and luck counts each level's completions from it, at that level's
 rates, plus the levels tracked since. Until then, RuneLite's record counts claims rather than
-levels, so each past claim is taken as a 7-level run. No
+levels, so each past claim is taken as a 7-level run. A unique the end-of-level screen showed
+and a death took counts as received for luck, as at the Colosseum. No
 kill-count message was seen, so there is no Chat Commands key. While a run is open, the Trip
 tab shows **Estimated loot**: what the run holds (the value on the burrow's end-of-level
 screen), the next wave's average loot, and what you'd have by wave 8 (past wave 8, one
@@ -591,6 +592,9 @@ approximate. Open the scoreboard by the lobby's entrance (View-stats) once and l
 "Waves Completed", shared out across waves like your tracked runs (the board has only the
 total), plus the waves tracked since; waves in runs lost to a death count, as on the board.
 Until then, RuneLite's record counts claims, so each past claim is taken as a full 12-wave run.
+A unique the between-waves screen showed and a death took before you claimed still counts as
+received for luck (the drop was rolled), though the Collection Log never has it; the Luck card's
+"Lost a unique to a death before tracking?" link adds ones from before tracking.
 Chat Commands' "sol heredit" count is wave-12 completions. Not seen in game yet: a claim, a
 unique, wave 12.
 

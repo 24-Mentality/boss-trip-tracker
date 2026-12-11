@@ -1,7 +1,9 @@
 package com.bosstriptracker.tracking;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.runelite.api.Client;
@@ -112,6 +114,48 @@ public final class ColosseumScreen
 		return parse(texts(client.getWidget(InterfaceID.ColosseumIntermission2.FRAME)),
 			texts(client.getWidget(InterfaceID.ColosseumIntermission2.LEFT)),
 			nextValue == null || nextValue.isHidden() ? null : nextValue.getText());
+	}
+
+	/**
+	 * The last wave's loot ("Last wave:", LEFT_LOOT) while the screen is open: item id to quantity. Null if the screen
+	 * isn't open. Client thread only.
+	 */
+	public static Map<Integer, Integer> lastWaveItems(Client client)
+	{
+		Widget root = client.getWidget(InterfaceID.ColosseumIntermission2.INFINITY);
+		if (root == null || root.isHidden())
+		{
+			return null;
+		}
+		return items(client.getWidget(InterfaceID.ColosseumIntermission2.LEFT_LOOT));
+	}
+
+	/**
+	 * The items shown in a widget's children: item id to quantity (the diagnostic logs show them as the children of
+	 * the loot component, e.g. "8.0" to "8.x").
+	 */
+	static Map<Integer, Integer> items(Widget widget)
+	{
+		Map<Integer, Integer> items = new LinkedHashMap<>();
+		if (widget == null || widget.isHidden())
+		{
+			return items;
+		}
+		for (Widget[] children : new Widget[][]{widget.getDynamicChildren(), widget.getStaticChildren()})
+		{
+			if (children == null)
+			{
+				continue;
+			}
+			for (Widget child : children)
+			{
+				if (child != null && !child.isHidden() && child.getItemId() > 0 && child.getItemQuantity() > 0)
+				{
+					items.merge(child.getItemId(), child.getItemQuantity(), Integer::sum);
+				}
+			}
+		}
+		return items;
 	}
 
 	/**

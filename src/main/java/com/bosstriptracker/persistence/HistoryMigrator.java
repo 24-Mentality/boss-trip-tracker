@@ -54,7 +54,9 @@ public final class HistoryMigrator
 		// a backup before the folder is first written at 7).
 		// 7 to 8 adds optional fields that are absent from older files and left out of the file while empty
 		// (HistoryStore copies the whole schema 7 folder aside before the folder is first written at 8). 8 to 9 does
-		// the same for two optional kill fields (Kill.lootShare and mvp), copying the schema 8 folder aside first
+		// the same for two optional kill fields (Kill.lootShare and mvp), copying the schema 8 folder aside first. 9 to 10
+		// does the same for uniques lost to a death (Kill.lostUniques, BossHistory.pastLostUniques), copying the schema 9
+		// folder aside first
 		if (from < AccountHistory.CURRENT_SCHEMA_VERSION || !root.has("schemaVersion"))
 		{
 			root.addProperty("schemaVersion", Math.max(from, AccountHistory.CURRENT_SCHEMA_VERSION));
