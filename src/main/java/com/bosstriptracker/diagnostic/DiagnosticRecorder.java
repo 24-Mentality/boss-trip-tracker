@@ -133,7 +133,7 @@ public class DiagnosticRecorder
 		"Vardorvis", "Duke Sucellus", "Whisperer", "Odd Figure", "Leviathan",
 		// Planned diagnostic runs: Vorkath (and his spawn), the Phantom Muspah, the Doom of Mokhaiotl, Nex and her minions
 		"Vorkath", "Zombified Spawn", "Muspah", "Mokhaiotl", "Doom", "Nex", "Fumus", "Umbra", "Cruor", "Glacies",
-		// Yama (planned): the boss, his Judge and voidflares, and the entrance's NPCs share the name
+		// Yama: the boss, his Judge and voidflares, and the entrance's NPCs share the name
 		"Yama", "Voidflare"};
 
 	/**
@@ -346,11 +346,15 @@ public class DiagnosticRecorder
 
 	/**
 	 * The screens a run's rewards are shown on before they're claimed: the Colosseum's between-waves screen (this
-	 * wave's loot and the next one's), its reward screens and chest, and the Doom's end-of-level screen.
+	 * wave's loot and the next one's), its reward screens and chest, and the Doom's end-of-level screen; each group with
+	 * its root component.
 	 */
-	private static final Set<Integer> REWARD_SCREENS = ImmutableSet.of(InterfaceID.COLOSSEUM_INTERMISSION_2,
-		InterfaceID.COLOSSEUM_REWARD, InterfaceID.COLOSSEUM_REWARD_CHEST, InterfaceID.COLOSSEUM_REWARD_CHEST_2,
-		InterfaceID.DOM_END_LEVEL_UI);
+	private static final Map<Integer, Integer> REWARD_SCREENS = ImmutableMap.of(
+		InterfaceID.COLOSSEUM_INTERMISSION_2, InterfaceID.ColosseumIntermission2.INFINITY,
+		InterfaceID.COLOSSEUM_REWARD, InterfaceID.ColosseumReward.FRAME,
+		InterfaceID.COLOSSEUM_REWARD_CHEST, InterfaceID.ColosseumRewardChest.UNIVERSE,
+		InterfaceID.COLOSSEUM_REWARD_CHEST_2, InterfaceID.ColosseumRewardChest2.INFINITY,
+		InterfaceID.DOM_END_LEVEL_UI, InterfaceID.DomEndLevelUi.UNIVERSE);
 	/**
 	 * What each open reward screen held when last written, so a screen is written once and again only when it changes.
 	 */
@@ -359,7 +363,7 @@ public class DiagnosticRecorder
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
-		if (enabled && REWARD_SCREENS.contains(event.getGroupId()))
+		if (enabled && REWARD_SCREENS.containsKey(event.getGroupId()))
 		{
 			record("SCREEN", "opened group=" + event.getGroupId());
 		}
@@ -371,9 +375,10 @@ public class DiagnosticRecorder
 	 */
 	private void recordRewardScreens()
 	{
-		for (int group : REWARD_SCREENS)
+		for (Map.Entry<Integer, Integer> screen : REWARD_SCREENS.entrySet())
 		{
-			Widget root = client.getWidget(group, 0);
+			int group = screen.getKey();
+			Widget root = client.getWidget(screen.getValue());
 			if (root == null || root.isHidden())
 			{
 				rewardScreens.remove(group);
