@@ -477,6 +477,59 @@ public class SupplyAccountingTest
 		assertTrue(change.removed.isEmpty());
 	}
 
+	/**
+	 * The Eldritch orb used on a Nightmare staff in the Colosseum's lobby (2026-12-11): the orb went into the Eldritch
+	 * Nightmare staff, so it isn't a 73M supply; the staff made is worth what went in, so nothing is used.
+	 */
+	@Test
+	public void gearMadeByUsingOneItemOnAnotherIsAConversion()
+	{
+		items.item(ItemID.ELDRITCH_ORB, "Eldritch orb", 73_280_924)
+			.gear(ItemID.NIGHTMARE_STAFF, "Nightmare staff", 3_000_000)
+			.gear(ItemID.NIGHTMARE_STAFF_ELDRITCH, "Eldritch nightmare staff", 76_500_000);
+		clicks.add(100, "Use", ItemID.ELDRITCH_ORB);
+		clicks.add(101, "Use", ItemID.NIGHTMARE_STAFF);
+		clicks.add(101, "Drink", ItemID._4DOSEPRAYERRESTORE);
+		SupplyAccounting.Change change = change(ImmutableMap.of(ItemID.ELDRITCH_ORB, -1L, ItemID.NIGHTMARE_STAFF, -1L,
+			ItemID.NIGHTMARE_STAFF_ELDRITCH, 1L, ItemID._4DOSEPRAYERRESTORE, -1L, ItemID._3DOSEPRAYERRESTORE, 1L));
+		accounting.removeConversions(change, clicks, 102, Collections.emptySet());
+		assertEquals(ImmutableMap.of(ItemID._4DOSEPRAYERRESTORE, 1L), change.removed);
+		assertTrue(change.usedInConversions.isEmpty());
+		assertFalse(change.gained.containsKey(ItemID.NIGHTMARE_STAFF_ELDRITCH));
+	}
+
+	/**
+	 * Charging a dragonfire ward with bottled dragonbreath: the ward is worth no more charged, so the dragonbreath is
+	 * still a cost, at the difference.
+	 */
+	@Test
+	public void aChargeUsedOnGearStillCostsWhatTheGearDidntGain()
+	{
+		items.item(ItemID.BOTTLED_DRAGONBREATH, "Bottled dragonbreath", 40_000)
+			.gear(ItemID.DRAGONFIRE_WARD_UNCHARGED, "Dragonfire ward (uncharged)", 5_000_000)
+			.gear(ItemID.DRAGONFIRE_WARD, "Dragonfire ward", 5_010_000);
+		clicks.add(426, "Use", ItemID.DRAGONFIRE_WARD_UNCHARGED);
+		SupplyAccounting.Change change = change(ImmutableMap.of(ItemID.BOTTLED_DRAGONBREATH, -1L,
+			ItemID.DRAGONFIRE_WARD_UNCHARGED, -1L, ItemID.DRAGONFIRE_WARD, 1L));
+		accounting.removeConversions(change, clicks, 427, Collections.emptySet());
+		assertTrue(change.removed.isEmpty());
+		assertEquals(1, change.usedInConversions.size());
+		assertEquals(30_000, change.usedInConversions.get(0).totalValue());
+	}
+
+	/**
+	 * Without a Use click, an item gone next to new gear (loot picked up as a potion is drunk) is no conversion.
+	 */
+	@Test
+	public void newGearWithoutAUseClickConvertsNothing()
+	{
+		items.item(ItemID.ELDRITCH_ORB, "Eldritch orb", 73_280_924)
+			.gear(ItemID.NIGHTMARE_STAFF_ELDRITCH, "Eldritch nightmare staff", 76_500_000);
+		SupplyAccounting.Change change = change(ImmutableMap.of(ItemID.ELDRITCH_ORB, -1L, ItemID.NIGHTMARE_STAFF_ELDRITCH, 1L));
+		accounting.removeConversions(change, clicks, 50, Collections.emptySet());
+		assertEquals(ImmutableMap.of(ItemID.ELDRITCH_ORB, 1L), change.removed);
+	}
+
 	@Test
 	public void droppedSuppliesArentJunkWhilePricesAreMissing()
 	{

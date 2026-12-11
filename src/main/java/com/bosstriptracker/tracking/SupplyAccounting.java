@@ -36,6 +36,11 @@ class SupplyAccounting
 	static final String OPTION_EAT = "Eat";
 	static final String OPTION_DRINK = "Drink";
 	static final String OPTION_WIELD = "Wield";
+	static final String OPTION_USE = "Use";
+	/**
+	 * Using one item on another can open a confirmation before the items change, so this long after the click.
+	 */
+	static final int USE_TICKS = 10;
 	/**
 	 * Menu options that put charges into an item. "Use" (item on item) is the game's option; "Load" and "Add" are
 	 * unverified.
@@ -201,6 +206,8 @@ class SupplyAccounting
 			change.removed.keySet().removeAll(RECHARGE_ITEMS);
 		}
 
+		assemble(change, clicks, tick);
+
 		boolean gearChanged = false;
 		for (Iterator<Integer> it = change.removed.keySet().iterator(); it.hasNext(); )
 		{
@@ -218,6 +225,75 @@ class SupplyAccounting
 		}
 
 		splitFood(change, clicks, tick);
+	}
+
+	/**
+	 * Using one item on another to make a piece of gear (an Eldritch orb on a Nightmare staff, bottled dragonbreath on a
+	 * dragonfire ward): the inputs went into the gear, so they cost only what they were worth beyond the gear made (a
+	 * conversion, as for split food). Nothing eaten or drunk in the same ticks is counted as an input.
+	 */
+	private void assemble(Change change, RecentClicks clicks, int tick)
+	{
+		boolean used = false;
+		Set<Integer> consumed = new HashSet<>();
+		for (RecentClicks.Click click : clicks.all())
+		{
+			if (OPTION_USE.equals(click.option) && tick - click.tick <= USE_TICKS)
+			{
+				used = true;
+			}
+			if ((OPTION_EAT.equals(click.option) || OPTION_DRINK.equals(click.option)) && tick - click.tick <= RecentClicks.MATCH_TICKS)
+			{
+				consumed.add(click.itemId);
+			}
+		}
+		if (!used)
+		{
+			return;
+		}
+		long made = 0;
+		boolean madeGear = false;
+		for (Map.Entry<Integer, Long> e : change.gained.entrySet())
+		{
+			if (isGear(e.getKey()))
+			{
+				madeGear = true;
+				made += items.price(e.getKey()) * e.getValue();
+			}
+		}
+		if (!madeGear)
+		{
+			return;
+		}
+		long inputs = 0;
+		Integer main = null;
+		long mainValue = -1;
+		for (Map.Entry<Integer, Long> e : change.removed.entrySet())
+		{
+			if (consumed.contains(e.getKey()))
+			{
+				continue;
+			}
+			long value = items.price(e.getKey()) * e.getValue();
+			inputs += value;
+			if (!isGear(e.getKey()) && value > mainValue)
+			{
+				main = e.getKey();
+				mainValue = value;
+			}
+		}
+		if (main == null)
+		{
+			// Only gear went in: the gear rule covers it
+			return;
+		}
+		change.removed.keySet().removeIf(id -> !isGear(id) && !consumed.contains(id));
+		change.gained.keySet().removeIf(this::isGear);
+		long cost = Math.max(0, inputs - made);
+		if (cost > 0)
+		{
+			change.usedInConversions.add(new ItemEntry(main, 1, cost));
+		}
 	}
 
 	/**
