@@ -22,6 +22,10 @@ default:
   <img src="docs/overlay-goal.png" alt="The overlay box with a kill goal bar" width="258">
 </p>
 
+Share cards copy to the clipboard for Discord and save to RuneLite's screenshots folder:
+
+<img src="docs/share-card.png" alt="A share card for the Maggot King" width="380">
+
 ## Features
 
 - **Net profit per trip:** loot minus potions, food, runes, ammo, charges (scythe, blowpipe,
