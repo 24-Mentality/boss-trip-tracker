@@ -31,7 +31,7 @@ public class YamaBossTest
 		assertNull(registry.forBossNpc(NpcID.YAMA_THRONE_OCCUPIED));
 		assertNull(registry.forBossNpc(NpcID.YAMA_JUDGE_OF_YAMA));
 		assertTrue(boss.isLootEvent("Yama", LootRecordType.NPC, "Yama"));
-		assertTrue(boss.isBeta());
+		assertFalse(boss.isBeta());
 	}
 
 	@Test

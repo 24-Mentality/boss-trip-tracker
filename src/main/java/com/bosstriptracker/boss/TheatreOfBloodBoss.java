@@ -127,6 +127,8 @@ public final class TheatreOfBloodBoss extends TableBoss
 		.id(ID)
 		.displayName("Theatre of Blood")
 		.iconItemId(ItemID.VERZIKPET)
+		// No tracked raid has been checked against the game yet (one diagnostic raid, 2026-09-29)
+		.beta(true)
 		.nameNpcId(NpcID.TOB_MAIDEN_100)
 		.bossNpcIds(BOSS_NPCS)
 		// Entry Mode raids have no purples: they only show under All

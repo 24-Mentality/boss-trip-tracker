@@ -81,7 +81,6 @@ public final class YamaBoss extends TableBoss
 		.id(ID)
 		.displayName("Yama")
 		.iconItemId(ItemID.YAMAPET)
-		.beta(true)
 		.nameNpcId(NpcID.YAMA)
 		// Only the fighting Yama: the one on the throne (YAMA_THRONE_OCCUPIED) shares his name but reappears after
 		// every kill, and the Judge of Yama appearing mid-fight mustn't restart the clock

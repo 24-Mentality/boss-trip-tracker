@@ -72,8 +72,8 @@ of Blood (Entry, Normal and Hard Mode) and the Fractured Archive (trips, deaths,
 supplies; luck once Jagex publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta:** the Fractured Archive, the Fortis Colosseum and Yama are marked **beta** in the dropdown, and
-so is the Theatre of Blood's Hard Mode chip. They were built from game logs and the OSRS Wiki and
+**Beta:** the Fortis Colosseum and the raids (the Theatre of Blood and the Fractured Archive) are
+marked **beta** in the dropdown. They were built from game logs and the OSRS Wiki and
 haven't been checked through a whole completed raid, run or tracked trip in game yet, so their tracking and
 numbers may be off.
 If something looks wrong at any boss, please open an issue.
@@ -424,7 +424,7 @@ Nothing is tracked on Leagues, Deadman, beta or tournament worlds, which RuneLit
 separate records for. You've left a boss's area after about 2 seconds outside it (3 game
 ticks), so a moment between rooms doesn't end a trip; the trip ends from when you stepped out.
 
-For the Theatre of Blood: a trip is one raid, from entering the Theatre until you're back
+For the Theatre of Blood (beta): a trip is one raid, from entering the Theatre until you're back
 in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging out).
 
 - A completed raid counts from the game's completion-count message, with its mode, the team
@@ -534,7 +534,7 @@ puts your items in a gravestone outside the instance, with the fee estimated at 
 the Forgotten Four. Luck: Venator shard 1/100; Muphin 1/2,500; the Ancient icon and Frozen
 cache are tertiaries. Ancient essence is loot.
 
-For Yama (beta): a trip runs from entering his domain (Travel on the Voice of Yama) until you
+For Yama: a trip runs from entering his domain (Travel on the Voice of Yama) until you
 leave or die; the Chasm of Fire outside is the waiting area. The game calls kills "successes",
 and those are read as kills. The kill timer starts 3 ticks after Yama appears, which matched the
 game's clock on both logged kills. Dying is always dangerous: items go to a grave by the Voice of
