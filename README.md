@@ -8,11 +8,19 @@ measures your uniques against the drop rates, trip by trip and all-time.
 
 No combat or mechanic help of any kind: it only tracks loot, supplies, costs, time and luck.
 
-<!-- Screenshots to add: docs/panel.png (the side panel on a trip) and docs/share-card.png.
-     The two lines below go live once the images are in the repo.
-![The side panel during a trip](docs/panel.png)
-![A share card](docs/share-card.png)
--->
+<p>
+  <img src="docs/panel-trip.png" alt="The Trip tab during a Fortis Colosseum run" width="240">
+  <img src="docs/panel-history.png" alt="The History tab: waves by week, profit per trip and recent trips" width="240">
+  <img src="docs/panel-lifetime.png" alt="The Lifetime tab: totals, drop chances and all-time loot" width="240">
+</p>
+
+The one thing it can draw on the game screen is an optional box with your own trip numbers, off by
+default:
+
+<p>
+  <img src="docs/overlay.png" alt="The overlay box: trip time, wave time and waves" width="258">
+  <img src="docs/overlay-goal.png" alt="The overlay box with a kill goal bar" width="258">
+</p>
 
 ## Features
 
