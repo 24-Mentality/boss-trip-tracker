@@ -4,6 +4,7 @@ import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.model.AllTimeCounts;
 import com.bosstriptracker.model.CollectionLogSnapshot;
 import com.bosstriptracker.model.Kill;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -112,19 +113,34 @@ public final class ScoreboardCounts
 		{
 			return counts;
 		}
-		Map<String, Integer> byVariant = boss.pastKillsByVariant(log.getCounts());
 		Integer readAtSeconds = log.getCounts().get(READ_AT);
-		if (byVariant.isEmpty() || readAtSeconds == null)
+		if (readAtSeconds == null)
 		{
 			return counts;
 		}
 		long readAt = readAtSeconds * 1000L;
-		Map<String, Integer> variants = new LinkedHashMap<>(byVariant);
+		List<Kill> before = new ArrayList<>();
+		List<Kill> since = new ArrayList<>();
 		for (Kill kill : tracked)
 		{
-			if (kill.getEndedAt() > readAt && boss.countsForLuck(kill) && variants.containsKey(kill.getVariant()))
+			if (boss.countsForLuck(kill))
 			{
-				variants.merge(kill.getVariant(), 1, Integer::sum);
+				(kill.getEndedAt() > readAt ? since : before).add(kill);
+			}
+		}
+		Map<String, Integer> byVariant = boss.pastKillsByVariant(log.getCounts(), before);
+		if (byVariant.isEmpty())
+		{
+			return counts;
+		}
+		Map<String, Integer> variants = new LinkedHashMap<>(byVariant);
+		for (Kill kill : since)
+		{
+			// Counted at its own variant's rate when the boss has one for it
+			String variant = kill.getVariant();
+			if (variant != null && variant.equals(boss.pastKillContext(variant, 1).getVariant()))
+			{
+				variants.merge(variant, 1, Integer::sum);
 			}
 		}
 		int total = variants.values().stream().mapToInt(Integer::intValue).sum();

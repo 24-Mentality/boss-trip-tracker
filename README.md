@@ -587,7 +587,10 @@ It's an average: most of the uniques' share comes from rare, costly drops, so a 
 run brings less. It assumes you clear wave 12; it's never counted as loot and isn't on share
 cards.
 Luck uses each wave's own rates (uniques from wave 4, Smol heredit on wave 12) and is marked
-approximate; RuneLite's record counts claims, so each past claim is taken as a full 12-wave run.
+approximate. Open the scoreboard by the lobby's entrance (View-stats) once and luck counts its
+"Waves Completed", shared out across waves like your tracked runs (the board has only the
+total), plus the waves tracked since; waves in runs lost to a death count, as on the board.
+Until then, RuneLite's record counts claims, so each past claim is taken as a full 12-wave run.
 Chat Commands' "sol heredit" count is wave-12 completions. Not seen in game yet: a claim, a
 unique, wave 12.
 

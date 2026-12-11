@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
+import com.bosstriptracker.boss.FortisColosseumBoss;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.model.AllTimeCounts;
@@ -120,6 +121,32 @@ public class ScoreboardCountsTest
 		assertEquals(10, kept.size());
 		assertFalse(kept.containsKey("Total delves"));
 		assertTrue(ScoreboardCounts.kept(doom, page).isEmpty());
+	}
+
+	@Test
+	public void theColosseumsWavesAreSharedOutLikeTheTrackedRuns()
+	{
+		BossDefinition colosseum = registry.byId(FortisColosseumBoss.ID);
+		Map<String, Integer> counts = new LinkedHashMap<>();
+		// The user's board of 2026-12-11: "Waves Completed" 1,039
+		counts.put(FortisColosseumBoss.SCOREBOARD_WAVES, 1039);
+		counts.put(ScoreboardCounts.READ_AT, 1_000_000);
+		CollectionLogSnapshot log = new CollectionLogSnapshot();
+		log.setCounts(counts);
+
+		// Two runs tracked before the read, to waves 3 and 1; one wave tracked since
+		AllTimeCounts shared = ScoreboardCounts.apply(null, colosseum, log, Arrays.asList(kill("wave1", 1L), kill("wave2", 2L),
+			kill("wave3", 3L), kill("wave1", 4L), kill("wave4", 2_000_000_000L)));
+		assertEquals(Integer.valueOf(519), shared.getVariantKillCounts().get("wave1"));
+		assertEquals(Integer.valueOf(260), shared.getVariantKillCounts().get("wave2"));
+		assertEquals(Integer.valueOf(260), shared.getVariantKillCounts().get("wave3"));
+		assertEquals(Integer.valueOf(1), shared.getVariantKillCounts().get("wave4"));
+		assertEquals(1040, shared.getLootKills());
+		assertEquals("wave7", colosseum.pastKillContext("wave7", 1).getVariant());
+
+		// None tracked: the full-run average
+		AllTimeCounts average = ScoreboardCounts.apply(null, colosseum, log, Collections.emptyList());
+		assertEquals(Collections.singletonMap(FortisColosseumBoss.PAST_RUN, 1039), average.getVariantKillCounts());
 	}
 
 	private static Map<String, Integer> board(int... levels)

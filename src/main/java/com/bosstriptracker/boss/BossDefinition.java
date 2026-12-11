@@ -776,8 +776,11 @@ public abstract class BossDefinition
 	/**
 	 * Past kills by variant from the saved page and scoreboard counts, each counted at its variant's rate
 	 * ({@link #pastKillContext}) instead of an average. Empty when the counts don't give them.
+	 *
+	 * @param counts      the saved page and scoreboard counts
+	 * @param trackedRead the tracked kills that the scoreboard's counts already hold (those before it was read)
 	 */
-	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts)
+	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead)
 	{
 		return Collections.emptyMap();
 	}

@@ -1,9 +1,12 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.tracking.ChatPatterns;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,6 +14,7 @@ import java.util.function.IntToLongFunction;
 import java.util.function.IntUnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.http.api.loottracker.LootRecordType;
@@ -494,10 +498,103 @@ public final class FortisColosseumBoss extends TableBoss
 			ifYouFinish(atStake, unitsDone, nextUnitShown, price), note);
 	}
 
+	/**
+	 * A wave's variant ("wave1" to "wave12") is counted at that wave's rates; anything else is a past wave of unknown
+	 * number.
+	 */
 	@Override
 	public KillContext pastKillContext(String variant, int pastTeamSize)
 	{
-		return new KillContext(PAST_RUN, null);
+		return new KillContext(waveOf(variant) > 0 ? variant : PAST_RUN, null);
+	}
+
+	/**
+	 * The scoreboard by the lobby's entrance ("View-stats" on the Colosseum scoreboard, interface 867): "Waves Completed"
+	 * (1,039 on the user's board, 2026-12-11; with "Sol Heredit Killcount", "Deaths" and "Best Time" beside it). It
+	 * counts every wave completed, runs lost to a death included, as this plugin's tracked waves do.
+	 */
+	public static final String SCOREBOARD_WAVES = "Scoreboard waves";
+
+	@Override
+	public int getScoreboardGroup()
+	{
+		return InterfaceID.COLOSSEUM_SCOREBOARD;
+	}
+
+	@Override
+	public Map<String, Integer> getScoreboardCounts()
+	{
+		return Collections.singletonMap(SCOREBOARD_WAVES, InterfaceID.ColosseumScoreboard.PKC2_CONTENT);
+	}
+
+	/**
+	 * The board's waves completed, which it doesn't split by wave: shared out like the tracked waves it already holds
+	 * (most runs end early, so the first waves are the most done), or at the full-run average with none tracked.
+	 */
+	@Override
+	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead)
+	{
+		Integer waves = counts.get(SCOREBOARD_WAVES);
+		if (waves == null)
+		{
+			return Collections.emptyMap();
+		}
+		int[] tracked = new int[WAVES + 1];
+		int total = 0;
+		for (Kill kill : trackedRead)
+		{
+			int wave = waveOf(kill.getVariant());
+			if (wave > 0)
+			{
+				tracked[wave]++;
+				total++;
+			}
+		}
+		if (total == 0)
+		{
+			return Collections.singletonMap(PAST_RUN, waves);
+		}
+		return share(waves, tracked, total);
+	}
+
+	/**
+	 * {@code waves} split in proportion to {@code tracked} (by wave, index 1 to 12), rounded so the parts add up.
+	 */
+	static Map<String, Integer> share(int waves, int[] tracked, int total)
+	{
+		int[] parts = new int[WAVES + 1];
+		double[] remainders = new double[WAVES + 1];
+		int given = 0;
+		for (int wave = 1; wave <= WAVES; wave++)
+		{
+			double exact = (double) waves * tracked[wave] / total;
+			parts[wave] = (int) Math.floor(exact);
+			remainders[wave] = exact - parts[wave];
+			given += parts[wave];
+		}
+		while (given < waves)
+		{
+			int best = 1;
+			for (int wave = 2; wave <= WAVES; wave++)
+			{
+				if (remainders[wave] > remainders[best])
+				{
+					best = wave;
+				}
+			}
+			parts[best]++;
+			remainders[best] = -1;
+			given++;
+		}
+		Map<String, Integer> byWave = new LinkedHashMap<>();
+		for (int wave = 1; wave <= WAVES; wave++)
+		{
+			if (parts[wave] > 0)
+			{
+				byWave.put(variantFor(wave), parts[wave]);
+			}
+		}
+		return byWave;
 	}
 
 	/**
@@ -529,8 +626,11 @@ public final class FortisColosseumBoss extends TableBoss
 	public String getLuckNote()
 	{
 		return "Each wave completed has its own rates: uniques from wave 4, more likely every wave, and Smol heredit on "
-			+ "wave 12. RuneLite's record counts claims, not waves, so each past claim is taken as a full " + WAVES
-			+ "-wave run (an early claim had fewer waves). Each Sunfire fanatic piece is a third of the armour chance; "
+			+ "wave 12. Once you've opened the scoreboard by the "
+			+ "lobby's entrance (View-stats), its waves completed are counted, shared out across waves like your tracked "
+			+ "runs, plus the waves tracked since. Until then, RuneLite's record counts claims, not waves, so each past "
+			+ "claim is taken as a full " + WAVES + "-wave run (an early claim had fewer waves). Waves in runs lost to a "
+			+ "death count too, though their loot was forfeited. Each Sunfire fanatic piece is a third of the armour chance; "
 			+ "the game gives a full set before a duplicate.";
 	}
 

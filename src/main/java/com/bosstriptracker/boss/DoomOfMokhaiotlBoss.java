@@ -377,7 +377,7 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	 * Every level's completions from the scoreboard, when all of them have been read.
 	 */
 	@Override
-	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts)
+	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead)
 	{
 		Map<String, Integer> byLevel = new LinkedHashMap<>();
 		for (String label : SCOREBOARD.keySet())
