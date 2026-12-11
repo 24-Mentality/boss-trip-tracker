@@ -118,7 +118,8 @@ public final class YamaBoss extends TableBoss
 	/**
 	 * Always a dangerous death: items go to a grave by the Voice of Yama, outside the instance (OSRS Wiki). The fee is
 	 * estimated at death and replaced by the bank payment message when the grave is checked, as at the other
-	 * gravestone bosses. Unverified here: no death has been logged at Yama.
+	 * gravestone bosses. Seen on both tracked deaths (2026-12-11): the grave by the Voice of Yama and "Payment has
+	 * been taken from your bank: 500,000 x Coins" replacing the estimate.
 	 */
 	@Override
 	public boolean isGravestoneFeeEstimated()

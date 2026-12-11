@@ -456,7 +456,7 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
   teammate's purple resets it, and Entry Mode raids count.
 - The clock doesn't pause while idle during a raid; the time between rooms is part of it.
 
-For the Fractured Archive: a trip is one raid, from stepping through the Archive Door into
+For the Fractured Archive (beta): a trip is one raid, from stepping through the Archive Door into
 the Nexus until you're back in the lobby (a completed raid, a wipe, abandoning the raid, or
 logging out). Spectating a raid from the Strategy board isn't a trip.
 
@@ -539,7 +539,7 @@ leave or die; the Chasm of Fire outside is the waiting area. The game calls kill
 and those are read as kills. The kill timer starts 3 ticks after Yama appears, which matched the
 game's clock on both logged kills. Dying is always dangerous: items go to a grave by the Voice of
 Yama, with the fee estimated at death and replaced by the bank payment message when you check
-the grave (no death has been logged there yet). Luck: each Oathplate piece 1/600, the Soulflame
+the grave (as on both deaths tracked so far). Luck: each Oathplate piece 1/600, the Soulflame
 horn 1/300 (any unique 1/120); Yami 1/2,500; the dossier as a tertiary. A Forgotten lockbox is pending
 until you open it (anywhere, like polishing a tarnished drop), then counts as what was inside.
 Duos weren't logged: there each player rolls their own loot at a chance scaled by their share of
