@@ -14,7 +14,6 @@ out/
 .tmp/
 
 # Local working notes and editor config
-CLAUDE.md
 AGENTS.md
 PROJECT_BRIEF.md
 ROADMAP.md
@@ -24,7 +23,6 @@ PLUGIN_ANALYSIS_3.md
 PUBLISHING_PLAN.md
 BETA_TESTER_SETUP.md
 .vscode/
-.claude/
 
 # Dev client output
 run.log

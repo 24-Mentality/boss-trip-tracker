@@ -82,22 +82,6 @@ class PvmRecords
 	}
 
 	/**
-	 * The bosses' names as the hiscores write them, for names looked up elsewhere: {@link AllTimePvm#key} to name.
-	 */
-	static Map<String, String> hiscoreNames()
-	{
-		Map<String, String> names = new HashMap<>();
-		for (HiscoreSkill skill : HiscoreSkill.values())
-		{
-			if (skill.getType() == HiscoreSkillType.BOSS)
-			{
-				names.put(AllTimePvm.key(skill.getName()), skill.getName());
-			}
-		}
-		return names;
-	}
-
-	/**
 	 * @return each boss the Loot Tracker has loot for, tracked here or not; empty when no account is logged in
 	 */
 	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices)

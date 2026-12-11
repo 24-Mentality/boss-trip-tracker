@@ -290,14 +290,6 @@ public class AllTimePvmTest
 		assertEquals("Vorkath", lines.get(3).getDetail());
 		assertEquals(3, lines.get(3).getAmount());
 
-		// A rank read later takes the last place, and one read again replaces it
-		AllTimePvm ranked = card.withBestRank("Vorkath", 80_000, 4_342).withBestRank("Maggot King", 1_204, 1_043);
-		assertEquals(5, ranked.getHighlights().size());
-		AllTimePvm.Highlight rank = ranked.getHighlights().get(4);
-		assertEquals(AllTimePvm.Highlight.Kind.BEST_RANK, rank.getKind());
-		assertEquals("Maggot King", rank.getName());
-		assertEquals(1_204, rank.getAmount());
-
 		// Left off, or with nothing to go on, there are none
 		assertTrue(card.without(EnumSet.of(WrappedSection.ALL_TIME_HIGHLIGHTS)).getHighlights().isEmpty());
 		assertTrue(card(ImmutableMap.of("kraken", 10), Collections.singletonList(npc("Kraken", 10, 1, RUNE, 5))).getHighlights()
@@ -368,7 +360,7 @@ public class AllTimePvmTest
 			WrappedSection.LUCK, WrappedSection.MOST_DEATHS), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
 		assertEquals(8, Wrapped.MAX_HIGHLIGHTS);
 		assertEquals(WrappedSection.Kind.SECTION, WrappedSection.BIGGEST_DROP.getKind());
-		assertEquals(Arrays.asList(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.NEW_LOG_SLOTS,
+		assertEquals(Arrays.asList(WrappedSection.NEW_LOG_SLOTS,
 			WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.KC_MILESTONE), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}
 

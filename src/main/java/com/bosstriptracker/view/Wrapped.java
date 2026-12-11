@@ -414,26 +414,6 @@ public class Wrapped
 		return tiles == dropTiles ? this : toBuilder().dropTiles(tiles).build();
 	}
 
-	/**
-	 * @return this card with more highlights, such as hiscore ranks looked up after it was made
-	 */
-	public Wrapped withFacts(List<Fact> more)
-	{
-		if (more == null || more.isEmpty())
-		{
-			return this;
-		}
-		// One fact to a section: a newer one takes the older one's place
-		List<Fact> all = new ArrayList<>(facts);
-		for (Fact fact : more)
-		{
-			all.removeIf(had -> had.getSection() == fact.getSection());
-		}
-		all.addAll(more);
-		all.sort(Comparator.comparing(Fact::getSection));
-		return toBuilder().facts(all).build();
-	}
-
 	private Fact fact(WrappedSection section)
 	{
 		for (Fact fact : facts)
@@ -500,13 +480,6 @@ public class Wrapped
 				if (fact != null)
 				{
 					keys.add("unique:" + fact.getItemId());
-				}
-				break;
-			case RANK_GAINED:
-			case BEST_RANK:
-				if (fact != null)
-				{
-					keys.add("rank:" + fact.getName());
 				}
 				break;
 			default:

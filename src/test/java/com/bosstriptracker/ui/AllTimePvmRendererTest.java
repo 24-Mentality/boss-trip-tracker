@@ -172,9 +172,6 @@ public class AllTimePvmRendererTest
 			7, 0, 0);
 		assertEquals("Most of one drop · Maggot King", AllTimePvmRenderer.caption(most));
 		assertEquals("x7", AllTimePvmRenderer.value(most));
-		AllTimePvm.Highlight rank = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.BEST_RANK, "Maggot King", null, 1_204, 1_064, 0);
-		assertEquals("Best hiscore rank · 1,064 kills", AllTimePvmRenderer.caption(rank));
-		assertEquals("Rank 1,204", AllTimePvmRenderer.value(rank));
 
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
 		int without = tall(renderer, full(), id -> null).getHeight();
@@ -184,13 +181,12 @@ public class AllTimePvmRendererTest
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Theatre of Blood: Hard Mode", null, 1_234, 1_234.5, 0.35),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil",
-				12_345, 0, 0),
-			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.BEST_RANK, "Thermonuclear Smoke Devil", null, 1_234_567, 123_456, 0)))
+				12_345, 0, 0)))
 			.build();
 		int height = tall(renderer, with, id -> null).getHeight();
 		assertEquals(0, renderer.getTruncations());
-		// A title, five rows and the gap under the block
-		assertEquals(without + 2 * (22 + 5 * 36 + 6), height);
+		// A title, four rows and the gap under the block
+		assertEquals(without + 2 * (22 + 4 * 36 + 6), height);
 	}
 
 	/**

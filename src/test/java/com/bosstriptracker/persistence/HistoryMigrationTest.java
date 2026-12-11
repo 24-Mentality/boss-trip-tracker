@@ -478,6 +478,19 @@ public class HistoryMigrationTest
 		}
 	}
 
+	/**
+	 * An import is parsed once and decoded from the tree: the same history as from the text, migrated alike.
+	 */
+	@Test
+	public void decodingParsedJsonMatchesDecodingText() throws Exception
+	{
+		HistoryCodec.Decoded fromText = HistoryCodec.decode(gson, Fixtures.historyV1());
+		HistoryCodec.Decoded fromTree = HistoryCodec.decode(gson, gson.fromJson(Fixtures.historyV1(), JsonObject.class));
+		assertEquals(gson.toJson(fromText.getHistory()), gson.toJson(fromTree.getHistory()));
+		assertEquals(fromText.isMigrated(), fromTree.isMigrated());
+		assertNull(HistoryCodec.decode(gson, (JsonObject) null));
+	}
+
 	private static List<String> tripIds(AccountHistory history)
 	{
 		List<String> ids = new ArrayList<>();

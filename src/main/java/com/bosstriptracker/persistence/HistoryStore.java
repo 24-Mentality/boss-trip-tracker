@@ -157,9 +157,9 @@ public class HistoryStore
 					callback.done(null, 0, "That file is over 50 MB, too large to be a Boss Trip Tracker export.");
 					return;
 				}
-				String json = readString(file);
-				HistoryCodec.Decoded decoded = ImportSanitizer.isHistory(gson.fromJson(json, JsonObject.class))
-					? HistoryCodec.decode(gson, json) : null;
+				// Parsed once: an export can be tens of megabytes
+				JsonObject root = gson.fromJson(readString(file), JsonObject.class);
+				HistoryCodec.Decoded decoded = ImportSanitizer.isHistory(root) ? HistoryCodec.decode(gson, root) : null;
 				if (decoded == null)
 				{
 					callback.done(null, 0, "That file isn't a Boss Trip Tracker export.");

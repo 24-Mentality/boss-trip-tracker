@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The three share cards as Customize previews them: made once from the account's trips and RuneLite's records, with
- * their icons, then drawn again for each choice. No hiscore ranks are looked up for a preview.
+ * their icons, then drawn again for each choice.
  */
 public final class CardPreviews
 {
@@ -33,18 +33,13 @@ public final class CardPreviews
 	private final String monthMissing;
 	private final AllTimePvm allTime;
 	private final String allTimeMissing;
-	/**
-	 * Whether an exported card looks up its hiscore ranks (the Wise Old Man setting), which a preview doesn't.
-	 */
-	private final boolean ranksOnExport;
 	final Map<Integer, Image> items = new ConcurrentHashMap<>();
 	final Map<Integer, Image> sprites = new ConcurrentHashMap<>();
 
 	/**
 	 * @param yearMissing why there is no year card, when there is none; likewise the others
 	 */
-	public CardPreviews(Wrapped year, String yearMissing, Wrapped month, String monthMissing, AllTimePvm allTime, String allTimeMissing,
-		boolean ranksOnExport)
+	public CardPreviews(Wrapped year, String yearMissing, Wrapped month, String monthMissing, AllTimePvm allTime, String allTimeMissing)
 	{
 		this.year = year;
 		this.yearMissing = yearMissing;
@@ -52,12 +47,6 @@ public final class CardPreviews
 		this.monthMissing = monthMissing;
 		this.allTime = allTime;
 		this.allTimeMissing = allTimeMissing;
-		this.ranksOnExport = ranksOnExport;
-	}
-
-	boolean isRanksOnExport()
-	{
-		return ranksOnExport;
 	}
 
 	Wrapped wrapped(Kind kind)

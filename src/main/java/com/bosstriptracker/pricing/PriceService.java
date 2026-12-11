@@ -2,6 +2,7 @@ package com.bosstriptracker.pricing;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.IntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.Value;
@@ -123,17 +124,53 @@ public class PriceService implements ItemInfo
 		{
 			return true;
 		}
-		return meleeWeaponCache.computeIfAbsent(itemId, id ->
+		return cachedWhenKnown(meleeWeaponCache, itemId, id -> meleeWeapon(itemManager.getItemStats(id)));
+	}
+
+	/**
+	 * @return whether stats are a melee weapon's, or null without stats (RuneLite loads them after startup)
+	 */
+	static Boolean meleeWeapon(ItemStats stats)
+	{
+		if (stats == null)
 		{
-			ItemStats stats = itemManager.getItemStats(id);
-			ItemEquipmentStats equipment = stats != null ? stats.getEquipment() : null;
-			if (equipment == null)
-			{
-				return false;
-			}
-			int melee = Math.max(equipment.getAstab(), Math.max(equipment.getAslash(), equipment.getAcrush()));
-			return melee > 0 && melee >= equipment.getArange() && melee >= equipment.getAmagic();
-		});
+			return null;
+		}
+		ItemEquipmentStats equipment = stats.getEquipment();
+		if (equipment == null)
+		{
+			return false;
+		}
+		int melee = Math.max(equipment.getAstab(), Math.max(equipment.getAslash(), equipment.getAcrush()));
+		return melee > 0 && melee >= equipment.getArange() && melee >= equipment.getAmagic();
+	}
+
+	/**
+	 * @return whether stats are wearable gear's, or null without stats
+	 */
+	static Boolean equipable(ItemStats stats)
+	{
+		return stats == null ? null : stats.isEquipable();
+	}
+
+	/**
+	 * An answer from the item's stats, kept once known. Without stats (not loaded yet, or none for the item) the answer
+	 * is false and isn't kept, so an item looked up before RuneLite's stats loaded is asked about again.
+	 */
+	static boolean cachedWhenKnown(Map<Integer, Boolean> cache, int itemId, IntFunction<Boolean> lookup)
+	{
+		Boolean known = cache.get(itemId);
+		if (known != null)
+		{
+			return known;
+		}
+		Boolean found = lookup.apply(itemId);
+		if (found == null)
+		{
+			return false;
+		}
+		cache.put(itemId, found);
+		return found;
 	}
 
 	/**
@@ -142,11 +179,7 @@ public class PriceService implements ItemInfo
 	@Override
 	public boolean isEquipable(int itemId)
 	{
-		return equipableCache.computeIfAbsent(itemId, id ->
-		{
-			ItemStats stats = itemManager.getItemStats(id);
-			return stats != null && stats.isEquipable();
-		});
+		return cachedWhenKnown(equipableCache, itemId, id -> equipable(itemManager.getItemStats(id)));
 	}
 
 	/**

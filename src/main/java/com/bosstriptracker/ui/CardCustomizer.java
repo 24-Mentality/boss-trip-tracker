@@ -404,12 +404,7 @@ class CardCustomizer extends JDialog
 		label.setText(null);
 		label.setIcon(new ImageIcon(actualSize.isSelected() ? image : CardPreviews.half(image)));
 		label.revalidate();
-		StringBuilder line = new StringBuilder(String.format("Saved and pasted at %,d x %,d px", image.getWidth(), image.getHeight()));
-		if (kind != CardPreviews.Kind.ALL_TIME && previews.isRanksOnExport())
-		{
-			line.append(" · the Wise Old Man rank highlights are looked up on export, not here");
-		}
-		status.setText(line.toString());
+		status.setText(String.format("Saved and pasted at %,d x %,d px", image.getWidth(), image.getHeight()));
 		showHighlights(kind == CardPreviews.Kind.ALL_TIME ? null : highlightStates.get(kind));
 	}
 

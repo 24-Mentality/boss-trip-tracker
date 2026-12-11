@@ -41,7 +41,6 @@ import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.AllTimePvm;
-import com.bosstriptracker.view.HiscoreRanks;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.Splits;
@@ -66,7 +65,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
 import net.runelite.api.ActorSpotAnim;
@@ -912,28 +910,6 @@ public class TripTracker
 	private Map<Integer, Integer> sharedLogDrops(BossDefinition boss)
 	{
 		return SharedLogDrops.hasShared(boss) ? SharedLogDrops.credit(sharedLogPages()).get(boss.getId()) : null;
-	}
-
-	/**
-	 * @return a boss's name from a tracking site's name for it, as the game or this plugin writes it
-	 */
-	public UnaryOperator<String> hiscoreNamer()
-	{
-		List<String> known = new ArrayList<>(PvmRecords.hiscoreNames().values());
-		for (BossDefinition boss : registry.all())
-		{
-			known.add(boss.getDisplayName());
-		}
-		return HiscoreRanks.namer(known);
-	}
-
-	/**
-	 * The name hiscore ranks are looked up under: the account's own, whether or not cards show it. Null when unknown.
-	 */
-	public String accountName()
-	{
-		return s.history != null && s.history.getLastDisplayName() != null ? s.history.getLastDisplayName()
-			: client.getLocalPlayer() != null ? client.getLocalPlayer().getName() : null;
 	}
 
 	/**

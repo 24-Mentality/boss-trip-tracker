@@ -229,9 +229,6 @@ public class WrappedRendererTest
 				.build(),
 			Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(13).name("Scythe of vitur").amount(1_234_567).build(),
 			Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).name("Tumeken's shadow").amount(9).chance(1).build(),
-			Wrapped.Fact.builder().section(WrappedSection.RANK_GAINED).name(boss).amount(1_234_567).other(1_234_567).build(),
-			Wrapped.Fact.builder().section(WrappedSection.BEST_RANK).name("Chambers of Xeric Challenge Mode").amount(1_234_567)
-				.other(12_345).build(),
 			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name(boss).amount(50_000).words(DELVES).build(),
 			Wrapped.Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).amount(12).names(Arrays.asList("Tumeken's shadow (uncharged)",
 				"Elder venator fang", "Crimson kisten", "Smolcano", "Jar of dreams", "Ancient hilt", "Nihil horn", "Zaryte vambraces",
@@ -257,7 +254,7 @@ public class WrappedRendererTest
 		// A month card's most profitable day, in the place of a year card's month
 		facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail("day").day(LocalDate.of(2026, 9, 23))
 			.amount(-1_234_500_000L).build());
-		assertEquals(20, facts.size());
+		assertEquals(18, facts.size());
 		for (Wrapped.Fact fact : facts)
 		{
 			BufferedImage image = tall(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
@@ -322,17 +319,15 @@ public class WrappedRendererTest
 			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
 			WrappedSection.LUCK, WrappedSection.MOST_DEATHS);
 		captions = renderer.highlightCaptions(g, all.without(hidden));
-		List<String> inReserve = Arrays.asList("Most hiscore ranks gained · now rank 1,234,567",
-			"Best hiscore rank · rank 1,234,567",
-			"New collection log slots · 12", "Loot for every GP spent", "KC milestone passed");
+		List<String> inReserve = Arrays.asList("New collection log slots · 12", "Loot for every GP spent", "KC milestone passed");
 		List<String> next = new ArrayList<>(inReserve);
 		next.addAll(Arrays.asList("Most of one unique · Thermonuclear Smoke Devil", "Potions drunk · 1,234,567 doses",
-			"Most profitable weekday"));
+			"Most profitable weekday", "Most used weapon", "Driest streak · 1 in 1,235 go this long without a unique"));
 		assertEquals(next, captions);
-		// The first five of those are on to start with, so one that drops out above has another to take its place
+		// The first three of those are on to start with, so one that drops out above has another to take its place
 		assertEquals(inReserve, renderer.highlightCaptions(g, all.without(WrappedSection.defaults()).without(hidden)));
 		// The rest are off until ticked
-		hidden.addAll(EnumSet.of(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK, WrappedSection.KC_MILESTONE,
+		hidden.addAll(EnumSet.of(WrappedSection.KC_MILESTONE,
 			WrappedSection.NEW_LOG_SLOTS, WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.MOST_OF_ONE_UNIQUE,
 			WrappedSection.POTIONS_DRUNK, WrappedSection.BEST_WEEKDAY));
 		assertEquals(Arrays.asList("Most used weapon", "Driest streak · 1 in 1,235 go this long without a unique",

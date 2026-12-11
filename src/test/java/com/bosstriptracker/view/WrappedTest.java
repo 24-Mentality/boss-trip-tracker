@@ -166,43 +166,6 @@ public class WrappedTest
 		assertNotNull(card.getBiggestDrop().getAt());
 	}
 
-	/**
-	 * Ranks read from a hiscore tracker join the card's highlights in their own places.
-	 */
-	@Test
-	public void hiscoreRanksJoinTheHighlights()
-	{
-		Trip mk1 = stomach(InsightsTest.trip("mk1", DEC_1 + 2 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
-		Trip mk2 = stomach(InsightsTest.trip("mk2", DEC_1 + 3 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
-		Trip mk3 = stomach(InsightsTest.trip("mk3", DEC_1 + 4 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
-		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))),
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
-		assertEquals(LocalDate.of(2026, 12, 1), card.getFrom());
-		// The first day after the month
-		assertEquals(LocalDate.of(2027, 1, 1), card.getUntil());
-		assertTrue(!card.isYear());
-		HiscoreRanks ranks = new HiscoreRanks(Arrays.asList(
-			new HiscoreRanks.Boss("maggot_king", 1_043, 1_204, 30, 1_500),
-			new HiscoreRanks.Boss("vorkath", 4_342, 80_000, 0, 79_000)));
-		Wrapped with = card.withFacts(ranks.facts(HiscoreRanks.namer(Collections.singletonList("Maggot King"))));
-		assertEquals(296, fact(with, WrappedSection.RANK_GAINED).getAmount());
-		assertEquals(1_204, fact(with, WrappedSection.BEST_RANK).getAmount());
-		// In the sections' order still
-		List<WrappedSection> order = new ArrayList<>();
-		with.getFacts().forEach(f -> order.add(f.getSection()));
-		List<WrappedSection> sorted = new ArrayList<>(order);
-		Collections.sort(sorted);
-		assertEquals(sorted, order);
-		// Both ranks are the Maggot King's: the second gives way
-		assertEquals(Collections.singletonList(WrappedSection.RANK_GAINED),
-			with.listed(EnumSet.of(WrappedSection.RANK_GAINED, WrappedSection.BEST_RANK)));
-		// Asked again, the new ranks replace the old
-		Wrapped again = with.withFacts(new HiscoreRanks(Collections.singletonList(
-			new HiscoreRanks.Boss("maggot_king", 1_050, 1_100, 37, 1_500))).facts(name -> "Maggot King"));
-		assertEquals(400, fact(again, WrappedSection.RANK_GAINED).getAmount());
-		assertEquals(1, again.getFacts().stream().filter(f -> f.getSection() == WrappedSection.RANK_GAINED).count());
-	}
-
 	private static Wrapped.Fact fact(Wrapped card, WrappedSection section)
 	{
 		return card.getFacts().stream().filter(f -> f.getSection() == section).findFirst().orElse(null);

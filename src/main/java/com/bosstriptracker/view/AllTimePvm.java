@@ -187,7 +187,6 @@ public class AllTimePvm
 			DRIEST,
 			LOOT_PER_KILL,
 			MOST_OF_ONE,
-			BEST_RANK,
 		}
 
 		Kind kind;
@@ -200,7 +199,7 @@ public class AllTimePvm
 		 */
 		String detail;
 		/**
-		 * Its figure: a count, coins or a rank.
+		 * Its figure: a count or coins.
 		 */
 		long amount;
 		/**
@@ -304,18 +303,6 @@ public class AllTimePvm
 	public AllTimePvm withDropTiles(boolean tiles)
 	{
 		return tiles == dropTiles ? this : toBuilder().dropTiles(tiles).build();
-	}
-
-	/**
-	 * @return this card with the best hiscore rank among its highlights, looked up after it was made
-	 */
-	public AllTimePvm withBestRank(String boss, int rank, int kills)
-	{
-		List<Highlight> all = new ArrayList<>(highlights);
-		all.removeIf(line -> line.getKind() == Highlight.Kind.BEST_RANK);
-		all.add(new Highlight(Highlight.Kind.BEST_RANK, boss, null, rank, kills, 0));
-		all.sort(Comparator.comparing(Highlight::getKind));
-		return toBuilder().highlights(all).build();
 	}
 
 	/**

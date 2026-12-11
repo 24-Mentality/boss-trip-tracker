@@ -9,6 +9,7 @@ import com.bosstriptracker.diagnostic.DiagnosticRecorder;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.persistence.DeathRecapStore;
 import com.bosstriptracker.persistence.HistoryStore;
+import com.bosstriptracker.persistence.IoHandover;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.tracking.DeathReplay;
 import com.bosstriptracker.tracking.TripTracker;
@@ -20,20 +21,16 @@ import com.bosstriptracker.ui.TrackerOverlay;
 import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelOnEntry;
 import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.tracking.WiseOldMan;
 import com.bosstriptracker.view.AllTimePvm;
-import com.bosstriptracker.view.HiscoreRanks;
 import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.WrappedSection;
 import com.bosstriptracker.ui.TrackerPanel;
 import java.awt.image.BufferedImage;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +45,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.swing.SwingUtilities;
@@ -74,12 +70,11 @@ import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.Filepath;
 import net.runelite.client.util.ImageCapture;
 import net.runelite.client.util.ImageUtil;
-import okhttp3.OkHttpClient;
 
 @Slf4j
 @PluginDescriptor(
 	name = "Boss Trip Tracker",
-	description = "Tracks loot, supplies and profit per boss trip (Maggot King, Phosani's Nightmare, Theatre of Blood, Fractured Archive, Vardorvis, Duke Sucellus, Whisperer, Leviathan, Vorkath, Phantom Muspah, Doom of Mokhaiotl, Nex, Fortis Colosseum, Yama) with per-account history",
+	description = "Net profit for every boss trip after supplies, weapon charges and deaths, with luck against drop rates, trip history and share cards.",
 	tags = {"maggot", "king", "vampyrium", "nightmare", "phosani", "tob", "theatre", "fractured", "archive", "tfa", "vardorvis", "duke", "sucellus", "whisperer", "leviathan", "dt2", "vorkath", "muspah", "doom", "mokhaiotl", "delve", "nex", "colosseum", "fortis", "sol", "heredit", "yama", "oathplate", "raids", "loot", "profit", "supplies", "trip", "boss", "tracker"},
 	internalName = "boss-trip-tracker"
 )
@@ -112,9 +107,6 @@ public class BossTripTrackerPlugin extends Plugin
 	private Gson gson;
 
 	@Inject
-	private OkHttpClient okHttpClient;
-
-	@Inject
 	private Notifier notifier;
 
 	@Inject
@@ -141,6 +133,10 @@ public class BossTripTrackerPlugin extends Plugin
 
 	private DiagnosticRecorder diagnosticRecorder;
 	private ScheduledExecutorService executor;
+	/**
+	 * The last session's IO executor, finishing its final save, for the next startUp to wait on.
+	 */
+	private ScheduledExecutorService retiringExecutor;
 	private HistoryStore store;
 	private DeathRecapStore recapStore;
 	private ExecutorService replayExecutor;
@@ -148,7 +144,6 @@ public class BossTripTrackerPlugin extends Plugin
 	private TrackerPanel panel;
 	private NavigationButton navigationButton;
 	private ShareCardExporter shareCardExporter;
-	private WiseOldMan wiseOldMan;
 	private TrackerOverlay overlay;
 	private ScheduledFuture<?> screenshotFuture;
 	/**
@@ -187,6 +182,9 @@ public class BossTripTrackerPlugin extends Plugin
 			thread.setDaemon(true);
 			return thread;
 		});
+		// After a quick off and on, nothing is read or written until the last session's final save is done
+		IoHandover.after(retiringExecutor, executor);
+		retiringExecutor = null;
 
 		SectionStates sectionStates = new SectionStates(config.sectionStates(), config::setSectionStates);
 		TrackerPanel trackerPanel = new TrackerPanel(itemManager, spriteManager, sectionStates, new Actions(), registry.first());
@@ -200,7 +198,6 @@ public class BossTripTrackerPlugin extends Plugin
 
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
 		shareCardExporter = new ShareCardExporter(client, itemManager, spriteManager, imageCapture, chatMessageManager, executor);
-		wiseOldMan = new WiseOldMan(okHttpClient, gson);
 		recapStore = new DeathRecapStore(gson, this::getPluginDirectory, executor);
 		// Death replays are scaled and encoded on a thread of their own, so a save never waits behind one
 		replayExecutor = Executors.newSingleThreadExecutor(r ->
@@ -431,6 +428,7 @@ public class BossTripTrackerPlugin extends Plugin
 			tracker.shutDown();
 			historyExecutor.shutdown();
 		});
+		retiringExecutor = historyExecutor;
 		executor = null;
 		store = null;
 		recapStore = null;
@@ -440,11 +438,6 @@ public class BossTripTrackerPlugin extends Plugin
 			replayExecutor = null;
 		}
 		shareCardExporter = null;
-		if (wiseOldMan != null)
-		{
-			wiseOldMan.close();
-			wiseOldMan = null;
-		}
 
 		clientToolbar.removeNavigation(navigationButton);
 		navigationButton = null;
@@ -561,15 +554,10 @@ public class BossTripTrackerPlugin extends Plugin
 	 * history access on the client thread.
 	 */
 	/**
-	 * Added to the panel's notice when the hiscore ranks were asked for and none came back.
-	 */
-	private static final String NO_RANKS = " · no ranks from Wise Old Man";
-
-	/**
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
 	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden, CardShape shape,
-		boolean tiles, TrackerPanel trackerPanel, ShareCardExporter exporter, String noticeEnd)
+		boolean tiles, TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (tracked == null)
 		{
@@ -577,7 +565,7 @@ public class BossTripTrackerPlugin extends Plugin
 			return;
 		}
 		exporter.share(tracked.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage("Wrapped", message, false),
-			notice -> trackerPanel.showNotice(notice + noticeEnd));
+			trackerPanel::showNotice);
 	}
 
 	/**
@@ -597,7 +585,7 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
 	 */
 	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, CardShape shape, boolean tiles,
-		TrackerPanel trackerPanel, ShareCardExporter exporter, String noticeEnd)
+		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (!priced)
 		{
@@ -610,7 +598,7 @@ public class BossTripTrackerPlugin extends Plugin
 			return;
 		}
 		exporter.share(read.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
-			notice -> trackerPanel.showNotice(notice + noticeEnd));
+			trackerPanel::showNotice);
 	}
 
 	/**
@@ -642,6 +630,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void deleteTrip(String tripId)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.deleteTrip(tripId));
 		}
 
@@ -649,6 +642,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void setProfitGoal(long targetGp, int itemId)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.setProfitGoal(targetGp, itemId));
 		}
 
@@ -656,6 +654,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void setTripSplit(String tripId, int size)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.setTripSplit(tripId, size));
 		}
 
@@ -663,6 +666,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void addTeamDrop(String tripId, int itemId)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.addTeamDrop(tripId, itemId));
 		}
 
@@ -670,6 +678,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void removeTeamDrop(String tripId, int index)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.removeTeamDrop(tripId, index));
 		}
 
@@ -677,6 +690,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void setTripTags(String tripId, java.util.List<String> tags)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.setTripTags(tripId, tags));
 		}
 
@@ -684,6 +702,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void selectTag(String tag)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.selectTag(tag));
 		}
 
@@ -691,6 +714,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void showMoreHistory()
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(tracker::showMoreHistory);
 		}
 
@@ -698,6 +726,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void clearHistory()
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(tracker::clearHistory);
 		}
 
@@ -705,6 +738,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void setGoal(int target, Long countFrom)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.setGoal(target, countFrom));
 		}
 
@@ -712,6 +750,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void restartGoalFrom(long countFrom)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.restartGoalFrom(countFrom));
 		}
 
@@ -719,6 +762,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void togglePause()
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(tracker::togglePause);
 		}
 
@@ -726,6 +774,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void selectBoss(String bossId)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.selectBoss(bossId));
 		}
 
@@ -759,6 +812,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void selectVariant(String variant)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.selectVariant(variant));
 		}
 
@@ -766,6 +824,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void setLastUniqueKc(Integer killCount)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.setLastUniqueKc(killCount));
 		}
 
@@ -832,6 +895,11 @@ public class BossTripTrackerPlugin extends Plugin
 		private void shareWrapped(WrappedPeriod period)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean year = period.isYear();
@@ -839,25 +907,10 @@ public class BossTripTrackerPlugin extends Plugin
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
 			CardShape shape = wrappedShape();
-			WiseOldMan ranks = config.wiseOldManRanks() ? wiseOldMan : null;
 			clientThread.invokeLater(() ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
-				String account = ranks == null || tracked == null ? null : tracker.accountName();
-				if (account == null)
-				{
-					SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, shape, tiles, trackerPanel, exporter, ""));
-					return;
-				}
-				// The card's own period: the one before, when the one asked for had too few trips
-				ZoneId zone = ZoneId.systemDefault();
-				Instant from = tracked.getFrom().atStartOfDay(zone).toInstant();
-				Instant until = tracked.getUntil().atStartOfDay(zone).toInstant();
-				Instant now = Instant.now();
-				UnaryOperator<String> names = tracker.hiscoreNamer();
-				ranks.gained(account, from, until.isAfter(now) ? now : until, found -> SwingUtilities.invokeLater(() ->
-					exportWrapped(found == null ? tracked : tracked.withFacts(found.facts(names)), year, period, hidden, shape, tiles,
-						trackerPanel, exporter, found == null ? NO_RANKS : "")));
+				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, shape, tiles, trackerPanel, exporter));
 			});
 		}
 
@@ -865,9 +918,13 @@ public class BossTripTrackerPlugin extends Plugin
 		public void previewCards(YearMonth month, Consumer<CardPreviews> then)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
-			boolean ranks = config.wiseOldManRanks();
 			clientThread.invokeLater(() ->
 			{
 				LocalDate today = LocalDate.now();
@@ -878,7 +935,7 @@ public class BossTripTrackerPlugin extends Plugin
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm allTime = priced ? tracker.allTimePvm(showName) : null;
 				CardPreviews previews = new CardPreviews(year, tooFewTrips(yearPeriod), monthCard, tooFewTrips(monthPeriod), allTime,
-					priced ? NO_RECORDS : NO_PRICES, ranks);
+					priced ? NO_RECORDS : NO_PRICES);
 				SwingUtilities.invokeLater(() -> exporter.loadIcons(previews, () -> then.accept(previews)));
 			});
 		}
@@ -887,30 +944,22 @@ public class BossTripTrackerPlugin extends Plugin
 		public void shareAllTime()
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
 			CardShape shape = wrappedShape();
 			boolean tiles = dropsAsTiles();
-			WiseOldMan ranks = config.wiseOldManRanks() ? wiseOldMan : null;
 			clientThread.invokeLater(() ->
 			{
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
-				String account = ranks == null || read == null ? null : tracker.accountName();
-				if (account == null)
-				{
-					SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, shape, tiles, trackerPanel, exporter, ""));
-					return;
-				}
-				UnaryOperator<String> names = tracker.hiscoreNamer();
-				ranks.latest(account, found -> SwingUtilities.invokeLater(() ->
-				{
-					HiscoreRanks.Boss best = found == null ? null : found.best();
-					exportAllTime(best == null ? read : read.withBestRank(names.apply(best.getMetric()), best.getRank(), best.getKills()),
-						priced, hidden, shape, tiles, trackerPanel, exporter, best == null ? NO_RANKS : "");
-				}));
+				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, shape, tiles, trackerPanel, exporter));
 			});
 		}
 
@@ -978,6 +1027,11 @@ public class BossTripTrackerPlugin extends Plugin
 		public void showTrip(String tripId)
 		{
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			clientThread.invokeLater(() -> tracker.showTrip(tripId));
 		}
 
@@ -1018,6 +1072,11 @@ public class BossTripTrackerPlugin extends Plugin
 			}
 
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			TrackerPanel trackerPanel = panel;
 			store.readHistoryFile(chosen.get(0), tracker.knownBossIds(), (decoded, leftOut, error) ->
 			{
@@ -1066,6 +1125,11 @@ public class BossTripTrackerPlugin extends Plugin
 
 			Filepath file = chosen.get(0);
 			TripTracker tracker = tripTracker;
+			if (tracker == null)
+			{
+				// The plugin has stopped
+				return;
+			}
 			TrackerPanel trackerPanel = panel;
 			HistoryStore historyStore = store;
 			clientThread.invokeLater(() ->

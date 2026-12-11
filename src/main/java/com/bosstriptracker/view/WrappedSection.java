@@ -23,8 +23,6 @@ public enum WrappedSection
 	CHARGES_USED("Most charges used", Kind.HIGHLIGHT, true),
 	LUCK("Luck on uniques", Kind.HIGHLIGHT, true),
 	MOST_DEATHS("Most deaths at one boss", Kind.HIGHLIGHT, true),
-	RANK_GAINED("Most hiscore ranks gained (Wise Old Man)", Kind.HIGHLIGHT, true),
-	BEST_RANK("Best hiscore rank (Wise Old Man)", Kind.HIGHLIGHT, true),
 	// These three in this order, so a year's card and a month's fill a spare place with the same kind of line: most
 	// months pass no round kill count
 	NEW_LOG_SLOTS("New collection log slots", Kind.HIGHLIGHT, true),

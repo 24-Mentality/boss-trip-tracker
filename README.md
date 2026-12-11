@@ -56,8 +56,7 @@ No combat or mechanic help of any kind: it only tracks loot, supplies, costs, ti
   one; set a GP target or an item to save for and watch it fill across every boss, on Home or
   as a row of the overlay.
 - **Share cards** for Discord, a **PvM Wrapped** card of your year or month across every boss,
-  and optional automatic screenshots after a unique or pet. Optionally, your own boss hiscore
-  ranks on the Wrapped and all-time cards, looked up on Wise Old Man (off by default).
+  and optional automatic screenshots after a unique or pet.
 - **All-time PvM Wrapped, from day one:** every boss RuneLite already has a kill count or loot
   for, on one card, before you've tracked a single trip: total kills, loot, your top bosses,
   most valuable drops, best times, luckiest and driest boss, and pets.
@@ -196,11 +195,9 @@ If something looks wrong at any boss, please open an issue.
     profitable trip, the most profitable month (on a month card,
     the month's most profitable day), the most used food or potion, the most spent on one
     supply, the most charges used, your luck on uniques (with where that puts you: "top
-    5%" or "driest 12%" of players with the same kills) and the boss you died at most. Five
+    5%" or "driest 12%" of players with the same kills) and the boss you died at most. Three
     more are on and wait in line, taking a place when one of the first eight has nothing to say
-    or would repeat another, in the same order on a year's card and a month's: the
-    boss you climbed most hiscore ranks at and your best hiscore rank (both need **Hiscore
-    ranks from Wise Old Man**, below), new Collection Log slots (uniques and pets you had
+    or would repeat another, in the same order on a year's card and a month's: new Collection Log slots (uniques and pets you had
     never had before), the loot for every GP spent, and the highest round kill count you
     passed (1,000 at the Maggot King). More can be ticked under **Customize**: the unique you
     received most often, potions drunk, the most profitable weekday, your most
@@ -244,8 +241,7 @@ If something looks wrong at any boss, please open an issue.
     keeps no date or kill count for it). The highlights: your luckiest and
     driest boss among those tracked here (uniques received against expected, and the share of
     players with the same kills who are as lucky or as dry), the boss with the most loot per
-    kill (20 kills with loot or more), the valuable drop you've had most often, and your best
-    hiscore rank when **Hiscore ranks from Wise Old Man** is on. What it can't show, because RuneLite keeps none of
+    kill (20 kills with loot or more), and the valuable drop you've had most often. What it can't show, because RuneLite keeps none of
     it: supplies, profit, time and deaths, and anything by year (the records are running totals
     with no dates). The Loot Tracker also forgets a boss a year after its last drop and only has
     kills made with it switched on, so a boss's loot can be from far fewer kills than its kill
@@ -269,18 +265,7 @@ If something looks wrong at any boss, please open an issue.
     the first eight ticked highlights that have something new to show, in the order of the
     list, so untick one to let the next through; the highlights ticked but not on the card
     shown are greyed (hover one for why). Nothing is saved until **Save**; **Defaults** ticks
-    what a card starts with. The preview never looks up Wise Old Man ranks: those two
-    highlights are added when a card is made.
-  - **Hiscore ranks from Wise Old Man** (a setting, off to start with): for the two rank
-    highlights, the plugin asks wiseoldman.net, a third-party tracker, for your own account's
-    boss ranks when you make a Wrapped or all-time card: where you stand now and, for a year
-    or month, how many places you climbed. Your account name is sent in the request, and like
-    any website the server sees your IP address; RuneLite shows its usual warning when you
-    turn the setting on. Nothing else is sent, your account there is never updated or created
-    (it has to be tracked there already, and the ranks are as fresh as its last update
-    there), and nobody else is ever looked up. With the setting off the plugin makes no
-    network requests at all. The game's hiscores give a rank and not how many players are
-    ranked, so the card shows the rank and the places climbed rather than a "top X%".
+    what a card starts with.
 - **Kill goal** (Trip tab, under the status line): **Set kill goal** to set a kill target and
   see kills per hour, kills done and left, time to goal, and a progress bar. **Set goal** asks where to
   count from: the trip in progress (the default on a trip, so kills before you set the goal
@@ -705,6 +690,9 @@ are added to it and the file is kept as a backup. When an update adds to what is
 one bringing Nex did), the whole folder is first copied beside it as
 `history-<account>.v<old version>-backup`, once. A save that can't be written (a full disk, a
 read-only folder) is tried again until it is, with a warning in the panel meanwhile.
+
+The plugin makes no network requests. Share cards and screenshots stay on your computer until you
+paste or post them yourself.
 
 ## Credits
 

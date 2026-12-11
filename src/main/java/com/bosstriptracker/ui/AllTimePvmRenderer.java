@@ -404,10 +404,8 @@ final class AllTimePvmRenderer
 					line.getAmount() == 1 ? "unique" : "uniques", line.getExpected());
 			case LOOT_PER_KILL:
 				return "Most loot per kill";
-			case MOST_OF_ONE:
-				return line.getDetail() == null ? "Most of one drop" : "Most of one drop · " + line.getDetail();
 			default:
-				return String.format(Locale.ROOT, "Best hiscore rank · %,d kills", Math.round(line.getExpected()));
+				return line.getDetail() == null ? "Most of one drop" : "Most of one drop · " + line.getDetail();
 		}
 	}
 
@@ -424,10 +422,8 @@ final class AllTimePvmRenderer
 				return String.format(Locale.ROOT, "Driest %d%%", Math.max(1, Math.round(line.getTail() * 100)));
 			case LOOT_PER_KILL:
 				return UiFormat.gp(line.getAmount());
-			case MOST_OF_ONE:
-				return "x" + number(line.getAmount());
 			default:
-				return "Rank " + number(line.getAmount());
+				return "x" + number(line.getAmount());
 		}
 	}
 

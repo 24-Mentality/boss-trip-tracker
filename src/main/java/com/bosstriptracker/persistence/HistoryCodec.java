@@ -49,7 +49,16 @@ public final class HistoryCodec
 	 */
 	public static Decoded decode(Gson gson, String json)
 	{
-		JsonObject root = gson.fromJson(json, JsonObject.class);
+		return decode(gson, gson.fromJson(json, JsonObject.class));
+	}
+
+	/**
+	 * The same from JSON already parsed, which is migrated in place.
+	 *
+	 * @return the decoded history, or null for no JSON
+	 */
+	public static Decoded decode(Gson gson, JsonObject root)
+	{
 		if (root == null)
 		{
 			return null;

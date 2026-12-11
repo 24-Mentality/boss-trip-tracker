@@ -569,22 +569,6 @@ final class WrappedRenderer
 			case FAVOURITE_WEAPON:
 				return new Highlight("Most used weapon", name,
 					String.format(Locale.ROOT, "%d%% of hits", Math.round(fact.getChance() * 100)), Color.WHITE);
-			case RANK_GAINED:
-				return new Highlight(String.format(Locale.ROOT, "Most hiscore ranks gained · now rank %,d", fact.getOther()), name,
-					String.format(Locale.ROOT, "+%,d", n), UiFormat.profitColor(n));
-			case BEST_RANK:
-			{
-				// A long name leaves no room for the word, and the longest none beside it at all
-				String rank = String.format(Locale.ROOT, "Rank %,d", n);
-				String brief = String.format(Locale.ROOT, "#%,d", n);
-				int room = RIGHT - LEFT - CardPaint.width(g, regular, name) - 6;
-				if (CardPaint.width(g, bold, brief) > room)
-				{
-					return new Highlight("Best hiscore rank · " + rank.toLowerCase(Locale.ROOT), name, "", Color.WHITE);
-				}
-				return new Highlight(fact.getOther() > 0 ? String.format(Locale.ROOT, "Best hiscore rank · KC %,d", fact.getOther())
-					: "Best hiscore rank", name, CardPaint.width(g, bold, rank) <= room ? rank : brief, Color.WHITE);
-			}
 			case KC_MILESTONE:
 				return new Highlight("KC milestone passed", name, fact.getWords().count(n), Color.WHITE);
 			case NEW_LOG_SLOTS:

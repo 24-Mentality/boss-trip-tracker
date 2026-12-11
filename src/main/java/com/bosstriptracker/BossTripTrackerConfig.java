@@ -397,20 +397,6 @@ public interface BossTripTrackerConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "wiseOldManRanks",
-		name = "Hiscore ranks from Wise Old Man",
-		description = "When you make a Wrapped or all-time card, look up your own boss hiscore ranks on wiseoldman.net"
-			+ " (your name is sent; nobody else's is looked up) for the rank highlights. Your account has to be tracked there.",
-		warning = "This feature submits your IP address to a 3rd-party server not controlled or verified by RuneLite developers",
-		section = displaySection,
-		position = 5
-	)
-	default boolean wiseOldManRanks()
-	{
-		return false;
-	}
-
-	@ConfigItem(
 		keyName = "overlayEnabled",
 		name = "Show overlay",
 		description = "A small box on the game screen like RuneLite's XP tracker box, with the boss icon and up to three"
