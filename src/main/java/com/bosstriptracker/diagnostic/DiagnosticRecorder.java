@@ -346,15 +346,18 @@ public class DiagnosticRecorder
 
 	/**
 	 * The screens a run's rewards are shown on before they're claimed: the Colosseum's between-waves screen (this
-	 * wave's loot and the next one's), its reward screens and chest, and the Doom's end-of-level screen; each group with
-	 * its root component.
+	 * wave's loot and the next one's), its reward screens and chest, and the Doom's end-of-level screen; and the two
+	 * lobbies' scoreboards (your completions and best times). Each group with its root component.
 	 */
-	private static final Map<Integer, Integer> REWARD_SCREENS = ImmutableMap.of(
-		InterfaceID.COLOSSEUM_INTERMISSION_2, InterfaceID.ColosseumIntermission2.INFINITY,
-		InterfaceID.COLOSSEUM_REWARD, InterfaceID.ColosseumReward.FRAME,
-		InterfaceID.COLOSSEUM_REWARD_CHEST, InterfaceID.ColosseumRewardChest.UNIVERSE,
-		InterfaceID.COLOSSEUM_REWARD_CHEST_2, InterfaceID.ColosseumRewardChest2.INFINITY,
-		InterfaceID.DOM_END_LEVEL_UI, InterfaceID.DomEndLevelUi.UNIVERSE);
+	private static final Map<Integer, Integer> REWARD_SCREENS = ImmutableMap.<Integer, Integer>builder()
+		.put(InterfaceID.COLOSSEUM_INTERMISSION_2, InterfaceID.ColosseumIntermission2.INFINITY)
+		.put(InterfaceID.COLOSSEUM_REWARD, InterfaceID.ColosseumReward.FRAME)
+		.put(InterfaceID.COLOSSEUM_REWARD_CHEST, InterfaceID.ColosseumRewardChest.UNIVERSE)
+		.put(InterfaceID.COLOSSEUM_REWARD_CHEST_2, InterfaceID.ColosseumRewardChest2.INFINITY)
+		.put(InterfaceID.DOM_END_LEVEL_UI, InterfaceID.DomEndLevelUi.UNIVERSE)
+		.put(InterfaceID.COLOSSEUM_SCOREBOARD, InterfaceID.ColosseumScoreboard.UNIVERSE)
+		.put(InterfaceID.DOM_SCOREBOARD, InterfaceID.DomScoreboard.UNIVERSE)
+		.build();
 	/**
 	 * What each open reward screen held when last written, so a screen is written once and again only when it changes.
 	 */

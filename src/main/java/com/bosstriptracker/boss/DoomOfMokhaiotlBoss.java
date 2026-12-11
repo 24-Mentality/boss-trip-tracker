@@ -6,8 +6,10 @@ import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.tracking.ChatPatterns;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,6 +17,7 @@ import java.util.Set;
 import java.util.function.IntToLongFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.http.api.loottracker.LootRecordType;
@@ -42,6 +45,10 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	public static final int DEEP_LEVEL = 9;
 	public static final int PAST_RUN_LEVELS = 7;
 	public static final String PAST_RUN = "run";
+	/**
+	 * The scoreboard's counts are saved with the Collection Log page's under this prefix and the level's variant.
+	 */
+	public static final String SCOREBOARD_LABEL = "Scoreboard ";
 	/**
 	 * The game's clock started 4 to 6 ticks after "Delve level: N" on all 9 levels in the log (5 on most).
 	 */
@@ -327,10 +334,62 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 		return ChatPatterns.bankPayment(text);
 	}
 
+	/**
+	 * A level's variant ("level1" to "level8", "deep") from the scoreboard is counted at that level's rates; anything
+	 * else is a past claim's level of unknown depth.
+	 */
 	@Override
 	public KillContext pastKillContext(String variant, int pastTeamSize)
 	{
-		return new KillContext(PAST_RUN, null);
+		return new KillContext(levelOf(variant) > 0 ? variant : PAST_RUN, null);
+	}
+
+	/**
+	 * The lobby's scoreboard (interface 920, "DomScoreboard"): your completions of each level, 1 to 8, and of levels
+	 * past 8 ("8+"). The value components are from RuneLite's gamevals; the text format is unverified until a board is
+	 * read in a diagnostic log.
+	 */
+	private static final Map<String, Integer> SCOREBOARD = ImmutableMap.<String, Integer>builder()
+		.put(SCOREBOARD_LABEL + "level1", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_1_VAL)
+		.put(SCOREBOARD_LABEL + "level2", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_2_VAL)
+		.put(SCOREBOARD_LABEL + "level3", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_3_VAL)
+		.put(SCOREBOARD_LABEL + "level4", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_4_VAL)
+		.put(SCOREBOARD_LABEL + "level5", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_5_VAL)
+		.put(SCOREBOARD_LABEL + "level6", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_6_VAL)
+		.put(SCOREBOARD_LABEL + "level7", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_7_VAL)
+		.put(SCOREBOARD_LABEL + "level8", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_8_VAL)
+		.put(SCOREBOARD_LABEL + "deep", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_8__VAL)
+		.build();
+
+	@Override
+	public int getScoreboardGroup()
+	{
+		return InterfaceID.DOM_SCOREBOARD;
+	}
+
+	@Override
+	public Map<String, Integer> getScoreboardCounts()
+	{
+		return SCOREBOARD;
+	}
+
+	/**
+	 * Every level's completions from the scoreboard, when all of them have been read.
+	 */
+	@Override
+	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts)
+	{
+		Map<String, Integer> byLevel = new LinkedHashMap<>();
+		for (String label : SCOREBOARD.keySet())
+		{
+			Integer count = counts.get(label);
+			if (count == null)
+			{
+				return Collections.emptyMap();
+			}
+			byLevel.put(label.substring(SCOREBOARD_LABEL.length()), count);
+		}
+		return byLevel;
 	}
 
 	/**
@@ -363,9 +422,10 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	public String getLuckNote()
 	{
 		return "Each level completed is a delve with its own rates: the Mokhaiotl cloth from level 2, the Eye of Ayak "
-			+ "from 3, the Avernic treads from 4, and Dom from 6, all rarer the shallower the level. RuneLite's record "
-			+ "counts claims, not levels, so each past claim is taken as a " + PAST_RUN_LEVELS + "-level run; the "
-			+ "Collection Log's total delves are levels.";
+			+ "from 3, the Avernic treads from 4, and Dom from 6, all rarer the shallower the level. Once you've opened the "
+			+ "scoreboard in the lobby, each level's completions there are counted at that level's rates. Until then, "
+			+ "RuneLite's record counts claims, not levels, so each past claim is taken as a " + PAST_RUN_LEVELS
+			+ "-level run, and the Collection Log's total delves at the average of levels 1 to " + PAST_RUN_LEVELS + ".";
 	}
 
 	@Override

@@ -757,6 +757,32 @@ public abstract class BossDefinition
 	}
 
 	/**
+	 * The interface group of the boss's lobby scoreboard, whose personal counts luck can be counted over; -1 for none.
+	 */
+	public int getScoreboardGroup()
+	{
+		return -1;
+	}
+
+	/**
+	 * The scoreboard's personal counts to keep: the label they're saved under (with the Collection Log page's counts)
+	 * to the component holding the number. Empty for none.
+	 */
+	public Map<String, Integer> getScoreboardCounts()
+	{
+		return Collections.emptyMap();
+	}
+
+	/**
+	 * Past kills by variant from the saved page and scoreboard counts, each counted at its variant's rate
+	 * ({@link #pastKillContext}) instead of an average. Empty when the counts don't give them.
+	 */
+	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts)
+	{
+		return Collections.emptyMap();
+	}
+
+	/**
 	 * How many of the boss's kill units one kill in RuneLite's Loot Tracker record stands for: 1 for a boss whose
 	 * record counts kills, more where the record counts something larger (the Doom of Mokhaiotl's record counts claims,
 	 * each taken as a 7-level run, while its kill unit and Collection Log count levels).

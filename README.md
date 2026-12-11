@@ -540,8 +540,10 @@ at death and replaced by the payment message when you check the grave (the game 
 75% until 20 delves; the estimate can't know that, the message does). The level clock starts 3
 seconds after "Delve level: N" (within one tick on all nine logged levels). Luck uses each
 level's own rates (Mokhaiotl cloth from level 2, Eye of Ayak from 3, Avernic treads from 4, Dom
-from 6, rarer the shallower the level, "deep" from level 9) and is marked approximate. RuneLite's
-record counts claims rather than levels, so each past claim is taken as a 7-level run. No
+from 6, rarer the shallower the level, "deep" from level 9) and is marked approximate. Open the
+scoreboard in the lobby once and luck counts each level's completions from it, at that level's
+rates, plus the levels tracked since. Until then, RuneLite's record counts claims rather than
+levels, so each past claim is taken as a 7-level run. No
 kill-count message was seen, so there is no Chat Commands key. While a run is open, the Trip
 tab shows **Estimated loot**: what the run holds (the value on the burrow's end-of-level
 screen), the next wave's average loot, and what you'd have by wave 8 (past wave 8, one

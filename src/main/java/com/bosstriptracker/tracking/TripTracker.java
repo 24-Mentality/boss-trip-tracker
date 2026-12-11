@@ -102,6 +102,7 @@ import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.ScriptID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
@@ -241,6 +242,10 @@ public class TripTracker
 	 */
 	private AllTimeCounts allTimeCache;
 	private String allTimeCacheKey;
+	/**
+	 * The boss whose lobby scoreboard is open, read each tick until it closes; null otherwise.
+	 */
+	private BossDefinition scoreboardBoss;
 	/**
 	 * Goes up whenever RuneLite's records may have changed, so what is worked out from all of them is read again.
 	 */
@@ -871,8 +876,9 @@ public class TripTracker
 	private AllTimeCounts everything(BossDefinition boss, BossHistory bossHistory)
 	{
 		AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), null), boss.recordKillUnits());
-		return SharedLogDrops.add(CollectionLogMerge.merge(record, bossHistory == null ? null : bossHistory.getCollectionLog(), boss, null),
-			sharedLogDrops(boss));
+		CollectionLogSnapshot log = bossHistory == null ? null : bossHistory.getCollectionLog();
+		return SharedLogDrops.add(ScoreboardCounts.apply(CollectionLogMerge.merge(record, log, boss, null), boss, log,
+			trackedKills(bossHistory)), sharedLogDrops(boss));
 	}
 
 	/**
@@ -1340,6 +1346,7 @@ public class TripTracker
 
 		int tick = client.getTickCount();
 		long now = System.currentTimeMillis();
+		readScoreboard();
 
 		// The player's name isn't available yet when the history loads at login
 		String name = player.getName();
@@ -3253,14 +3260,21 @@ public class TripTracker
 		CollectionLogSnapshot log = history == null ? null : history.getCollectionLog();
 		// A boss whose drops are on other bosses' pages too reads those pages as well
 		boolean shared = s.selectedVariant == null && SharedLogDrops.hasShared(boss);
+		boolean scoreboard = s.selectedVariant == null && boss.getScoreboardGroup() >= 0;
 		String key = boss.getId() + "/" + s.selectedVariant + "/" + (log == null ? 0 : log.getReadAt())
-			+ (shared ? "/" + sharedLogReadAt() : "");
+			+ (shared ? "/" + sharedLogReadAt() : "")
+			// Tracked kills since the scoreboard was read are added to it
+			+ (scoreboard ? "/" + s.historyVersion + "/" + (log == null || log.getCounts() == null ? null : log.getCounts().get(ScoreboardCounts.READ_AT)) : "");
 		if (!key.equals(allTimeCacheKey))
 		{
 			// The Collection Log page fills in what the Loot Tracker has lost (it forgets a boss a year after the last drop)
 			AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), s.selectedVariant),
 				boss.recordKillUnits());
 			AllTimeCounts merged = CollectionLogMerge.merge(record, log, boss, s.selectedVariant);
+			if (scoreboard)
+			{
+				merged = ScoreboardCounts.apply(merged, boss, log, trackedKills(history));
+			}
 			allTimeCache = shared ? SharedLogDrops.add(merged, sharedLogDrops(boss)) : merged;
 			allTimeCacheKey = key;
 		}
@@ -3330,11 +3344,15 @@ public class TripTracker
 		{
 			if (boss.isCollectionLogPage(page.getName()))
 			{
+				CollectionLogSnapshot earlier = s.history.boss(boss.getId()).getCollectionLog();
 				CollectionLogSnapshot snapshot = new CollectionLogSnapshot();
 				snapshot.setReadAt(System.currentTimeMillis());
 				snapshot.setMissing(new ArrayList<>(page.getMissing()));
 				snapshot.setItems(new HashMap<>(page.getItems()));
-				snapshot.setCounts(new LinkedHashMap<>(page.getCounts()));
+				Map<String, Integer> counts = new LinkedHashMap<>(page.getCounts());
+				// The lobby scoreboard's counts are saved with the page's
+				counts.putAll(ScoreboardCounts.kept(boss, earlier == null ? null : earlier.getCounts()));
+				snapshot.setCounts(counts);
 				s.history.boss(boss.getId()).setCollectionLog(snapshot);
 				log.debug("Collection Log page for {} read: {} items, {}", boss.getId(), page.getItems().size(), page.getCounts());
 				allTimeRecordsInvalid();
@@ -3343,6 +3361,75 @@ public class TripTracker
 				return;
 			}
 		}
+	}
+
+	/**
+	 * A boss's lobby scoreboard being opened: its personal counts are read each tick while it's open (the game's scripts
+	 * fill them in after it loads) and saved with the boss's Collection Log page counts.
+	 */
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		for (BossDefinition boss : registry.all())
+		{
+			if (boss.getScoreboardGroup() == event.getGroupId())
+			{
+				scoreboardBoss = boss;
+				return;
+			}
+		}
+	}
+
+	private void readScoreboard()
+	{
+		BossDefinition boss = scoreboardBoss;
+		if (boss == null || s.history == null || s.readOnly)
+		{
+			return;
+		}
+		Map<String, Integer> read = new LinkedHashMap<>();
+		for (Map.Entry<String, Integer> field : boss.getScoreboardCounts().entrySet())
+		{
+			Widget widget = client.getWidget(field.getValue());
+			if (widget == null || widget.isHidden())
+			{
+				// Closed: stop reading
+				scoreboardBoss = null;
+				return;
+			}
+			Integer count = ScoreboardCounts.parse(widget.getText());
+			if (count == null)
+			{
+				// Not filled in yet
+				return;
+			}
+			read.put(field.getKey(), count);
+		}
+		CollectionLogSnapshot saved = s.history.boss(boss.getId()).getCollectionLog();
+		if (saved != null && !ScoreboardCounts.changes(saved.getCounts(), read))
+		{
+			return;
+		}
+		CollectionLogSnapshot snapshot = saved == null ? new CollectionLogSnapshot() : saved.copy();
+		snapshot.setCounts(ScoreboardCounts.withReading(snapshot.getCounts(), read, System.currentTimeMillis()));
+		s.history.boss(boss.getId()).setCollectionLog(snapshot);
+		log.debug("Scoreboard for {} read: {}", boss.getId(), read);
+		allTimeRecordsInvalid();
+		historyChanged();
+		keeper.requestSave();
+	}
+
+	private static List<Kill> trackedKills(BossHistory history)
+	{
+		List<Kill> kills = new ArrayList<>();
+		if (history != null)
+		{
+			for (Trip trip : history.getTrips())
+			{
+				kills.addAll(trip.getKills());
+			}
+		}
+		return kills;
 	}
 
 	private void allTimeRecordsInvalid()
