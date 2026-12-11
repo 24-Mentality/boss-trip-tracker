@@ -66,6 +66,7 @@ class LuckOverviewCard extends JPanel
 	 * Shown when the dry streak can't be placed: no tracked unique and no kill count entered.
 	 */
 	private final JLabel setKcLink = new JLabel("Dry streak off? Set your last unique's KC");
+	private final List<JLabel> icons = new ArrayList<>();
 	private final JLabel lostLink = new JLabel();
 	private final SectionStates states;
 	private BossDefinition boss;
@@ -341,12 +342,19 @@ class LuckOverviewCard extends JPanel
 			DrynessView.Drop drop = shown.get(i);
 			JLabel count = counts.get(i);
 			count.setText("x" + drop.getReceived());
+			int lostOfItem = luck.lost(drop.getItemId());
+			String lostNote = lostOfItem == 0 ? "" : " Includes " + lostOfItem + " lost to a death before claiming.";
+			if (i < icons.size())
+			{
+				icons.get(i).setToolTipText(lostOfItem == 0 ? drop.getName() : UiFormat.tooltip(drop.getName() + ": "
+					+ drop.getReceived() + " (" + lostOfItem + " lost to a death before claiming)"));
+			}
 			count.setForeground(drop.getReceived() > 0 ? UiFormat.UNIQUE_BORDER : UiFormat.MUTED_TEXT);
 			count.setToolTipText(UiFormat.tooltip(drop.getName() + ": " + drop.getReceived() + " received"
 				+ (luck.isRatesPending() ? " (rate unpublished)."
 				: ", " + String.format(Locale.ROOT, "%.2f", drop.getExpected()) + " expected ("
 				+ (pet != null && drop.getItemId() == pet.getItemId() && dryness.getPetRateNote() != null
-				? dryness.getPetRateNote() : "1/" + UiFormat.oneIn(drop.getRate())) + ").")));
+				? dryness.getPetRateNote() : "1/" + UiFormat.oneIn(drop.getRate())) + ").") + lostNote));
 		}
 	}
 
@@ -354,6 +362,7 @@ class LuckOverviewCard extends JPanel
 	{
 		drops.removeAll();
 		counts.clear();
+		icons.clear();
 		// A row for a few uniques (the Maggot King); a grid of three across for many (the Nightmare)
 		boolean grid = shown.size() > MAX_IN_ROW;
 		drops.setLayout(grid ? new GridLayout(0, 3, 0, 2) : new BoxLayout(drops, BoxLayout.X_AXIS));
@@ -365,6 +374,7 @@ class LuckOverviewCard extends JPanel
 		{
 			JLabel icon = new JLabel();
 			icon.setToolTipText(drop.getName());
+			icons.add(icon);
 			if (itemManager != null)
 			{
 				AsyncBufferedImage image = itemManager.getImage(drop.getItemId());

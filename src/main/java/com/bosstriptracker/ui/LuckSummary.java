@@ -55,12 +55,25 @@ class LuckSummary
 	 * Of the uniques received, those a run's reward screen showed and a death took.
 	 */
 	int lost;
+	/**
+	 * Those lost, by item id to count.
+	 */
+	Map<Integer, Integer> lostByItem;
+
+	/**
+	 * How many of an item were lost to a death before claiming.
+	 */
+	int lost(int itemId)
+	{
+		return lostByItem == null ? 0 : lostByItem.getOrDefault(itemId, 0);
+	}
 
 	static LuckSummary of(DrynessView dryness)
 	{
 		DrynessView.AllTime allTime = dryness.getAllTime();
 		int received = allTime != null ? allTime.getUniquesReceived() : dryness.getUniquesReceived();
 		int lost = allTime != null ? allTime.getUniquesLost() : dryness.getUniquesLost();
+		Map<Integer, Integer> lostByItem = allTime != null ? allTime.getLostByItem() : dryness.getLostByItem();
 		double expected = allTime != null ? allTime.getExpectedUniques() : dryness.getExpectedUniques();
 		int basisKills = allTime != null ? allTime.getLootKills() : dryness.getLuckKills();
 		Map<Double, Integer> chances = allTime != null ? allTime.getUniqueChances() : dryness.getUniqueChances();
@@ -78,7 +91,8 @@ class LuckSummary
 			: LuckTier.of(atMost, atLeast, expected, dryness.getMinExpectedForRuck());
 		return new LuckSummary(received, expected, basisKills, allTime != null, atMost, atLeast,
 			1 - LuckOdds.atMost(chances, 0), rate, tier, dryness.isLuckApproximate(), dryness.isRatesPending(),
-			dryness.getWords(), allTime != null ? allTime.getUniques() : dryness.getUniques(), lost);
+			dryness.getWords(), allTime != null ? allTime.getUniques() : dryness.getUniques(), lost,
+			lostByItem);
 	}
 
 	/**

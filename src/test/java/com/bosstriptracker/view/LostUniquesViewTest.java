@@ -66,6 +66,8 @@ public class LostUniquesViewTest
 		assertEquals(2 + 1 + 1, dryness.getAllTime().getUniquesReceived());
 		assertEquals(2, dryness.getAllTime().getUniquesLost());
 		assertEquals(Map.of(ItemID.SUNFIRE_LEGS, 1), dryness.getPastLostUniques());
+		assertEquals(Map.of(ItemID.SUNFIRE_HELM, 1), dryness.getLostByItem());
+		assertEquals(Map.of(ItemID.SUNFIRE_HELM, 1, ItemID.SUNFIRE_LEGS, 1), dryness.getAllTime().getLostByItem());
 		DrynessView.Drop legs = dryness.getAllTime().getUniques().stream().filter(d -> d.getItemId() == ItemID.SUNFIRE_LEGS)
 			.findFirst().get();
 		assertEquals(1, legs.getReceived());

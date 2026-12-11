@@ -119,6 +119,11 @@ public class DrynessView
 	 */
 	int uniquesLost;
 	/**
+	 * The uniques lost, by item id to count.
+	 */
+	@Builder.Default
+	Map<Integer, Integer> lostByItem = Collections.emptyMap();
+	/**
 	 * Uniques entered as lost to a death on runs before tracking: item id to count.
 	 */
 	@Builder.Default
@@ -174,6 +179,11 @@ public class DrynessView
 		 * Of the uniques received, those lost to a death on a run (tracked, or entered for runs before tracking).
 		 */
 		int uniquesLost;
+		/**
+		 * The uniques lost, by item id to count.
+		 */
+		@Builder.Default
+		Map<Integer, Integer> lostByItem = Collections.emptyMap();
 		double expectedUniques;
 		/**
 		 * Same order as the tracked uniques.
