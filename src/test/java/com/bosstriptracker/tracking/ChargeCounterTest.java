@@ -37,6 +37,7 @@ public class ChargeCounterTest
 	private static final Pattern HITSPLAT = Pattern.compile("type=(\\d+) amount=(\\d+) target=npc");
 	private static final Pattern MESSAGE = Pattern.compile("message=\"(.*)\"$");
 	private static final Pattern ANIM = Pattern.compile("^id=(\\d+)");
+	private static final Pattern SPEC = Pattern.compile("^energy=(\\d+)");
 
 	/**
 	 * Diagnostic log of one kill (2026-09-27) with in-game Check messages before and after:
@@ -137,8 +138,9 @@ public class ChargeCounterTest
 	 * A Whisperer kill and a Leviathan kill (2026-12-07). The bosses' hits put a graphic of their own on the player,
 	 * and a casting or launch graphic still showing a tick or two later is reported again with it: 7 times over 32
 	 * Tumeken's shadow casts (each with its attack animation), once over 4 Webweaver bow attacks (3 shots and a
-	 * special, 7 hitsplats). The Eye of Ayak's special showed its graphic twice, 5 ticks apart, each with a hit
-	 * (unverified against a Check).
+	 * special, 7 hitsplats). The Eye of Ayak was used for two specials in a row, 5 ticks apart (special energy 1,000
+	 * at tick 2616, 500 at 2622 and 0 by 2634; the recorder didn't log the energy then, so the SPEC lines at 2616,
+	 * 2622 and 2627 were added to the log from those readings).
 	 */
 	@Test
 	public void aCastGraphicStillShowingIsNotAnotherCast() throws Exception
@@ -233,6 +235,8 @@ public class ChargeCounterTest
 		counter.spotAnimsChanged(6, ImmutableSet.of(SpotanimID.SLAYER_TOTS_CASTING));
 		counter.gearChanged(7, new ChargeCounter.Gear(ItemID.EYE_OF_AYAK, -1, -1));
 		counter.spotAnimsChanged(8, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_NORMAL_SPOTANIM));
+		counter.specialEnergy(1, 1_000);
+		counter.specialEnergy(11, 500);
 		counter.spotAnimsChanged(11, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM));
 		// A sanguinesti graphic with the eye worn isn't a sanguinesti cast
 		counter.spotAnimsChanged(14, ImmutableSet.of(SpotanimID.SANGUINESTI_STAFF_CASTING));
@@ -242,6 +246,40 @@ public class ChargeCounterTest
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.TRIDENT_OF_THE_SWAMP));
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.TRIDENT_OF_THE_SEAS));
 		assertEquals(Integer.valueOf(2), used.get(ChargeType.EYE_OF_AYAK));
+	}
+
+	/**
+	 * Two attempts at Yama (2026-12-11, ended by deaths at ticks 761 and 1402). The Eye of Ayak: a normal cast at 409,
+	 * specials at 412, 417 and 616 on the first attempt and 834, 839, 1062, 1284 and 1289 then a normal cast at 1293 on
+	 * the second, each special with its own drop in special energy. A special's graphic shows again about 4 ticks
+	 * later (620, 838, 1066, 1293) and is no other attack: 4 and 6 charges, where counting graphics gave 5 and 7.
+	 * Tumeken's shadow: one charge per cast graphic, 49 and 77, though one cast (571, jumping the Judge's stones) had
+	 * no attack animation; graphics gave exactly the 200 charges between the game's "900 charges remaining" of
+	 * 2026-12-10 and "700 charges remaining" at tick 977 here.
+	 */
+	@Test
+	public void eyeOfAyakSpecialsCountFromSpecialEnergy() throws Exception
+	{
+		Map<ChargeType, Integer> first = replay("charge-test-yama.log", 768);
+		assertEquals(Integer.valueOf(4), first.get(ChargeType.EYE_OF_AYAK));
+		assertEquals(Integer.valueOf(49), first.get(ChargeType.TUMEKENS_SHADOW));
+		Map<ChargeType, Integer> both = replay("charge-test-yama.log");
+		assertEquals(10, (int) both.get(ChargeType.EYE_OF_AYAK));
+		assertEquals(49 + 77, (int) both.get(ChargeType.TUMEKENS_SHADOW));
+
+		// The special's graphic again 4 ticks later, with no energy spent, isn't another special
+		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
+		ChargeCounter counter = new ChargeCounter(id -> false);
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.EYE_OF_AYAK, -1, -1));
+		counter.specialEnergy(1, 850);
+		counter.specialEnergy(10, 350);
+		counter.spotAnimsChanged(10, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM));
+		counter.spotAnimsChanged(14, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM));
+		// Energy spent with another weapon's special isn't the eye's
+		counter.gearChanged(20, new ChargeCounter.Gear(ItemID.DRAGON_CLAWS, -1, -1));
+		counter.specialEnergy(25, 100);
+		counter.process(30, (type, n) -> used.merge(type, n, Integer::sum));
+		assertEquals(Integer.valueOf(1), used.get(ChargeType.EYE_OF_AYAK));
 	}
 
 	@Test
@@ -458,6 +496,13 @@ public class ChargeCounterTest
 							}
 						}
 						counter.spotAnimsChanged(tick, ids);
+						break;
+					case "SPEC":
+						Matcher e = SPEC.matcher(details);
+						if (e.find())
+						{
+							counter.specialEnergy(tick, Integer.parseInt(e.group(1)));
+						}
 						break;
 					case "CHAT":
 						Matcher c = MESSAGE.matcher(details);

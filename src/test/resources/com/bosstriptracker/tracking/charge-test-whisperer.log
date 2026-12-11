@@ -1,8 +1,11 @@
 tick=2546 region=10595 inLair=true EQUIPMENT snapshot [Ancestral robe bottom (21024) x1, Confliction gauntlets (31106) x1, Elidinis' ward (f) (27251) x1, Occult necklace (or) (19720) x1, Magus ring (28313) x1, Avernic treads (max) (31097) x1, Eye of Ayak (31113) x1, Ancestral hat (21018) x1, Rune arrow (892) x1980, Ancestral robe top (21021) x1, Imbued Saradomin cape (21791) x1]
 tick=2616 region=10595 inLair=true ANIM id=827 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=1000
+tick=2616 region=10595 inLair=true SPEC energy=1000
 tick=2617 region=10595 inLair=true ANIM id=9799 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=1000
+tick=2622 region=10595 inLair=true SPEC energy=500
 tick=2622 region=10595 inLair=true GRAPHIC spotanims=[3364]
 tick=2622 region=10595 inLair=true ANIM id=12394 target=npc:12204 weapon=31113 shield=27251 amulet=19720 autocast=0 spec=500
+tick=2627 region=10595 inLair=true SPEC energy=0
 tick=2627 region=10595 inLair=true GRAPHIC spotanims=[3364]
 tick=2627 region=10595 inLair=true HITSPLAT type=16 amount=2 target=npc:12204 weapon=31113 shield=27251 amulet=19720
 tick=2632 region=10595 inLair=true HITSPLAT type=16 amount=12 target=npc:12204 weapon=31113 shield=27251 amulet=19720

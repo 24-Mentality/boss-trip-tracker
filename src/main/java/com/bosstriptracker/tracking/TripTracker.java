@@ -1538,6 +1538,10 @@ public class TripTracker
 		{
 			ledger.markDirty();
 		}
+		if (event.getVarpId() == VarPlayerID.SA_ENERGY)
+		{
+			chargeCounter.specialEnergy(client.getTickCount(), event.getValue());
+		}
 	}
 
 	@Subscribe

@@ -67,8 +67,6 @@ class ChargeCounter
 	static final Set<Integer> SWAMP_TRIDENTS = ImmutableSet.of(
 		ItemID.TOXIC_TOTS_CHARGED, ItemID.TOXIC_TOTS_I_CHARGED, ItemID.TOXIC_TOTS_CHARGED_ORN);
 	static final Set<Integer> SEAS_TRIDENTS = ImmutableSet.of(ItemID.TOTS, ItemID.TOTS_CHARGED, ItemID.TOTS_I_CHARGED);
-	static final Set<Integer> AYAK_SPOTANIMS = ImmutableSet.of(
-		SpotanimID.VFX_AYAK_PLAYER_NORMAL_SPOTANIM, SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM);
 	static final Set<Integer> BLOWPIPES = ImmutableSet.of(ItemID.TOXIC_BLOWPIPE_LOADED, ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT);
 	static final Set<Integer> BLOWPIPE_ANIMATIONS = ImmutableSet.of(AnimationID.SNAKEBOSS_BLOWPIPE_ATTACK,
 		AnimationID.SNAKEBOSS_BLOWPIPE_ATTACK_ORNAMENT, AnimationID.TOXIC_BLOWPIPE_SPECIAL_UPDATED);
@@ -165,6 +163,10 @@ class ChargeCounter
 		 * Set when a thrall was raised (true) or returned to the grave (false) this tick.
 		 */
 		Boolean thrall;
+		/**
+		 * The player's special attack energy went down this tick.
+		 */
+		boolean specialUsed;
 	}
 
 	private final IntPredicate isMeleeWeapon;
@@ -189,6 +191,11 @@ class ChargeCounter
 	 * The tick each charge counted from a graphic was last counted.
 	 */
 	private final Map<ChargeType, Integer> lastCastTick = new EnumMap<>(ChargeType.class);
+	/**
+	 * The player's special attack energy as last reported; kept across resets, since it belongs to the player and
+	 * the game only reports it when it changes.
+	 */
+	private Integer specialEnergy;
 
 	ChargeCounter(IntPredicate isMeleeWeapon)
 	{
@@ -254,6 +261,18 @@ class ChargeCounter
 	void thrallChanged(int tick, boolean out)
 	{
 		events(tick).thrall = out;
+	}
+
+	/**
+	 * The player's special attack energy changed (0 to 1,000); a fall is a special attack used this tick.
+	 */
+	void specialEnergy(int tick, int energy)
+	{
+		if (specialEnergy != null && energy < specialEnergy)
+		{
+			events(tick).specialUsed = true;
+		}
+		specialEnergy = energy;
 	}
 
 	/**
@@ -376,10 +395,20 @@ class ChargeCounter
 		{
 			castGraphic(ChargeType.TRIDENT_OF_THE_SEAS, tick, listener);
 		}
-		if (events.spotAnims.stream().anyMatch(AYAK_SPOTANIMS::contains)
-			&& (gear.getWeapon() == ItemID.EYE_OF_AYAK || previousWeapon == ItemID.EYE_OF_AYAK))
+		// A special shows its graphic as it's used and again about 4 ticks later (Yama, 2026-12-11: one energy drop
+		// each at ticks 616 and 1062, the graphic at 616 / 620 and 1062 / 1066); two specials in a row are 5 ticks
+		// apart, each with its own drop. So a special is counted from the energy drop with its graphic, and the
+		// normal cast graphic still showing in that tick isn't another cast. One charge per special is unverified
+		if (gear.getWeapon() == ItemID.EYE_OF_AYAK || previousWeapon == ItemID.EYE_OF_AYAK)
 		{
-			castGraphic(ChargeType.EYE_OF_AYAK, tick, listener);
+			if (events.specialUsed && events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM))
+			{
+				listener.chargesUsed(ChargeType.EYE_OF_AYAK, 1);
+			}
+			else if (events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_NORMAL_SPOTANIM))
+			{
+				castGraphic(ChargeType.EYE_OF_AYAK, tick, listener);
+			}
 		}
 		// One animation per shot: 5 animations for the 5 darts and 5 scales a pair of Checks showed (2026-09-29). Two
 		// more hitsplats in that log were the thrall's

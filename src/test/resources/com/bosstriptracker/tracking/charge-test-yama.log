@@ -1,0 +1,857 @@
+tick=0 region=-1 inLair=false SPEC energy=1000
+tick=370 region=6045 inLair=true EQUIPMENT snapshot [Ancestral robe bottom (21024) x1, Confliction gauntlets (31106) x1, Elidinis' ward (f) (27251) x1, Occult necklace (or) (19720) x1, Magus ring (28313) x1, Avernic treads (max) (31097) x1, Purging staff (29594) x1, Ancestral hat (21018) x1, Ancestral robe top (21021) x1, Unholy blessing (20223) x1, Imbued Saradomin cape (21791) x1]
+tick=396 region=6045 inLair=true GRAPHIC spotanims=[2287]
+tick=398 region=6045 inLair=true GRAPHIC spotanims=[1852]
+tick=398 region=6045 inLair=true ANIM id=8970 target=none weapon=29594 shield=27251 amulet=19720 autocast=55 spec=1000
+tick=399 region=6045 inLair=true GRAPHIC spotanims=[1873]
+tick=399 region=6045 inLair=true ANIM id=8973 target=none weapon=29594 shield=27251 amulet=19720 autocast=55 spec=1000
+tick=400 region=6045 inLair=true GRAPHIC spotanims=[3288]
+tick=400 region=6045 inLair=true ANIM id=8970 target=none weapon=29594 shield=27251 amulet=19720 autocast=55 spec=1000
+tick=404 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@You resurrect a greater ghostly thrall.</col>"
+tick=406 region=6045 inLair=true EQUIPMENT -Purging staff (29594) x1, +Eye of Ayak (31113) x1
+tick=409 region=6045 inLair=true GRAPHIC spotanims=[3366]
+tick=409 region=6045 inLair=true ANIM id=12397 target=npc:14176 weapon=31113 shield=27251 amulet=19720 autocast=0 spec=1000
+tick=412 region=6045 inLair=true SPEC energy=500
+tick=412 region=6045 inLair=true GRAPHIC spotanims=[3366, 3364]
+tick=412 region=6045 inLair=true GRAPHIC spotanims=[3366, 3364, 3244]
+tick=412 region=6045 inLair=true ANIM id=12394 target=npc:14176 weapon=31113 shield=27251 amulet=19720 autocast=0 spec=500
+tick=412 region=6045 inLair=true HITSPLAT type=16 amount=28 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=413 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=417 region=6045 inLair=true SPEC energy=0
+tick=417 region=6045 inLair=true GRAPHIC spotanims=[3364, 3244]
+tick=417 region=6045 inLair=true HITSPLAT type=16 amount=34 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=417 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=418 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Eye of Ayak (31113) x1
+tick=420 region=6045 inLair=true GRAPHIC spotanims=[3255, 3364]
+tick=421 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=422 region=6045 inLair=true GRAPHIC spotanims=[2125, 3364]
+tick=422 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=422 region=6045 inLair=true HITSPLAT type=16 amount=25 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=424 region=6045 inLair=true GRAPHIC spotanims=[2125, 3280]
+tick=425 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=427 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=427 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=427 region=6045 inLair=true HITSPLAT type=16 amount=59 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=428 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=429 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=432 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=432 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=432 region=6045 inLair=true HITSPLAT type=43 amount=70 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=433 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=436 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=436 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=437 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=437 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=437 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=441 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=442 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=442 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=442 region=6045 inLair=true HITSPLAT type=16 amount=16 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=444 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=445 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=447 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=447 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=447 region=6045 inLair=true HITSPLAT type=16 amount=25 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=449 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=452 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=452 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=452 region=6045 inLair=true HITSPLAT type=16 amount=64 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=453 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=457 region=6045 inLair=true HITSPLAT type=16 amount=51 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=457 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=457 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1, -Tumeken's shadow (27275) x1, +Purging staff (29594) x1
+tick=458 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=458 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=0
+tick=460 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=461 region=6045 inLair=true HITSPLAT type=43 amount=85 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=461 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=462 region=6045 inLair=true SPEC energy=100
+tick=463 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=463 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=100
+tick=465 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=466 region=6045 inLair=true HITSPLAT type=16 amount=52 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=467 region=6045 inLair=true SPEC energy=250
+tick=468 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=468 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=468 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=250
+tick=471 region=6045 inLair=true HITSPLAT type=43 amount=85 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=473 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=473 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=250
+tick=476 region=6045 inLair=true SPEC energy=400
+tick=476 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=476 region=6045 inLair=true HITSPLAT type=16 amount=55 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=476 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Purging staff (29594) x1
+tick=478 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=478 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=480 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=483 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=483 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=483 region=6045 inLair=true HITSPLAT type=16 amount=65 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=484 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=487 region=6045 inLair=true GRAPHIC spotanims=[3281]
+tick=488 region=6045 inLair=true GRAPHIC spotanims=[2125, 3281]
+tick=488 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=488 region=6045 inLair=true HITSPLAT type=16 amount=66 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=488 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=490 region=6045 inLair=true GRAPHIC spotanims=[3258]
+tick=492 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=492 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=493 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=493 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=493 region=6045 inLair=true HITSPLAT type=16 amount=48 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=496 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=498 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=498 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=500 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=500 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=502 region=6045 inLair=true HITSPLAT type=16 amount=45 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=503 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=503 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=504 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=507 region=6045 inLair=true HITSPLAT type=16 amount=32 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=508 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=508 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=508 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=508 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=512 region=6045 inLair=true SPEC energy=500
+tick=512 region=6045 inLair=true HITSPLAT type=16 amount=35 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=512 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=513 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=513 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=515 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@Your greater ghostly thrall returns to the grave.</col>"
+tick=516 region=6045 inLair=true GRAPHIC spotanims=[3255]
+tick=516 region=6045 inLair=true ANIM id=420 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=517 region=6045 inLair=true HITSPLAT type=16 amount=41 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=518 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=518 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=520 region=6045 inLair=true GRAPHIC spotanims=[2125, 3280]
+tick=523 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=523 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=523 region=6045 inLair=true HITSPLAT type=16 amount=14 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=524 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=527 region=6045 inLair=true HITSPLAT type=16 amount=36 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=528 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=528 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=529 region=6045 inLair=true GRAPHIC spotanims=[1873, 3247]
+tick=529 region=6045 inLair=true ANIM id=8973 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=532 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=532 region=6045 inLair=true HITSPLAT type=16 amount=15 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=533 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=533 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=534 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@You resurrect a greater ghostly thrall.</col>"
+tick=535 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=538 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=538 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=538 region=6045 inLair=true HITSPLAT type=16 amount=28 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=539 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=540 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=543 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=543 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=543 region=6045 inLair=true HITSPLAT type=16 amount=62 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=543 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=547 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=548 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=548 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=548 region=6045 inLair=true HITSPLAT type=16 amount=11 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=551 region=6045 inLair=true GRAPHIC spotanims=[3281]
+tick=551 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=553 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=553 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=553 region=6045 inLair=true HITSPLAT type=16 amount=29 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=554 region=6045 inLair=true GRAPHIC spotanims=[3258]
+tick=555 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=556 region=6045 inLair=true GRAPHIC spotanims=[3274]
+tick=558 region=6045 inLair=true ANIM id=12149 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=558 region=6045 inLair=true HITSPLAT type=16 amount=31 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=562 region=6045 inLair=true SPEC energy=600
+tick=562 region=6045 inLair=true GRAPHIC spotanims=[3275]
+tick=562 region=6045 inLair=true ANIM id=12152 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=565 region=6045 inLair=true ANIM id=12196 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=571 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=573 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=574 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=575 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=576 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=600
+tick=577 region=6045 inLair=true HITSPLAT type=43 amount=21 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=579 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Tumeken's shadow (27275) x1, -Burning claws (29577) x1, +Confliction gauntlets (31106) x1
+tick=581 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=581 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=584 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=27275 shield=-1 amulet=19720
+tick=585 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Tumeken's shadow (27275) x1, +Burning claws (29577) x1, -Confliction gauntlets (31106) x1
+tick=586 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=600
+tick=587 region=6045 inLair=true HITSPLAT type=43 amount=21 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=588 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=589 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Confliction gauntlets (31106) x1
+tick=591 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=591 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=593 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=594 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=594 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=596 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=600
+tick=597 region=6045 inLair=true HITSPLAT type=43 amount=21 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=598 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=599 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Confliction gauntlets (31106) x1
+tick=601 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=601 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=603 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=604 region=6045 inLair=true HITSPLAT type=16 amount=55 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=604 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=605 region=6045 inLair=true SPEC energy=750
+tick=605 region=6045 inLair=true GRAPHIC spotanims=[3274]
+tick=606 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=607 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, -Tumeken's shadow (27275) x1, +Confliction gauntlets (31106) x1, +Eye of Ayak (31113) x1
+tick=608 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1
+tick=611 region=6045 inLair=true ANIM id=12149 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=750
+tick=612 region=6045 inLair=true SPEC energy=850
+tick=614 region=6045 inLair=true GRAPHIC spotanims=[3275]
+tick=614 region=6045 inLair=true ANIM id=12152 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=850
+tick=616 region=6045 inLair=true SPEC energy=350
+tick=616 region=6045 inLair=true GRAPHIC spotanims=[3275, 3364]
+tick=618 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=620 region=6045 inLair=true GRAPHIC spotanims=[3364, 3244]
+tick=621 region=6045 inLair=true HITSPLAT type=16 amount=43 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=622 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=622 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=31113 shield=27251 amulet=19720 autocast=0 spec=350
+tick=622 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=622 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Eye of Ayak (31113) x1
+tick=625 region=6045 inLair=true GRAPHIC spotanims=[3288, 3244]
+tick=625 region=6045 inLair=true ANIM id=8970 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=626 region=6045 inLair=true HITSPLAT type=16 amount=37 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=626 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=627 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=627 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=630 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@Your greater ghostly thrall returns to the grave.</col>"
+tick=630 region=6045 inLair=true GRAPHIC spotanims=[1873]
+tick=630 region=6045 inLair=true ANIM id=8973 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=630 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=631 region=6045 inLair=true HITSPLAT type=16 amount=25 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=632 region=6045 inLair=true GRAPHIC spotanims=[1873, 3280]
+tick=633 region=6045 inLair=true GRAPHIC spotanims=[2125, 3280]
+tick=633 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=635 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@You resurrect a greater ghostly thrall.</col>"
+tick=636 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=636 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=637 region=6045 inLair=true HITSPLAT type=43 amount=70 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=638 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=638 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=640 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=643 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=643 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=644 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=644 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=648 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=648 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=648 region=6045 inLair=true HITSPLAT type=16 amount=51 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=648 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=652 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=652 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=653 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=653 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=653 region=6045 inLair=true HITSPLAT type=16 amount=49 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=656 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=658 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=658 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=658 region=6045 inLair=true HITSPLAT type=16 amount=37 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=660 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=662 region=6045 inLair=true SPEC energy=450
+tick=663 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=663 region=6045 inLair=true GRAPHIC spotanims=[2125, 3281]
+tick=663 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=663 region=6045 inLair=true HITSPLAT type=16 amount=65 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=664 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=665 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Purging staff (29594) x1
+tick=666 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1
+tick=668 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=668 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=668 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=450
+tick=668 region=6045 inLair=true HITSPLAT type=16 amount=46 target=npc:14176 weapon=29594 shield=27251 amulet=19720
+tick=668 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=29594 shield=27251 amulet=19720
+tick=671 region=6045 inLair=true HITSPLAT type=43 amount=85 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=673 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=673 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=450
+tick=675 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=676 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=676 region=6045 inLair=true HITSPLAT type=16 amount=55 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=677 region=6045 inLair=true SPEC energy=600
+tick=678 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=678 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=600
+tick=681 region=6045 inLair=true HITSPLAT type=43 amount=85 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=683 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=683 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=600
+tick=684 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=685 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=685 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Purging staff (29594) x1
+tick=686 region=6045 inLair=true HITSPLAT type=16 amount=52 target=npc:14179 weapon=27275 shield=-1 amulet=19720
+tick=687 region=6045 inLair=true SPEC energy=750
+tick=688 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=688 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=750
+tick=690 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=692 region=6045 inLair=true HITSPLAT type=16 amount=52 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=693 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=693 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=750
+tick=694 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=695 region=6045 inLair=true GRAPHIC spotanims=[2125, 3281]
+tick=697 region=6045 inLair=true GRAPHIC spotanims=[3261]
+tick=697 region=6045 inLair=true HITSPLAT type=16 amount=12 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=698 region=6045 inLair=true GRAPHIC spotanims=[2125, 3261]
+tick=698 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=750
+tick=698 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=700 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=702 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=703 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=703 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=750
+tick=703 region=6045 inLair=true HITSPLAT type=16 amount=20 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=706 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=707 region=6045 inLair=true HITSPLAT type=16 amount=5 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=708 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=708 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=708 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=750
+tick=710 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=712 region=6045 inLair=true SPEC energy=850
+tick=712 region=6045 inLair=true HITSPLAT type=16 amount=4 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=713 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=713 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=714 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=716 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=717 region=6045 inLair=true HITSPLAT type=16 amount=28 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=718 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=718 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=718 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=722 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=723 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=723 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=726 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=727 region=6045 inLair=true HITSPLAT type=16 amount=58 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=729 region=6045 inLair=true ANIM id=420 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=730 region=6045 inLair=true ANIM id=829 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=730 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=731 region=6045 inLair=true GRAPHIC spotanims=[3280]
+tick=732 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=734 region=6045 inLair=true ANIM id=829 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=734 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=735 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=735 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=738 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=740 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=740 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=740 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=742 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=744 region=6045 inLair=true GRAPHIC spotanims=[3288, 3247]
+tick=744 region=6045 inLair=true ANIM id=8970 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=745 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=745 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=746 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@Your greater ghostly thrall returns to the grave.</col>"
+tick=748 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=749 region=6045 inLair=true HITSPLAT type=16 amount=25 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=750 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=750 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=754 region=6045 inLair=true HITSPLAT type=16 amount=7 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=755 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=755 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=758 region=6045 inLair=true ANIM id=420 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=759 region=6045 inLair=true HITSPLAT type=16 amount=61 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=761 region=6045 inLair=true GRAPHIC spotanims=[3261]
+tick=761 region=6045 inLair=true ANIM id=829 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=850
+tick=762 region=6045 inLair=true SPEC energy=950
+tick=764 region=6045 inLair=true ANIM id=836 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=950
+tick=768 region=6045 inLair=true EQUIPMENT -Unholy blessing (20223) x1, -Ancestral hat (21018) x1, -Ancestral robe top (21021) x1, -Ancestral robe bottom (21024) x1, -Imbued Saradomin cape (21791) x1, -Tumeken's shadow (27275) x1, -Magus ring (28313) x1, -Avernic treads (max) (31097) x1, -Confliction gauntlets (31106) x1
+tick=776 region=5789 inLair=false EQUIPMENT +Ancestral hat (21018) x1, +Ancestral robe top (21021) x1, +Ancestral robe bottom (21024) x1, +Tumeken's shadow (27275) x1, +Magus ring (28313) x1, +Avernic treads (max) (31097) x1, +Confliction gauntlets (31106) x1
+tick=778 region=5789 inLair=false EQUIPMENT +Unholy blessing (20223) x1, +Imbued Saradomin cape (21791) x1
+tick=796 region=6045 inLair=true EQUIPMENT snapshot [Ancestral robe bottom (21024) x1, Confliction gauntlets (31106) x1, Occult necklace (or) (19720) x1, Magus ring (28313) x1, Avernic treads (max) (31097) x1, Ancestral hat (21018) x1, Tumeken's shadow (27275) x1, Ancestral robe top (21021) x1, Unholy blessing (20223) x1, Imbued Saradomin cape (21791) x1]
+tick=816 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1, -Tumeken's shadow (27275) x1, +Eye of Ayak (31113) x1
+tick=818 region=6045 inLair=true SPEC energy=1000
+tick=819 region=6045 inLair=true EQUIPMENT +Purging staff (29594) x1, -Eye of Ayak (31113) x1
+tick=822 region=6045 inLair=true GRAPHIC spotanims=[1852]
+tick=822 region=6045 inLair=true ANIM id=8970 target=none weapon=29594 shield=27251 amulet=19720 autocast=55 spec=1000
+tick=825 region=6045 inLair=true GRAPHIC spotanims=[1873]
+tick=825 region=6045 inLair=true ANIM id=8973 target=none weapon=29594 shield=27251 amulet=19720 autocast=55 spec=1000
+tick=828 region=6045 inLair=true EQUIPMENT -Purging staff (29594) x1, +Eye of Ayak (31113) x1
+tick=830 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@You resurrect a greater ghostly thrall.</col>"
+tick=834 region=6045 inLair=true SPEC energy=500
+tick=834 region=6045 inLair=true GRAPHIC spotanims=[2287]
+tick=834 region=6045 inLair=true GRAPHIC spotanims=[2287, 3364]
+tick=834 region=6045 inLair=true ANIM id=12394 target=npc:14176 weapon=31113 shield=27251 amulet=19720 autocast=0 spec=500
+tick=837 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=838 region=6045 inLair=true GRAPHIC spotanims=[3364, 3247]
+tick=839 region=6045 inLair=true SPEC energy=0
+tick=839 region=6045 inLair=true GRAPHIC spotanims=[3364, 3247]
+tick=839 region=6045 inLair=true HITSPLAT type=16 amount=11 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=840 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Eye of Ayak (31113) x1
+tick=841 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=844 region=6045 inLair=true GRAPHIC spotanims=[2125, 3364]
+tick=844 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=844 region=6045 inLair=true HITSPLAT type=16 amount=38 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=845 region=6045 inLair=true GRAPHIC spotanims=[3288]
+tick=845 region=6045 inLair=true ANIM id=8970 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=845 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=849 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=849 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=849 region=6045 inLair=true HITSPLAT type=16 amount=6 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=849 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=851 region=6045 inLair=true GRAPHIC spotanims=[2125, 3281]
+tick=852 region=6045 inLair=true GRAPHIC spotanims=[3258, 3281]
+tick=853 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=854 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=854 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=854 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=854 region=6045 inLair=true HITSPLAT type=16 amount=64 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=857 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=859 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=859 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=859 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=861 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=862 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=864 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=864 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=864 region=6045 inLair=true HITSPLAT type=16 amount=7 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=865 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=869 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=869 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=869 region=6045 inLair=true HITSPLAT type=16 amount=15 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=869 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=870 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=873 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=874 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=874 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=874 region=6045 inLair=true HITSPLAT type=16 amount=54 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=877 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=878 region=6045 inLair=true GRAPHIC spotanims=[3255]
+tick=878 region=6045 inLair=true ANIM id=420 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=879 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=879 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=879 region=6045 inLair=true HITSPLAT type=16 amount=63 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=881 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=882 region=6045 inLair=true GRAPHIC spotanims=[3280]
+tick=884 region=6045 inLair=true SPEC energy=100
+tick=884 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=884 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=884 region=6045 inLair=true HITSPLAT type=16 amount=29 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=885 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=886 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=889 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=889 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=889 region=6045 inLair=true HITSPLAT type=16 amount=15 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=889 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=893 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=894 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=894 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=894 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=894 region=6045 inLair=true HITSPLAT type=16 amount=20 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=897 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=898 region=6045 inLair=true HITSPLAT type=16 amount=21 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=899 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=899 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=901 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=902 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=903 region=6045 inLair=true HITSPLAT type=16 amount=49 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=904 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=904 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=905 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=908 region=6045 inLair=true HITSPLAT type=16 amount=58 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=909 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=909 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=909 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=913 region=6045 inLair=true HITSPLAT type=16 amount=4 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=913 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=915 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1, -Tumeken's shadow (27275) x1, +Purging staff (29594) x1
+tick=916 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=916 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=100
+tick=917 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=29594 shield=27251 amulet=19720
+tick=918 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=919 region=6045 inLair=true HITSPLAT type=43 amount=85 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=921 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=921 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=100
+tick=924 region=6045 inLair=true SPEC energy=250
+tick=924 region=6045 inLair=true HITSPLAT type=16 amount=55 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=926 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=926 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=926 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=250
+tick=927 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@Your greater ghostly thrall returns to the grave.</col>"
+tick=927 region=6045 inLair=true GRAPHIC spotanims=[1873, 3247]
+tick=927 region=6045 inLair=true ANIM id=8973 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=250
+tick=929 region=6045 inLair=true HITSPLAT type=43 amount=85 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=931 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=931 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=250
+tick=932 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@You resurrect a greater ghostly thrall.</col>"
+tick=933 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Purging staff (29594) x1
+tick=934 region=6045 inLair=true SPEC energy=350
+tick=934 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=934 region=6045 inLair=true HITSPLAT type=16 amount=55 target=npc:14179 weapon=27275 shield=-1 amulet=19720
+tick=935 region=6045 inLair=true SPEC energy=500
+tick=936 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=936 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=938 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=941 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=941 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=942 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=945 region=6045 inLair=true HITSPLAT type=16 amount=66 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=946 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=947 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=947 region=6045 inLair=true GRAPHIC spotanims=[2125, 3281]
+tick=947 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=948 region=6045 inLair=true GRAPHIC spotanims=[3258, 3281]
+tick=948 region=6045 inLair=true ANIM id=8970 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=950 region=6045 inLair=true GRAPHIC spotanims=[3258, 3244]
+tick=950 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=951 region=6045 inLair=true HITSPLAT type=16 amount=59 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=952 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=952 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=954 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=956 region=6045 inLair=true HITSPLAT type=16 amount=25 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=957 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=957 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=958 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=958 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=962 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=962 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=962 region=6045 inLair=true HITSPLAT type=16 amount=61 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=962 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=966 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=966 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=967 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=967 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=967 region=6045 inLair=true HITSPLAT type=16 amount=11 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=970 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=972 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=972 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=972 region=6045 inLair=true HITSPLAT type=16 amount=14 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=974 region=6045 inLair=true GRAPHIC spotanims=[3255]
+tick=974 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=976 region=6045 inLair=true GRAPHIC spotanims=[3255, 3280]
+tick=977 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="Tumeken's shadow has 700 charges remaining."
+tick=977 region=6045 inLair=true GRAPHIC spotanims=[2125, 3280]
+tick=977 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=977 region=6045 inLair=true HITSPLAT type=16 amount=27 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=978 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=982 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=982 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=982 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=982 region=6045 inLair=true HITSPLAT type=16 amount=67 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=982 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=984 region=6045 inLair=true SPEC energy=600
+tick=986 region=6045 inLair=true HITSPLAT type=16 amount=15 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=986 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=987 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=987 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=990 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=990 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=991 region=6045 inLair=true HITSPLAT type=16 amount=11 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=992 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=992 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=994 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=996 region=6045 inLair=true HITSPLAT type=16 amount=15 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=997 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=997 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=998 region=6045 inLair=true GRAPHIC spotanims=[2125, 3274]
+tick=998 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1000 region=6045 inLair=true ANIM id=12149 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=1001 region=6045 inLair=true HITSPLAT type=16 amount=35 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1004 region=6045 inLair=true GRAPHIC spotanims=[3275]
+tick=1004 region=6045 inLair=true ANIM id=12152 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=1008 region=6045 inLair=true ANIM id=12196 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=1014 region=6045 inLair=true GRAPHIC spotanims=[1466]
+tick=1017 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1017 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=1019 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=1020 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1020 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=1022 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=600
+tick=1023 region=6045 inLair=true HITSPLAT type=43 amount=21 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1024 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=1027 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1027 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=600
+tick=1029 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=1030 region=6045 inLair=true HITSPLAT type=43 amount=60 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1030 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Confliction gauntlets (31106) x1
+tick=1032 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=600
+tick=1033 region=6045 inLair=true HITSPLAT type=43 amount=18 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1034 region=6045 inLair=true SPEC energy=700
+tick=1034 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=1035 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=1037 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1037 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1040 region=6045 inLair=true HITSPLAT type=43 amount=60 target=npc:14180 weapon=27275 shield=-1 amulet=19720
+tick=1040 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Confliction gauntlets (31106) x1
+tick=1041 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=1042 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1043 region=6045 inLair=true CHAT type=GAMEMESSAGE name="" sender="null" message="@mes_hl_mag@Your greater ghostly thrall returns to the grave.</col>"
+tick=1043 region=6045 inLair=true HITSPLAT type=43 amount=18 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1044 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=1045 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=1047 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1047 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1050 region=6045 inLair=true GRAPHIC spotanims=[3288]
+tick=1050 region=6045 inLair=true ANIM id=8970 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1050 region=6045 inLair=true HITSPLAT type=16 amount=53 target=npc:14180 weapon=27275 shield=-1 amulet=19720
+tick=1051 region=6045 inLair=true SPEC energy=850
+tick=1051 region=6045 inLair=true GRAPHIC spotanims=[3288, 3274]
+tick=1052 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, -Tumeken's shadow (27275) x1, +Burning claws (29577) x1, +Confliction gauntlets (31106) x1
+tick=1054 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1, -Burning claws (29577) x1, +Eye of Ayak (31113) x1
+tick=1057 region=6045 inLair=true ANIM id=12149 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=850
+tick=1060 region=6045 inLair=true GRAPHIC spotanims=[3275]
+tick=1060 region=6045 inLair=true ANIM id=12152 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=850
+tick=1062 region=6045 inLair=true SPEC energy=350
+tick=1062 region=6045 inLair=true GRAPHIC spotanims=[3275, 3364]
+tick=1066 region=6045 inLair=true GRAPHIC spotanims=[3364, 3247]
+tick=1066 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Eye of Ayak (31113) x1
+tick=1067 region=6045 inLair=true HITSPLAT type=16 amount=47 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1068 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1068 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=1072 region=6045 inLair=true HITSPLAT type=16 amount=56 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1073 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1073 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=1076 region=6045 inLair=true ANIM id=420 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=1077 region=6045 inLair=true HITSPLAT type=16 amount=31 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1078 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1078 region=6045 inLair=true GRAPHIC spotanims=[2125, 3281]
+tick=1078 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=1079 region=6045 inLair=true GRAPHIC spotanims=[2125, 3261]
+tick=1082 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=1082 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1083 region=6045 inLair=true ANIM id=829 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=350
+tick=1084 region=6045 inLair=true SPEC energy=450
+tick=1084 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1084 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1088 region=6045 inLair=true HITSPLAT type=16 amount=35 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1089 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1089 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1090 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1093 region=6045 inLair=true HITSPLAT type=16 amount=48 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1094 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1094 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1098 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=1098 region=6045 inLair=true HITSPLAT type=16 amount=8 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1099 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1099 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1103 region=6045 inLair=true HITSPLAT type=16 amount=3 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1104 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1104 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1108 region=6045 inLair=true HITSPLAT type=16 amount=66 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1110 region=6045 inLair=true GRAPHIC spotanims=[3280]
+tick=1112 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1112 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1114 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1116 region=6045 inLair=true HITSPLAT type=16 amount=4 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1117 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1117 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1122 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1122 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1122 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1122 region=6045 inLair=true HITSPLAT type=16 amount=58 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1127 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1127 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1127 region=6045 inLair=true HITSPLAT type=16 amount=64 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1130 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=1132 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1132 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=450
+tick=1132 region=6045 inLair=true HITSPLAT type=16 amount=8 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1134 region=6045 inLair=true SPEC energy=550
+tick=1137 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1137 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=550
+tick=1137 region=6045 inLair=true HITSPLAT type=16 amount=36 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1141 region=6045 inLair=true GRAPHIC spotanims=[3281]
+tick=1142 region=6045 inLair=true ANIM id=420 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=550
+tick=1142 region=6045 inLair=true HITSPLAT type=16 amount=45 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1144 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1144 region=6045 inLair=true ANIM id=9493 target=npc:14179 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=550
+tick=1146 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1147 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Purging staff (29594) x1
+tick=1148 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1
+tick=1149 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=1149 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=550
+tick=1149 region=6045 inLair=true HITSPLAT type=43 amount=70 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=1152 region=6045 inLair=true HITSPLAT type=16 amount=70 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=1154 region=6045 inLair=true GRAPHIC spotanims=[3288]
+tick=1154 region=6045 inLair=true GRAPHIC spotanims=[3288, 3247]
+tick=1154 region=6045 inLair=true ANIM id=8970 target=none weapon=29594 shield=27251 amulet=19720 autocast=55 spec=550
+tick=1155 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=1155 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=550
+tick=1158 region=6045 inLair=true HITSPLAT type=43 amount=85 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=1160 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=1160 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=550
+tick=1162 region=6045 inLair=true GRAPHIC spotanims=[1869, 3247]
+tick=1163 region=6045 inLair=true HITSPLAT type=16 amount=55 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=1163 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Purging staff (29594) x1
+tick=1164 region=6045 inLair=true SPEC energy=700
+tick=1165 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1165 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1168 region=6045 inLair=true GRAPHIC spotanims=[3281]
+tick=1170 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1170 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1170 region=6045 inLair=true HITSPLAT type=16 amount=46 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1175 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1175 region=6045 inLair=true GRAPHIC spotanims=[2125, 3261]
+tick=1175 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1175 region=6045 inLair=true HITSPLAT type=16 amount=2 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1178 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=1180 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1180 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=700
+tick=1180 region=6045 inLair=true HITSPLAT type=16 amount=41 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1184 region=6045 inLair=true SPEC energy=800
+tick=1185 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1185 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1185 region=6045 inLair=true HITSPLAT type=16 amount=8 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1186 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1189 region=6045 inLair=true ANIM id=829 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1190 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1190 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1190 region=6045 inLair=true HITSPLAT type=16 amount=47 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1194 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=1195 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1195 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1195 region=6045 inLair=true HITSPLAT type=16 amount=49 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1200 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1200 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1200 region=6045 inLair=true HITSPLAT type=16 amount=23 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1205 region=6045 inLair=true HITSPLAT type=16 amount=31 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1206 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1206 region=6045 inLair=true GRAPHIC spotanims=[2125, 3280]
+tick=1206 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1210 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=1211 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1211 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1211 region=6045 inLair=true HITSPLAT type=16 amount=34 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1216 region=6045 inLair=true HITSPLAT type=16 amount=25 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1217 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1217 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1218 region=6045 inLair=true GRAPHIC spotanims=[2125, 3274]
+tick=1220 region=6045 inLair=true ANIM id=12149 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1221 region=6045 inLair=true HITSPLAT type=16 amount=32 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1224 region=6045 inLair=true GRAPHIC spotanims=[3275]
+tick=1224 region=6045 inLair=true ANIM id=12152 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1228 region=6045 inLair=true ANIM id=12196 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=800
+tick=1234 region=6045 inLair=true SPEC energy=900
+tick=1235 region=6045 inLair=true ANIM id=829 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1237 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1237 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1239 region=6045 inLair=true ANIM id=12196 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1242 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=27275 shield=-1 amulet=19720
+tick=1242 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=1243 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=1244 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1245 region=6045 inLair=true HITSPLAT type=43 amount=21 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1246 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Confliction gauntlets (31106) x1
+tick=1247 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=1248 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1248 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1251 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=27275 shield=-1 amulet=19720
+tick=1251 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=1252 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=1253 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1254 region=6045 inLair=true HITSPLAT type=43 amount=21 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1255 region=6045 inLair=true EQUIPMENT +Tumeken's shadow (27275) x1, -Burning claws (29577) x1
+tick=1256 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Confliction gauntlets (31106) x1
+tick=1257 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1257 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1259 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Burning claws (29577) x1
+tick=1260 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1260 region=6045 inLair=true EQUIPMENT +Ferocious gloves (22981) x1, -Confliction gauntlets (31106) x1
+tick=1262 region=6045 inLair=true ANIM id=393 target=npc:14180 weapon=29577 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1263 region=6045 inLair=true HITSPLAT type=43 amount=21 target=npc:14180 weapon=29577 shield=-1 amulet=19720
+tick=1264 region=6045 inLair=true EQUIPMENT -Ferocious gloves (22981) x1, +Tumeken's shadow (27275) x1, -Burning claws (29577) x1, +Confliction gauntlets (31106) x1
+tick=1266 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1266 region=6045 inLair=true ANIM id=9493 target=npc:14180 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=900
+tick=1269 region=6045 inLair=true HITSPLAT type=43 amount=68 target=npc:14180 weapon=27275 shield=-1 amulet=19720
+tick=1271 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Eye of Ayak (31113) x1
+tick=1272 region=6045 inLair=true GRAPHIC spotanims=[3274]
+tick=1272 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1
+tick=1278 region=6045 inLair=true ANIM id=12149 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=900
+tick=1281 region=6045 inLair=true GRAPHIC spotanims=[3275]
+tick=1281 region=6045 inLair=true ANIM id=12152 target=none weapon=31113 shield=27251 amulet=19720 autocast=0 spec=900
+tick=1283 region=6045 inLair=true GRAPHIC spotanims=[3288, 3275]
+tick=1284 region=6045 inLair=true SPEC energy=1000
+tick=1284 region=6045 inLair=true SPEC energy=500
+tick=1284 region=6045 inLair=true GRAPHIC spotanims=[3288, 3275, 3364]
+tick=1289 region=6045 inLair=true SPEC energy=0
+tick=1289 region=6045 inLair=true GRAPHIC spotanims=[3364]
+tick=1289 region=6045 inLair=true ANIM id=12394 target=npc:14176 weapon=31113 shield=27251 amulet=19720 autocast=0 spec=0
+tick=1289 region=6045 inLair=true HITSPLAT type=16 amount=10 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=1293 region=6045 inLair=true GRAPHIC spotanims=[3366, 3364]
+tick=1293 region=6045 inLair=true ANIM id=12397 target=npc:14176 weapon=31113 shield=27251 amulet=19720 autocast=0 spec=0
+tick=1294 region=6045 inLair=true GRAPHIC spotanims=[3366, 3364, 3244]
+tick=1294 region=6045 inLair=true HITSPLAT type=16 amount=45 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=1296 region=6045 inLair=true HITSPLAT type=16 amount=21 target=npc:14176 weapon=31113 shield=27251 amulet=19720
+tick=1298 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Eye of Ayak (31113) x1
+tick=1299 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1299 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=1301 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1303 region=6045 inLair=true HITSPLAT type=16 amount=26 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1304 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1304 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=1308 region=6045 inLair=true HITSPLAT type=16 amount=25 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1309 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1309 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=1313 region=6045 inLair=true HITSPLAT type=16 amount=19 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1314 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1314 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=1315 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1318 region=6045 inLair=true HITSPLAT type=16 amount=68 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1319 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1319 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=1322 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=1323 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1323 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=1323 region=6045 inLair=true HITSPLAT type=16 amount=46 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1327 region=6045 inLair=true HITSPLAT type=16 amount=65 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1329 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1329 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1329 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=0
+tick=1333 region=6045 inLair=true HITSPLAT type=16 amount=52 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1334 region=6045 inLair=true SPEC energy=100
+tick=1334 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1334 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=1335 region=6045 inLair=true GRAPHIC spotanims=[2287]
+tick=1338 region=6045 inLair=true HITSPLAT type=16 amount=23 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1339 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1339 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=1343 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1343 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1343 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=100
+tick=1343 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1347 region=6045 inLair=true HITSPLAT type=16 amount=37 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1347 region=6045 inLair=true EQUIPMENT -Tumeken's shadow (27275) x1, +Eye of Ayak (31113) x1
+tick=1348 region=6045 inLair=true EQUIPMENT +Elidinis' ward (f) (27251) x1, +Purging staff (29594) x1, -Eye of Ayak (31113) x1
+tick=1349 region=6045 inLair=true GRAPHIC spotanims=[1869]
+tick=1349 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=100
+tick=1350 region=6045 inLair=true GRAPHIC spotanims=[1869, 3244]
+tick=1352 region=6045 inLair=true HITSPLAT type=16 amount=71 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=1353 region=6045 inLair=true SPEC energy=250
+tick=1354 region=6045 inLair=true GRAPHIC spotanims=[1869, 3244]
+tick=1354 region=6045 inLair=true ANIM id=8977 target=npc:14179 weapon=29594 shield=27251 amulet=19720 autocast=55 spec=250
+tick=1357 region=6045 inLair=true HITSPLAT type=16 amount=71 target=npc:14179 weapon=29594 shield=27251 amulet=19720
+tick=1358 region=6045 inLair=true SPEC energy=400
+tick=1358 region=6045 inLair=true EQUIPMENT -Elidinis' ward (f) (27251) x1, +Tumeken's shadow (27275) x1, -Purging staff (29594) x1
+tick=1359 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1359 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=1363 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1363 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=1363 region=6045 inLair=true HITSPLAT type=16 amount=13 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1364 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1367 region=6045 inLair=true HITSPLAT type=16 amount=11 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1368 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1368 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=1371 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=1372 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1372 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=1372 region=6045 inLair=true HITSPLAT type=43 amount=70 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1375 region=6045 inLair=true ANIM id=829 target=none weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=1376 region=6045 inLair=true HITSPLAT type=16 amount=1 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1377 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1377 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=400
+tick=1378 region=6045 inLair=true GRAPHIC spotanims=[2125, 3247]
+tick=1381 region=6045 inLair=true HITSPLAT type=16 amount=54 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1384 region=6045 inLair=true SPEC energy=500
+tick=1384 region=6045 inLair=true GRAPHIC spotanims=[2125]
+tick=1384 region=6045 inLair=true ANIM id=9493 target=npc:14176 weapon=27275 shield=-1 amulet=19720 autocast=0 spec=500
+tick=1385 region=6045 inLair=true GRAPHIC spotanims=[2125, 3244]
+tick=1388 region=6045 inLair=true HITSPLAT type=16 amount=69 target=npc:14176 weapon=27275 shield=-1 amulet=19720
+tick=1392 region=6045 inLair=true GRAPHIC spotanims=[3247]
+tick=1392 region=6045 inLair=true EQUIPMENT +Book of the Dead (25818) x1, -Tumeken's shadow (27275) x1
+tick=1394 region=6045 inLair=true ANIM id=424 target=none weapon=-1 shield=25818 amulet=19720 autocast=0 spec=500
+tick=1395 region=6045 inLair=true ANIM id=423 target=npc:14176 weapon=-1 shield=25818 amulet=19720 autocast=0 spec=500
+tick=1396 region=6045 inLair=true HITSPLAT type=12 amount=0 target=npc:14176 weapon=-1 shield=25818 amulet=19720
+tick=1399 region=6045 inLair=true GRAPHIC spotanims=[3244]
+tick=1399 region=6045 inLair=true ANIM id=829 target=none weapon=-1 shield=25818 amulet=19720 autocast=0 spec=500
+tick=1402 region=6045 inLair=true ANIM id=424 target=none weapon=-1 shield=25818 amulet=19720 autocast=0 spec=500
+tick=1405 region=6045 inLair=true ANIM id=836 target=none weapon=-1 shield=25818 amulet=19720 autocast=0 spec=500
+tick=1409 region=6045 inLair=true EQUIPMENT -Unholy blessing (20223) x1, -Ancestral hat (21018) x1, -Ancestral robe top (21021) x1, -Ancestral robe bottom (21024) x1, -Imbued Saradomin cape (21791) x1, -Book of the Dead (25818) x1, -Magus ring (28313) x1, -Avernic treads (max) (31097) x1, -Confliction gauntlets (31106) x1
