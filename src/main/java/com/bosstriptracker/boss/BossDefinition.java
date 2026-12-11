@@ -418,6 +418,23 @@ public abstract class BossDefinition
 	}
 
 	/**
+	 * Drops worth what's inside them (Yama's Forgotten lockbox): recorded as pending, like a tarnished drop, and
+	 * turned into their contents when opened ("Open"), wherever that happens.
+	 */
+	public Set<Integer> getOpenedItems()
+	{
+		return Collections.emptySet();
+	}
+
+	/**
+	 * A drop whose value is only known later: tarnished (polished) or opened.
+	 */
+	public boolean isPendingDrop(int itemId)
+	{
+		return getTarnishedItems().contains(itemId) || getOpenedItems().contains(itemId);
+	}
+
+	/**
 	 * Items thrown from your equipment onto the floor and usually picked back up (the Nightmare's blisterwood
 	 * stakes): handled like dropped items, so only the ones left behind count, as "Dropped".
 	 */

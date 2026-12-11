@@ -66,9 +66,15 @@ public class YamaBossTest
 		assertFalse(boss.isUnique(ItemID.OATHPLATE_SHARDS));
 		assertEquals(ItemID.YAMAPET, boss.getPet().getItemId());
 		assertEquals(1 / 2_500.0, boss.getPet().chance(KillContext.DEFAULT), 1e-12);
-		// The wiki's per-kill figures: dossier 1/12.1, lockbox 1/33
+		// The wiki's per-kill figures: dossier 1/12.1, lockbox 1/33 (not followed: it turns into its contents)
 		assertEquals(12.1, 1 / YamaBoss.DOSSIER_RATE, 0.01);
 		assertEquals(33.0, 1 / YamaBoss.LOCKBOX_RATE, 0.05);
+		// The lockbox is worth what's inside: pending until opened
+		assertTrue(boss.isPendingDrop(ItemID.FORGOTTEN_LOCKBOX));
+		assertFalse(boss.isPendingDrop(ItemID.YAMA_DOSSIER));
+		assertTrue(boss.getDrops().stream().noneMatch(d -> d.getItemId() == ItemID.FORGOTTEN_LOCKBOX));
+		assertSame(boss, registry.forPendingDrop(ItemID.FORGOTTEN_LOCKBOX));
+		assertNull(registry.forTarnished(ItemID.FORGOTTEN_LOCKBOX));
 		assertTrue(boss.isGravestoneFeeEstimated());
 		assertTrue(boss.getGraveHelperNpcs().contains(NpcID.GRAVESTONE_DEFAULT));
 		assertEquals(Long.valueOf(200_000), boss.reclaimFee("Payment has been taken from your bank: 200,000 x Coins"));

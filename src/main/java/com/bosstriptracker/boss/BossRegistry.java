@@ -98,6 +98,21 @@ public final class BossRegistry
 	}
 
 	/**
+	 * @return the boss with this drop to polish or open later, or null
+	 */
+	public BossDefinition forPendingDrop(int itemId)
+	{
+		for (BossDefinition boss : bosses)
+		{
+			if (boss.isPendingDrop(itemId))
+			{
+				return boss;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * @return the boss that drops this tarnished item, or null
 	 */
 	public BossDefinition forTarnished(int itemId)

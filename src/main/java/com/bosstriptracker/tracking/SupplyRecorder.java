@@ -39,6 +39,7 @@ class SupplyRecorder
 	private static final long JUNK_PRICE = SupplyAccounting.JUNK_PRICE;
 	private static final Set<String> CONSUME_OPTIONS = ImmutableSet.of("Eat", "Drink", "Cast");
 	private static final String OPTION_POLISH = SupplyAccounting.OPTION_POLISH;
+	private static final String OPTION_OPEN = SupplyAccounting.OPTION_OPEN;
 
 	@AllArgsConstructor
 	private static class PreEntryUse
@@ -432,7 +433,7 @@ class SupplyRecorder
 			used = raids.freeSupplies().paidFor(used);
 		}
 
-		if (trackingTrip && !nearBank && !recentClicks.has(OPTION_POLISH, -1, tick))
+		if (trackingTrip && !nearBank && !recentClicks.has(OPTION_POLISH, -1, tick) && !recentClicks.has(OPTION_OPEN, -1, tick))
 		{
 			loot.inventoryGained(gained, tick);
 		}

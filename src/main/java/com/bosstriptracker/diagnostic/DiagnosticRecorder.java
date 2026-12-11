@@ -240,6 +240,7 @@ public class DiagnosticRecorder
 			triggerNpcs.addAll(boss.getGraveHelperNpcs());
 			triggerItems.addAll(boss.getEggPetRates().keySet());
 			triggerItems.addAll(boss.getTarnishedItems());
+			triggerItems.addAll(boss.getOpenedItems());
 			bossNpcs.addAll(boss.getBossNpcIds());
 			encounterNpcs.addAll(boss.getBossNpcIds());
 			encounterNpcs.addAll(boss.getLootTriggerNpcs());

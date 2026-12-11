@@ -38,7 +38,8 @@ public final class YamaBoss extends TableBoss
 	public static final double SOULFLAME_HORN_RATE = 1 / 300.0;
 	/**
 	 * Each rolled only when the unique table missed: 1/12 for the dossier, then 1/30 the lockbox, then 1/15 the shards
-	 * (12 at a time, so they aren't followed as a drop: a count of items would read as 12 drops).
+	 * (12 at a time, so they aren't followed as a drop: a count of items would read as 12 drops). The lockbox isn't
+	 * followed either: once opened, its loot line becomes what was inside ({@link #getOpenedItems()}).
 	 */
 	public static final double DOSSIER_RATE = (119 / 120.0) / 12;
 	public static final double LOCKBOX_RATE = (119 / 120.0) * (11 / 12.0) / 30;
@@ -50,8 +51,7 @@ public final class YamaBoss extends TableBoss
 		ExpectedDrop.fixed(ItemID.OATHPLATE_LEGS, DropKind.UNIQUE, OATHPLATE_PIECE_RATE),
 		ExpectedDrop.fixed(ItemID.SOULFLAME_HORN, DropKind.UNIQUE, SOULFLAME_HORN_RATE),
 		ExpectedDrop.fixed(ItemID.YAMAPET, DropKind.PET, PET_RATE),
-		ExpectedDrop.fixed(ItemID.YAMA_DOSSIER, DropKind.TERTIARY, DOSSIER_RATE),
-		ExpectedDrop.fixed(ItemID.FORGOTTEN_LOCKBOX, DropKind.TERTIARY, LOCKBOX_RATE));
+		ExpectedDrop.fixed(ItemID.YAMA_DOSSIER, DropKind.TERTIARY, DOSSIER_RATE));
 
 	/**
 	 * The OSRS Wiki's drop table groups.
@@ -98,6 +98,16 @@ public final class YamaBoss extends TableBoss
 	public YamaBoss()
 	{
 		super(DATA);
+	}
+
+	/**
+	 * "You open the forgotten lockbox and find 1x dragon platelegs inside!", with the Loot Tracker's EVENT "Forgotten
+	 * lockbox" listing what was inside (2026-12-11).
+	 */
+	@Override
+	public Set<Integer> getOpenedItems()
+	{
+		return ImmutableSet.of(ItemID.FORGOTTEN_LOCKBOX);
 	}
 
 	@Override

@@ -464,6 +464,19 @@ public class SupplyAccountingTest
 		assertTrue(accounting.eatenOrDrunk(change, clicks, 6).isEmpty());
 	}
 
+	/**
+	 * Opening Yama's Forgotten lockbox (2026-12-11, tick 2061: "Open", the lockbox gone and Dragon platelegs in the
+	 * same tick) converts it: the lockbox isn't a supply, and what was inside isn't taken as obtained.
+	 */
+	@Test
+	public void anOpenedLockboxIsNotUsedUp()
+	{
+		clicks.add(2061, "Open", ItemID.FORGOTTEN_LOCKBOX);
+		SupplyAccounting.Change change = change(ImmutableMap.of(ItemID.FORGOTTEN_LOCKBOX, -1L, ItemID.DRAGON_PLATELEGS, 1L));
+		accounting.removeConversions(change, clicks, 2061, Collections.emptySet());
+		assertTrue(change.removed.isEmpty());
+	}
+
 	@Test
 	public void droppedSuppliesArentJunkWhilePricesAreMissing()
 	{

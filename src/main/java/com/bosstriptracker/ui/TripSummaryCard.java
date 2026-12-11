@@ -42,8 +42,8 @@ class TripSummaryCard extends JPanel
 		.help("Net profit per hour of fighting time (loot minus supplies, dropped items and death costs; paused time"
 			+ " excluded).");
 	private final StatCell loot = new StatCell("Loot", false)
-		.help("GE value of everything received, including overflow picked up from the ground. Tarnished drops count"
-			+ " once polished.");
+		.help("GE value of everything received, including overflow picked up from the ground. Tarnished drops and"
+			+ " lockboxes count once polished or opened.");
 	private final StatCell costs = new StatCell("Costs", false)
 		.help("Supplies used + items dropped and left behind + death costs. Hover the value for the split.");
 	/**

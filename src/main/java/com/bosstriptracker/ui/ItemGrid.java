@@ -161,11 +161,11 @@ class ItemGrid extends JPanel
 		}
 		if (item.getPolishedFromName() != null)
 		{
-			sb.append("<br>Polished from ").append(UiFormat.html(item.getPolishedFromName()));
+			sb.append("<br>From ").append(UiFormat.html(item.getPolishedFromName()));
 		}
 		if (item.isPending())
 		{
-			sb.append("<br>Pending: value is known once polished");
+			sb.append("<br>Pending: value is known once polished or opened");
 		}
 		else
 		{

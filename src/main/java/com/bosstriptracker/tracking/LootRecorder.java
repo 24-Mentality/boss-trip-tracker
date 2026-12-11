@@ -402,9 +402,9 @@ class LootRecorder
 
 	private void addLoot(Kill kill, int itemId, long quantity)
 	{
-		if (s.tripBoss.getTarnishedItems().contains(itemId))
+		if (s.tripBoss.isPendingDrop(itemId))
 		{
-			// Real value is only known once polished; see PolishTracker
+			// Real value is only known once polished or opened; see PolishTracker
 			for (long i = 0; i < quantity; i++)
 			{
 				ItemEntry pending = new ItemEntry(itemId, 1, 0);

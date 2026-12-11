@@ -540,7 +540,8 @@ and those are read as kills. The kill timer starts 3 ticks after Yama appears, w
 game's clock on both logged kills. Dying is always dangerous: items go to a grave by the Voice of
 Yama, with the fee estimated at death and replaced by the bank payment message when you check
 the grave (no death has been logged there yet). Luck: each Oathplate piece 1/600, the Soulflame
-horn 1/300 (any unique 1/120); Yami 1/2,500; the dossier and the Forgotten lockbox as tertiaries.
+horn 1/300 (any unique 1/120); Yami 1/2,500; the dossier as a tertiary. A Forgotten lockbox is pending
+until you open it (anywhere, like polishing a tarnished drop), then counts as what was inside.
 Duos weren't logged: there each player rolls their own loot at a chance scaled by their share of
 the damage, which isn't counted yet, so every kill is taken as solo. Contracts aren't costed yet.
 

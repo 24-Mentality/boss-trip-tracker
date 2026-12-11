@@ -31,6 +31,7 @@ class SupplyAccounting
 
 	static final String OPTION_DROP = "Drop";
 	static final String OPTION_POLISH = PolishTracker.OPTION_POLISH;
+	static final String OPTION_OPEN = PolishTracker.OPTION_OPEN;
 	static final String OPTION_CAST = "Cast";
 	static final String OPTION_EAT = "Eat";
 	static final String OPTION_DRINK = "Drink";
@@ -163,8 +164,8 @@ class SupplyAccounting
 	/**
 	 * Takes items that were converted rather than used up out of the change:
 	 * <ul>
-	 * <li>popping eggs, polishing (tarnished items, dull ancient medals) and casting a spell on an item (e.g. High
-	 * Level Alchemy)</li>
+	 * <li>popping eggs, polishing (tarnished items, dull ancient medals), opening an item (a lockbox) and casting a
+	 * spell on an item (e.g. High Level Alchemy)</li>
 	 * <li>putting recharge materials into a charged item, whose charges are costed as they're used</li>
 	 * <li>worn gear changing form: a charged weapon running dry, Barrows gear degrading, an amulet of fury becoming
 	 * a blood fury. Gear that doesn't stack is never a supply; ammo is. Jewellery that breaks into nothing is a
@@ -185,7 +186,7 @@ class SupplyAccounting
 			{
 				continue;
 			}
-			if (OPTION_POLISH.equals(click.option) || OPTION_CAST.equals(click.option))
+			if (OPTION_POLISH.equals(click.option) || OPTION_OPEN.equals(click.option) || OPTION_CAST.equals(click.option))
 			{
 				change.removed.remove(click.itemId);
 			}

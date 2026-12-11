@@ -2736,7 +2736,7 @@ public class TripTracker
 			}
 			return;
 		}
-		if (boss.getHighlightedItems().contains(itemId) || boss.getTarnishedItems().contains(itemId))
+		if (boss.getHighlightedItems().contains(itemId) || boss.isPendingDrop(itemId))
 		{
 			return;
 		}
