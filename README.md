@@ -577,12 +577,12 @@ when you leave. Dying sends you back to the lobby with the run's rewards forfeit
 there, and the gravestone fee is estimated at death and replaced by the bank payment message
 when you check the grave. While a run is open, the Trip tab shows **Estimated loot**: what the
 chest holds (read from the between-waves screen, as the game shows it), the next wave's loot
-(already rolled, and shown by the game before the wave), and what the run would come to if you
-finish it: those two, plus each later wave's average from the OSRS Wiki's loot tables at today's
+(already rolled, and shown by the game before the wave), and **Upon completion**, what the run
+would come to once wave 12 is cleared: those two, plus each later wave's average from the OSRS Wiki's loot tables at today's
 prices (from wave 4 a unique comes instead of that wave's common loot, so each is counted once,
 at its chance), plus Dizana's quiver on wave 12 at 4,000 Sunfire splinters (it can't be sold).
 It's an average: most of the uniques' share comes from rare, costly drops, so a typical finished
-run brings less. That figure assumes you finish; it's never counted as loot and isn't on share
+run brings less. It assumes you clear wave 12; it's never counted as loot and isn't on share
 cards.
 Luck uses each wave's own rates (uniques from wave 4, Smol heredit on wave 12) and is marked
 approximate; RuneLite's record counts claims, so each past claim is taken as a full 12-wave run.

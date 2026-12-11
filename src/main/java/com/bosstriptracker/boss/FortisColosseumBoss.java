@@ -489,8 +489,8 @@ public final class FortisColosseumBoss extends TableBoss
 			+ " from the OSRS Wiki's loot tables at today's prices (a unique comes instead of a wave's common loot)";
 		String note = "At stake, plus wave " + next + "'s loot" + (nextUnitShown != null ? " as shown" : " on average")
 			+ after + ", and Dizana's quiver on wave " + WAVES + " at " + String.format(java.util.Locale.ENGLISH, "%,d", QUIVER_SPLINTERS)
-			+ " Sunfire splinters (it can't be sold; the pet counts as nothing). Assumes you finish. Never counted as loot.";
-		return new RunOutlook("Wave", unitsDone, atStake, nextValue, nextUnitShown != null, "If you finish",
+			+ " Sunfire splinters (it can't be sold; the pet counts as nothing). Assumes you clear wave 12. Never counted as loot.";
+		return new RunOutlook("Wave", unitsDone, atStake, nextValue, nextUnitShown != null, "Upon completion",
 			ifYouFinish(atStake, unitsDone, nextUnitShown, price), note);
 	}
 
@@ -570,7 +570,7 @@ public final class FortisColosseumBoss extends TableBoss
 	}
 
 	/**
-	 * What the run would come to if you finish it: what's at stake, the next wave's loot as the game shows it (already
+	 * What the run would come to once wave 12 is cleared: what's at stake, the next wave's loot as the game shows it (already
 	 * rolled), and the expected value of every wave after it to {@link #WAVES}.
 	 *
 	 * @param atStake       the chest's total now

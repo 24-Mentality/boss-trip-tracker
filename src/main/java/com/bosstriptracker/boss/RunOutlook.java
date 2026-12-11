@@ -28,7 +28,7 @@ public class RunOutlook
 	Long nextUnitValue;
 	boolean nextUnitShown;
 	/**
-	 * The goal line ("If you finish", "To level 8", "One more level"), or null for none.
+	 * The goal line ("Upon completion", "To wave 8", "One more wave"), or null for none.
 	 */
 	String goalLabel;
 	/**

@@ -22,7 +22,7 @@ public class RunStakeCardTest
 		assertTrue(rows.get(0)[0], rows.get(0)[0].contains("At stake:") && rows.get(0)[0].contains("503K"));
 		assertTrue(rows.get(1)[0], rows.get(1)[0].contains("Wave 8 loot:") && rows.get(1)[0].contains("36.1K"));
 		assertTrue(rows.get(1)[1], rows.get(1)[1].contains("already rolled"));
-		assertTrue(rows.get(2)[0], rows.get(2)[0].contains("If you finish:") && rows.get(2)[0].contains("539K"));
+		assertTrue(rows.get(2)[0], rows.get(2)[0].contains("Upon completion:") && rows.get(2)[0].contains("539K"));
 		assertTrue(rows.get(2)[1], rows.get(2)[1].contains("waves 9 to 12") && rows.get(2)[1].contains("Never counted as loot"));
 	}
 
