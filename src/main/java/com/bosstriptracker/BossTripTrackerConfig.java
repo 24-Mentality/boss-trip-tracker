@@ -455,34 +455,6 @@ public interface BossTripTrackerConfig extends Config
 		return 5;
 	}
 
-	/**
-	 * Hidden: only switched in developer mode, from the side panel's Lifetime tab. Other players' names in the log are
-	 * replaced with PLAYER1, PLAYER2 and so on.
-	 */
-	@ConfigItem(
-		keyName = "diagnosticMode",
-		name = "Diagnostic mode",
-		description = "Append boss related game events (chat, clicks, inventory changes, loot) to diagnostic.log"
-			+ " in this plugin's data folder. Leave off unless you are collecting data for development.",
-		hidden = true
-	)
-	default boolean diagnosticMode()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "diagnosticLogEverywhere",
-		name = "Log everywhere",
-		description = "With diagnostic mode on, record everywhere instead of only around tracked bosses, to collect"
-			+ " data for bosses that aren't supported yet. The log grows quickly; turn it off after the run.",
-		hidden = true
-	)
-	default boolean diagnosticLogEverywhere()
-	{
-		return false;
-	}
-
 	@ConfigItem(
 		keyName = "selectedBoss",
 		name = "",

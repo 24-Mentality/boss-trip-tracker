@@ -5,7 +5,6 @@ import com.google.gson.Gson;
 import com.google.inject.Provides;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.BossRegistry;
-import com.bosstriptracker.diagnostic.DiagnosticRecorder;
 import com.bosstriptracker.model.AccountHistory;
 import com.bosstriptracker.persistence.HistoryStore;
 import com.bosstriptracker.persistence.IoHandover;
@@ -36,7 +35,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.inject.Inject;
-import javax.inject.Named;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -71,8 +69,7 @@ public class BossTripTrackerPlugin extends Plugin
 {
 	private static final DateTimeFormatter EXPORT_STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss");
 
-	private static final Set<String> NO_REFRESH_KEYS = ImmutableSet.of("selectedBoss", "sectionStates", "diagnosticMode",
-		"diagnosticLogEverywhere");
+	private static final Set<String> NO_REFRESH_KEYS = ImmutableSet.of("selectedBoss", "sectionStates");
 
 	@Inject
 	private Client client;
@@ -115,12 +112,6 @@ public class BossTripTrackerPlugin extends Plugin
 
 	@Inject
 	private OverlayManager overlayManager;
-
-	@Inject
-	@Named("developerMode")
-	private boolean developerMode;
-
-	private DiagnosticRecorder diagnosticRecorder;
 	private ScheduledExecutorService executor;
 	/**
 	 * The last session's IO executor, finishing its final save, for the next startUp to wait on.
@@ -147,22 +138,6 @@ public class BossTripTrackerPlugin extends Plugin
 		configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, "luckCardStyle");
 		migrateMergeReentries();
 		BossRegistry registry = BossRegistry.standard();
-		// The diagnostic log is only for collecting data during development (./gradlew run passes --developer-mode)
-		if (developerMode)
-		{
-			DiagnosticRecorder recorder = new DiagnosticRecorder(client, itemManager, registry, configManager,
-				this::getPluginDirectory);
-			diagnosticRecorder = recorder;
-			eventBus.register(recorder);
-			boolean diagnosticMode = config.diagnosticMode();
-			boolean everywhere = config.diagnosticLogEverywhere();
-			clientThread.invokeLater(() ->
-			{
-				recorder.setLogEverywhere(everywhere);
-				recorder.setEnabled(diagnosticMode);
-			});
-		}
-
 		executor = Executors.newSingleThreadScheduledExecutor(r ->
 		{
 			Thread thread = new Thread(r, "boss-trip-tracker-io");
@@ -176,12 +151,6 @@ public class BossTripTrackerPlugin extends Plugin
 		SectionStates sectionStates = new SectionStates(config.sectionStates(), config::setSectionStates);
 		TrackerPanel trackerPanel = new TrackerPanel(itemManager, spriteManager, sectionStates, new Actions(), registry.first());
 		panel = trackerPanel;
-		if (developerMode)
-		{
-			trackerPanel.showDeveloperTools(config.diagnosticMode(), config.diagnosticLogEverywhere(),
-				on -> configManager.setConfiguration(BossTripTrackerConfig.GROUP, "diagnosticMode", on),
-				on -> configManager.setConfiguration(BossTripTrackerConfig.GROUP, "diagnosticLogEverywhere", on));
-		}
 
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
 		shareCardExporter = new ShareCardExporter(client, itemManager, spriteManager, imageCapture, chatMessageManager, executor);
@@ -393,13 +362,6 @@ public class BossTripTrackerPlugin extends Plugin
 		eventBus.unregister(tracker);
 		tripTracker = null;
 
-		if (diagnosticRecorder != null)
-		{
-			eventBus.unregister(diagnosticRecorder);
-			diagnosticRecorder.shutDown();
-			diagnosticRecorder = null;
-		}
-
 		// The last save is made on the client thread, where the history lives; the executor then finishes the writes
 		// already queued and stops. Nothing here waits for them.
 		clientThread.invoke(() ->
@@ -457,24 +419,7 @@ public class BossTripTrackerPlugin extends Plugin
 			return;
 		}
 
-		DiagnosticRecorder recorder = diagnosticRecorder;
-		if ("diagnosticMode".equals(event.getKey()))
-		{
-			boolean diagnosticMode = config.diagnosticMode();
-			if (recorder != null)
-			{
-				clientThread.invokeLater(() -> recorder.setEnabled(diagnosticMode));
-			}
-		}
-		else if ("diagnosticLogEverywhere".equals(event.getKey()))
-		{
-			boolean everywhere = config.diagnosticLogEverywhere();
-			if (recorder != null)
-			{
-				clientThread.invokeLater(() -> recorder.setLogEverywhere(everywhere));
-			}
-		}
-		else if (refreshesView(event.getKey()))
+		if (refreshesView(event.getKey()))
 		{
 			TripTracker tracker = tripTracker;
 			if (tracker != null)
@@ -486,8 +431,7 @@ public class BossTripTrackerPlugin extends Plugin
 
 	/**
 	 * Whether a change to this setting should redraw the panel. Any setting may change what it shows (e.g. the
-	 * typical Theatre of Blood team size changes the luck numbers), except the panel's own remembered state and the
-	 * diagnostic log switches.
+	 * typical Nex team size changes the luck numbers), except the panel's own remembered state.
 	 */
 	static boolean refreshesView(String key)
 	{

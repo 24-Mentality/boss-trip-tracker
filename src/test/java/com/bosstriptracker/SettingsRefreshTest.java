@@ -15,12 +15,10 @@ public class SettingsRefreshTest
 	}
 
 	@Test
-	public void panelStateAndDiagnosticSwitchesDoNot()
+	public void thePanelsOwnStateDoesNot()
 	{
 		assertFalse(BossTripTrackerPlugin.refreshesView("selectedBoss"));
 		assertFalse(BossTripTrackerPlugin.refreshesView("sectionStates"));
-		assertFalse(BossTripTrackerPlugin.refreshesView("diagnosticMode"));
-		assertFalse(BossTripTrackerPlugin.refreshesView("diagnosticLogEverywhere"));
 		assertFalse(BossTripTrackerPlugin.refreshesView(null));
 	}
 }
