@@ -15,7 +15,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.runelite.client.util.Filepath;
 
 /**
@@ -26,9 +27,10 @@ import net.runelite.client.util.Filepath;
  * starts a new file (the previous one moves to diagnostic.log.1), and so does each rotation, so a stand-in means the
  * same player throughout one file.
  */
-@Slf4j
 class DiagnosticLogWriter
 {
+	private static final Logger log = LoggerFactory.getLogger(DiagnosticLogWriter.class);
+
 	static final String FILE_NAME = "diagnostic.log";
 	/**
 	 * Rotated files kept: diagnostic.log.1 (newest) to .3. Each stays under 10 MB, small enough to share on its own,
