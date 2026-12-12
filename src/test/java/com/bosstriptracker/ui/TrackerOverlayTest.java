@@ -25,7 +25,6 @@ import javax.imageio.ImageIO;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.components.ComponentConstants;
 import com.bosstriptracker.boss.TheatreOfBloodBoss;
-import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.Words;
 import org.junit.Test;
 
@@ -182,41 +181,6 @@ public class TrackerOverlayTest
 		assertEquals("2:49.2", TrackerOverlay.lastUnitTime(169_200L, Words.of(new MaggotKingBoss())));
 	}
 
-	/**
-	 * The profit goal is the account's, set on the Home tab: its row is there whatever the boss, and gone with no goal.
-	 */
-	@Test
-	public void profitGoalRowShowsHowFarAlongItIs()
-	{
-		ProfitGoalView goal = new ProfitGoalView(1_000_000_000L, 0, null, 412_600_000L, 1, 0, 0, "Vorkath");
-		assertEquals("412M / 1B · 41.2%", TrackerOverlay.profitGoal(goal));
-		// Never rounded up to done; a loss so far is 0%, past the target 100%
-		assertEquals("999M / 1B · 99.9%", TrackerOverlay.profitGoal(new ProfitGoalView(1_000_000_000L, 0, null, 999_900_000L, 1, 0, 0, "V")));
-		assertEquals("-2M / 250M · 0.0%", TrackerOverlay.profitGoal(new ProfitGoalView(250_000_000L, 0, null, -2_000_000L, 1, 0, 0, "V")));
-		assertEquals("1.2B / 1B · 100%", TrackerOverlay.profitGoal(new ProfitGoalView(1_000_000_000L, 0, null, 1_200_000_000L, 1, 0, 0, "V")));
-
-		enabled = true;
-		bar = false;
-		row1 = OverlayStat.PROFIT_GOAL;
-		row2 = OverlayOptionalStat.NOTHING;
-		row3 = OverlayOptionalStat.NOTHING;
-		assertNull(render(state(PanelState.Status.IN_TRIP, false)));
-		PanelState withGoal = state(PanelState.Status.IN_TRIP, false).toBuilder().profitGoal(goal).build();
-		Dimension size = render(withGoal);
-		assertNotNull(size);
-
-		// The box grows for the row, as it does for the luck tier, and the row then fits beside the icon
-		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
-		java.awt.FontMetrics metrics = g.getFontMetrics(FontManager.getRunescapeSmallFont());
-		TrackerOverlay.Row row = new TrackerOverlay.Row(TrackerOverlay.PROFIT_GOAL, "-12.4B / 99.9B · 100%", Color.WHITE);
-		int room = TrackerOverlay.boxWidth(metrics, Collections.singletonList(row)) - (ComponentConstants.STANDARD_WIDTH - TrackerOverlay.ROW_WIDTH);
-		assertTrue(metrics.stringWidth(row.getLeft()) + 4 + metrics.stringWidth(row.getRight()) <= room);
-		g.dispose();
-
-		// Either row menu offers it, under the same name
-		assertEquals(OverlayStat.PROFIT_GOAL, OverlayOptionalStat.PROFIT_GOAL.getStat());
-		assertEquals(OverlayOptionalStat.PROFIT_GOAL, OverlayOptionalStat.of(OverlayStat.PROFIT_GOAL));
-	}
 
 	private static void assertRowsFit(java.awt.FontMetrics metrics, String[][] rows)
 	{

@@ -11,18 +11,11 @@ import com.bosstriptracker.persistence.HistoryStore;
 import com.bosstriptracker.persistence.IoHandover;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.tracking.TripTracker;
-import com.bosstriptracker.ui.CardPreviews;
 import com.bosstriptracker.ui.PanelActions;
 import com.bosstriptracker.ui.SectionStates;
 import com.bosstriptracker.ui.ShareCardExporter;
 import com.bosstriptracker.ui.TrackerOverlay;
-import com.bosstriptracker.view.PanelOnEntry;
 import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.AllTimePvm;
-import com.bosstriptracker.view.CardShape;
-import com.bosstriptracker.view.Wrapped;
-import com.bosstriptracker.view.WrappedPeriod;
-import com.bosstriptracker.view.WrappedSection;
 import com.bosstriptracker.ui.TrackerPanel;
 import java.awt.image.BufferedImage;
 import java.time.LocalDate;
@@ -506,7 +499,7 @@ public class BossTripTrackerPlugin extends Plugin
 	 */
 	private void lairEntered(BossDefinition boss)
 	{
-		boolean open = PanelOnEntry.opens(config.openPanelOnEntry(), panelOnEntryOff(), boss.getId());
+		boolean open = config.openPanelOnEntry();
 		NavigationButton button = navigationButton;
 		TrackerPanel trackerPanel = panel;
 		SwingUtilities.invokeLater(() ->
@@ -524,86 +517,6 @@ public class BossTripTrackerPlugin extends Plugin
 		});
 	}
 
-	private Set<String> panelOnEntryOff()
-	{
-		return PanelOnEntry.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY));
-	}
-
-	/**
-	 * Panel buttons. Runs on the Swing thread; file dialogs open here, IO runs on the executor and
-	 * history access on the client thread.
-	 */
-	/**
-	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
-	 */
-	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden, CardShape shape,
-		boolean tiles, TrackerPanel trackerPanel, ShareCardExporter exporter)
-	{
-		if (tracked == null)
-		{
-			trackerPanel.showMessage("Wrapped", tooFewTrips(period), false);
-			return;
-		}
-		exporter.share(tracked.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage("Wrapped", message, false),
-			trackerPanel::showNotice);
-	}
-
-	/**
-	 * Why a period has no Wrapped card.
-	 */
-	private static String tooFewTrips(WrappedPeriod period)
-	{
-		return "Not enough tracked yet: a " + (period.isYear() ? "year" : "month") + " needs " + period.getMinTrips()
-			+ " finished trips across your bosses.";
-	}
-
-	private static final String NO_PRICES = "RuneLite's prices haven't loaded yet, so the loot can't be valued. Try again in a moment.";
-	private static final String NO_RECORDS = "Log in first. The card is made from the boss kill counts and loot RuneLite's Chat"
-		+ " Commands and Loot Tracker plugins have saved for the account, and it has none yet.";
-
-	/**
-	 * Copies and saves the all-time card, or says why there is none. Swing thread.
-	 */
-	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, CardShape shape, boolean tiles,
-		TrackerPanel trackerPanel, ShareCardExporter exporter)
-	{
-		if (!priced)
-		{
-			trackerPanel.showMessage(AllTimePvm.TITLE, NO_PRICES, false);
-			return;
-		}
-		if (read == null)
-		{
-			trackerPanel.showMessage(AllTimePvm.TITLE, NO_RECORDS, false);
-			return;
-		}
-		exporter.share(read.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
-			trackerPanel::showNotice);
-	}
-
-	/**
-	 * A hidden setting: the sections left off the Wrapped and all-time cards, by name.
-	 */
-	private static final String WRAPPED_HIDDEN_KEY = "wrappedHidden";
-	/**
-	 * A hidden setting: those cards' shape, by name; unset for a wide card.
-	 */
-	private static final String WRAPPED_SHAPE_KEY = "wrappedShape";
-	/**
-	 * A hidden setting: "true" when the most valuable drops are drawn as tiles on the Wrapped and all-time cards; unset
-	 * for the list. Permanent once released.
-	 */
-	private static final String DROPS_AS_TILES_KEY = "dropsAsTiles";
-	/**
-	 * A hidden setting: "true" when Home lists its most valuable drops; unset for tiles. Permanent once released.
-	 */
-	private static final String HOME_DROPS_AS_LIST_KEY = "homeDropsAsList";
-	/**
-	 * A hidden setting: the ids of the bosses that don't open the panel when their area is entered; unset when every
-	 * boss does.
-	 */
-	private static final String PANEL_ON_ENTRY_OFF_KEY = "panelOnEntryOff";
-
 	private class Actions implements PanelActions
 	{
 		@Override
@@ -616,18 +529,6 @@ public class BossTripTrackerPlugin extends Plugin
 				return;
 			}
 			clientThread.invokeLater(() -> tracker.deleteTrip(tripId));
-		}
-
-		@Override
-		public void setProfitGoal(long targetGp, int itemId)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.setProfitGoal(targetGp, itemId));
 		}
 
 		@Override
@@ -769,26 +670,6 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
-		public Set<String> panelOnEntryOff()
-		{
-			return BossTripTrackerPlugin.this.panelOnEntryOff();
-		}
-
-		@Override
-		public void setPanelOnEntryOff(Set<String> bossIds)
-		{
-			String saved = PanelOnEntry.save(bossIds);
-			if (saved.isEmpty())
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY, saved);
-			}
-		}
-
-		@Override
 		public void selectVariant(String variant)
 		{
 			TripTracker tracker = tripTracker;
@@ -843,168 +724,6 @@ public class BossTripTrackerPlugin extends Plugin
 			shareCardExporter.share(trackerPanel.getState(), config.shareShowName(), config.shareDetailed(),
 				message -> trackerPanel.showMessage("Share card", message, false),
 				trackerPanel::showNotice);
-		}
-
-		@Override
-		public void shareWrapped(boolean year)
-		{
-			LocalDate today = LocalDate.now();
-			shareWrapped(year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today));
-		}
-
-		@Override
-		public void shareWrappedMonth(YearMonth month)
-		{
-			shareWrapped(WrappedPeriod.month(month));
-		}
-
-		@Override
-		public boolean dropsAsTiles()
-		{
-			return Boolean.parseBoolean(configManager.getConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY));
-		}
-
-		@Override
-		public void setDropsAsTiles(boolean tiles)
-		{
-			if (tiles)
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY, "true");
-			}
-			else
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY);
-			}
-		}
-
-		@Override
-		public boolean homeDropsAsTiles()
-		{
-			return !Boolean.parseBoolean(configManager.getConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY));
-		}
-
-		@Override
-		public void setHomeDropsAsTiles(boolean tiles)
-		{
-			if (tiles)
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY, "true");
-			}
-		}
-
-		private void shareWrapped(WrappedPeriod period)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			TrackerPanel trackerPanel = panel;
-			ShareCardExporter exporter = shareCardExporter;
-			boolean year = period.isYear();
-			boolean tiles = dropsAsTiles();
-			boolean showName = config.shareShowName();
-			Set<WrappedSection> hidden = wrappedHidden();
-			CardShape shape = wrappedShape();
-			clientThread.invokeLater(() ->
-			{
-				Wrapped tracked = tracker.wrapped(period, showName);
-				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, shape, tiles, trackerPanel, exporter));
-			});
-		}
-
-		@Override
-		public void previewCards(YearMonth month, Consumer<CardPreviews> then)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			ShareCardExporter exporter = shareCardExporter;
-			boolean showName = config.shareShowName();
-			clientThread.invokeLater(() ->
-			{
-				LocalDate today = LocalDate.now();
-				WrappedPeriod yearPeriod = WrappedPeriod.yearFor(today);
-				WrappedPeriod monthPeriod = month == null ? WrappedPeriod.monthFor(today) : WrappedPeriod.month(month);
-				Wrapped year = tracker.wrapped(yearPeriod, showName);
-				Wrapped monthCard = tracker.wrapped(monthPeriod, showName);
-				boolean priced = tracker.pricesLoaded();
-				AllTimePvm allTime = priced ? tracker.allTimePvm(showName) : null;
-				CardPreviews previews = new CardPreviews(year, tooFewTrips(yearPeriod), monthCard, tooFewTrips(monthPeriod), allTime,
-					priced ? NO_RECORDS : NO_PRICES);
-				SwingUtilities.invokeLater(() -> exporter.loadIcons(previews, () -> then.accept(previews)));
-			});
-		}
-
-		@Override
-		public void shareAllTime()
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			TrackerPanel trackerPanel = panel;
-			ShareCardExporter exporter = shareCardExporter;
-			boolean showName = config.shareShowName();
-			Set<WrappedSection> hidden = wrappedHidden();
-			CardShape shape = wrappedShape();
-			boolean tiles = dropsAsTiles();
-			clientThread.invokeLater(() ->
-			{
-				boolean priced = tracker.pricesLoaded();
-				AllTimePvm read = tracker.allTimePvm(showName);
-				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, shape, tiles, trackerPanel, exporter));
-			});
-		}
-
-		@Override
-		public Set<WrappedSection> wrappedHidden()
-		{
-			return WrappedSection.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY));
-		}
-
-		@Override
-		public void setWrappedHidden(Set<WrappedSection> hidden)
-		{
-			// Nothing to save when the choice is the one a card starts with
-			String saved = WrappedSection.save(hidden);
-			if (saved.isEmpty())
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, saved);
-			}
-		}
-
-		@Override
-		public CardShape wrappedShape()
-		{
-			return CardShape.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY));
-		}
-
-		@Override
-		public void setWrappedShape(CardShape shape)
-		{
-			if (shape == CardShape.WIDE)
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY, shape.name());
-			}
 		}
 
 		@Override

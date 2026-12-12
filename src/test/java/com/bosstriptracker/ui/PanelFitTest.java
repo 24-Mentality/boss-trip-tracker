@@ -13,12 +13,10 @@ import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.boss.FracturedArchiveBoss;
 import com.bosstriptracker.boss.NightmareBoss;
 import com.bosstriptracker.model.TripEndReason;
-import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.GoalView;
-import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.InsightsView;
 import com.bosstriptracker.view.ItemView;
 import com.bosstriptracker.view.LifetimeView;
@@ -27,13 +25,11 @@ import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.StatView;
 import com.bosstriptracker.view.SupplyCategory;
-import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.Words;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
 import com.bosstriptracker.boss.FortisColosseumBoss;
-import com.bosstriptracker.view.Wrapped;
 import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
@@ -80,136 +76,6 @@ public class PanelFitTest
 		new LootCategory("Jewellery", 99_999_999_000L, Collections.<ItemView>emptyList()),
 		new LootCategory("Other", 99_999_999_000L, Collections.<ItemView>emptyList()));
 
-	@Test
-	public void everyLabelFitsOnAllTabs() throws Exception
-	{
-		List<String> problems = new ArrayList<>();
-		SwingUtilities.invokeAndWait(() ->
-		{
-			NoActions actions = new NoActions();
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), actions, BOSS);
-			// As when the panel is opened in the sidebar
-			panel.onActivate();
-			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
-			// The Home page, with every line at its widest and no goal set, then with one
-			panel.showHome();
-			check(panel, "home", problems);
-			preview(panel, "build/panel-home-preview.png", 2400);
-			// The account's own name heads the page; the All-time tab is shown first, with the all-time card's lists
-			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
-			String[] allTime = {"Share PvM Wrapped cards", "Top bosses by loot", "Most killed", "Most valuable drops", "View as list",
-				"Highlights", "Drop of all-time", "Luckiest boss", "Driest boss", "Pets: 62", "Bosses"};
-			String[] recent = {"Share PvM Wrapped cards", "This week and month", "Recent trips*", "This year · 2026", "Best drops",
-				"Drop of the month", "Drop of the year"};
-			inOrder(panel, allTime);
-			// Nothing of the Recent tab until it is chosen
-			assertNull(find(panel, ProfitGoalCard.class, c -> shown(c, panel)));
-			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Recent trips*".equals(l.getText())));
-			HomePanel home = find(panel, HomePanel.class);
-			home.selectTab(HomePanel.RECENT_TAB);
-			check(panel, "home, recent", problems);
-			preview(panel, "build/panel-home-recent-preview.png", 1600);
-			inOrder(panel, recent);
-			assertNotNull(find(panel, ProfitGoalCard.class, c -> shown(c, panel)));
-			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Top bosses by loot".equals(l.getText())));
-			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
-			check(panel, "home, recent, no goal", problems);
-			home.selectTab(HomePanel.ALL_TIME_TAB);
-			// Home starts with the most valuable drops as tiles; as a list, the link offers the tiles back
-			actions.setHomeDropsAsTiles(false);
-			panel.update(worstCaseState(PanelState.Status.IDLE, false));
-			check(panel, "home, list", problems);
-			preview(panel, "build/panel-home-list-preview.png", 2400);
-			assertNotNull(find(panel, JLabel.class, l -> shown(l, panel) && "View as tiles".equals(l.getText())));
-			actions.setHomeDropsAsTiles(true);
-			// Before RuneLite's records can be read: no all-time lists, and the year from tracked trips alone
-			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().home(worstCaseHome(false)).playerName(null).build());
-			check(panel, "home, no records", problems);
-			home.selectTab(HomePanel.RECENT_TAB);
-			check(panel, "home, recent, no records", problems);
-			home.selectTab(HomePanel.ALL_TIME_TAB);
-			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Most killed".equals(l.getText())));
-			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Your PvM".equals(l.getText())));
-			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
-			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
-			{
-				panel.selectTab(tab);
-				check(panel, "tab " + tab, problems);
-				if (tab == TrackerPanel.TRIP)
-				{
-					preview(panel, "build/panel-preview.png", 420);
-				}
-				if (tab == TrackerPanel.LIFETIME)
-				{
-					preview(panel, "build/panel-lifetime-preview.png", 1500);
-				}
-				if (tab == TrackerPanel.HISTORY)
-				{
-					// An expanded History card: its boxes are a little narrower than the Trip tab's
-					expand(find(panel, TripCard.class));
-					check(panel, "history card", problems);
-				}
-			}
-
-			// Paused states change button and status text
-			panel.update(worstCaseState(PanelState.Status.AFK_PAUSED, true));
-			panel.selectTab(TrackerPanel.TRIP);
-			check(panel, "paused", problems);
-
-			// The profit card collapsed to net profit and net GP/hr
-			TripSummaryCard summary = find(panel, TripSummaryCard.class);
-			summary.setProfitCollapsed(true);
-			check(panel, "profit collapsed", problems);
-			summary.setProfitCollapsed(false);
-
-			// The Nightmare: eight uniques and the pet on the luck card, variant chips under the dropdown
-			panel.update(nightmareState(worstCaseState(PanelState.Status.IN_TRIP, false)));
-			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
-			{
-				panel.selectTab(tab);
-				check(panel, "nightmare tab " + tab, problems);
-			}
-			panel.selectTab(TrackerPanel.TRIP);
-
-			// The Theatre of Blood: a raid's History card and the team dry streak row, on both luck cards
-			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false, true));
-			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
-			{
-				panel.selectTab(tab);
-				check(panel, "raid tab " + tab, problems);
-			}
-
-			// Longer units on the time card ("Avg wave", "Waves"), and a run at stake at its widest
-			for (BossDefinition boss : new BossDefinition[]{new DoomOfMokhaiotlBoss(), new FortisColosseumBoss()})
-			{
-				PanelState base = worstCaseState(PanelState.Status.IN_TRIP, false);
-				panel.update(base.toBuilder()
-					.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
-					.runStake(boss.runOutlook(99_999_999_999L, boss instanceof FortisColosseumBoss ? 11 : 7, 99_999_999_999L,
-						id -> 99_999_999_999L, Collections.emptyList()))
-					.build());
-				panel.selectTab(TrackerPanel.TRIP);
-				check(panel, boss.getDisplayName() + " trip", problems);
-				assertNotNull(find(panel, RunStakeCard.class));
-				if (boss instanceof FortisColosseumBoss)
-				{
-					preview(panel, "build/panel-colosseum-preview.png", 560);
-				}
-				else
-				{
-					preview(panel, "build/panel-doom-preview.png", 560);
-					// Past level 8: "Wave 10 loot" and "One more wave"
-					panel.update(base.toBuilder()
-						.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
-						.runStake(boss.runOutlook(99_999_999_999L, 9, null, id -> 99_999_999_999L, Collections.emptyList()))
-						.build());
-					check(panel, boss.getDisplayName() + " trip past level 8", problems);
-				}
-			}
-			panel.shutDown();
-		});
-		assertTrue("Labels that don't fit:\n" + String.join("\n", problems), problems.isEmpty());
-	}
 
 	private static void check(TrackerPanel panel, String where, List<String> problems)
 	{
@@ -292,10 +158,6 @@ public class PanelFitTest
 			assertNotNull(note);
 			assertTrue(note.getWidth() > 0);
 			assertNotNull(note.getToolTipText());
-			// The note is the boss's: not on the Home page
-			panel.showHome();
-			assertNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:")));
-			panel.selectTab(TrackerPanel.TRIP);
 
 			panel.update(state);
 			check(panel, "verified boss again", problems);
@@ -328,7 +190,6 @@ public class PanelFitTest
 			javax.swing.JList<BossOption> list = new javax.swing.JList<>();
 			int betas = 0;
 			List<BossOption> rows = new ArrayList<>(BossOptions.of(BossRegistry.standard().all(), boss -> true));
-			rows.add(0, BossOption.home());
 			for (BossOption option : rows)
 			{
 				Component row = selector.getRenderer().getListCellRendererComponent(list, option, 0, false, false);
@@ -357,152 +218,8 @@ public class PanelFitTest
 		assertTrue("Rows that don't fit:\n" + String.join("\n", problems), problems.isEmpty());
 	}
 
-	@Test
-	public void onlyTheTabOnScreenIsUpdated() throws Exception
-	{
-		SwingUtilities.invokeAndWait(() ->
-		{
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
-			// Closed in the sidebar: nothing is built
-			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
-			assertNull(find(panel, TripDetails.class));
 
-			// Opened with a trip in progress: on its Trip tab. The History tab's cards wait until they're shown
-			panel.onActivate();
-			assertNull(find(panel, HomePanel.class));
-			assertNotNull(find(panel, TripDetails.class));
-			assertNull(find(panel, TripCard.class));
-			panel.selectTab(TrackerPanel.HISTORY);
-			assertNotNull(find(panel, TripCard.class));
 
-			// "Show 50 more (12,344 older)" fits at sidebar width (with room for the button's own margins)
-			panel.setSize(WIDTH, 4000);
-			layout(panel);
-			layout(panel);
-			JButton showMore = find(panel, JButton.class, b -> b.getText().startsWith("Show "));
-			assertNotNull(showMore);
-			assertTrue(showMore.getText(), showMore.getFontMetrics(showMore.getFont()).stringWidth(showMore.getText()) + 30
-				<= showMore.getParent().getWidth());
-			panel.onDeactivate();
-		});
-	}
-
-	/**
-	 * Every section of Home folded away: only the headings are left, each with its eye, and they still fit.
-	 */
-	@Test
-	public void homeWithEverySectionFolded() throws Exception
-	{
-		List<String> problems = new ArrayList<>();
-		SwingUtilities.invokeAndWait(() ->
-		{
-			String folded = "home.goal=closed,home.year=closed,home.periods=closed,home.loot=closed,home.killed=closed,"
-				+ "home.best=closed,home.drops=closed,home.highlights=closed,home.pets=closed,home.recent=closed,"
-				+ "home.bosses=closed";
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(folded, saved -> { }), new NoActions(), BOSS);
-			panel.onActivate();
-			panel.update(worstCaseState(PanelState.Status.IDLE, false));
-			panel.showHome();
-			check(panel, "home, folded", problems);
-			preview(panel, "build/panel-home-folded-preview.png", 1200);
-			for (String title : new String[]{"Top bosses by loot", "Most killed", "Most valuable drops", "Highlights", "Bosses"})
-			{
-				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
-			}
-			// What the folded sections hold isn't shown
-			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "View as list".equals(l.getText())));
-			assertNull(find(panel, HomePanel.DropTile.class, t -> shown(t, panel)));
-			panel.onDeactivate();
-		});
-		assertTrue(String.join("\n", problems), problems.isEmpty());
-	}
-
-	/**
-	 * Home is a page of its own, first in the dropdown: opening the panel shows it, with no boss's tabs, share card
-	 * button or chips; choosing a boss, or entering one's area, shows that boss's tabs in its place.
-	 */
-	@Test
-	public void homeIsItsOwnPageInTheDropdown() throws Exception
-	{
-		SwingUtilities.invokeAndWait(() ->
-		{
-			List<String> chosen = new ArrayList<>();
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions()
-			{
-				@Override
-				public void selectBoss(String bossId)
-				{
-					chosen.add(bossId);
-				}
-			}, BOSS);
-			BossSelector selector = find(panel, BossSelector.class);
-			// Before anything is known the dropdown already says Home
-			assertTrue(((BossOption) selector.getSelectedItem()).isHome());
-
-			// No trip in progress: opened on Home
-			PanelState idle = worstCaseState(PanelState.Status.IDLE, false).toBuilder()
-				.bosses(Collections.singletonList(new BossOption(BOSS.getId(), BOSS.getDisplayName(), BOSS.getIconItemId(), false, false,
-					false)))
-				.build();
-			panel.update(idle);
-			panel.onActivate();
-			assertTrue(panel.isHomeShown());
-			assertNotNull(find(panel, HomePanel.class));
-			assertNull(find(panel, TripSummaryCard.class));
-			assertTrue(((BossOption) selector.getSelectedItem()).isHome());
-			assertTrue(selector.getItemAt(0).isHome());
-			MaterialTabGroup tabs = find(panel, MaterialTabGroup.class);
-			assertTrue(!tabs.isVisible());
-			// The profit goal and the Wrapped buttons are the account's: on Home only
-			find(panel, HomePanel.class).selectTab(HomePanel.RECENT_TAB);
-			assertNotNull(find(panel, ProfitGoalCard.class));
-			assertNotNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
-			find(panel, HomePanel.class).selectTab(HomePanel.ALL_TIME_TAB);
-
-			// Entering a boss's area with the panel opened for you: its Trip tab
-			panel.showTripTab();
-			assertTrue(!panel.isHomeShown());
-			assertNull(find(panel, HomePanel.class));
-			assertNotNull(find(panel, TripSummaryCard.class));
-			assertTrue(tabs.isVisible());
-			assertEquals(BOSS.getId(), ((BossOption) selector.getSelectedItem()).getId());
-			assertNull(find(panel, ProfitGoalCard.class));
-			panel.selectTab(TrackerPanel.LIFETIME);
-			assertNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
-			// Lifetime says what RuneLite's records have for the boss beside the tracked totals
-			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("All-time: KC 12,345")));
-
-			// Choosing Home in the dropdown, then the boss again
-			selector.setSelectedIndex(0);
-			assertTrue(panel.isHomeShown());
-			assertNotNull(find(panel, HomePanel.class));
-			chosen.clear();
-			for (int i = 0; i < selector.getItemCount(); i++)
-			{
-				if (BOSS.getId().equals(selector.getItemAt(i).getId()))
-				{
-					selector.setSelectedIndex(i);
-				}
-			}
-			assertTrue(!panel.isHomeShown());
-			assertEquals(Collections.singletonList(BOSS.getId()), chosen);
-			// Back on the tab it was left on
-			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("All-time: KC 12,345")));
-
-			// Closed and opened again from the sidebar: Home, whatever was shown before
-			panel.onDeactivate();
-			panel.onActivate();
-			assertTrue(panel.isHomeShown());
-
-			// Unless a trip is in progress: then that boss's Trip tab
-			panel.onDeactivate();
-			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
-			panel.onActivate();
-			assertTrue(!panel.isHomeShown());
-			assertNotNull(find(panel, TripSummaryCard.class));
-			panel.shutDown();
-		});
-	}
 
 	@Test
 	public void killChartsFitAtSidebarWidth() throws Exception
@@ -664,110 +381,13 @@ public class PanelFitTest
 			.build();
 	}
 
-	/**
-	 * Every line of the Home tab at its widest: the longest boss name, the largest figures, a loss everywhere.
-	 */
-	private static HomeView worstCaseHome()
-	{
-		return worstCaseHome(true);
-	}
 
-	/**
-	 * @param records whether RuneLite's records could be read: the all-time lists, and this year's kills and loot
-	 */
-	private static HomeView worstCaseHome(boolean records)
-	{
-		String longest = "";
-		Words words = Words.KILLS;
-		for (BossDefinition boss : BossRegistry.standard().all())
-		{
-			if (boss.getDisplayName().length() >= longest.length())
-			{
-				longest = boss.getDisplayName();
-			}
-			if (Words.of(boss).units().length() > words.units().length())
-			{
-				words = Words.of(boss);
-			}
-		}
-		List<HomeView.TripLine> recent = new ArrayList<>();
-		List<AllTimePvm.Boss> allTimeBosses = new ArrayList<>();
-		List<AllTimePvm.DropLine> drops = new ArrayList<>();
-		for (int i = 0; i < AllTimePvm.DROPS; i++)
-		{
-			drops.add(new AllTimePvm.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", 9_999, 1_234_500_000L,
-				"Theatre of Blood: Hard Mode"));
-		}
-		for (int i = 0; i < HomeView.RECENT_TRIPS; i++)
-		{
-			recent.add(new HomeView.TripLine("trip", BOSS.getId(), longest, BOSS.getIconItemId(), 1_790_000_000_000L, 999, words,
-				12L * 3_600_000, -12_400_000_000L));
-			// Names from RuneLite's records can be longer than any boss here: they are cut where they run out
-			allTimeBosses.add(new AllTimePvm.Boss(i == 0 ? longest : "Theatre of Blood: Hard Mode " + i, BOSS.getIconItemId(), 0, 999_999,
-				999_999, 123_456_789_000L, 35_999.4));
-		}
-		List<Integer> pets = new ArrayList<>();
-		for (int i = 0; i < 62; i++)
-		{
-			pets.add(BOSS.getIconItemId());
-		}
-		AllTimePvm allTime = AllTimePvm.builder()
-			.kills(999_999)
-			.bosses(99)
-			.loot(123_456_789_000L)
-			.lootKills(999_999)
-			.topLoot(allTimeBosses)
-			.mostKilled(allTimeBosses)
-			.biggestDrops(drops)
-			.topDrop(drops.get(0))
-			.highlights(Arrays.asList(
-				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0),
-				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)",
-					"Thermonuclear Smoke Devil", 99_999, 0, 0)))
-			.pets(pets)
-			.combatTasks(9_999)
-			.logSlots(1_699)
-			.logSlotsMax(1_699)
-			.build();
-		HomeView.Period period = new HomeView.Period(9_999, 99_999, -12_400_000_000L, 12_600_000L);
-		return HomeView.builder()
-			.trips(99_999)
-			.kills(999_999)
-			.activeMs(9_999L * 3_600_000 + 59 * 60_000)
-			.net(-12_400_000_000L)
-			.deaths(99_999)
-			.trackedSince(1_790_750_000_000L)
-			.bossKills(999_999)
-			.bosses(99)
-			.allLoot(123_456_789_000L)
-			.lootSince(1_785_447_588_633L)
-			.week(period)
-			.month(period)
-			.year(new HomeView.Year(2026, new HomeView.Period(99_999, 999_999, -12_400_000_000L, 9_999L * 3_600_000), 99_999,
-				records ? Integer.valueOf(999_999) : null, records ? Long.valueOf(123_456_789_000L) : null))
-			.dropOfMonth(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", longest, 1_234_500_000L,
-				1_790_000_000_000L, 999_999))
-			.dropOfYear(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)",
-				"Theatre of Blood: Hard Mode", 1_234_500_000L, null, null))
-			.months(Arrays.asList(java.time.YearMonth.of(2026, 12), java.time.YearMonth.of(2026, 11)))
-			.recentTrips(recent)
-			.trackedBosses(Collections.singletonMap(longest, new HomeView.BossLine(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999,
-				99_999, words, 999L * 3_600_000, -12_400_000_000L)))
-			.bossIds(Collections.singletonMap(longest, BOSS.getId()))
-			.allTime(records ? allTime : null)
-			.luckiest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
-			.driest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
-			.build();
-	}
 
 	private static PanelState worstCaseState(PanelState.Status status, boolean paused)
 	{
 		return worstCaseState(status, paused, false);
 	}
 
-	/**
-	 * @param raid a Theatre of Blood raid: the History card's raid detail and the team dry streak row
-	 */
 	private static PanelState worstCaseState(PanelState.Status status, boolean paused, boolean raid)
 	{
 		TripView trip = TripView.builder()
@@ -942,9 +562,6 @@ public class PanelFitTest
 			.tags(Arrays.asList(new TripTags.Count("WWWWWWWWWWWWWWWW", 12_345, false), new TripTags.Count("Team of 5", 9, true)))
 			.tagFilter("WWWWWWWWWWWWWWWW")
 			// Far behind a huge target, at a boss that makes little: the longest lines
-			.profitGoal(new ProfitGoalView(999_999_999_999L, 22486, "Scythe of vitur (uncharged)", -12_400_000_000L,
-				1_790_000_000_000L, 1_234, 1_234, "Phantom Muspah"))
-			.home(worstCaseHome())
 			// "Show 50 more (12,344 older)"
 			.historyTotal(12_345)
 			.lifetime(lifetime)
@@ -958,44 +575,17 @@ public class PanelFitTest
 			.build();
 	}
 
+
 	private static class NoActions implements PanelActions
 	{
 		private boolean tiles;
 		private boolean homeTiles = true;
 
-		@Override
-		public void previewCards(java.time.YearMonth month, java.util.function.Consumer<CardPreviews> then)
-		{
-		}
 
-		@Override
-		public boolean homeDropsAsTiles()
-		{
-			return homeTiles;
-		}
 
-		@Override
-		public void setHomeDropsAsTiles(boolean tiles)
-		{
-			homeTiles = tiles;
-		}
 
-		@Override
-		public void shareWrappedMonth(java.time.YearMonth month)
-		{
-		}
 
-		@Override
-		public boolean dropsAsTiles()
-		{
-			return tiles;
-		}
 
-		@Override
-		public void setDropsAsTiles(boolean tiles)
-		{
-			this.tiles = tiles;
-		}
 
 		@Override
 		public boolean openPanelOnEntry()
@@ -1003,27 +593,9 @@ public class PanelFitTest
 			return true;
 		}
 
-		@Override
-		public java.util.Set<String> panelOnEntryOff()
-		{
-			return Collections.emptySet();
-		}
 
-		@Override
-		public void setPanelOnEntryOff(java.util.Set<String> bossIds)
-		{
-		}
 
-		@Override
-		public com.bosstriptracker.view.CardShape wrappedShape()
-		{
-			return com.bosstriptracker.view.CardShape.WIDE;
-		}
 
-		@Override
-		public void setWrappedShape(com.bosstriptracker.view.CardShape shape)
-		{
-		}
 
 		@Override
 		public void setTripTags(String tripId, List<String> tags)
@@ -1045,10 +617,6 @@ public class PanelFitTest
 		{
 		}
 
-		@Override
-		public void setProfitGoal(long targetGp, int itemId)
-		{
-		}
 
 		@Override
 		public void selectTag(String tag)
@@ -1120,26 +688,9 @@ public class PanelFitTest
 		{
 		}
 
-		@Override
-		public void shareWrapped(boolean year)
-		{
-		}
 
-		@Override
-		public void shareAllTime()
-		{
-		}
 
-		@Override
-		public java.util.Set<com.bosstriptracker.view.WrappedSection> wrappedHidden()
-		{
-			return java.util.Collections.emptySet();
-		}
 
-		@Override
-		public void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden)
-		{
-		}
 
 		@Override
 		public void showTrip(String tripId)

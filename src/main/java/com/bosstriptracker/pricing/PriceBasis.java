@@ -59,22 +59,6 @@ public enum PriceBasis
 		return this == TODAY ? "Loot (today)" : this == HIGH_ALCH ? "Loot (alch)" : "Loot";
 	}
 
-	/**
-	 * What a Wrapped card's tracked loot is valued at, for its footnote; a sentence without its full stop.
-	 */
-	public String wrappedNote()
-	{
-		switch (this)
-		{
-			case TODAY:
-				return "Tracked loot at today's GE prices";
-			case HIGH_ALCH:
-				return "Tracked loot at its high alchemy value";
-			default:
-				return "Tracked loot at the GE price when it dropped";
-		}
-	}
-
 	@Override
 	public String toString()
 	{

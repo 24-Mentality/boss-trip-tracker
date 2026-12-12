@@ -192,10 +192,6 @@ public class PriceBasisViewTest
 		assertEquals(PriceBasis.RECORDED, PriceBasis.RECORDED.resolve(1));
 		assertEquals(null, PriceBasis.RECORDED.note());
 		assertEquals("Loot", PriceBasis.RECORDED.lootCaption());
-		// A Wrapped card always says what its tracked loot is valued at: it sits beside loot at today's prices
-		assertEquals("Tracked loot at the GE price when it dropped", PriceBasis.RECORDED.wrappedNote());
-		assertEquals("Tracked loot at today's GE prices", PriceBasis.TODAY.wrappedNote());
-		assertEquals("Tracked loot at its high alchemy value", PriceBasis.HIGH_ALCH.wrappedNote());
 		assertEquals("Loot (alch)", PriceBasis.HIGH_ALCH.lootCaption());
 	}
 

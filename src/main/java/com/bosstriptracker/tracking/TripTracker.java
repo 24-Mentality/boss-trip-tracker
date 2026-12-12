@@ -23,7 +23,6 @@ import com.bosstriptracker.model.EggPop;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.KillGoal;
-import com.bosstriptracker.model.ProfitGoal;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.model.TripClock;
@@ -37,13 +36,8 @@ import com.bosstriptracker.pricing.PriceBasis;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.BossOptions;
-import com.bosstriptracker.view.HomeView;
 import com.bosstriptracker.view.LifetimeView;
 import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.ProfitGoalView;
-import com.bosstriptracker.view.AllTimePvm;
-import com.bosstriptracker.view.Wrapped;
-import com.bosstriptracker.view.WrappedPeriod;
 import com.bosstriptracker.view.Splits;
 import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
@@ -169,7 +163,6 @@ public class TripTracker
 	private final Consumer<BossDefinition> onNotableDrop;
 	private final java.util.function.Consumer<BossDefinition> onLairEntered;
 	private final AllTimeRecords allTimeRecords;
-	private final PvmRecords pvmRecords;
 	private final InventoryLedger ledger;
 	private final AttemptCost attemptCost = new AttemptCost();
 	private final BossRegistry registry;
@@ -249,25 +242,8 @@ public class TripTracker
 	 * Goes up whenever RuneLite's records may have changed, so what is worked out from all of them is read again.
 	 */
 	private long recordsVersion;
-	/**
-	 * The Home page, worked out again only when the history, RuneLite's records, the prices used or the day change.
-	 */
-	private HomeView homeCache;
-	private String homeCacheKey;
-	private Valuation homeValuation;
-	/**
-	 * RuneLite's records could be read when the Home page was last worked out (logged in, prices loaded).
-	 */
-	private boolean homeReadable;
 	private List<TripView> historyViews = Collections.emptyList();
 	private List<TripTags.Count> historyTags = Collections.emptyList();
-	/**
-	 * What the finished trips since the profit goal was set have made, and what that was worked out from.
-	 */
-	private long profitGoalClosed;
-	private long profitGoalVersion = -1;
-	private long profitGoalSince;
-	private Trip profitGoalOpen;
 	/**
 	 * The shown boss's newest finished trip, whatever tag History is filtered by.
 	 */
@@ -294,7 +270,6 @@ public class TripTracker
 		this.alerter = alerter;
 		this.onLairEntered = onLairEntered;
 		this.allTimeRecords = new AllTimeRecords(configManager, gson);
-		this.pvmRecords = new PvmRecords(configManager, gson);
 		this.keeper = new HistoryKeeper(s, store, gson, executor, clientThread, registry);
 		this.ledger = new InventoryLedger(client);
 		TrackerHost host = new Host();
@@ -516,43 +491,6 @@ public class TripTracker
 		historyChanged();
 		pushState();
 	}
-
-	/**
-	 * Sets the account's profit goal, counted from now. An item's target is its price whenever it's shown; the
-	 * price now is kept for when the price list isn't loaded.
-	 *
-	 * @param targetGp the GP to earn; ignored with an item
-	 * @param itemId   the item to save for, or 0; both 0 removes the goal
-	 */
-	public void setProfitGoal(long targetGp, int itemId)
-	{
-		if (s.history == null || s.readOnly)
-		{
-			return;
-		}
-		long target = itemId > 0 ? prices.price(itemId) : targetGp;
-		if (target <= 0)
-		{
-			s.history.setProfitGoal(null);
-		}
-		else
-		{
-			ProfitGoal goal = new ProfitGoal();
-			goal.setTargetGp(Math.min(target, ImportSanitizer.MAX_GOAL));
-			goal.setItemId(Math.max(0, itemId));
-			goal.setStartedAt(System.currentTimeMillis());
-			s.history.setProfitGoal(goal);
-		}
-		profitGoalVersion = -1;
-		s.viewDirty = true;
-		keeper.requestSave();
-		pushState();
-	}
-
-	/**
-	 * The profit goal as shown: what the trips since it was set have made, and how far that is at the shown boss.
-	 */
-	private Valuation profitGoalValuation;
 	private Valuation shownValuation;
 	/**
 	 * The account type varbit (VarbitID.IRONMAN) as last read while logged in; 0 (not an ironman) until then.
@@ -579,44 +517,6 @@ public class TripTracker
 	}
 
 	private final Map<String, Map<Integer, String>> uniqueNames = new HashMap<>();
-
-	/**
-	 * A trip's net profit as the panel shows it: at the chosen prices, with its split.
-	 */
-	private long shownNet(String bossId, Trip trip)
-	{
-		BossDefinition boss = bossId == null ? null : registry.byId(bossId);
-		return TripMath.netProfit(boss == null ? trip : viewBuilder.shown(boss, trip));
-	}
-
-	private ProfitGoalView profitGoal(BossDefinition boss, LifetimeView lifetime)
-	{
-		ProfitGoal goal = s.history == null ? null : s.history.getProfitGoal();
-		if (goal == null)
-		{
-			return null;
-		}
-		Valuation valuation = viewBuilder.getValuation();
-		if (profitGoalVersion != s.historyVersion || profitGoalSince != goal.getStartedAt() || profitGoalOpen != s.currentTrip
-			|| profitGoalValuation != valuation)
-		{
-			profitGoalValuation = valuation;
-			// Finished trips only change with the history; the trip in progress is added as it stands
-			profitGoalVersion = s.historyVersion;
-			profitGoalSince = goal.getStartedAt();
-			profitGoalOpen = s.currentTrip;
-			profitGoalClosed = ProfitGoalView.earned(s.history, goal.getStartedAt(), s.currentTrip, this::shownNet);
-		}
-		long earned = profitGoalClosed + (s.currentTrip != null && s.currentTrip.getStartedAt() >= goal.getStartedAt()
-			? shownNet(s.tripBoss == null ? null : s.tripBoss.getId(), s.currentTrip) : 0);
-		long price = goal.getItemId() > 0 ? prices.price(goal.getItemId()) : 0;
-		long perHour = lifetime == null ? 0 : TripMath.gpPerHour(lifetime.getNetProfit(), lifetime.getActiveMs());
-		int finished = lifetime == null ? 0 : lifetime.getNetPerTrip().size();
-		long perTrip = finished == 0 ? 0 : lifetime.getNetPerTrip().stream().mapToLong(Long::longValue).sum() / finished;
-		return new ProfitGoalView(price > 0 ? price : goal.getTargetGp(), goal.getItemId(),
-			goal.getItemId() > 0 ? prices.name(goal.getItemId()) : null, earned, goal.getStartedAt(),
-			Math.max(0, perHour), Math.max(0, perTrip), boss.getDisplayName());
-	}
 
 	/**
 	 * @param tag a tag on the shown boss's trips (yours or an automatic one), or null for every trip
@@ -775,53 +675,6 @@ public class TripTracker
 	}
 
 	/**
-	 * Every boss RuneLite has a kill count or loot for, on one card: it needs nothing this plugin tracked, so it works
-	 * on the day of install. Null when logged out, before RuneLite's prices have loaded, or when RuneLite has no boss
-	 * records for the account. Client thread.
-	 *
-	 * @param showName whether the card carries the account's name
-	 */
-	public AllTimePvm allTimePvm(boolean showName)
-	{
-		// Priced as everything else here is: ItemManager's price for the item, which takes a bank note as its item and
-		// an untradeable drop (the Elder venator fang) as the tradeable item RuneLite maps it to
-		if (!prices.pricesLoaded())
-		{
-			return null;
-		}
-		if (client.getGameState() != GameState.LOGGED_IN)
-		{
-			return null;
-		}
-		String name = !showName ? null : s.history != null && s.history.getLastDisplayName() != null
-			? s.history.getLastDisplayName() : client.getLocalPlayer() != null ? client.getLocalPlayer().getName() : null;
-		List<AllTimePvm.Luck> luck = new ArrayList<>();
-		for (BossDefinition boss : registry.all())
-		{
-			BossHistory bossHistory = s.history == null ? null : s.history.getBosses().get(boss.getId());
-			AllTimePvm.Luck bossLuck = viewBuilder.allTimeLuck(boss, bossHistory, everything(boss, bossHistory));
-			if (bossLuck != null)
-			{
-				luck.add(bossLuck);
-			}
-		}
-		AllTimePvm card = pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis(), luck);
-		return card == null ? null : card.toBuilder().combatTasks(combatTasks()).logSlots(client.getVarpValue(VarPlayerID.COLLECTION_COUNT))
-			.logSlotsMax(client.getVarpValue(VarPlayerID.COLLECTION_COUNT_MAX)).build();
-	}
-
-	/**
-	 * Combat achievement tasks done, every tier together, as the game counts them.
-	 */
-	private int combatTasks()
-	{
-		return client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_EASY) + client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_MEDIUM)
-			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_HARD) + client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_ELITE)
-			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_MASTER)
-			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_GRANDMASTER);
-	}
-
-	/**
 	 * A boss's all-time records, every mode together: RuneLite's Loot Tracker and Chat Commands, with the boss's
 	 * Collection Log page where one was read. Null when there is neither.
 	 */
@@ -868,57 +721,6 @@ public class TripTracker
 	private Map<Integer, Integer> sharedLogDrops(BossDefinition boss)
 	{
 		return SharedLogDrops.hasShared(boss) ? SharedLogDrops.credit(sharedLogPages()).get(boss.getId()) : null;
-	}
-
-	/**
-	 * Every boss's trips in a year or month as a Wrapped card: the period asked for or, when it has too few trips,
-	 * the one before it. Null when neither has enough, or no history is loaded. Client thread.
-	 *
-	 * @param showName whether the card carries the account's name
-	 */
-	public Wrapped wrapped(WrappedPeriod period, boolean showName)
-	{
-		Wrapped card = wrappedIn(period, showName);
-		return card != null ? card : wrappedIn(period.previous(), showName);
-	}
-
-	/**
-	 * The Wrapped card of exactly this period; null when it has too few trips, or no history is loaded.
-	 */
-	private Wrapped wrappedIn(WrappedPeriod period, boolean showName)
-	{
-		if (s.history == null)
-		{
-			return null;
-		}
-		List<Wrapped.Source> sources = new ArrayList<>();
-		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
-		priceBasis();
-		for (BossDefinition boss : registry.all())
-		{
-			BossHistory bossHistory = s.history.getBosses().get(boss.getId());
-			if (bossHistory != null)
-			{
-				List<Trip> shown = new ArrayList<>();
-				for (Trip trip : bossHistory.getTrips())
-				{
-					shown.add(viewBuilder.shown(boss, trip));
-				}
-				// What the account has ever had of the boss's drops says which of the period's were firsts
-				AllTimeCounts ever = loggedIn ? everything(boss, bossHistory) : null;
-				sources.add(new Wrapped.Source(boss, shown, ever == null ? null : ever.getDrops()));
-			}
-		}
-		String name = showName ? s.history.getLastDisplayName() : null;
-		long now = System.currentTimeMillis();
-		// What RuneLite's Loot Tracker has for the account, any boss: the card takes the records that fall in its period
-		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
-			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
-			: Wrapped.Records.NONE;
-		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
-		// The card travels without the settings beside it, so it says what its tracked loot is valued at
-		return card == null ? null : card.withValuedAt(s.priceBasis.wrappedNote()).toBuilder()
-			.combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
 
 	/**
@@ -1262,24 +1064,6 @@ public class TripTracker
 				}
 			}
 		}
-		// Another boss's record: the Home page's totals take it in. A Loot Tracker record only counts when the game keeps
-		// a kill count under its name, which it doesn't for the monsters killed between bosses
-		if (!AllTimeRecords.LOOT_TRACKER_GROUP.equals(group) || hasKillCount(key))
-		{
-			s.viewDirty = true;
-		}
-	}
-
-	private boolean hasKillCount(String lootTrackerKey)
-	{
-		for (String prefix : new String[]{"drops_NPC_", "drops_EVENT_"})
-		{
-			if (lootTrackerKey.startsWith(prefix))
-			{
-				return allTimeRecords.killCount(lootTrackerKey.substring(prefix.length()).toLowerCase(Locale.ROOT)) != null;
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -1467,11 +1251,6 @@ public class TripTracker
 		}
 
 		prune(tick, now);
-		if (homeCache != null && !homeReadable && prices.pricesLoaded())
-		{
-			// RuneLite's prices arrive a little after login: the Home page's boss kills and loot can be read now
-			s.viewDirty = true;
-		}
 		// At most once a second: charges and supplies change on almost every tick in a fight
 		if ((s.viewDirty || s.historyDirty) && now - lastPushAt >= PUSH_INTERVAL_MS)
 		{
@@ -2841,8 +2620,6 @@ public class TripTracker
 			.history(historyViews)
 			.historyTotal(historyTotal)
 			.lifetime(lifetime)
-			.profitGoal(profitGoal(boss, lifetime))
-			.home(home(valuation))
 			.valueNote(s.history == null ? null : s.priceBasis.note())
 			.lootCaption(s.priceBasis.lootCaption())
 			.uniqueNames(uniqueNames(boss))
@@ -3136,52 +2913,6 @@ public class TripTracker
 	{
 		allTimeCacheKey = null;
 		recordsVersion++;
-	}
-
-	/**
-	 * The Home page: the account across every boss, from the finished trips as they are shown and RuneLite's records.
-	 * Null while no history is loaded.
-	 */
-	private HomeView home(Valuation valuation)
-	{
-		if (s.history == null)
-		{
-			return null;
-		}
-		boolean readable = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded();
-		// The game's task and log slot counts can arrive after login, and change without a trip
-		String key = s.historyVersion + "/" + recordsVersion + "/" + readable + "/" + LocalDate.now()
-			+ (readable ? "/" + combatTasks() + "/" + client.getVarpValue(VarPlayerID.COLLECTION_COUNT) : "");
-		if (homeCache == null || !key.equals(homeCacheKey) || homeValuation != valuation)
-		{
-			List<Wrapped.Source> sources = new ArrayList<>();
-			for (BossDefinition boss : registry.all())
-			{
-				BossHistory bossHistory = s.history.getBosses().get(boss.getId());
-				if (bossHistory == null)
-				{
-					continue;
-				}
-				List<Trip> shown = new ArrayList<>();
-				for (Trip trip : bossHistory.getTrips())
-				{
-					if (!trip.isOpen())
-					{
-						shown.add(viewBuilder.shown(boss, trip));
-					}
-				}
-				sources.add(new Wrapped.Source(boss, shown));
-			}
-			// This calendar year's Wrapped card says what RuneLite's records add to the year's tracked kills and loot
-			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), false) : null;
-			Wrapped monthCard = readable ? wrappedIn(WrappedPeriod.monthFor(LocalDate.now()), false) : null;
-			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, yearCard, monthCard, ZoneId.systemDefault(),
-				System.currentTimeMillis());
-			homeCacheKey = key;
-			homeValuation = valuation;
-			homeReadable = readable;
-		}
-		return homeCache;
 	}
 
 	private String pauseText()

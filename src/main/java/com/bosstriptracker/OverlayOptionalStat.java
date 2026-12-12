@@ -23,7 +23,6 @@ public enum OverlayOptionalStat
 	PB(OverlayStat.PB),
 	NET_PROFIT(OverlayStat.NET_PROFIT),
 	NET_GP_PER_HOUR(OverlayStat.NET_GP_PER_HOUR),
-	PROFIT_GOAL(OverlayStat.PROFIT_GOAL),
 	LUCK(OverlayStat.LUCK),
 	KC_TODAY(OverlayStat.KC_TODAY),
 	KC_THIS_WEEK(OverlayStat.KC_THIS_WEEK),

@@ -115,7 +115,7 @@ final class InsightRows
 		if (rate.getMissing() != null)
 		{
 			rows.add(new String[]{"Shows after " + rate.getUnitsNeeded() + " " + words.units() + " and an hour",
-				"So far: " + String.format(Locale.ROOT, "%,d", rate.getUnits()) + " over " + WrappedRenderer.hours(rate.getActiveMs())
+				"So far: " + String.format(Locale.ROOT, "%,d", rate.getUnits()) + " over " + UiFormat.hours(rate.getActiveMs())
 					+ " of fighting. Fewer says more about luck than about the boss."});
 			return rows;
 		}
@@ -150,7 +150,7 @@ final class InsightRows
 				: "The uniques this plugin follows that dropped on tracked trips. Open the boss's Collection Log page to count"
 				+ " earlier ones."});
 		rows.add(new String[]{UiFormat.pair("Spent so far", UiFormat.gp(log.getSpent())),
-			UiFormat.fullGp(log.getSpent()) + " in supplies, items left behind and death costs over " + WrappedRenderer.hours(log.getActiveMs())
+			UiFormat.fullGp(log.getSpent()) + " in supplies, items left behind and death costs over " + UiFormat.hours(log.getActiveMs())
 				+ " of tracked " + words.units() + "."});
 		rows.add(new String[]{UiFormat.pair("Uniques' value", UiFormat.gp(log.getUniquesValue())),
 			UiFormat.fullGp(log.getUniquesValue()) + ": the tracked uniques at the prices recorded when they dropped."});
@@ -181,7 +181,7 @@ final class InsightRows
 				? "Setups with fewer than " + Setups.MIN_TRIPS + " trips and " + Setups.MIN_KILLS + " " + words.units() + ", together"
 				: "Trips from before the plugin recorded which weapons your hits landed with")
 				+ ": " + String.format(Locale.ROOT, "%,d", setup.getTrips()) + (setup.getTrips() == 1 ? " trip, " : " trips, ")
-				+ words.count(setup.getKills()) + " over " + WrappedRenderer.hours(setup.getActiveMs()) + " of fighting, "
+				+ words.count(setup.getKills()) + " over " + UiFormat.hours(setup.getActiveMs()) + " of fighting, "
 				+ UiFormat.fullGp(setup.getNet()) + " net." + (setup.isNamed() ? " A setup is the weapons with at least 15% of a"
 				+ " trip's hits. Click to show only these trips." : "");
 			rows.add(new String[]{"<html><font color='#ffffff'>" + UiFormat.html(name.equals(setup.getName()) ? name : name + "...")

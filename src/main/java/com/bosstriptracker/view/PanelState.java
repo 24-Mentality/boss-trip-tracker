@@ -76,14 +76,6 @@ public class PanelState
 	 */
 	GoalView goal;
 	/**
-	 * The account's profit goal; null when none is set.
-	 */
-	ProfitGoalView profitGoal;
-	/**
-	 * The Home page: the account across every boss; null while no history is loaded.
-	 */
-	HomeView home;
-	/**
 	 * How items are valued when not at the recorded price, for a note under the boss dropdown; else null.
 	 */
 	String valueNote;

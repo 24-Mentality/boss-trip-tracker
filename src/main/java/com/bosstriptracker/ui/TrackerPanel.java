@@ -4,7 +4,6 @@ import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.persistence.ImportSanitizer;
 import com.bosstriptracker.view.BossOption;
 import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.Splits;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.DrynessView;
@@ -43,9 +42,8 @@ import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 
 /**
- * Side panel with the dropdown pinned at the top and the page it chooses scrolling below: Home, the account across
- * every boss, or a boss, with its Trip, History and Lifetime tabs under the dropdown. All methods run on the Swing
- * thread.
+ * Side panel with the boss dropdown pinned at the top and the boss's Trip, History and Lifetime tabs scrolling
+ * below. All methods run on the Swing thread.
  */
 public class TrackerPanel extends PluginPanel
 {
@@ -59,7 +57,6 @@ public class TrackerPanel extends PluginPanel
 
 	private final ItemManager itemManager;
 	private final PanelActions actions;
-	private final HomePanel homeTab;
 	private final CurrentTripPanel currentTab;
 	private final HistoryPanel historyTab;
 	private final LifetimePanel lifetimeTab;
@@ -79,10 +76,6 @@ public class TrackerPanel extends PluginPanel
 	private MaterialTabGroup tabGroup;
 	private final JPanel display;
 	/**
-	 * The Home page is shown in place of a boss's tabs.
-	 */
-	private boolean homeShown = true;
-	/**
 	 * A boss just chosen here that the state shown doesn't have yet: the dropdown keeps it meanwhile.
 	 */
 	private String wantedBoss;
@@ -92,10 +85,9 @@ public class TrackerPanel extends PluginPanel
 	private boolean active;
 	private int selectedTab;
 	/**
-	 * Tabs that haven't been shown the latest state yet, and the same for the Home page.
+	 * Tabs that haven't been shown the latest state yet.
 	 */
 	private final boolean[] staleTabs = {true, true, true};
-	private boolean staleHome = true;
 	private boolean staleHeader = true;
 
 	public TrackerPanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, BossDefinition initialBoss)
@@ -117,14 +109,6 @@ public class TrackerPanel extends PluginPanel
 
 		this.itemManager = itemManager;
 		this.actions = actions;
-		ItemIcons icons = ItemIcons.of(itemManager, spriteManager);
-		homeTab = new HomePanel(icons, actions, sectionStates, () -> promptProfitGoal(actions),
-			(bossId, tripId) -> showTrip(bossId, tripId, actions),
-			bossId ->
-			{
-				chooseBoss(bossId);
-				selectTab(LIFETIME);
-			});
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions),
 			() -> promptLostUniques(actions));
@@ -202,7 +186,7 @@ public class TrackerPanel extends PluginPanel
 		unsavedWarning.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
 		unsavedWarning.setAlignmentX(LEFT_ALIGNMENT);
 
-		bossSelector = new BossSelector(itemManager, icons, this::chosen);
+		bossSelector = new BossSelector(itemManager, this::chosen);
 		variantChips = new VariantChips(actions::selectVariant);
 		JPanel header = new JPanel(new BorderLayout());
 		header.setOpaque(false);
@@ -285,7 +269,7 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * Opened from the sidebar: Home, unless a trip is in progress, which is then what you came to look at.
+	 * Opened from the sidebar: a trip in progress shows its boss's Trip tab; otherwise the panel is as it was left.
 	 */
 	@Override
 	public void onActivate()
@@ -296,10 +280,6 @@ public class TrackerPanel extends PluginPanel
 		{
 			chooseBoss(live);
 			selectTab(TRIP);
-		}
-		else
-		{
-			showHome();
 		}
 		refreshHeader();
 		refreshTab();
@@ -325,17 +305,11 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * The dropdown's choice: Home, or a boss.
+	 * The dropdown's choice of boss.
 	 */
 	private void chosen(String id)
 	{
-		if (BossOption.HOME_ID.equals(id))
-		{
-			showHome();
-			return;
-		}
 		chooseBoss(id);
-		homeShown = false;
 		showPage();
 	}
 
@@ -349,47 +323,18 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * Shows the Home page in place of a boss's tabs.
-	 */
-	void showHome()
-	{
-		homeShown = true;
-		showPage();
-	}
-
-	boolean isHomeShown()
-	{
-		return homeShown;
-	}
-
-	/**
-	 * Puts the page chosen (Home, or the boss's tab last open) under the dropdown.
+	 * Puts the boss's tab last open under the dropdown.
 	 */
 	private void showPage()
 	{
-		if (tabGroup.isVisible() == homeShown)
-		{
-			tabGroup.setVisible(!homeShown);
-		}
-		if (homeShown)
+		// Puts the tab's content back. The group does nothing for a tab it already has selected
+		MaterialTab tab = tabGroup.getTab(selectedTab);
+		if (!tabGroup.select(tab) || tab.getContent().getParent() != display)
 		{
 			display.removeAll();
-			display.add(homeTab);
+			display.add(tab.getContent());
 			display.revalidate();
 			display.repaint();
-		}
-		else
-		{
-			// Puts the tab's content back. The group does nothing for a tab it already has selected, which is the
-			// case coming back from Home: then the content is put back here
-			MaterialTab tab = tabGroup.getTab(selectedTab);
-			if (!tabGroup.select(tab) || tab.getContent().getParent() != display)
-			{
-				display.removeAll();
-				display.add(tab.getContent());
-				display.revalidate();
-				display.repaint();
-			}
 		}
 		staleHeader = true;
 		refreshHeader();
@@ -409,7 +354,6 @@ public class TrackerPanel extends PluginPanel
 		boss = state.getBoss();
 		wantedBoss = null;
 		staleHeader = true;
-		staleHome = true;
 		Arrays.fill(staleTabs, true);
 		refreshHeader();
 		refreshTab();
@@ -428,18 +372,9 @@ public class TrackerPanel extends PluginPanel
 		}
 		staleHeader = false;
 		shareButton.setEnabled(state.getLifetime() != null);
-		// A boss's own: its share card, its variants and its beta note
-		if (shareButton.isVisible() == homeShown)
-		{
-			shareButton.setVisible(!homeShown);
-		}
-		if (variantChips.isVisible() == homeShown)
-		{
-			variantChips.setVisible(!homeShown);
-		}
-		bossSelector.update(state.getBosses(), homeShown ? BossOption.HOME_ID : wantedBoss != null ? wantedBoss : boss.getId());
+		bossSelector.update(state.getBosses(), wantedBoss != null ? wantedBoss : boss.getId());
 		variantChips.update(boss, state.getVariant());
-		boolean beta = boss.isBeta() && !homeShown;
+		boolean beta = boss.isBeta();
 		if (betaNote.isVisible() != beta)
 		{
 			betaNote.setVisible(beta);
@@ -468,15 +403,6 @@ public class TrackerPanel extends PluginPanel
 		{
 			return;
 		}
-		if (homeShown)
-		{
-			if (staleHome)
-			{
-				staleHome = false;
-				homeTab.update(state);
-			}
-			return;
-		}
 		if (!staleTabs[selectedTab])
 		{
 			return;
@@ -495,56 +421,6 @@ public class TrackerPanel extends PluginPanel
 				lifetimeTab.update(state.getLifetime(), state.isReadOnly(), boss);
 				break;
 		}
-	}
-
-	/**
-	 * The latest state shown, for the share card; null before the first update.
-	 */
-	/**
-	 * Asks for the profit goal: a GP amount or an item's name; empty removes it.
-	 */
-	private void promptProfitGoal(PanelActions actions)
-	{
-		ProfitGoalView goal = state == null ? null : state.getProfitGoal();
-		String current = goal == null ? "" : goal.getItemName() != null ? goal.getItemName() : String.valueOf(goal.getTarget());
-		Object answer = JOptionPane.showInputDialog(this, "A GP amount (250m, 1.5b) or the name of an item to save for.\n"
-				+ "It counts the net profit of every boss's trips from now on. Leave empty to remove the goal.",
-			"Profit goal", JOptionPane.PLAIN_MESSAGE, null, null, current);
-		if (answer == null)
-		{
-			return;
-		}
-		String text = answer.toString().trim();
-		if (text.isEmpty())
-		{
-			actions.setProfitGoal(0, 0);
-			return;
-		}
-		Long gp = GpInput.parse(text);
-		if (gp != null)
-		{
-			actions.setProfitGoal(gp, 0);
-			return;
-		}
-		List<ItemPrice> found = itemManager == null ? java.util.Collections.emptyList() : itemManager.search(text);
-		ItemPrice item = pickItem(found, text);
-		if (item == null && found.size() > 1)
-		{
-			List<ItemPrice> offered = found.subList(0, Math.min(found.size(), 15));
-			Object picked = JOptionPane.showInputDialog(this, "Which item?", "Profit goal", JOptionPane.QUESTION_MESSAGE, null,
-				offered.stream().map(ItemPrice::getName).toArray(), offered.get(0).getName());
-			item = picked == null ? null : offered.stream().filter(i -> i.getName().equals(picked)).findFirst().orElse(null);
-			if (picked == null)
-			{
-				return;
-			}
-		}
-		if (item == null || item.getPrice() <= 0)
-		{
-			showMessage("Profit goal", "Enter a GP amount like 250m, or the name of an item traded on the Grand Exchange.", true);
-			return;
-		}
-		actions.setProfitGoal(0, item.getId());
 	}
 
 	/**
@@ -706,7 +582,7 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * Shows the boss's Trip tab, leaving Home: for when its area is entered and the panel is opened for you.
+	 * Shows the boss's Trip tab: for when its area is entered and the panel is opened for you.
 	 */
 	public void showTripTab()
 	{
@@ -714,12 +590,11 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * Shows one of the boss's tabs by position ({@link #TRIP}, {@link #HISTORY}, {@link #LIFETIME}), leaving Home.
+	 * Shows one of the boss's tabs by position ({@link #TRIP}, {@link #HISTORY}, {@link #LIFETIME}).
 	 */
 	void selectTab(int index)
 	{
 		selectedTab = index;
-		homeShown = false;
 		showPage();
 	}
 
@@ -727,7 +602,6 @@ public class TrackerPanel extends PluginPanel
 	{
 		timer.stop();
 		noticeTimer.stop();
-		homeTab.shutDown();
 	}
 
 	/**

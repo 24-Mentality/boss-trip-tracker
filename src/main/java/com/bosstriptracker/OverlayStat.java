@@ -22,7 +22,6 @@ public enum OverlayStat
 	PB("Trip best (fastest kill)"),
 	NET_PROFIT("Net profit"),
 	NET_GP_PER_HOUR("Net GP/hr"),
-	PROFIT_GOAL("Profit goal"),
 	LUCK("Luck"),
 	KC_TODAY("Kills today"),
 	KC_THIS_WEEK("Kills this week"),

@@ -1,9 +1,6 @@
 package com.bosstriptracker.ui;
 
 import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.AllTimePvm;
-import com.bosstriptracker.view.CardShape;
-import com.bosstriptracker.view.Wrapped;
 import java.awt.Image;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
@@ -48,10 +45,6 @@ public class ShareCardExporter
 {
 	private static final String SCREENSHOT_FOLDER = "Boss Trip Tracker";
 	/**
-	 * The folder of the cards that cover every boss.
-	 */
-	static final String WRAPPED_FOLDER = "Wrapped";
-	/**
 	 * Item icons normally load at once; don't wait longer than this for one that doesn't.
 	 */
 	private static final int ICON_WAIT_MS = 3000;
@@ -63,8 +56,6 @@ public class ShareCardExporter
 	private final ChatMessageManager chatMessageManager;
 	private final ExecutorService executor;
 	private final ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.systemDefault());
-	private final WrappedRenderer wrappedRenderer = new WrappedRenderer(ZoneId.systemDefault());
-	private final AllTimePvmRenderer allTimeRenderer = new AllTimePvmRenderer(ZoneId.systemDefault());
 
 	public ShareCardExporter(Client client, ItemManager itemManager, SpriteManager spriteManager, ImageCapture imageCapture,
 		ChatMessageManager chatMessageManager, ExecutorService executor)
@@ -97,41 +88,6 @@ public class ShareCardExporter
 	}
 
 	/**
-	 * Copies and saves a Wrapped card. Call on the Swing thread.
-	 */
-	public void share(Wrapped card, CardShape shape, Consumer<String> onMessage, Consumer<String> onNotice)
-	{
-		// The renderer says which icons it draws, so none it draws goes unloaded
-		withIcons(WrappedRenderer.itemIcons(card), WrappedRenderer.spriteIcons(card), icons ->
-			export(wrappedRenderer.render(card, shape, icons.items::get, icons.sprites::get), card.getTitle(), WRAPPED_FOLDER,
-				icons.missing, onMessage, onNotice));
-	}
-
-	/**
-	 * Copies and saves the all-time card. Call on the Swing thread.
-	 */
-	public void share(AllTimePvm card, CardShape shape, Consumer<String> onMessage, Consumer<String> onNotice)
-	{
-		withIcons(AllTimePvmRenderer.itemIcons(card), AllTimePvmRenderer.spriteIcons(card), icons ->
-			export(allTimeRenderer.render(card, shape, icons.items::get, icons.sprites::get), AllTimePvm.TITLE, WRAPPED_FOLDER,
-				icons.missing, onMessage, onNotice));
-	}
-
-	/**
-	 * Loads every icon the preview's cards draw. Call on the Swing thread; {@code then} runs on it once they have loaded,
-	 * or after a short wait.
-	 */
-	public void loadIcons(CardPreviews previews, Runnable then)
-	{
-		withIcons(previews.itemIcons(), previews.spriteIcons(), icons ->
-		{
-			previews.items.putAll(icons.items);
-			previews.sprites.putAll(icons.sprites);
-			then.run();
-		});
-	}
-
-	/**
 	 * After a unique or pet: saves the share card to the screenshots folder (not the clipboard). Call on the Swing
 	 * thread.
 	 */
@@ -157,7 +113,7 @@ public class ShareCardExporter
 	}
 
 	/**
-	 * @param name a boss's name, or {@link #WRAPPED_FOLDER}
+	 * @param name a boss's name
 	 * @return its folder inside the player's screenshots folder: "Boss Trip Tracker/Maggot King"
 	 */
 	static String folder(String name)
@@ -277,7 +233,7 @@ public class ShareCardExporter
 
 	/**
 	 * @param what         the image's name, in the chat message and as its file name, e.g. "Vorkath share card"
-	 * @param folderName   whose folder it is saved in: a boss's name, or {@link #WRAPPED_FOLDER}
+	 * @param folderName   whose folder it is saved in: a boss's name
 	 * @param missingIcons how many of its icons hadn't loaded when it was drawn
 	 */
 	private void export(BufferedImage image, String what, String folderName, int missingIcons, Consumer<String> onMessage,

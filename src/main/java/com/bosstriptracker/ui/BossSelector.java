@@ -30,7 +30,7 @@ import net.runelite.client.util.AsyncBufferedImage;
 import net.runelite.client.util.ImageUtil;
 
 /**
- * The dropdown at the top of the panel: Home first, then each boss's icon and name, with a green dot for the boss
+ * The dropdown at the top of the panel: each boss's icon and name, with a green dot for the boss
  * whose trip is in progress and, in the open list, a "beta" tag for bosses not yet confirmed in game (the closed
  * dropdown has no room for it beside its arrow: the panel shows a note under it instead). Choosing an entry only
  * changes what the panel shows.
@@ -43,7 +43,6 @@ class BossSelector extends JComboBox<BossOption>
 	static final String BETA_TAG = "beta";
 
 	private final ItemManager itemManager;
-	private final ItemIcons sprites;
 	private final Map<Integer, ImageIcon> icons = new HashMap<>();
 	private List<BossOption> shown;
 	/**
@@ -52,21 +51,16 @@ class BossSelector extends JComboBox<BossOption>
 	private boolean updating;
 	private BossOption chosen;
 
-	/**
-	 * @param sprites where game sprites come from (the Home entry's house); null to draw item icons only
-	 */
-	BossSelector(ItemManager itemManager, ItemIcons sprites, Consumer<String> onSelect)
+	BossSelector(ItemManager itemManager, Consumer<String> onSelect)
 	{
 		this.itemManager = itemManager;
-		this.sprites = sprites;
 		setFont(FontManager.getRunescapeFont());
 		setForeground(Color.WHITE);
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		setFocusable(false);
 		setMaximumRowCount(16);
 		setRenderer(new Renderer());
-		setToolTipText(UiFormat.tooltip("Home is your account across every boss. A boss shows its Trip, History and"
-			+ " Lifetime tabs."));
+		setToolTipText(UiFormat.tooltip("The boss shown in the Trip, History and Lifetime tabs."));
 		addActionListener(e ->
 		{
 			BossOption option = (BossOption) getSelectedItem();
@@ -92,7 +86,7 @@ class BossSelector extends JComboBox<BossOption>
 			onSelect.accept(option.getId());
 		});
 		// Before the first state arrives there is still something to show
-		update(java.util.Collections.emptyList(), BossOption.HOME_ID);
+		update(java.util.Collections.emptyList(), null);
 	}
 
 	void update(List<BossOption> options, String selectedId)
@@ -122,14 +116,13 @@ class BossSelector extends JComboBox<BossOption>
 	}
 
 	/**
-	 * Home first, then the bosses and raids, under their own headers when there are both.
+	 * The bosses and raids, under their own headers when there are both.
 	 */
 	static List<BossOption> withHeaders(List<BossOption> options)
 	{
 		boolean anyRaid = options.stream().anyMatch(BossOption::isRaid);
 		boolean anyBoss = options.stream().anyMatch(o -> !o.isRaid());
 		List<BossOption> rows = new ArrayList<>();
-		rows.add(BossOption.home());
 		Boolean lastRaid = null;
 		for (BossOption option : options)
 		{
@@ -141,32 +134,6 @@ class BossSelector extends JComboBox<BossOption>
 			rows.add(option);
 		}
 		return rows;
-	}
-
-	/**
-	 * An entry's icon: its sprite where it has one, and until that has loaded its item's.
-	 */
-	private Icon icon(BossOption option)
-	{
-		Icon item = icon(option.getIconItemId());
-		int spriteId = option.getIconSpriteId();
-		if (spriteId <= 0 || sprites == null || !(item instanceof ImageIcon) || ((ImageIcon) item).getImage() == null)
-		{
-			return item;
-		}
-		return icons.computeIfAbsent(-spriteId, id ->
-		{
-			ImageIcon icon = new ImageIcon(((ImageIcon) item).getImage());
-			sprites.loadSprite(spriteId, image ->
-			{
-				if (image != null && image.getWidth() > 0 && image.getHeight() > 0)
-				{
-					icon.setImage(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT, true));
-					repaint();
-				}
-			});
-			return icon;
-		});
 	}
 
 	private Icon icon(int itemId)
@@ -240,7 +207,7 @@ class BossSelector extends JComboBox<BossOption>
 			}
 			name.setFont(FontManager.getRunescapeFont());
 			name.setText(option.getName());
-			name.setIcon(icon(option));
+			name.setIcon(icon(option.getIconItemId()));
 			// Only in the open list (index -1 is the closed dropdown, which has the arrow to fit as well)
 			beta.setVisible(option.isBeta() && index >= 0);
 			dot.setVisible(option.isLive());

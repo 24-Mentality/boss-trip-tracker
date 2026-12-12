@@ -16,13 +16,6 @@ public interface PanelActions
 	boolean openPanelOnEntry();
 
 	/**
-	 * @return the ids of the bosses that don't open the panel when their area is entered
-	 */
-	java.util.Set<String> panelOnEntryOff();
-
-	void setPanelOnEntryOff(java.util.Set<String> bossIds);
-
-	/**
 	 * @param variant variant id, or null for All
 	 */
 	void selectVariant(String variant);
@@ -47,12 +40,6 @@ public interface PanelActions
 	}
 
 	void deleteTrip(String tripId);
-
-	/**
-	 * Sets the account's profit goal, counted from now: a GP amount, or an item (its price today is the target).
-	 * Both 0 removes the goal.
-	 */
-	void setProfitGoal(long targetGp, int itemId);
 
 	/**
 	 * Replaces a trip's own tags; an empty list removes them.
@@ -92,58 +79,6 @@ public interface PanelActions
 	 * Make a share card for the shown boss: copy it to the clipboard and save it as a screenshot.
 	 */
 	void shareCard();
-
-	/**
-	 * Make a Wrapped card of every boss's trips this year (in January, last year) or this month.
-	 */
-	void shareWrapped(boolean year);
-
-	/**
-	 * Make a Wrapped card of every boss's trips in one month, picked from those with enough of them.
-	 */
-	void shareWrappedMonth(java.time.YearMonth month);
-
-	/**
-	 * @return whether the most valuable drops are drawn as tiles on the Wrapped and all-time cards; a list otherwise
-	 */
-	boolean dropsAsTiles();
-
-	void setDropsAsTiles(boolean tiles);
-
-	/**
-	 * @return whether Home shows its most valuable drops as tiles, which it does until the list is chosen
-	 */
-	boolean homeDropsAsTiles();
-
-	void setHomeDropsAsTiles(boolean tiles);
-
-	/**
-	 * Makes the year's, the month's and the all-time cards for Customize to preview, before its choices are applied and
-	 * with their icons loaded. Nothing is copied, saved or looked up online.
-	 *
-	 * @param month the month's card to make; null for this month
-	 * @param then  called on the Swing thread
-	 */
-	void previewCards(java.time.YearMonth month, java.util.function.Consumer<CardPreviews> then);
-
-	/**
-	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.
-	 */
-	void shareAllTime();
-
-	/**
-	 * @return the sections left off the Wrapped and all-time cards
-	 */
-	java.util.Set<com.bosstriptracker.view.WrappedSection> wrappedHidden();
-
-	void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden);
-
-	/**
-	 * @return how the Wrapped and all-time cards are laid out
-	 */
-	com.bosstriptracker.view.CardShape wrappedShape();
-
-	void setWrappedShape(com.bosstriptracker.view.CardShape shape);
 
 	/**
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.

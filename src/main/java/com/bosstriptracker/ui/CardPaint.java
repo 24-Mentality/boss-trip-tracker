@@ -30,26 +30,6 @@ final class CardPaint
 	{
 	}
 
-	/**
-	 * Carries the last section of a shorter column down to where the tallest column ends, so a card's columns finish
-	 * level whatever is in them.
-	 *
-	 * @param pitch from one column's left edge to the next's
-	 * @param top   where the columns begin
-	 */
-	static void levelColumns(Graphics2D g, CardColumns layout, Color card, int pad, int pitch, int sectionWidth, int top)
-	{
-		g.setColor(card);
-		for (int column = 0; column < layout.getColumns(); column++)
-		{
-			int used = layout.heightOf(column);
-			if (used > 0 && used < layout.getHeight())
-			{
-				g.fillRect(pad + column * pitch, top + used, sectionWidth, layout.getHeight() - used);
-			}
-		}
-	}
-
 	static void icon(Graphics2D g, Image icon, int x, int y, int w, int h)
 	{
 		if (icon != null)
