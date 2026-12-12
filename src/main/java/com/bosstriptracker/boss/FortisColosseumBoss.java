@@ -1,12 +1,9 @@
 package com.bosstriptracker.boss;
 
-import lombok.*;
-import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
 import com.google.common.collect.*;
 import java.util.*;
-import java.util.function.*;
 import java.util.regex.*;
 import net.runelite.api.gameval.*;
 import net.runelite.http.api.loottracker.*;
@@ -19,20 +16,15 @@ import net.runelite.http.api.loottracker.*;
  * <p>
  * Unverified (not yet in a log): the claim and its loot event's items, a unique, wave 12 and its messages.
  */
-public final class FortisColosseumBoss extends TableBoss
+public final class FortisColosseumBoss extends BossDefinition
 {
 	public static final String ID = "fortis_colosseum";
 	/**
-	 * The lobby (bank chest, Minimus outside the arena door): not instanced, other players about.
-	 */
-	public static final int LOBBY_REGION_ID = 7316;
-	/**
-	 * The arena: template region 7216, instanced. Varlamore's surface outside the Colosseum is the same template
-	 * region, not instanced, so only the instance tells them apart.
+	 * The arena: template region 7216, instanced (one of the regions in text.properties, with the lobby). Varlamore's
+	 * surface outside the Colosseum is the same template region, not instanced, so only the instance tells them apart.
 	 */
 	public static final int ARENA_REGION_ID = 7216;
 	public static final int WAVES = 12;
-	public static final String PAST_RUN = "run";
 	public static final String LOOT_EVENT = "Fortis Colosseum";
 
 	/**
@@ -40,88 +32,55 @@ public final class FortisColosseumBoss extends TableBoss
 	 */
 	private static final Pattern WAVE_STARTED = Pattern.compile("^(?:@\\w+@)?Wave: (\\d+)$");
 	/**
-	 * "Wave 3 completed! Wave duration: @mes_hl_red@1:27.00". The time is exactly the ticks from "Wave: 3" (both runs).
-	 * Wave 12's wording is assumed to match (unverified).
-	 */
-	/**
 	 * Wave 12 has no "Wave: 12": Sol Heredit's fight starts with this (2026-12-11, 3 ticks before he appears).
 	 */
 	private static final Pattern SOL_STARTS = Pattern.compile("^(?:@\\w+@)?Sol Heredit jumps down from his seat");
+	/**
+	 * "Wave 3 completed! Wave duration: @mes_hl_red@1:27.00". The time is exactly the ticks from "Wave: 3" (both runs).
+	 */
 	private static final Pattern WAVE_COMPLETE = Pattern.compile("^Wave (\\d+) completed! Wave duration: (?:@\\w+@)?(\\d[\\d:.]*\\d)");
-;
-;
-;
-;
-;
-;
-;
-;
-;
 
 	/**
-	 * Each wave's own unique roll from wave 4 (OSRS Wiki): the echo crystal, any Sunfire fanatic piece (a third each)
-	 * and, from wave 7, Tonalztics of ralos. They add up to the wiki's "any unique" per wave (1/124 at 4 to 1/12 at 12).
+	 * Each wave's own unique roll from wave 4 and the pet's on wave 12, by wave (OSRS Wiki, in text.properties).
 	 */
-	private static final double[] ECHO_RATES = {0, 0, 0, 0, 1 / 310.0, 1 / 275.0, 1 / 240.0, 1 / 218.67, 1 / 181.33,
-		1 / 144.0, 1 / 106.67, 1 / 69.33, 1 / 32.0};
-	private static final double[] FANATIC_RATES = {0, 0, 0, 0, 1 / 206.67, 1 / 183.33, 1 / 160.0, 1 / 145.78, 1 / 120.89,
-		1 / 96.0, 1 / 71.11, 1 / 46.22, 1 / 21.33};
-	private static final double[] TONALZTICS_RATES = {0, 0, 0, 0, 0, 0, 0, 1 / 1_312.0, 1 / 1_088.0, 1 / 864.0, 1 / 640.0,
-		1 / 416.0, 1 / 192.0};
-	/**
-	 * Smol heredit: a 1/200 roll on completing wave 12 (OSRS Wiki). The second roll offered for trading the quiver in is
-	 * the player's choice and isn't counted.
-	 */
-	private static final double PET_RATE = 1 / 200.0;
-
-	private static final List<BossVariant> VARIANTS = waves();
-
-	private static final List<ExpectedDrop> DROPS = ImmutableList.of(
-		new ExpectedDrop(ItemID.ECHO_CRYSTAL, DropKind.UNIQUE, c -> rate(c, ECHO_RATES)),
-		new ExpectedDrop(ItemID.SUNFIRE_HELM, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
-		new ExpectedDrop(ItemID.SUNFIRE_BODY, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
-		new ExpectedDrop(ItemID.SUNFIRE_LEGS, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
-		new ExpectedDrop(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, DropKind.UNIQUE, c -> rate(c, TONALZTICS_RATES)),
-		new ExpectedDrop(ItemID.SOLHEREDITPET, DropKind.PET, FortisColosseumBoss::petRate));
-
-	/**
-	 * The OSRS Wiki's reward table groups, with what the two logged runs showed.
-	 */
-	private static final Map<Integer, String> LOOT_CATEGORIES = LootCategories.builder()
-		.put(LootCategories.UNIQUES, ItemID.ECHO_CRYSTAL, ItemID.SUNFIRE_HELM, ItemID.SUNFIRE_BODY, ItemID.SUNFIRE_LEGS,
-			ItemID.TONALZTICS_OF_RALOS_UNCHARGED, ItemID.SOLHEREDITPET, ItemID.DIZANAS_QUIVER_UNCHARGED)
-		.put(LootCategories.GEAR, ItemID.RUNE_PLATEBODY, ItemID.RUNE_CHAINBODY, ItemID.RUNE_PLATELEGS,
-			ItemID.RUNE_PLATESKIRT, ItemID.RUNE_FULL_HELM, ItemID.RUNE_KITESHIELD, ItemID.RUNE_2H_SWORD,
-			ItemID.DRAGON_PLATELEGS)
-		.put(LootCategories.RUNES_AND_AMMO, ItemID.DEATHRUNE, ItemID.CHAOSRUNE, ItemID.MCANNONBALL,
-			ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, ItemID.DRAGON_ARROWHEADS)
-		.put(LootCategories.RESOURCES, ItemID.SUNFIRESPLINTER, ItemID.RUNITE_ORE)
-		.put(LootCategories.HERBS_AND_SEEDS, ItemID.SNAPDRAGON_SEED, ItemID.RANARR_SEED, ItemID.TORSTOL_SEED)
-		.build();
-
-	/**
-	 * RuneLite's Loot Tracker records each claim as one kill of the "Fortis Colosseum" event (5 claims on the account,
-	 * read 2026-12-09); Chat Commands' "sol heredit" counts wave-12 completions only.
-	 */
-	private static final List<AllTimeSource> ALL_TIME = ImmutableList.of(
-		new AllTimeSource("drops_EVENT_" + LOOT_EVENT, "sol heredit", null));
+	private static final double[] ECHO_RATES = rates(ID + ".echoRates");
+	private static final double[] FANATIC_RATES = rates(ID + ".fanaticRates");
+	private static final double[] TONALZTICS_RATES = rates(ID + ".tonalzticsRates");
+	private static final double[] PET_RATES = rates(ID + ".petRates");
 
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Fortis Colosseum")
-		.iconItemId(ItemID.SOLHEREDITPET)
 		// Minimus: the game names no kill after him, so Sol Heredit's kill-count message (if wave 12 sends one) can't
 		// count wave 12 a second time on top of "Wave 12 completed!"
 		.nameNpcId(NpcID.COLOSSEUM_MASTER)
 		.bossNpcIds(ImmutableSet.of(NpcID.COLOSSEUM_SOL_P1))
-		.variants(VARIANTS)
-		.regions(ImmutableSet.of(LOBBY_REGION_ID, ARENA_REGION_ID))
-		.drops(DROPS)
-		.allTimeSources(ALL_TIME)
-		.lootCategories(LOOT_CATEGORIES)
-		.unitNoun("wave")
-		.areaNoun("Colosseum")
-		.emptyStateText("No runs yet. Enter the Fortis Colosseum to start one.")
+		.variants(waves())
+		.drops(ImmutableList.of(
+			new ExpectedDrop(ItemID.ECHO_CRYSTAL, DropKind.UNIQUE, c -> rate(c, ECHO_RATES)),
+			// Each Sunfire fanatic piece is a third of the armour chance
+			new ExpectedDrop(ItemID.SUNFIRE_HELM, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+			new ExpectedDrop(ItemID.SUNFIRE_BODY, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+			new ExpectedDrop(ItemID.SUNFIRE_LEGS, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+			new ExpectedDrop(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, DropKind.UNIQUE, c -> rate(c, TONALZTICS_RATES)),
+			new ExpectedDrop(ItemID.SOLHEREDITPET, DropKind.PET, c -> rate(c, PET_RATES))))
+		// RuneLite's Loot Tracker records each claim as one kill of the "Fortis Colosseum" event (5 claims on the
+		// account, read 2026-12-09); Chat Commands' "sol heredit" counts wave-12 completions only.
+		.allTimeSources(ImmutableList.of(new AllTimeSource("drops_EVENT_" + LOOT_EVENT, "sol heredit", null)))
+		// The OSRS Wiki's reward table groups, with what the two logged runs showed
+		.lootCategories(LootCategories.builder()
+			.put(LootCategories.UNIQUES, ItemID.DIZANAS_QUIVER_UNCHARGED)
+			.gear(ItemID.RUNE_PLATEBODY, ItemID.RUNE_CHAINBODY, ItemID.RUNE_PLATELEGS, ItemID.RUNE_PLATESKIRT,
+				ItemID.RUNE_FULL_HELM, ItemID.RUNE_KITESHIELD, ItemID.RUNE_2H_SWORD, ItemID.DRAGON_PLATELEGS)
+			.runesAndAmmo(ItemID.DEATHRUNE, ItemID.CHAOSRUNE, ItemID.MCANNONBALL,
+				ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, ItemID.DRAGON_ARROWHEADS)
+			.resources(ItemID.SUNFIRESPLINTER, ItemID.RUNITE_ORE)
+			.herbsAndSeeds(ItemID.SNAPDRAGON_SEED, ItemID.RANARR_SEED, ItemID.TORSTOL_SEED)
+			.build())
+		// An ordinary gravestone in the lobby: "Check", "Unlock", then "Payment has been taken from your bank: 422,000 x
+		// Coins" on both logged deaths. The payment message replaces the estimate made at death.
+		.gravestoneFeeEstimated(true)
+		.luckApproximate(true)
 		.build();
 
 	public FortisColosseumBoss()
@@ -169,30 +128,12 @@ public final class FortisColosseumBoss extends TableBoss
 	}
 
 	/**
-	 * A past wave of unknown number, from the all-time records: the average over a full run's waves, so a claim's
-	 * worth of them ({@link #recordKillUnits()}) expects what a full run would.
+	 * A wave's chance; a past wave of unknown number, from the all-time records, gets the average over a full run's
+	 * waves, so a claim's worth of them ({@link #recordKillUnits()}) expects what a full run would.
 	 */
 	private static double rate(KillContext context, double[] rates)
 	{
-		if (PAST_RUN.equals(context.getVariant()))
-		{
-			double sum = 0;
-			for (int wave = 1; wave <= WAVES; wave++)
-			{
-				sum += rates[wave];
-			}
-			return sum / WAVES;
-		}
-		return rates[waveOf(context.getVariant())];
-	}
-
-	private static double petRate(KillContext context)
-	{
-		if (PAST_RUN.equals(context.getVariant()))
-		{
-			return PET_RATE / WAVES;
-		}
-		return waveOf(context.getVariant()) == WAVES ? PET_RATE : 0;
+		return runRate(rates, context.getVariant(), FortisColosseumBoss::waveOf, WAVES);
 	}
 
 	/**
@@ -250,12 +191,6 @@ public final class FortisColosseumBoss extends TableBoss
 		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
 	}
 
-	@Override
-	public boolean isLootEventEndsTrip()
-	{
-		return true;
-	}
-
 	/**
 	 * The arena's template region is also the surface outside the Colosseum: it's only the arena when instanced.
 	 */
@@ -265,44 +200,10 @@ public final class FortisColosseumBoss extends TableBoss
 		return region == ARENA_REGION_ID;
 	}
 
-	@Override
-	public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced)
-	{
-		return false;
-	}
-
 	/**
-	 * Dying sends you back to the lobby (both logged deaths), still in the area: the run ends there, and the next
-	 * "Wave: 1" starts another.
+	 * Claiming the chest ends the run, and dying sends you back to the lobby (both logged deaths), still in the area:
+	 * the run ends there, and the next "Wave: 1" starts another.
 	 */
-	@Override
-	public boolean isDeathRespawnInside()
-	{
-		return true;
-	}
-
-	/**
-	 * An ordinary gravestone in the lobby: "Check", "Unlock", then "Payment has been taken from your bank: 422,000 x
-	 * Coins" on both logged deaths. The payment message replaces the estimate made at death.
-	 */
-	@Override
-	public boolean isGravestoneFeeEstimated()
-	{
-		return true;
-	}
-
-	@Override
-	public Set<Integer> getGraveHelperNpcs()
-	{
-		return FracturedArchiveBoss.GRAVESTONES;
-	}
-
-	@Override
-	public Long reclaimFee(String text)
-	{
-		return ChatPatterns.bankPayment(text);
-	}
-
 	@Override
 	public boolean isRunAtStake()
 	{
@@ -445,26 +346,8 @@ public final class FortisColosseumBoss extends TableBoss
 	}
 
 	@Override
-	public boolean isLuckApproximate()
-	{
-		return true;
-	}
-
-	@Override
 	public String getLuckNote()
 	{
-		return Texts.get("FortisColosseumBoss.3") + WAVES + Texts.get("FortisColosseumBoss.4");
-	}
-
-	@Override
-	public String getLuckKillsName()
-	{
-		return "waves";
-	}
-
-	@Override
-	public String getLuckKillsLabel()
-	{
-		return "Waves";
+		return String.format(super.getLuckNote(), WAVES);
 	}
 }

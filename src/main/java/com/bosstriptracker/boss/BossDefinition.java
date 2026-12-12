@@ -1,30 +1,92 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
+import com.bosstriptracker.tracking.*;
+import com.google.common.collect.*;
 import java.util.*;
 import java.util.function.*;
 import java.util.stream.*;
+import net.runelite.api.gameval.*;
 import net.runelite.http.api.loottracker.*;
 
 /**
- * Everything the tracker needs to know about one boss. Defaults cover a boss without special features, so a new
- * boss only overrides what is different. Definitions are immutable and safe to read from any thread.
+ * Everything the tracker needs to know about one boss, from its {@link BossData} entry and its texts and regions in
+ * text.properties. Defaults cover a boss without special features, so a new boss only overrides what is different.
+ * Definitions are immutable and safe to read from any thread.
  */
-public abstract class BossDefinition
+public class BossDefinition
 {
+	/**
+	 * The variant of a past unit of unknown number (a wave or a level) from the all-time records.
+	 */
+	public static final String PAST_RUN = "run";
+	/**
+	 * Gravestones of any design: "Check" on one, then Unlock, takes the fee from the bank.
+	 */
+	static final Set<Integer> GRAVESTONES = ImmutableSet.of(NpcID.GRAVESTONE_DEFAULT, NpcID.GRAVESTONE_ANGEL,
+		NpcID.GRAVESTONE_DEFAULT_001, NpcID.GRAVESTONE_DEFAULT_002, NpcID.GRAVESTONE_DEFAULT_003,
+		NpcID.GRAVESTONE_DEFAULT_004, NpcID.GRAVESTONE_DEFAULT_005, NpcID.GRAVESTONE_DEFAULT_006,
+		NpcID.GRAVESTONE_DEFAULT_007, NpcID.GRAVESTONE_DEFAULT_008, NpcID.GRAVESTONE_DEFAULT_009,
+		NpcID.GRAVESTONE_DEFAULT_010, NpcID.GRAVESTONE_DEFAULT_011, NpcID.GRAVESTONE_DEFAULT_012,
+		NpcID.GRAVESTONE_DEFAULT_013, NpcID.GRAVESTONE_DEFAULT_014, NpcID.GRAVESTONE_DEFAULT_015,
+		NpcID.GRAVESTONE_DEFAULT_016, NpcID.GRAVESTONE_DEFAULT_017, NpcID.GRAVESTONE_DEFAULT_018,
+		NpcID.GRAVESTONE_DEFAULT_019, NpcID.GRAVESTONE_DEFAULT_020, NpcID.GRAVESTONE_DEFAULT_021,
+		NpcID.GRAVESTONE_DEFAULT_022, NpcID.GRAVESTONE_DEFAULT_023, NpcID.GRAVESTONE_DEFAULT_024);
+	/**
+	 * A raid's team size at the start, as a CSV column.
+	 */
+	static final TripStat TEAM = new TripStat("Team", "Team size at the start.",
+		trip -> Objects.toString(first(trip, Kill::getPartySize), ""));
+
+	private final BossData data;
+	private final Set<Integer> regions;
+	private final Set<Integer> waitingRegions;
+	private final Set<Integer> bossNpcIds;
+	private final List<ExpectedDrop> uniques;
+	private final Map<Integer, String> lootCategories;
+	private final List<AllTimeSource> allTimeSources;
+	private final TripStat profitCell;
+
+	public BossDefinition(BossData data)
+	{
+		this.data = data;
+		regions = regions("regions");
+		waitingRegions = regions("waitingRegions");
+		bossNpcIds = data.getBossNpcIds().isEmpty() ? ImmutableSet.of(data.getNameNpcId()) : data.getBossNpcIds();
+		uniques = data.getDrops().stream().filter(drop -> drop.getKind() == DropKind.UNIQUE).collect(Collectors.toList());
+		lootCategories = new HashMap<>(data.getLootCategories());
+		data.getDrops().stream().filter(drop -> drop.getKind() != DropKind.TERTIARY)
+			.forEach(drop -> lootCategories.putIfAbsent(drop.getItemId(), LootCategories.UNIQUES));
+		allTimeSources = data.getAllTimeSources().isEmpty()
+			? ImmutableList.of(new AllTimeSource("drops_NPC_" + getDisplayName(), getDisplayName().toLowerCase(Locale.ROOT), null))
+			: data.getAllTimeSources();
+		profitCell = data.getProfitCell() != null ? data.getProfitCell() : new TripStat("Uniques",
+			text("profitHelp", "Uniques you received this trip."), trip -> String.valueOf(countUniques(trip)));
+	}
+
 	// ---- Identity ----
 
 	/**
 	 * Stable id used as the key in saved history. Never change it.
 	 */
-	public abstract String getId();
+	public String getId()
+	{
+		return data.getId();
+	}
 
-	public abstract String getDisplayName();
+	public String getDisplayName()
+	{
+		return data.getDisplayName();
+	}
 
 	/**
-	 * Item whose icon represents the boss in the panel.
+	 * Item whose icon represents the boss in the panel: its pet.
 	 */
-	public abstract int getIconItemId();
+	public int getIconItemId()
+	{
+		return getPet().getItemId();
+	}
 
 	/**
 	 * Built from game logs and the OSRS Wiki but not yet checked through a whole trip in game. The boss dropdown
@@ -32,12 +94,12 @@ public abstract class BossDefinition
 	 */
 	public boolean isBeta()
 	{
-		return false;
+		return data.isBeta();
 	}
 
 	public List<BossVariant> getVariants()
 	{
-		return Collections.emptyList();
+		return data.getVariants();
 	}
 
 	/**
@@ -53,21 +115,25 @@ public abstract class BossDefinition
 	// ---- Detection ----
 
 	/**
-	 * Template region ids (from WorldPoint.fromLocalInstance) where a trip is running.
+	 * Template region ids (from WorldPoint.fromLocalInstance) where a trip is running: "&lt;id&gt;.regions" in
+	 * text.properties.
 	 */
-	public abstract Set<Integer> getRegions();
+	public Set<Integer> getRegions()
+	{
+		return regions;
+	}
 
 	/**
-	 * Regions just outside where an open trip waits (paused) for a while before it ends.
+	 * Regions just outside where an open trip waits (paused) for a while before it ends: "&lt;id&gt;.waitingRegions".
 	 */
 	public Set<Integer> getWaitingRegions()
 	{
-		return Collections.emptySet();
+		return waitingRegions;
 	}
 
 	public TripModel getTripModel()
 	{
-		return TripModel.INSTANCE_KILLS;
+		return data.getTripModel();
 	}
 
 	/**
@@ -79,13 +145,19 @@ public abstract class BossDefinition
 		return getTripModel() != TripModel.ONE_RAID;
 	}
 
-	public abstract Set<Integer> getBossNpcIds();
+	public Set<Integer> getBossNpcIds()
+	{
+		return bossNpcIds;
+	}
 
 	/**
 	 * NPC whose name is used in the kill-count message and by the Loot Tracker, unless {@link #getKillNames()} lists
 	 * the names.
 	 */
-	public abstract int getNameNpcId();
+	public int getNameNpcId()
+	{
+		return data.getNameNpcId();
+	}
 
 	/**
 	 * Names in the kill-count message ("Your &lt;name&gt; kill count is"), each to the variant its kills belong to
@@ -93,7 +165,7 @@ public abstract class BossDefinition
 	 */
 	public Map<String, String> getKillNames()
 	{
-		return Collections.emptyMap();
+		return data.getKillNames();
 	}
 
 	/**
@@ -124,11 +196,12 @@ public abstract class BossDefinition
 
 	/**
 	 * @param text a game message without colour tags, seen shortly after clicking a grave helper
-	 * @return the fee paid to get items back after a death, or null if the message isn't a payment
+	 * @return the fee paid to get items back after a death, or null if the message isn't a payment. By default the
+	 * bank payment message ("Payment has been taken from your bank: 60,000 x Coins") at a boss with grave helpers.
 	 */
 	public Long reclaimFee(String text)
 	{
-		return null;
+		return getGraveHelperNpcs().isEmpty() ? null : ChatPatterns.bankPayment(text);
 	}
 
 	/**
@@ -169,20 +242,20 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * The boss's loot event ends the trip (claiming the Doom of Mokhaiotl's rewards ends the run).
+	 * The boss's loot event ends the trip (claiming the Doom of Mokhaiotl's rewards ends the run): a run at stake.
 	 */
 	public boolean isLootEventEndsTrip()
 	{
-		return false;
+		return isRunAtStake();
 	}
 
 	/**
-	 * Dying puts you back inside the boss's area (the Doom of Mokhaiotl's lobby), so the trip ends at the death itself
-	 * rather than on leaving the area.
+	 * Dying puts you back inside the boss's area (the Doom of Mokhaiotl's lobby, the Fortis Colosseum's), so the trip
+	 * ends at the death itself rather than on leaving the area: a run at stake.
 	 */
 	public boolean isDeathRespawnInside()
 	{
-		return false;
+		return isRunAtStake();
 	}
 
 	/**
@@ -256,11 +329,12 @@ public abstract class BossDefinition
 	// ---- Loot ----
 
 	/**
-	 * Whether a Loot Tracker event is this boss's loot. {@code bossName} is the name of {@link #getNameNpcId()}.
+	 * Whether a Loot Tracker event is this boss's loot. {@code bossName} is the name of {@link #getNameNpcId()}. Never
+	 * for a raid: each room's boss drops only its book, and the reward comes from the chest ({@link #isRaidLootEvent}).
 	 */
 	public boolean isLootEvent(String name, LootRecordType type, String bossName)
 	{
-		return type != LootRecordType.EVENT && bossName.equalsIgnoreCase(name);
+		return getTripModel() != TripModel.ONE_RAID && type != LootRecordType.EVENT && bossName.equalsIgnoreCase(name);
 	}
 
 	/**
@@ -289,14 +363,15 @@ public abstract class BossDefinition
 
 	/**
 	 * The loot box category of an item from this boss's drop table (OSRS Wiki groups), or null to fall back to the
-	 * generic rules (coins, runes, gear, consumables, other).
+	 * generic rules (coins, runes, gear, consumables, other). A polished drop goes with the tarnished item it came
+	 * from, so no list of polish outcomes is needed.
 	 *
 	 * @param itemId the unnoted item id
-	 * @param polishedFrom the tarnished item a polished drop came from, or 0
+	 * @param polishedFrom the tarnished (or opened) item a drop came from, or 0
 	 */
 	public String lootCategory(int itemId, int polishedFrom)
 	{
-		return getLootCategoryMap().get(itemId);
+		return lootCategories.get(getTarnishedItems().contains(polishedFrom) ? polishedFrom : itemId);
 	}
 
 	/**
@@ -304,19 +379,12 @@ public abstract class BossDefinition
 	 */
 	protected Map<Integer, String> getLootCategoryMap()
 	{
-		return Collections.emptyMap();
+		return lootCategories;
 	}
 
 	public LootChoice choiceForOption(String option)
 	{
-		for (LootChoice choice : getLootChoices())
-		{
-			if (choice.getOption().equalsIgnoreCase(option))
-			{
-				return choice;
-			}
-		}
-		return null;
+		return choice(choice -> choice.getOption().equalsIgnoreCase(option));
 	}
 
 	// ---- Odds ----
@@ -324,12 +392,18 @@ public abstract class BossDefinition
 	/**
 	 * Uniques first, then the pet, then tertiaries, in the order the panel shows them.
 	 */
-	public abstract List<ExpectedDrop> getDrops();
+	public List<ExpectedDrop> getDrops()
+	{
+		return data.getDrops();
+	}
 
 	/**
 	 * The player's chance of any unique per loot kill.
 	 */
-	public abstract double anyUniqueChance(KillContext context);
+	public double anyUniqueChance(KillContext context)
+	{
+		return data.getDropModel().anyUniqueChance(uniques, context);
+	}
 
 	/**
 	 * Whether a kill can roll uniques, so it counts toward luck and the dry streak.
@@ -340,7 +414,7 @@ public abstract class BossDefinition
 		{
 			return true;
 		}
-		LootChoice choice = choiceForKey(kill.getChoice());
+		LootChoice choice = choice(c -> c.getKey().equals(kill.getChoice()));
 		return choice != null && choice.isCountsForLuck();
 	}
 
@@ -349,19 +423,12 @@ public abstract class BossDefinition
 	 */
 	public String getLuckKillsName()
 	{
-		return "kills";
+		return text("luckKills", "kills");
 	}
 
 	public ExpectedDrop getPet()
 	{
-		for (ExpectedDrop drop : getDrops())
-		{
-			if (drop.getKind() == DropKind.PET)
-			{
-				return drop;
-			}
-		}
-		return null;
+		return getDrops().stream().filter(drop -> drop.getKind() == DropKind.PET).findFirst().orElse(null);
 	}
 
 	/**
@@ -369,27 +436,13 @@ public abstract class BossDefinition
 	 */
 	public Set<Integer> getHighlightedItems()
 	{
-		Set<Integer> ids = new LinkedHashSet<>();
-		for (ExpectedDrop drop : getDrops())
-		{
-			if (drop.getKind() != DropKind.TERTIARY)
-			{
-				ids.add(drop.getItemId());
-			}
-		}
-		return ids;
+		return getDrops().stream().filter(drop -> drop.getKind() != DropKind.TERTIARY).map(ExpectedDrop::getItemId)
+			.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
 	public boolean isUnique(int itemId)
 	{
-		for (ExpectedDrop drop : getDrops())
-		{
-			if (drop.getKind() == DropKind.UNIQUE && drop.getItemId() == itemId)
-			{
-				return true;
-			}
-		}
-		return false;
+		return uniques.stream().anyMatch(drop -> drop.getItemId() == itemId);
 	}
 
 	// ---- Boss-specific features ----
@@ -455,11 +508,12 @@ public abstract class BossDefinition
 	// ---- Deaths and supplies ----
 
 	/**
-	 * NPCs that move or return your gravestone for a payment after dying here.
+	 * NPCs that move or return your gravestone for a payment after dying here: by default the gravestones, where
+	 * {@link #isGravestoneFeeEstimated()}.
 	 */
 	public Set<Integer> getGraveHelperNpcs()
 	{
-		return Collections.emptySet();
+		return isGravestoneFeeEstimated() ? GRAVESTONES : Collections.emptySet();
 	}
 
 	/**
@@ -469,7 +523,7 @@ public abstract class BossDefinition
 	 */
 	public boolean isGravestoneFeeEstimated()
 	{
-		return false;
+		return data.isGravestoneFeeEstimated();
 	}
 
 	/**
@@ -481,30 +535,31 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * Supplies obtained inside (Theatre of Blood supply chest purchases, items picked up) are free: only use beyond
-	 * them is paid for, per item and per dose.
+	 * Supplies obtained inside (Theatre of Blood supply chest purchases, the Fractured Archive's Quartermaster, items
+	 * picked up) are free: only use beyond them is paid for, per item and per dose. True in raids.
 	 */
 	public boolean isAcquiredInsideFree()
 	{
-		return false;
+		return getTripModel() == TripModel.ONE_RAID;
 	}
 
 	/**
 	 * Dropped items left behind are used supplies (per dose for potions), except equipment, which is never a cost
-	 * (the salve amulet after Bloat). Otherwise they are a "Dropped" cost at their item price.
+	 * (the salve amulet after Bloat). Otherwise they are a "Dropped" cost at their item price. True in raids.
 	 */
 	public boolean isDroppedSupplyUsed()
 	{
-		return false;
+		return getTripModel() == TripModel.ONE_RAID;
 	}
 
 	/**
-	 * Dying ends the trip (items go to a grave). False where you keep your items and carry on (Theatre of Blood
-	 * rooms: you rejoin when the team clears the room).
+	 * Dying ends the trip (items go to a grave). False in raids, where you keep your items and carry on (Theatre of
+	 * Blood rooms: you rejoin when the team clears the room; the Fractured Archive: "You will respawn when your party
+	 * completes or fails the challenge.").
 	 */
 	public boolean isDeathEndsTrip()
 	{
-		return true;
+		return getTripModel() != TripModel.ONE_RAID;
 	}
 
 	// ---- Raids (TripModel.ONE_RAID) ----
@@ -639,15 +694,12 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * Varbits that are set for each player in the team (the Theatre of Blood's health bar slots), to count the
-	 * team size at the start of a raid. Empty for solo bosses.
-	 */
-	/**
-	 * The AS RUCK luck tiers need at least this many uniques expected; 0 for any.
+	 * The AS RUCK luck tiers need at least this many uniques expected; 0 for any. In raids your share of the team's
+	 * unique chance is an estimate (equal contribution, no deaths), so they wait for 3, enough raids to mean something.
 	 */
 	public double getMinExpectedForRuckTiers()
 	{
-		return 0;
+		return getTripModel() == TripModel.ONE_RAID ? 3 : 0;
 	}
 
 	/**
@@ -655,7 +707,7 @@ public abstract class BossDefinition
 	 */
 	public boolean isLuckApproximate()
 	{
-		return false;
+		return data.isLuckApproximate();
 	}
 
 	/**
@@ -664,9 +716,13 @@ public abstract class BossDefinition
 	 */
 	public String getPetRateNote()
 	{
-		return null;
+		return text("petNote", null);
 	}
 
+	/**
+	 * Varbits that are set for each player in the team (the Theatre of Blood's health bar slots), to count the
+	 * team size at the start of a raid. Empty for solo bosses.
+	 */
 	public List<Integer> getTeamSlotVarbits()
 	{
 		return Collections.emptyList();
@@ -715,13 +771,11 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * What a run at stake holds and what going on would bring, at today's prices.
+	 * What a run at stake holds and what going on would bring.
 	 *
 	 * @param atStake       what's at stake now, from the game's screen
 	 * @param unitsDone     units completed so far
 	 * @param nextUnitShown the next unit's loot as the game shows it, or null if it doesn't
-	 * @param price         today's price of an item
-	 * @param pastTrips     this boss's saved trips (the Doom averages its common loot over your claimed runs)
 	 * @return the outlook, or null for a boss without runs at stake
 	 */
 	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown)
@@ -808,9 +862,12 @@ public abstract class BossDefinition
 	// ---- Panel ----
 
 	/**
-	 * The third cell of the profit card.
+	 * The third cell of the profit card: by default the uniques this trip.
 	 */
-	public abstract TripStat getProfitCell();
+	public TripStat getProfitCell()
+	{
+		return profitCell;
+	}
 
 	/**
 	 * Extra CSV columns, written after the kills column.
@@ -820,9 +877,12 @@ public abstract class BossDefinition
 		return Collections.emptyList();
 	}
 
+	/**
+	 * Shown on the Trip tab before the first trip.
+	 */
 	public String getEmptyStateText()
 	{
-		return "No trips yet. Go to " + getDisplayName() + " to start one.";
+		return text("empty", "No trips yet. Go to " + getDisplayName() + " to start one.");
 	}
 
 	/**
@@ -830,7 +890,7 @@ public abstract class BossDefinition
 	 */
 	public String getUnitNoun()
 	{
-		return "kill";
+		return text("unit", "kill");
 	}
 
 	/**
@@ -838,7 +898,7 @@ public abstract class BossDefinition
 	 */
 	public String getAreaNoun()
 	{
-		return "area";
+		return text("area", "area");
 	}
 
 	/**
@@ -847,7 +907,7 @@ public abstract class BossDefinition
 	 */
 	public String getLuckNote()
 	{
-		return "";
+		return text("luckNote", "");
 	}
 
 	/**
@@ -855,12 +915,24 @@ public abstract class BossDefinition
 	 */
 	public String getLuckKillsLabel()
 	{
-		return "Kills";
+		return text("luckLabel", "Kills");
+	}
+
+	/**
+	 * The boss's text in text.properties under "&lt;id&gt;.&lt;key&gt;", or the fallback when there is none.
+	 */
+	protected String text(String key, String fallback)
+	{
+		String text = Texts.get(getId() + "." + key);
+		return text.isEmpty() ? fallback : text;
 	}
 
 	// ---- All-time records ----
 
-	public abstract List<AllTimeSource> getAllTimeSources();
+	public List<AllTimeSource> getAllTimeSources()
+	{
+		return allTimeSources;
+	}
 
 	/**
 	 * Whether a Collection Log page is this boss's. Pages are named like the boss, some with "The" in front ("The
@@ -906,6 +978,14 @@ public abstract class BossDefinition
 		return found;
 	}
 
+	/**
+	 * Two of a page's counts together, either missing taken as 0; null when both are.
+	 */
+	static Integer sum(Integer first, Integer second)
+	{
+		return first == null && second == null ? null : Integer.valueOf((first == null ? 0 : first) + (second == null ? 0 : second));
+	}
+
 	private static String stripThe(String name)
 	{
 		String trimmed = name == null ? "" : name.trim();
@@ -920,15 +1000,69 @@ public abstract class BossDefinition
 		return getId().replace('_', '-');
 	}
 
-	private LootChoice choiceForKey(String key)
+	private long countUniques(Trip trip)
 	{
-		for (LootChoice choice : getLootChoices())
+		return trip.getKills().stream().flatMap(kill -> kill.getLoot().stream()).filter(entry -> isUnique(entry.getItemId()))
+			.mapToLong(ItemEntry::getQuantity).sum();
+	}
+
+	/**
+	 * Template regions in text.properties under "&lt;id&gt;.&lt;key&gt;"; none when there are none.
+	 */
+	private Set<Integer> regions(String key)
+	{
+		return values(getId() + "." + key).map(Integer::valueOf).collect(ImmutableSet.toImmutableSet());
+	}
+
+	private LootChoice choice(Predicate<LootChoice> matches)
+	{
+		return getLootChoices().stream().filter(matches).findFirst().orElse(null);
+	}
+
+	/**
+	 * The comma-separated values in text.properties under a key, trimmed; none when it's missing.
+	 */
+	static Stream<String> values(String key)
+	{
+		return Arrays.stream(Texts.get(key).split(",")).map(String::trim).filter(value -> !value.isEmpty());
+	}
+
+	/**
+	 * Chances by unit of a run (a wave, a level), index 0 up, from their denominators in text.properties ("310" for
+	 * 1/310, "0" for none).
+	 */
+	static double[] rates(String key)
+	{
+		return values(key).mapToDouble(Double::parseDouble).map(denominator -> denominator == 0 ? 0 : 1 / denominator)
+			.toArray();
+	}
+
+	/**
+	 * A chance at one unit of a run from its table by unit ({@link #rates}). A past unit of unknown number, from the
+	 * all-time records ({@link #PAST_RUN}), gets the average over the units of a typical run, so a run's worth of
+	 * them expects what the run would.
+	 *
+	 * @param unitOf the unit a kill's variant stands for, 0 for none
+	 */
+	static double runRate(double[] rates, String variant, ToIntFunction<String> unitOf, int runUnits)
+	{
+		if (PAST_RUN.equals(variant))
 		{
-			if (choice.getKey().equals(key))
+			double sum = 0;
+			for (int unit = 1; unit <= runUnits; unit++)
 			{
-				return choice;
+				sum += rates[unit];
 			}
+			return sum / runUnits;
 		}
-		return null;
+		return rates[unitOf.applyAsInt(variant)];
+	}
+
+	/**
+	 * The first value a trip's kills have (a raid's mode or team size), or null.
+	 */
+	static <T> T first(Trip trip, Function<Kill, T> value)
+	{
+		return trip.getKills().stream().map(value).filter(Objects::nonNull).findFirst().orElse(null);
 	}
 }

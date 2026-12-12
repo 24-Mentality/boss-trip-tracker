@@ -8,6 +8,7 @@ import lombok.*;
  * loot.
  */
 @Value
+@AllArgsConstructor
 public class KillContext
 {
 	public static final KillContext DEFAULT = new KillContext(null, null);
@@ -30,11 +31,12 @@ public class KillContext
 		this(variant, partySize, null);
 	}
 
-	public KillContext(String variant, Integer partySize, Double lootShare)
+	/**
+	 * The party size, or {@code typical} when it isn't known; at least 1.
+	 */
+	public int teamSize(int typical)
 	{
-		this.variant = variant;
-		this.partySize = partySize;
-		this.lootShare = lootShare;
+		return partySize == null ? typical : Math.max(1, partySize);
 	}
 
 	public static KillContext of(Kill kill)

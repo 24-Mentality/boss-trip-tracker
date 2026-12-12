@@ -2,6 +2,7 @@ package com.bosstriptracker.boss;
 
 import com.google.common.collect.*;
 import java.util.*;
+import java.util.function.*;
 
 /**
  * The bosses shown and tracked. Only finished bosses are listed.
@@ -40,14 +41,7 @@ public final class BossRegistry
 	 */
 	public BossDefinition byId(String id)
 	{
-		for (BossDefinition boss : bosses)
-		{
-			if (boss.getId().equals(id))
-			{
-				return boss;
-			}
-		}
-		return null;
+		return find(boss -> boss.getId().equals(id));
 	}
 
 	/**
@@ -55,14 +49,7 @@ public final class BossRegistry
 	 */
 	public BossDefinition forRegion(int templateRegionId)
 	{
-		for (BossDefinition boss : bosses)
-		{
-			if (boss.getRegions().contains(templateRegionId))
-			{
-				return boss;
-			}
-		}
-		return null;
+		return find(boss -> boss.getRegions().contains(templateRegionId));
 	}
 
 	/**
@@ -70,14 +57,7 @@ public final class BossRegistry
 	 */
 	public BossDefinition forBossNpc(int npcId)
 	{
-		for (BossDefinition boss : bosses)
-		{
-			if (boss.getBossNpcIds().contains(npcId))
-			{
-				return boss;
-			}
-		}
-		return null;
+		return find(boss -> boss.getBossNpcIds().contains(npcId));
 	}
 
 	/**
@@ -85,14 +65,7 @@ public final class BossRegistry
 	 */
 	public BossDefinition forEgg(int itemId)
 	{
-		for (BossDefinition boss : bosses)
-		{
-			if (boss.getEggPetRates().containsKey(itemId))
-			{
-				return boss;
-			}
-		}
-		return null;
+		return find(boss -> boss.getEggPetRates().containsKey(itemId));
 	}
 
 	/**
@@ -100,14 +73,7 @@ public final class BossRegistry
 	 */
 	public BossDefinition forPendingDrop(int itemId)
 	{
-		for (BossDefinition boss : bosses)
-		{
-			if (boss.isPendingDrop(itemId))
-			{
-				return boss;
-			}
-		}
-		return null;
+		return find(boss -> boss.isPendingDrop(itemId));
 	}
 
 	/**
@@ -115,13 +81,11 @@ public final class BossRegistry
 	 */
 	public BossDefinition forTarnished(int itemId)
 	{
-		for (BossDefinition boss : bosses)
-		{
-			if (boss.getTarnishedItems().contains(itemId))
-			{
-				return boss;
-			}
-		}
-		return null;
+		return find(boss -> boss.getTarnishedItems().contains(itemId));
+	}
+
+	private BossDefinition find(Predicate<BossDefinition> matches)
+	{
+		return bosses.stream().filter(matches).findFirst().orElse(null);
 	}
 }

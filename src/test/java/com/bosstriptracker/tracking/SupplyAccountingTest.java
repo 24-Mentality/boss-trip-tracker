@@ -5,8 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.ForgottenFourBoss;
-import com.bosstriptracker.boss.PhantomMuspahBoss;
-import com.bosstriptracker.boss.VorkathBoss;
 import com.bosstriptracker.model.ItemEntry;
 import com.google.common.collect.ImmutableMap;
 import java.util.Collections;
@@ -126,7 +124,7 @@ public class SupplyAccountingTest
 	@Test
 	public void vardorvisTripCountsDosesAndTheTeleportOut() throws Exception
 	{
-		SupplyReplay replay = new SupplyReplay("supply-test-vardorvis.log", ForgottenFourBoss.VARDORVIS_REGION_ID).run();
+		SupplyReplay replay = new SupplyReplay("supply-test-vardorvis.log", 4405).run();
 
 		assertEquals(7, replay.quantity(ItemID._4DOSEPRAYERRESTORE));
 		assertEquals(2, replay.quantity(ItemID._4DOSEDIVINECOMBAT));
@@ -181,7 +179,7 @@ public class SupplyAccountingTest
 	@Test
 	public void dukeSucellusMushroomsAreNeverSupplies() throws Exception
 	{
-		SupplyReplay replay = new SupplyReplay("supply-test-duke.log", ForgottenFourBoss.DUKE_REGION_ID)
+		SupplyReplay replay = new SupplyReplay("supply-test-duke.log", 12132)
 			.converted(ForgottenFourBoss.dukeSucellus().getConvertedItems().toArray(new Integer[0])).run();
 
 		assertEquals(2, replay.quantity(ItemID._4DOSEPRAYERRESTORE));
@@ -208,7 +206,7 @@ public class SupplyAccountingTest
 	@Test
 	public void vorkathTripCountsDosesAndFood() throws Exception
 	{
-		SupplyReplay replay = new SupplyReplay("supply-test-vorkath.log", VorkathBoss.ISLAND_REGION_ID).run();
+		SupplyReplay replay = new SupplyReplay("supply-test-vorkath.log", 9023).run();
 
 		assertEquals(5, replay.quantity(ItemID._4DOSEPRAYERRESTORE));
 		assertEquals(2, replay.quantity(ItemID._4DOSEDIVINERANGE));
@@ -229,7 +227,7 @@ public class SupplyAccountingTest
 	@Test
 	public void phantomMuspahTripCountsArrowsAndDoses() throws Exception
 	{
-		SupplyReplay replay = new SupplyReplay("supply-test-muspah.log", PhantomMuspahBoss.CAVERN_REGION_ID).run();
+		SupplyReplay replay = new SupplyReplay("supply-test-muspah.log", 11330).run();
 
 		assertEquals(7, replay.quantity(ItemID._4DOSEPRAYERRESTORE));
 		assertEquals(2, replay.quantity(ItemID._4DOSEDIVINERANGE));

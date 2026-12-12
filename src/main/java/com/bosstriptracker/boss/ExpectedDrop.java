@@ -16,9 +16,19 @@ public class ExpectedDrop
 	 */
 	ToDoubleFunction<KillContext> chance;
 
-	public static ExpectedDrop fixed(int itemId, DropKind kind, double rate)
+	public static ExpectedDrop unique(int itemId, double rate)
 	{
-		return new ExpectedDrop(itemId, kind, context -> rate);
+		return new ExpectedDrop(itemId, DropKind.UNIQUE, context -> rate);
+	}
+
+	public static ExpectedDrop pet(int itemId, double rate)
+	{
+		return new ExpectedDrop(itemId, DropKind.PET, context -> rate);
+	}
+
+	public static ExpectedDrop tertiary(int itemId, double rate)
+	{
+		return new ExpectedDrop(itemId, DropKind.TERTIARY, context -> rate);
 	}
 
 	public double chance(KillContext context)
