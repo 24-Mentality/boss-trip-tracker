@@ -29,6 +29,7 @@ import net.runelite.api.gameval.*;
  * switches in the same tick can arrive after the attack. Validated against the game's Check messages.
  * Contains no client calls, so it can be tested by replaying a diagnostic log.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ChargeCounter
 {
 	static final Set<Integer> FIRE_CAST_SPOTANIMS = ImmutableSet.of(
@@ -54,7 +55,6 @@ class ChargeCounter
 		HitsplatID.DAMAGE_ME_CYAN, HitsplatID.DAMAGE_MAX_ME_CYAN, HitsplatID.DAMAGE_ME_ORANGE, HitsplatID.DAMAGE_MAX_ME_ORANGE,
 		HitsplatID.DAMAGE_ME_YELLOW, HitsplatID.DAMAGE_MAX_ME_YELLOW, HitsplatID.DAMAGE_ME_WHITE, HitsplatID.DAMAGE_MAX_ME_WHITE,
 		HitsplatID.DAMAGE_ME_POISE, HitsplatID.DAMAGE_MAX_ME_POISE);
-
 
 	static final Set<Integer> SANGUINESTI_STAVES = ImmutableSet.of(ItemID.SANGUINESTI_STAFF, ItemID.SANGUINESTI_STAFF_OR);
 	static final Set<Integer> SANGUINESTI_SPOTANIMS = ImmutableSet.of(
@@ -191,11 +191,6 @@ class ChargeCounter
 	 * the game only reports it when it changes.
 	 */
 	private Integer specialEnergy;
-
-	ChargeCounter(IntPredicate isMeleeWeapon)
-	{
-		this.isMeleeWeapon = isMeleeWeapon;
-	}
 
 	void reset()
 	{

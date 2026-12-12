@@ -14,6 +14,7 @@ import net.runelite.http.api.item.*;
  * GE prices and potion dose handling. Item names always come from ItemManager at runtime.
  * Must be used on the client thread.
  */
+@RequiredArgsConstructor
 public class PriceService implements ItemInfo
 {
 	private static final Pattern DOSE_NAME = Pattern.compile("^(.+)\\((\\d)\\)$");
@@ -26,11 +27,6 @@ public class PriceService implements ItemInfo
 	private final Map<Integer, Boolean> drinkCache = new HashMap<>();
 	private final Map<Integer, Boolean> equipableCache = new HashMap<>();
 	private final Map<Integer, Boolean> stackableCache = new HashMap<>();
-
-	public PriceService(ItemManager itemManager)
-	{
-		this.itemManager = itemManager;
-	}
 
 	@Override
 	public long price(int itemId)

@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import java.util.*;
 
 /**
@@ -12,16 +13,11 @@ final class PendingMonths
 	/**
 	 * What one save writes.
 	 */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Batch
 	{
 		private final long number;
 		private final Set<String> months;
-
-		private Batch(long number, Set<String> months)
-		{
-			this.number = number;
-			this.months = months;
-		}
 
 		/**
 		 * The months to write, as "boss/2026-09".

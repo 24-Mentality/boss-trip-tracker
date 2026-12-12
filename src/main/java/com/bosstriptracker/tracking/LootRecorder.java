@@ -17,6 +17,7 @@ import net.runelite.api.gameval.*;
  * kill took. Client thread.
  */
 @Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class LootRecorder
 {
 	private static final int CLICK_MATCH_TICKS = RecentClicks.MATCH_TICKS;
@@ -97,16 +98,6 @@ class LootRecorder
 
 	private final List<GroundEntry> groundItems = new ArrayList<>();
 	private final List<GroundEntry> recentDespawns = new ArrayList<>();
-
-	LootRecorder(TripSession s, HistoryKeeper keeper, Client client, PriceService prices, EggTracker eggTracker, Host host)
-	{
-		this.s = s;
-		this.keeper = keeper;
-		this.client = client;
-		this.prices = prices;
-		this.eggTracker = eggTracker;
-		this.host = host;
-	}
 
 	/**
 	 * The kill loot goes to; null between trips.

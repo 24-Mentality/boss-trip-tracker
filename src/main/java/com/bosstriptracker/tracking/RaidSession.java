@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
@@ -14,6 +15,7 @@ import net.runelite.client.plugins.loottracker.*;
  * purples (the item only, never who got it), the reward claimed in the raid or later from the chest outside, the pet,
  * and what was obtained inside (free). Client thread.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class RaidSession
 {
 	private static final int CLICK_MATCH_TICKS = RecentClicks.MATCH_TICKS;
@@ -77,15 +79,6 @@ class RaidSession
 	 */
 	private boolean leftRaidUnclaimed;
 	private final RaidPet pet = new RaidPet();
-
-	RaidSession(TripSession s, HistoryKeeper keeper, BossRegistry registry, PriceService prices, Host host)
-	{
-		this.s = s;
-		this.keeper = keeper;
-		this.registry = registry;
-		this.prices = prices;
-		this.host = host;
-	}
 
 	FreeSupplies freeSupplies()
 	{

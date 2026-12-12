@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import java.util.*;
 
 /**
@@ -12,18 +13,13 @@ final class PreTripDrops
 {
 	static final long WINDOW_MS = 60_000;
 
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Drop
 	{
 		final long at;
 		final int itemId;
 		long quantity;
 
-		Drop(long at, int itemId, long quantity)
-		{
-			this.at = at;
-			this.itemId = itemId;
-			this.quantity = quantity;
-		}
 	}
 
 	private final Deque<Drop> drops = new ArrayDeque<>();

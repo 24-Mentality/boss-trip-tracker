@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import java.awt.*;
 import java.awt.geom.*;
 import javax.swing.*;
@@ -7,17 +8,13 @@ import javax.swing.*;
 /**
  * A small camera for the share card button. Drawn in code so no image resource is needed.
  */
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 class CameraIcon implements Icon
 {
 	private static final int WIDTH = 18;
 	private static final int HEIGHT = 14;
 
 	private final Color color;
-
-	CameraIcon(Color color)
-	{
-		this.color = color;
-	}
 
 	@Override
 	public void paintIcon(Component c, Graphics g, int x, int y)

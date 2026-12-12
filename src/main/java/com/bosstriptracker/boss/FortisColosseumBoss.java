@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import lombok.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
@@ -109,16 +110,12 @@ public final class FortisColosseumBoss extends TableBoss
 	/**
 	 * An item at a fixed quantity (the average, where the wiki gives a range).
 	 */
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class Line
 	{
 		final int itemId;
 		final double quantity;
 
-		Line(int itemId, double quantity)
-		{
-			this.itemId = itemId;
-			this.quantity = quantity;
-		}
 	}
 
 	/**

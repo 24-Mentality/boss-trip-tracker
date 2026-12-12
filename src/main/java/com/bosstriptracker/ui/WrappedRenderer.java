@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
@@ -15,6 +16,7 @@ import net.runelite.client.ui.*;
  * Draws a {@link Wrapped} card in the side panel's style, its sections 300 wide and drawn at twice the size so the
  * pixel fonts stay sharp, side by side in two columns. Sections with nothing to say are left out.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class WrappedRenderer
 {
 	static final int SCALE = 2;
@@ -57,11 +59,6 @@ final class WrappedRenderer
 	 */
 	private int truncations;
 
-	WrappedRenderer(ZoneId zone)
-	{
-		this.zone = zone;
-	}
-
 	int getTruncations()
 	{
 		return truncations;
@@ -70,6 +67,7 @@ final class WrappedRenderer
 	/**
 	 * One line of the highlights: a small caption, then what it was and its figure.
 	 */
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Highlight
 	{
 		final String caption;
@@ -77,13 +75,6 @@ final class WrappedRenderer
 		final String value;
 		final Color color;
 
-		Highlight(String caption, String what, String value, Color color)
-		{
-			this.caption = caption;
-			this.what = what;
-			this.value = value;
-			this.color = color;
-		}
 	}
 
 	/**

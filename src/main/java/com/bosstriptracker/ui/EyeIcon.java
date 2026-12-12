@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import java.awt.*;
 import java.awt.geom.*;
 import javax.swing.*;
@@ -7,6 +8,7 @@ import javax.swing.*;
 /**
  * A small eye, crossed out when the section's items are hidden. Drawn in code so no image resource is needed.
  */
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 class EyeIcon implements Icon
 {
 	private static final int WIDTH = 16;
@@ -14,11 +16,6 @@ class EyeIcon implements Icon
 	private static final Color COLOR = new Color(120, 120, 120);
 
 	private final boolean crossed;
-
-	EyeIcon(boolean crossed)
-	{
-		this.crossed = crossed;
-	}
 
 	@Override
 	public void paintIcon(Component c, Graphics g, int x, int y)

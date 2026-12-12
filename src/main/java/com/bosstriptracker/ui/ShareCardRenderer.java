@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.time.*;
@@ -12,6 +13,7 @@ import net.runelite.client.ui.*;
  * Draws a {@link ShareCard} in the side panel's style. It is laid out at sidebar-like sizes and drawn at twice the
  * size, so the pixel fonts stay sharp and readable when Discord shrinks the image; the result is 760 px wide.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class ShareCardRenderer
 {
 	static final int SCALE = 2;
@@ -31,11 +33,6 @@ final class ShareCardRenderer
 	private final Font bold = FontManager.getRunescapeBoldFont();
 	private final Font small = FontManager.getRunescapeSmallFont();
 	private final ZoneId zone;
-
-	ShareCardRenderer(ZoneId zone)
-	{
-		this.zone = zone;
-	}
 
 	/**
 	 * @param icons item id to its icon; may return null for an icon that isn't available

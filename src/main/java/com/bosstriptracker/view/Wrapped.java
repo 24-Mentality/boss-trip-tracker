@@ -802,6 +802,7 @@ public class Wrapped
 	/**
 	 * A boss's tracked trips in the period, and what of them a Loot Tracker record already holds.
 	 */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Tracked
 	{
 		final List<Trip> trips;
@@ -814,11 +815,6 @@ public class Wrapped
 		 */
 		Map<Integer, Long> pool;
 		int poolKills;
-
-		Tracked(List<Trip> trips)
-		{
-			this.trips = trips;
-		}
 
 		/**
 		 * Fills the pool with the tracked kills since a record began: those are the ones the record also has.
@@ -851,17 +847,13 @@ public class Wrapped
 	/**
 	 * One unique's count and worth in the period, from whichever bosses gave it.
 	 */
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class UniqueTally
 	{
 		final int itemId;
 		String bossName;
 		int count;
 		long value;
-
-		UniqueTally(int itemId)
-		{
-			this.itemId = itemId;
-		}
 
 		void add(String boss, int quantity, long worth)
 		{
@@ -874,6 +866,7 @@ public class Wrapped
 		}
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class LootTally
 	{
 		final String name;
@@ -890,10 +883,6 @@ public class Wrapped
 		long activeMs;
 		long net;
 
-		LootTally(String name)
-		{
-			this.name = name;
-		}
 	}
 
 	/**

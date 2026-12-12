@@ -1,5 +1,6 @@
 package com.bosstriptracker.view;
 
+import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
@@ -13,6 +14,7 @@ import net.runelite.client.util.*;
  * Turns stored trips into immutable view objects for the panel. Runs on the client thread,
  * because item names come from ItemManager.
  */
+@RequiredArgsConstructor
 public class ViewBuilder
 {
 	private static final Comparator<ItemView> BY_VALUE = Comparator
@@ -46,11 +48,6 @@ public class ViewBuilder
 	private PriceBasis priceBasis = PriceBasis.RECORDED;
 	private long priceEpoch;
 	private Valuation valuation = Valuation.RECORDED;
-
-	public ViewBuilder(PriceService prices)
-	{
-		this.prices = prices;
-	}
 
 	public void setRuneIds(Set<Integer> runeIds)
 	{

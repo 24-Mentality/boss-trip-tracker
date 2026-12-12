@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import lombok.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
@@ -483,16 +484,12 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 		return Math.round(value);
 	}
 
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	static final class CommonLoot
 	{
 		final long perLevel;
 		final int runs;
 
-		CommonLoot(long perLevel, int runs)
-		{
-			this.perLevel = perLevel;
-			this.runs = runs;
-		}
 	}
 
 	/**

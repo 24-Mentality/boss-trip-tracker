@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
@@ -11,6 +12,7 @@ import net.runelite.api.gameval.*;
  * Turns one tick's change to everything the player carries into supply lines: what was used up, dropped, converted
  * into something else or obtained. Holds no trip state, so it can be tested by replaying diagnostic logs.
  */
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 class SupplyAccounting
 {
 	/**
@@ -92,11 +94,6 @@ class SupplyAccounting
 	}
 
 	private final ItemInfo items;
-
-	SupplyAccounting(ItemInfo items)
-	{
-		this.items = items;
-	}
 
 	/**
 	 * One tick's change, split into what left and what arrived. The steps below take matched items out of it.

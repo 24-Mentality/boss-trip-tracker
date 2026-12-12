@@ -1,9 +1,11 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 /**
  * Which column each block of a card goes in. A card always has two, whatever is on it, so every card is the same width and only its length differs: the blocks go where the taller column comes
  * out shortest.
  */
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 final class CardColumns
 {
 	/**
@@ -15,14 +17,6 @@ final class CardColumns
 	private final int[] column;
 	private final int[] heights;
 	private final int height;
-
-	private CardColumns(int columns, int[] column, int[] heights, int height)
-	{
-		this.columns = columns;
-		this.column = column;
-		this.heights = heights;
-		this.height = height;
-	}
 
 	int getColumns()
 	{

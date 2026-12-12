@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import lombok.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.tracking.*;
 import com.google.common.collect.*;
@@ -301,6 +302,7 @@ public final class ForgottenFourBoss extends TableBoss
 	 * One boss's drop rates: the unique table's rolls per kill and what's on it, the pet and the secondary uniques
 	 * that aren't one-offs.
 	 */
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Table
 	{
 		private final int tableDenominator;
@@ -311,19 +313,6 @@ public final class ForgottenFourBoss extends TableBoss
 		private final double orbRate;
 		private final int quartz;
 		private final double quartzRate;
-
-		Table(int tableDenominator, int vestige, int axePiece, int pet, double petRate, double orbRate, int quartz,
-			double quartzRate)
-		{
-			this.tableDenominator = tableDenominator;
-			this.vestige = vestige;
-			this.axePiece = axePiece;
-			this.pet = pet;
-			this.petRate = petRate;
-			this.orbRate = orbRate;
-			this.quartz = quartz;
-			this.quartzRate = quartzRate;
-		}
 
 		/**
 		 * @param slots the item's slots of the table's 8

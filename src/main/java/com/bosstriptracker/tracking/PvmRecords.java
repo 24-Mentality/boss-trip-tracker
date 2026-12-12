@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.pricing.*;
 import com.bosstriptracker.view.*;
@@ -15,6 +16,7 @@ import net.runelite.client.hiscore.*;
  * records. Read only; records of players and pickpockets are never looked at.
  */
 @Slf4j
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 class PvmRecords
 {
 	private static final String PERSONAL_BEST_GROUP = "personalbest";
@@ -29,12 +31,6 @@ class PvmRecords
 
 	private final ConfigManager configManager;
 	private final Gson gson;
-
-	PvmRecords(ConfigManager configManager, Gson gson)
-	{
-		this.configManager = configManager;
-		this.gson = gson;
-	}
 
 	/**
 	 * What the two plugins have saved for the account, as {@link AllTimePvm} takes it.

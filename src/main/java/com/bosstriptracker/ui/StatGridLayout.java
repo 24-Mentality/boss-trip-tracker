@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import java.awt.*;
 import javax.swing.*;
 
@@ -7,6 +8,7 @@ import javax.swing.*;
  * Two equal columns, like a two-column GridLayout, unless the widest cell wouldn't fit in half the width (a long
  * loot category name with a large value); then one column, so no cell is ever cut off.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class StatGridLayout implements LayoutManager
 {
 	private final int hgap;
@@ -14,11 +16,6 @@ class StatGridLayout implements LayoutManager
 	 * The column count the last preferred size was worked out with, to catch a width change that needs more rows.
 	 */
 	private int assumedColumns = 2;
-
-	StatGridLayout(int hgap)
-	{
-		this.hgap = hgap;
-	}
 
 	/**
 	 * @param available the width inside the container's insets

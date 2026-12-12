@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
@@ -19,6 +20,7 @@ import net.runelite.client.callback.*;
  * couldn't be written is tried again, with the same months, until it is. Client thread.
  */
 @Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class HistoryKeeper
 {
 	private static final long SAVE_DELAY_MS = 1_000;
@@ -37,17 +39,6 @@ class HistoryKeeper
 	 */
 	private final PendingMonths pending = new PendingMonths();
 	private long retryDelayMs = FIRST_RETRY_MS;
-
-	HistoryKeeper(TripSession s, HistoryStore store, Gson gson, ScheduledExecutorService executor,
-		ClientThread clientThread, BossRegistry registry)
-	{
-		this.s = s;
-		this.store = store;
-		this.gson = gson;
-		this.executor = executor;
-		this.clientThread = clientThread;
-		this.registry = registry;
-	}
 
 	/**
 	 * Forgets the months waiting to be written, e.g. when another account's history loads.

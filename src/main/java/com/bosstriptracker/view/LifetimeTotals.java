@@ -1,5 +1,6 @@
 package com.bosstriptracker.view;
 
+import lombok.*;
 import com.bosstriptracker.model.*;
 import java.time.*;
 import java.util.*;
@@ -8,6 +9,7 @@ import java.util.*;
  * Running totals over trips for the Lifetime tab. The totals of finished trips are kept and the trip in progress is
  * added on top of a copy, so the whole history isn't added up again on every update.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class LifetimeTotals
 {
 	int trips;
@@ -39,11 +41,6 @@ final class LifetimeTotals
 	 */
 	final Map<LocalDate, Integer> killsByDay = new TreeMap<>();
 	private final ZoneId zone;
-
-	LifetimeTotals(ZoneId zone)
-	{
-		this.zone = zone;
-	}
 
 	/**
 	 * @param now current time, for the running segment of an open trip

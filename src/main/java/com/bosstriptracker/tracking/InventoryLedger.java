@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import net.runelite.api.gameval.InventoryID;
 import com.google.common.collect.*;
 import java.util.*;
@@ -12,6 +13,7 @@ import net.runelite.api.gameval.*;
  * out to zero, and ammo fired from the quiver is counted.
  * Must be used on the client thread.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class InventoryLedger
 {
 	private static final List<int[]> RUNE_POUCH_SLOTS = ImmutableList.of(
@@ -45,11 +47,6 @@ class InventoryLedger
 	private final Client client;
 	private Map<Integer, Long> previous;
 	private boolean dirty;
-
-	InventoryLedger(Client client)
-	{
-		this.client = client;
-	}
 
 	void markDirty()
 	{

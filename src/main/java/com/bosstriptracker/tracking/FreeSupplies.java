@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.model.*;
 import java.util.*;
 
@@ -91,16 +92,11 @@ class FreeSupplies
 		paid.clear();
 	}
 
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Key
 	{
 		final int itemId;
 		final boolean perDose;
-
-		Key(int itemId, boolean perDose)
-		{
-			this.itemId = itemId;
-			this.perDose = perDose;
-		}
 
 		static Key of(ItemEntry entry)
 		{

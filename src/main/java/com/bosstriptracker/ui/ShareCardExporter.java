@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import com.bosstriptracker.Texts;
 import javax.swing.Timer;
 import com.bosstriptracker.view.*;
@@ -26,6 +27,7 @@ import net.runelite.client.util.*;
  * Nothing is uploaded.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class ShareCardExporter
 {
 	private static final String SCREENSHOT_FOLDER = "Boss Trip Tracker";
@@ -47,17 +49,6 @@ public class ShareCardExporter
 	private final ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.systemDefault());
 	private final WrappedRenderer wrappedRenderer = new WrappedRenderer(ZoneId.systemDefault());
 	private final AllTimePvmRenderer allTimeRenderer = new AllTimePvmRenderer(ZoneId.systemDefault());
-
-	public ShareCardExporter(Client client, ItemManager itemManager, SpriteManager spriteManager, ImageCapture imageCapture,
-		ChatMessageManager chatMessageManager, ExecutorService executor)
-	{
-		this.client = client;
-		this.itemManager = itemManager;
-		this.spriteManager = spriteManager;
-		this.imageCapture = imageCapture;
-		this.chatMessageManager = chatMessageManager;
-		this.executor = executor;
-	}
 
 	/**
 	 * Call on the Swing thread.
@@ -301,14 +292,10 @@ public class ShareCardExporter
 	/**
 	 * An image on the clipboard.
 	 */
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static class ImageSelection implements Transferable
 	{
 		private final Image image;
-
-		ImageSelection(Image image)
-		{
-			this.image = image;
-		}
 
 		@Override
 		public DataFlavor[] getTransferDataFlavors()

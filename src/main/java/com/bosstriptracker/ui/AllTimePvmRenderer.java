@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
@@ -15,6 +16,7 @@ import net.runelite.client.ui.*;
  * Draws an {@link AllTimePvm} card in the side panel's style, two columns like the Wrapped card: its sections 300
  * wide, drawn at twice the size. Sections with nothing to say are left out.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class AllTimePvmRenderer
 {
 	static final int SCALE = 2;
@@ -55,11 +57,6 @@ final class AllTimePvmRenderer
 	 * Texts cut short to fit in the last render; a card that fits has none.
 	 */
 	private int truncations;
-
-	AllTimePvmRenderer(ZoneId zone)
-	{
-		this.zone = zone;
-	}
 
 	int getTruncations()
 	{

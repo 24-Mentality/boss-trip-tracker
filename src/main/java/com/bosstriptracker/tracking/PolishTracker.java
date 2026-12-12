@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
@@ -15,6 +16,7 @@ import net.runelite.client.plugins.loottracker.*;
  * happens. Client thread only.
  */
 @Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class PolishTracker
 {
 	static final String OPTION_POLISH = "Polish";
@@ -24,13 +26,6 @@ class PolishTracker
 	private final PriceService prices;
 	private final TrackerHost host;
 	private final List<PendingPolish> pendingPolishes = new ArrayList<>();
-
-	PolishTracker(BossRegistry registry, PriceService prices, TrackerHost host)
-	{
-		this.registry = registry;
-		this.prices = prices;
-		this.host = host;
-	}
 
 	boolean isTarnished(int itemId)
 	{
@@ -252,6 +247,7 @@ class PolishTracker
 			&& prices.doseInfo(itemId) == null;
 	}
 
+	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 	private static class PendingPolish
 	{
 		final int tarnishedId;
@@ -259,10 +255,5 @@ class PolishTracker
 		final Map<Integer, Long> eventItems = new LinkedHashMap<>();
 		final Map<Integer, Long> netGains = new LinkedHashMap<>();
 
-		PendingPolish(int tarnishedId, int tick)
-		{
-			this.tarnishedId = tarnishedId;
-			this.tick = tick;
-		}
 	}
 }

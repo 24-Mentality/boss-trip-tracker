@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import java.awt.*;
 import net.runelite.client.ui.*;
 
@@ -8,6 +9,7 @@ import net.runelite.client.ui.*;
  * totals as a small caption over each figure. Where the card is wide enough the totals sit beside the name, in one row
  * or two; otherwise they go in rows under it. Everything is at the size the rest of the card is written in.
  */
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 final class CardHeader
 {
 	private static final int PAD = 8;
@@ -64,28 +66,16 @@ final class CardHeader
 		int[] narrowRows;
 	}
 
-	CardHeader(Font regular, Font bold, Font small)
-	{
-		this.regular = regular;
-		this.bold = bold;
-		this.small = small;
-	}
-
 	/**
 	 * Where the totals go beside the names: the title written, the totals' rows and the width of each column of them.
 	 */
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Beside
 	{
 		final String title;
 		final int[][] rows;
 		final int[] columns;
 
-		Beside(String title, int[][] rows, int[] columns)
-		{
-			this.title = title;
-			this.rows = rows;
-			this.columns = columns;
-		}
 	}
 
 	/**

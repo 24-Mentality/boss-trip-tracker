@@ -22,6 +22,7 @@ import net.runelite.client.util.*;
  * All disk IO runs on the supplied executor; callbacks are invoked on that executor thread.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class HistoryStore
 {
 	/**
@@ -42,13 +43,6 @@ public class HistoryStore
 	// Only touched on the executor thread
 	private Filepath directory;
 	private boolean saveFailing;
-
-	public HistoryStore(Gson gson, Callable<Filepath> directorySupplier, ExecutorService executor)
-	{
-		this.gson = gson;
-		this.directorySupplier = directorySupplier;
-		this.executor = executor;
-	}
 
 	public void load(long accountHash, Consumer<LoadResult> callback)
 	{

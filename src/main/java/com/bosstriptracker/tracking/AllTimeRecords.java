@@ -13,6 +13,7 @@ import net.runelite.client.config.*;
  * the kill count saved by Chat Commands and the loot saved by the Loot Tracker.
  */
 @Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class AllTimeRecords
 {
 	static final String LOOT_TRACKER_GROUP = "loottracker";
@@ -24,12 +25,6 @@ class AllTimeRecords
 	 * Loot Tracker key to the last JSON read and its parsed record, so unchanged records aren't parsed again.
 	 */
 	private final Map<String, Cached> cache = new HashMap<>();
-
-	AllTimeRecords(ConfigManager configManager, Gson gson)
-	{
-		this.configManager = configManager;
-		this.gson = gson;
-	}
 
 	/**
 	 * Combines the records of every source for this variant (or all of them when {@code variant} is null).

@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
@@ -9,6 +10,7 @@ import java.util.*;
  * Egg pops, anywhere, for bosses that drop pet eggs (the Maggot King). An egg leaving the inventory right after
  * its Pop option is a pop; a pet message shortly after belongs to that egg. Client thread only.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class EggTracker
 {
 	/**
@@ -26,14 +28,6 @@ class EggTracker
 	private int lastEggPopTick = -100;
 	private int lastEggClickTick = -100;
 	private int unclaimedPetMessageTick = -100;
-
-	EggTracker(BossRegistry registry, PriceService prices, RecentClicks clicks, TrackerHost host)
-	{
-		this.registry = registry;
-		this.prices = prices;
-		this.clicks = clicks;
-		this.host = host;
-	}
 
 	/**
 	 * Forgets recent clicks and pops, e.g. on logout.
