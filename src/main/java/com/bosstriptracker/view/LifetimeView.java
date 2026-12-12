@@ -36,6 +36,11 @@ public class LifetimeView
 	 */
 	@Builder.Default
 	Map<LocalDate, Integer> killsByDay = Collections.emptyMap();
+	/**
+	 * Net profit of finished trips by the day each started, for History's weekly chart.
+	 */
+	@Builder.Default
+	Map<LocalDate, Long> netByDay = Collections.emptyMap();
 	DrynessView dryness;
 	/**
 	 * Every tracked trip's loot, supplies and items left behind added together, at the prices recorded then.

@@ -36,6 +36,10 @@ final class LifetimeTotals
 	 * Kills per calendar day, in {@link #zone}.
 	 */
 	final Map<LocalDate, Integer> killsByDay = new TreeMap<>();
+	/**
+	 * Net profit of finished trips by the calendar day each started, in {@link #zone}.
+	 */
+	final Map<LocalDate, Long> netByDay = new TreeMap<>();
 	private final ZoneId zone;
 
 	/**
@@ -74,7 +78,9 @@ final class LifetimeTotals
 		}
 		if (!trip.isOpen())
 		{
-			netPerTrip.add(TripMath.netProfit(trip));
+			long net = TripMath.netProfit(trip);
+			netPerTrip.add(net);
+			netByDay.merge(Wrapped.day(trip.getStartedAt(), zone), net, Long::sum);
 		}
 	}
 
@@ -99,6 +105,7 @@ final class LifetimeTotals
 		copy.supplyItems.addAll(supplyItems);
 		copy.droppedItems.addAll(droppedItems);
 		copy.killsByDay.putAll(killsByDay);
+		copy.netByDay.putAll(netByDay);
 		return copy;
 	}
 

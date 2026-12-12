@@ -379,6 +379,7 @@ public class ViewBuilder
 			.averageKillMs(totals.averageKillMs())
 			.netPerTrip(new ArrayList<>(totals.netPerTrip))
 			.killsByDay(Collections.unmodifiableMap(new TreeMap<>(totals.killsByDay)))
+			.netByDay(Collections.unmodifiableMap(new TreeMap<>(totals.netByDay)))
 			.dryness(dryness)
 			.polish(polish(boss, history))
 			.loot(items(boss, totals.lootItems))

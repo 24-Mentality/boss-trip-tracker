@@ -10,7 +10,7 @@ import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 
 /**
- * The History tab: the kills heatmap and the trip count and net for the selected chip, then one card per
+ * The History tab: the kills heatmap with net profit by week, then the trip count and net for the selected chip, then one card per
  * completed trip, newest first.
  */
 class HistoryPanel extends JPanel
@@ -55,6 +55,7 @@ class HistoryPanel extends JPanel
 	void update(List<TripView> trips, int total, LifetimeView lifetime)
 	{
 		heatmap.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
+			lifetime == null ? Collections.emptyMap() : lifetime.getNetByDay(),
 			lifetime == null || lifetime.getDryness() == null ? Words.KILLS : lifetime.getDryness().getWords());
 		// Completed trips only, like the list (the Lifetime totals include a trip in progress)
 		long net = lifetime == null ? 0 : lifetime.getNetPerTrip().stream().mapToLong(Long::longValue).sum();
