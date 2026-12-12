@@ -111,66 +111,6 @@ public class FortisColosseumBossTest
 		assertEquals(1 / 200.0, 12 * pet.chance(past), 1e-12);
 	}
 
-	@Test
-	public void finishingAddsTheNextWaveAsShownAndTheAveragesAfterIt()
-	{
-		IntToLongFunction splinters = id -> id == ItemID.SUNFIRESPLINTER ? 261 : 0;
-		long nineToTwelve = 0;
-		for (int w = 9; w <= 12; w++)
-		{
-			nineToTwelve += FortisColosseumBoss.expectedWaveValue(w, splinters);
-		}
-		// Run 2 after wave 7: 503,031 at stake, wave 8's Snapdragon seed shown at 36,105, then waves 9 to 12 on average
-		assertEquals(503_031 + 36_105 + nineToTwelve, FortisColosseumBoss.ifYouFinish(503_031, 7, 36_105L, splinters));
-		// The next wave not read: its average instead
-		assertEquals(503_031 + FortisColosseumBoss.expectedWaveValue(8, splinters) + nineToTwelve,
-			FortisColosseumBoss.ifYouFinish(503_031, 7, null, splinters));
-		// After wave 11 the screen shows wave 12's 100 Onyx bolts at 1,071,400 and values the quiver at nothing: the
-		// quiver is still counted, as it is before wave 12's loot is shown
-		assertEquals(870_136 + 1_071_400 + 4_000 * 261, FortisColosseumBoss.ifYouFinish(870_136, 11, 1_071_400L, splinters));
-		// Done: only what's at stake
-		assertEquals(5_000_000, FortisColosseumBoss.ifYouFinish(5_000_000, 12, null, splinters));
-	}
-
-	/**
-	 * Each wave's table adds up, and its unique lines give the same chances the luck card uses.
-	 */
-	@Test
-	public void theTablesAddUpToTheUniqueRates()
-	{
-		FortisColosseumBoss boss = new FortisColosseumBoss();
-		for (int w = 1; w <= 12; w++)
-		{
-			FortisColosseumBoss.WaveTable table = FortisColosseumBoss.TABLES[w];
-			assertEquals("wave " + w, table.total, table.weights());
-			double uniques = table.chance(ItemID.ECHO_CRYSTAL) + table.chance(ItemID.SUNFIRE_HELM) + table.chance(ItemID.SUNFIRE_BODY)
-				+ table.chance(ItemID.SUNFIRE_LEGS) + table.chance(ItemID.TONALZTICS_OF_RALOS_UNCHARGED);
-			assertEquals("wave " + w, boss.anyUniqueChance(wave(w)), uniques, 1e-5);
-		}
-	}
-
-	/**
-	 * A unique comes instead of a wave's common loot, so it's counted once: its chance times its price.
-	 */
-	@Test
-	public void uniquesAreCountedOnceAndTheQuiverAsItsSplinters()
-	{
-		IntToLongFunction tonalztics = id -> id == ItemID.TONALZTICS_OF_RALOS_UNCHARGED ? 192_000_000L : 0;
-		// 25 in 4,800 on wave 12
-		assertEquals(1_000_000, FortisColosseumBoss.expectedWaveValue(12, tonalztics));
-		assertEquals(0, FortisColosseumBoss.expectedWaveValue(6, tonalztics));
-		IntToLongFunction helm = id -> id == ItemID.SUNFIRE_HELM ? 4_340_000L : 0;
-		// 70 in 43,400 on wave 4
-		assertEquals(7_000, FortisColosseumBoss.expectedWaveValue(4, helm));
-
-		IntToLongFunction splinters = id -> id == ItemID.SUNFIRESPLINTER ? 261 : 0;
-		// Wave 1 is always 80: the game's own 20,880
-		assertEquals(20_880, FortisColosseumBoss.expectedWaveValue(1, splinters));
-		// Wave 12: 3,500 splinters on 792 rolls in 4,800, and the quiver
-		assertEquals(Math.round(3_500 * 261 * 792 / 4_800.0) + 4_000 * 261, FortisColosseumBoss.expectedWaveValue(12, splinters));
-		assertEquals(0, FortisColosseumBoss.expectedWaveValue(13, splinters));
-	}
-
 	private static KillContext wave(int wave)
 	{
 		return new KillContext(FortisColosseumBoss.variantFor(wave), null);

@@ -326,7 +326,7 @@ public class TripTracker
 	 */
 	public Supplier<String> exportCsv()
 	{
-		priceBasis();
+		valuation();
 		return keeper.exportCsv(viewBuilder::shown);
 	}
 
@@ -370,10 +370,6 @@ public class TripTracker
 	}
 
 	private Valuation shownValuation;
-	/**
-	 * The account type varbit (VarbitID.IRONMAN) as last read while logged in; 0 (not an ironman) until then.
-	 */
-	private int accountType;
 
 	/**
 	 * The boss's uniques by name, for picking a teammate's drop.
@@ -397,17 +393,8 @@ public class TripTracker
 	private final Map<String, Map<Integer, String>> uniqueNames = new HashMap<>();
 
 	/**
-	 * Shows the next page of older trips in History.
-	 */
-	public void showMoreHistory()
-	{
-		historyLimit += HISTORY_PAGE;
-		s.historyDirty = true;
-		pushState();
-	}
-
-	/**
-	 * Makes sure a finished trip of the shown boss is among the History cards, paging in older ones if needed.
+	 * Makes sure a finished trip of the shown boss is among the History cards, which show the newest
+	 * {@link PanelState#HISTORY_PAGE}: an older one is shown with the trips down to it.
 	 */
 	public void showTrip(String tripId)
 	{
@@ -430,7 +417,7 @@ public class TripTracker
 			{
 				if (position > historyLimit)
 				{
-					historyLimit = ((position + HISTORY_PAGE - 1) / HISTORY_PAGE) * HISTORY_PAGE;
+					historyLimit = position;
 					s.historyDirty = true;
 					pushState();
 				}
@@ -566,7 +553,7 @@ public class TripTracker
 		}
 		List<Wrapped.Source> sources = new ArrayList<>();
 		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
-		priceBasis();
+		valuation();
 		for (BossDefinition boss : registry.all())
 		{
 			BossHistory bossHistory = s.history.getBosses().get(boss.getId());
@@ -590,7 +577,7 @@ public class TripTracker
 			: Wrapped.Records.NONE;
 		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
 		// The card travels without the settings beside it, so it says what its tracked loot is valued at
-		return card == null ? null : card.withValuedAt(s.priceBasis.wrappedNote()).toBuilder()
+		return card == null ? null : card.withValuedAt("Tracked loot at today's GE prices").toBuilder()
 			.combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
 
@@ -2280,22 +2267,14 @@ public class TripTracker
 	}
 
 	/**
-	 * Settles what loot and costs are valued at from the setting and the kind of account, and tells the views.
-	 * Today's prices are read again every ten minutes.
+	 * Loot and costs are valued at today's GE prices, read again every ten minutes.
 	 *
 	 * @return the valuation, the same object for as long as its values hold
 	 */
-	private Valuation priceBasis()
+	private Valuation valuation()
 	{
-		PriceBasis basis = config.priceBasis();
-		// The game's varbits can't be read before it has loaded them (the client throws when the plugin starts with the
-		// client), and the account type only means something once logged in: until then the last one read is kept
-		if (client.getGameState() == GameState.LOGGED_IN)
-		{
-			accountType = client.getVarbitValue(VarbitID.IRONMAN);
-		}
-		s.priceBasis = (basis == null ? PriceBasis.AUTOMATIC : basis).resolve(accountType);
-		viewBuilder.setPriceBasis(s.priceBasis, s.priceBasis == PriceBasis.TODAY ? System.currentTimeMillis() / 600_000L : 0);
+		// Again once the price list has loaded: until then an item keeps the price recorded when it dropped or was used
+		viewBuilder.setPriceEpoch(System.currentTimeMillis() / 600_000L * 2 + (prices.pricesLoaded() ? 1 : 0));
 		s.valuation = viewBuilder.getValuation();
 		return s.valuation;
 	}
@@ -2311,7 +2290,7 @@ public class TripTracker
 		BossDefinition boss = s.selectedBoss;
 		viewBuilder.setPastTeamSize(config.tobPastTeamSize());
 		viewBuilder.setPastTeamSize(NexBoss.ID, config.nexPastTeamSize());
-		Valuation valuation = priceBasis();
+		Valuation valuation = valuation();
 		if (valuation != shownValuation)
 		{
 			// Every card in History is valued again
@@ -2378,7 +2357,7 @@ public class TripTracker
 		long now = System.currentTimeMillis();
 		boolean fighting = live && s.inArea && s.suspendedAt == null;
 		LifetimeView lifetime = bossHistory == null ? null : viewBuilder.lifetime(boss, bossHistory, s.selectedVariant,
-			allTime(boss), config.showCurrentValue() && valuation == Valuation.RECORDED, now, live ? s.currentTrip : null,
+			allTime(boss), now, live ? s.currentTrip : null,
 			s.historyVersion);
 		PanelState state = PanelState.builder()
 			.boss(boss)
@@ -2390,8 +2369,6 @@ public class TripTracker
 			.historyTotal(historyTotal)
 			.lifetime(lifetime)
 			.home(home(valuation))
-			.valueNote(s.history == null ? null : s.priceBasis.note())
-			.lootCaption(s.priceBasis.lootCaption())
 			.uniqueNames(uniqueNames(boss))
 			.goal(bossHistory == null ? null : viewBuilder.goal(bossHistory, live ? s.currentTrip : null, now, s.historyVersion))
 			.pauseText(live ? pauseText() : null)
@@ -2493,9 +2470,7 @@ public class TripTracker
 			return null;
 		}
 		int done = stakeReading.getUnitsDone() >= 0 ? stakeReading.getUnitsDone() : s.currentTrip.getKills().size();
-		BossHistory bossHistory = s.history == null ? null : s.history.getBosses().get(s.tripBoss.getId());
-		return s.tripBoss.runOutlook(stakeReading.getAtStake(), done, stakeReading.getNextUnitValue(), prices::price,
-			bossHistory == null ? Collections.emptyList() : bossHistory.getTrips());
+		return s.tripBoss.runOutlook(stakeReading.getAtStake(), done, stakeReading.getNextUnitValue());
 	}
 
 	/**

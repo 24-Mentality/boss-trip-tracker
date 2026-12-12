@@ -21,13 +21,10 @@ class HistoryPanel extends JPanel
 	private final SectionStates sectionStates;
 	private final Consumer<TripView> onDelete;
 	private final Set<String> expandedTrips = new HashSet<>();
-	private final JLabel chartTitle = new JLabel();
-	private final ProfitTrendChart chart = new ProfitTrendChart();
 	private final JLabel monthTitle = new JLabel("By month");
 	private final MonthTrendChart monthChart = new MonthTrendChart();
 	private final JLabel count = new JLabel();
 	private final JPanel cards = new JPanel();
-	private final JButton showMore = new JButton();
 	private List<TripView> shown;
 	/**
 	 * A trip to open and scroll to once its card exists.
@@ -36,7 +33,7 @@ class HistoryPanel extends JPanel
 
 	/**
 	 */
-	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete, Runnable onShowMore)
+	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete)
 	{
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
@@ -44,11 +41,6 @@ class HistoryPanel extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		chartTitle.setFont(FontManager.getRunescapeSmallFont());
-		chartTitle.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		chartTitle.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
-		chartTitle.setAlignmentX(LEFT_ALIGNMENT);
-		chart.setAlignmentX(LEFT_ALIGNMENT);
 		monthTitle.setFont(FontManager.getRunescapeSmallFont());
 		monthTitle.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		monthTitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
@@ -63,20 +55,11 @@ class HistoryPanel extends JPanel
 		cards.setOpaque(false);
 		cards.setAlignmentX(LEFT_ALIGNMENT);
 
-		showMore.setFont(FontManager.getRunescapeSmallFont());
-		showMore.setMargin(new Insets(0, 4, 0, 4));
-		showMore.setFocusPainted(false);
-		showMore.setAlignmentX(LEFT_ALIGNMENT);
-		showMore.setVisible(false);
-		showMore.addActionListener(e -> onShowMore.run());
 
-		add(chartTitle);
-		add(chart);
 		add(monthTitle);
 		add(monthChart);
 		add(count);
 		add(cards);
-		add(showMore);
 	}
 
 	/**
@@ -86,19 +69,8 @@ class HistoryPanel extends JPanel
 	 */
 	void update(List<TripView> trips, int total, LifetimeView lifetime)
 	{
-		boolean charted = lifetime != null && !trips.isEmpty();
-		chartTitle.setVisible(charted);
-		chart.setVisible(charted);
-		if (charted)
-		{
-			int shownTrips = Math.min(lifetime.getNetPerTrip().size(), ProfitTrendChart.MAX_TRIPS);
-			chartTitle.setText("Profit per trip (last " + shownTrips + ")");
-			chart.setValues(lifetime.getNetPerTrip(), lifetime.getTripPoints(), lifetime.getDryness() != null
-				? lifetime.getDryness().getWords() : Words.KILLS);
-		}
-
 		// The same trips month by month, once there is more than one month to compare
-		boolean months = charted && lifetime.getInsights() != null && lifetime.getInsights().getMonths().size() > 1;
+		boolean months = lifetime != null && !trips.isEmpty() && lifetime.getInsights() != null && lifetime.getInsights().getMonths().size() > 1;
 		monthTitle.setVisible(months);
 		monthChart.setVisible(months);
 		if (months)
@@ -113,13 +85,9 @@ class HistoryPanel extends JPanel
 		count.setText(trips.isEmpty() ? "No completed trips yet."
 			: lifetime == null ? tripCount
 			: UiFormat.pair(tripCount + " · Net", UiFormat.gp(net), UiFormat.profitColor(net)));
-		count.setToolTipText(trips.isEmpty() ? null : UiFormat.tooltip("Right-click a trip to tag or delete it."
-			+ (lifetime != null ? " Net profit of these trips: " + UiFormat.fullGp(net) + "." : "")));
-
-		int hidden = total - trips.size();
-		showMore.setVisible(hidden > 0);
-		UiFormat.setText(showMore, "Show " + Math.min(hidden, PanelState.HISTORY_PAGE) + " more ("
-			+ String.format(Locale.ROOT, "%,d", hidden) + " older)");
+		count.setToolTipText(trips.isEmpty() ? null : UiFormat.tooltip("Every finished trip"
+			+ (lifetime != null ? ", net " + UiFormat.fullGp(net) : "") + ". The newest " + PanelState.HISTORY_PAGE
+			+ " are listed below. Right-click a trip to delete it."));
 
 		// Rebuilding the cards loses hover and scroll state, so only when the trips changed
 		if (trips != shown)

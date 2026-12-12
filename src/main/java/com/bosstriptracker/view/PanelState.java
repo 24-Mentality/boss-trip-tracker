@@ -31,7 +31,7 @@ public class PanelState
 	/**
 	 * History cards shown at first, and added by each "Show more".
 	 */
-	public static final int HISTORY_PAGE = 50;
+	public static final int HISTORY_PAGE = 10;
 
 	/**
 	 * The boss shown in all three tabs.
@@ -76,7 +76,6 @@ public class PanelState
 	/**
 	 * How items are valued when not at the recorded price, for a note under the boss dropdown; else null.
 	 */
-	String valueNote;
 	/**
 	 * The shown boss's uniques, item id to name: what a teammate's drop is picked from.
 	 */
@@ -85,8 +84,6 @@ public class PanelState
 	/**
 	 * The caption for loot on a share card: it says so when loot isn't at the recorded price.
 	 */
-	@Builder.Default
-	String lootCaption = "Loot";
 	/**
 	 * Why the open trip's clock is stopped, e.g. "Trip paused (idle)"; null while it runs.
 	 */

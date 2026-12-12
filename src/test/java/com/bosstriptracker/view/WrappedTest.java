@@ -98,20 +98,6 @@ public class WrappedTest
 		assertEquals("Vorkath", card.getMostDeaths().getBossName());
 		assertEquals(1, card.getMostDeaths().getDeaths());
 
-		// Sections left off: the totals stay, the rest goes
-		Wrapped bare = card.without(java.util.EnumSet.allOf(WrappedSection.class));
-		assertEquals(card.getNet(), bare.getNet());
-		assertEquals(card.getDeaths(), bare.getDeaths());
-		assertNull(bare.getBestBoss());
-		assertNull(bare.getBestTrip());
-		assertNull(bare.getBiggestDrop());
-		assertNull(bare.getMostDeaths());
-		assertNull(bare.getDriest());
-		assertTrue(bare.getLootByBoss().isEmpty());
-		// The header keeps the boss fought longest
-		assertEquals(vorkath.getIconItemId(), bare.getIconItemId());
-		assertTrue(bare.getTopDrops().isEmpty());
-		assertEquals("Maggot King", card.without(java.util.EnumSet.of(WrappedSection.BEST_TRIP)).getBestBoss().getName());
 		assertEquals(1, card.getTopDrops().size());
 		assertEquals(MaggotKingBoss.FANG, card.getTopDrops().get(0).getItemId());
 		assertEquals(0, card.petCount());
@@ -334,7 +320,6 @@ public class WrappedTest
 		// RuneLite's Loot Tracker keeps no date or kill count for a drop
 		assertNull(card.getBiggestDrop().getAt());
 		assertNull(card.getBiggestDrop().getKillCount());
-		assertNull(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)).getBiggestDrop());
 		// The most valuable drops, as the all-time card lists them: every one of an item together, for items worth 1M
 		// or more each. Seven fangs come to more than the one hilt; the coins and the ore aren't on it
 		assertEquals(2, card.getTopDrops().size());
@@ -342,7 +327,6 @@ public class WrappedTest
 		assertEquals(7, card.getTopDrops().get(0).getCount());
 		assertEquals(40_000_000L + 6 * 90_000_000L, card.getTopDrops().get(0).getValue());
 		assertEquals(HILT, card.getTopDrops().get(1).getItemId());
-		assertTrue(card.without(EnumSet.of(WrappedSection.UNIQUES)).getTopDrops().isEmpty());
 
 		assertEquals(2, card.getLootByBoss().size());
 		Wrapped.LootLine first = card.getLootByBoss().get(0);
@@ -359,17 +343,12 @@ public class WrappedTest
 		// No icon of its own: its dearest drop
 		assertEquals(HILT, second.getIconItemId());
 
-		// The facts come in the sections' order, and unticking one takes it off
+		// The facts come in the sections' order
 		List<WrappedSection> order = new ArrayList<>();
 		card.getFacts().forEach(f -> order.add(f.getSection()));
 		List<WrappedSection> sorted = new ArrayList<>(order);
 		Collections.sort(sorted);
 		assertEquals(sorted, order);
-		assertTrue(card.without(EnumSet.of(WrappedSection.RETURN_ON_SUPPLIES)).getFacts().stream()
-			.noneMatch(f -> f.getSection() == WrappedSection.RETURN_ON_SUPPLIES));
-
-		assertTrue(card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getLootByBoss().isEmpty());
-		assertEquals(card.getRecordLoot(), card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getRecordLoot());
 	}
 
 	/**

@@ -12,7 +12,6 @@ import lombok.*;
  */
 public final class KillCalendar
 {
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
 
 	/**
 	 * Kills today, this week and this month.
@@ -45,13 +44,5 @@ public final class KillCalendar
 			}
 		}
 		return new Totals(kills.getOrDefault(today, 0), week, month);
-	}
-
-	/**
-	 * For a day's tooltip, e.g. "Mon 6 Oct 2026".
-	 */
-	public static String dayName(LocalDate day)
-	{
-		return DAY.format(day);
 	}
 }

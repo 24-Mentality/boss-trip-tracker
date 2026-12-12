@@ -76,15 +76,6 @@ public class ValuationsTest
 	}
 
 	@Test
-	public void highAlchValuesLootOnly()
-	{
-		Valuation alch = Valuations.highAlch(id -> id == ItemID.DRAGON_PLATELEGS ? 162_000 : 0);
-		assertEquals(324_000, alch.loot(new ItemEntry(ItemID.DRAGON_PLATELEGS, 2, 160_500)));
-		assertEquals(0, alch.loot(new ItemEntry(ItemID.DRAGON_BONES_SUPERIOR, 2, 9_000)));
-		assertEquals(18_000, alch.cost(new ItemEntry(ItemID.DRAGON_BONES_SUPERIOR, 2, 9_000)));
-	}
-
-	@Test
 	public void aTripAddsUpUnderAValuation()
 	{
 		prices.put(ItemID.DRAGON_BONES_SUPERIOR, 12_000);
@@ -139,11 +130,6 @@ public class ValuationsTest
 		assertEquals(9_000, trip.getKills().get(0).getLoot().get(0).getPriceEach());
 		assertEquals(120_000, trip.getSupplies().get(0).getPriceEach());
 
-		Valuation alch = Valuations.highAlch(id -> 5);
-		kill.getLoot().add(new ItemEntry(ItemID.COINS, 300, 1));
-		kill.getLoot().add(new ItemEntry(ItemID.PLATINUM, 2, 1_000));
-		assertEquals(2 * 5 + 300 + 2_000, TripMath.lootValue(Valuations.reprice(trip, alch)));
-		assertEquals(TripMath.supplyCost(trip), TripMath.supplyCost(Valuations.reprice(trip, alch)));
 	}
 
 	/**

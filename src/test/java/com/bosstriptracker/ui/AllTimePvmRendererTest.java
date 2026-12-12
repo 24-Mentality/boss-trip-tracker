@@ -67,7 +67,7 @@ public class AllTimePvmRendererTest
 		ImageIO.write(wide, "PNG", new File("build/all-time-wide-preview.png"));
 		assertEquals(0, renderer.getTruncations());
 		assertEquals(2 * (2 * 292 + 8), wide.getWidth());
-		assertEquals(wide.getWidth(), renderer.render(full().without(EnumSet.allOf(WrappedSection.class)), id -> null,
+		assertEquals(wide.getWidth(), renderer.render(full().toBuilder().topLoot(Collections.emptyList()).mostKilled(Collections.emptyList()).biggestDrops(Collections.emptyList()).topDrop(null).highlights(Collections.emptyList()).pets(Collections.emptyList()).build(), id -> null,
 			id -> null).getWidth());
 	}
 
@@ -120,8 +120,7 @@ public class AllTimePvmRendererTest
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
 		int whole = drawn(renderer, full(), id -> null).getHeight();
-		int bare = drawn(renderer, full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
-			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS)), id -> null).getHeight();
+		int bare = drawn(renderer, full().toBuilder().topLoot(Collections.emptyList()).mostKilled(Collections.emptyList()).biggestDrops(Collections.emptyList()).pets(Collections.emptyList()).build(), id -> null).getHeight();
 		assertTrue(bare + " of " + whole, bare < whole / 2);
 		assertEquals(0, renderer.getTruncations());
 	}
@@ -194,7 +193,7 @@ public class AllTimePvmRendererTest
 		BufferedImage list = renderer.render(card, id -> null, id -> null);
 		ImageIO.write(list, "PNG", new File("build/all-time-tiles-preview.png"));
 		assertEquals(0, renderer.getTruncations());
-		BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)), id -> null,
+		BufferedImage noStrip = renderer.render(card.toBuilder().topDrop(null).build(), id -> null,
 			id -> null);
 		assertTrue(noStrip.getHeight() < list.getHeight());
 
@@ -211,8 +210,7 @@ public class AllTimePvmRendererTest
 	public void theHeaderHoldsTheTotals() throws Exception
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		AllTimePvm bare = full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
-			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_TOP_DROP, WrappedSection.ALL_TIME_PETS));
+		AllTimePvm bare = full().toBuilder().topLoot(Collections.emptyList()).mostKilled(Collections.emptyList()).biggestDrops(Collections.emptyList()).topDrop(null).pets(Collections.emptyList()).build();
 		BufferedImage wide = renderer.render(bare, id -> null, id -> null);
 		assertEquals(0, renderer.getTruncations());
 		assertTrue(wide.getHeight() < 2 * 200);

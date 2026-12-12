@@ -189,7 +189,6 @@ public class AllTimePvmTest
 		assertEquals(6, AllTimePvm.DROPS);
 		// The drop of all-time is the one worth most apiece, however few of it there were
 		assertEquals(HILT, card.getTopDrop().getItemId());
-		assertNull(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)).getTopDrop());
 	}
 
 	/**
@@ -289,40 +288,9 @@ public class AllTimePvmTest
 		assertEquals("Vorkath", lines.get(3).getDetail());
 		assertEquals(3, lines.get(3).getAmount());
 
-		// Left off, or with nothing to go on, there are none
-		assertTrue(card.without(EnumSet.of(WrappedSection.ALL_TIME_HIGHLIGHTS)).getHighlights().isEmpty());
+		// With nothing to go on, there are none
 		assertTrue(card(ImmutableMap.of("kraken", 10), Collections.singletonList(npc("Kraken", 10, 1, RUNE, 5))).getHighlights()
 			.isEmpty());
-	}
-
-	@Test
-	public void sectionsCanBeLeftOff()
-	{
-		AllTimePvm card = card(ImmutableMap.of("vorkath", 10), Collections.singletonList(npc("Vorkath", 10, 1, FANG, 1)));
-		AllTimePvm bare = card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
-			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS));
-		assertTrue(bare.getTopLoot().isEmpty());
-		assertTrue(bare.getMostKilled().isEmpty());
-		assertTrue(bare.getBiggestDrops().isEmpty());
-		assertTrue(bare.getPets().isEmpty());
-		// The totals stay
-		assertEquals(10, bare.getKills());
-		assertEquals(90_000_000L, bare.getLoot());
-		assertEquals(1, card.without(EnumSet.of(WrappedSection.BEST_TRIP)).getTopLoot().size());
-	}
-
-	@Test
-	public void theChoiceOfSectionsIsSavedByName()
-	{
-		Set<WrappedSection> none = EnumSet.noneOf(WrappedSection.class);
-		assertEquals(none, WrappedSection.parse(null));
-		assertEquals(none, WrappedSection.parse(""));
-		assertEquals("", WrappedSection.save(none));
-
-		Set<WrappedSection> chosen = EnumSet.of(WrappedSection.BEST_TRIP, WrappedSection.ALL_TIME_PETS);
-		assertEquals("BEST_TRIP,ALL_TIME_PETS", WrappedSection.save(chosen));
-		// Ticks of highlights that are gone and names this version doesn't have are passed over
-		assertEquals(chosen, WrappedSection.parse("BEST_TRIP, +DRIEST_STREAK,ALL_TIME_PETS,SOMETHING_NEWER,BUSIEST_DAY"));
 	}
 
 	/**

@@ -45,7 +45,6 @@ public class TrackerPanel extends PluginPanel
 	private final BossSelector bossSelector;
 	private final VariantChips variantChips;
 	private final JLabel betaNote = new JLabel("Beta: not yet confirmed in game");
-	private final JLabel valueNote = new JLabel();
 	private BossDefinition boss;
 	private final JLabel shareButton = new JLabel(new CameraIcon(ColorScheme.LIGHT_GRAY_COLOR));
 	private PanelState state;
@@ -102,8 +101,7 @@ public class TrackerPanel extends PluginPanel
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions),
 			() -> promptLostUniques(actions));
-		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
-			actions::showMoreHistory);
+		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip));
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
 			tripId -> showTrip(tripId, actions));
 
@@ -178,15 +176,9 @@ public class TrackerPanel extends PluginPanel
 		betaNote.setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
 		betaNote.setToolTipText(Texts.get("TrackerPanel.4"));
 		betaNote.setVisible(false);
-		valueNote.setFont(FontManager.getRunescapeSmallFont());
-		valueNote.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		valueNote.setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
-		valueNote.setToolTipText(UiFormat.tooltip(Texts.get("TrackerPanel.5")));
-		valueNote.setVisible(false);
 		JPanel notes = new JPanel(new BorderLayout());
 		notes.setOpaque(false);
 		notes.add(betaNote, BorderLayout.NORTH);
-		notes.add(valueNote, BorderLayout.SOUTH);
 		JPanel underSelector = new JPanel(new BorderLayout());
 		underSelector.setOpaque(false);
 		underSelector.add(notes, BorderLayout.NORTH);
@@ -385,11 +377,6 @@ public class TrackerPanel extends PluginPanel
 		{
 			betaNote.setVisible(beta);
 		}
-		UiFormat.setText(valueNote, state.getValueNote() == null ? "" : state.getValueNote());
-		if (valueNote.isVisible() != (state.getValueNote() != null))
-		{
-			valueNote.setVisible(state.getValueNote() != null);
-		}
 		readOnlyWarning.setVisible(state.isReadOnly());
 		corruptWarning.setVisible(state.getCorruptBackup() != null);
 		unsavedWarning.setVisible(state.isUnsaved());
@@ -501,7 +488,6 @@ public class TrackerPanel extends PluginPanel
 	{
 		timer.stop();
 		noticeTimer.stop();
-		homeTab.shutDown();
 	}
 
 	/**

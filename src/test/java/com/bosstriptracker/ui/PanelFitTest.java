@@ -172,8 +172,7 @@ public class PanelFitTest
 				PanelState base = worstCaseState(PanelState.Status.IN_TRIP, false);
 				panel.update(base.toBuilder()
 					.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
-					.runStake(boss.runOutlook(99_999_999_999L, boss instanceof FortisColosseumBoss ? 11 : 7, 99_999_999_999L,
-						id -> 99_999_999_999L, Collections.emptyList()))
+					.runStake(boss.runOutlook(99_999_999_999L, boss instanceof FortisColosseumBoss ? 11 : 7, 99_999_999_999L))
 					.build());
 				panel.selectTab(TrackerPanel.TRIP);
 				check(panel, boss.getDisplayName() + " trip", problems);
@@ -185,12 +184,6 @@ public class PanelFitTest
 				else
 				{
 					preview(panel, "build/panel-doom-preview.png", 560);
-					// Past level 8: "Wave 10 loot" and "One more wave"
-					panel.update(base.toBuilder()
-						.currentTrip(base.getCurrentTrip().toBuilder().words(Words.of(boss)).build())
-						.runStake(boss.runOutlook(99_999_999_999L, 9, null, id -> 99_999_999_999L, Collections.emptyList()))
-						.build());
-					check(panel, boss.getDisplayName() + " trip past level 8", problems);
 				}
 			}
 			panel.shutDown();
@@ -362,14 +355,8 @@ public class PanelFitTest
 			panel.selectTab(TrackerPanel.HISTORY);
 			assertNotNull(find(panel, TripCard.class));
 
-			// "Show 50 more (12,344 older)" fits at sidebar width (with room for the button's own margins)
-			panel.setSize(WIDTH, 4000);
-			layout(panel);
-			layout(panel);
-			JButton showMore = find(panel, JButton.class, b -> b.getText().startsWith("Show "));
-			assertNotNull(showMore);
-			assertTrue(showMore.getText(), showMore.getFontMetrics(showMore.getFont()).stringWidth(showMore.getText()) + 30
-				<= showMore.getParent().getWidth());
+			// The newest trips only, with no button for older ones
+			assertNull(find(panel, JButton.class, b -> b.getText() != null && b.getText().startsWith("Show ")));
 			panel.onDeactivate();
 		});
 	}
@@ -411,7 +398,7 @@ public class PanelFitTest
 			assertTrue(!tabs.isVisible());
 			// The Wrapped buttons are the account's: on Home only
 			find(panel, HomePanel.class).selectTab(HomePanel.RECENT_TAB);
-			assertNotNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
+			assertNotNull(find(panel, JButton.class, b -> "All-time".equals(b.getText())));
 			find(panel, HomePanel.class).selectTab(HomePanel.ALL_TIME_TAB);
 
 			// Entering a boss's area with the panel opened for you: its Trip tab
@@ -791,7 +778,6 @@ public class PanelFitTest
 			.deathCost(9_999_999_000L)
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
-			.lootValueToday(123_456_789_000L)
 			.netPerTrip(Arrays.asList(-12_400_000_000L, 5_000_000L))
 			.dryness(dryness)
 			.polish(polish)

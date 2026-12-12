@@ -396,7 +396,7 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
-	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden,
+	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period,
 		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (tracked == null)
@@ -404,7 +404,7 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel.showMessage("Wrapped", tooFewTrips(period), false);
 			return;
 		}
-		exporter.share(tracked.without(hidden), message -> trackerPanel.showMessage("Wrapped", message, false),
+		exporter.share(tracked, message -> trackerPanel.showMessage("Wrapped", message, false),
 			trackerPanel::showNotice);
 	}
 
@@ -423,7 +423,7 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
 	 */
-	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden,
+	private static void exportAllTime(AllTimePvm read, boolean priced,
 		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (!priced)
@@ -436,14 +436,9 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel.showMessage(AllTimePvm.TITLE, NO_RECORDS, false);
 			return;
 		}
-		exporter.share(read.without(hidden), message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+		exporter.share(read, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
 			trackerPanel::showNotice);
 	}
-
-	/**
-	 * A hidden setting: the sections left off the Wrapped and all-time cards, by name.
-	 */
-	private static final String WRAPPED_HIDDEN_KEY = "wrappedHidden";
 	/**
 	 * A hidden setting: the ids of the bosses that don't open the panel when their area is entered; unset when every
 	 * boss does.
@@ -462,18 +457,6 @@ public class BossTripTrackerPlugin extends Plugin
 				return;
 			}
 			clientThread.invokeLater(() -> tracker.deleteTrip(tripId));
-		}
-
-		@Override
-		public void showMoreHistory()
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(tracker::showMoreHistory);
 		}
 
 		@Override
@@ -644,11 +627,10 @@ public class BossTripTrackerPlugin extends Plugin
 			ShareCardExporter exporter = shareCardExporter;
 			boolean year = period.isYear();
 			boolean showName = config.shareShowName();
-			Set<WrappedSection> hidden = wrappedHidden();
 			clientThread.invokeLater(() ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
-				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, trackerPanel, exporter));
 			});
 		}
 
@@ -664,34 +646,12 @@ public class BossTripTrackerPlugin extends Plugin
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
-			Set<WrappedSection> hidden = wrappedHidden();
 			clientThread.invokeLater(() ->
 			{
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
-				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, trackerPanel, exporter));
 			});
-		}
-
-		@Override
-		public Set<WrappedSection> wrappedHidden()
-		{
-			return WrappedSection.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY));
-		}
-
-		@Override
-		public void setWrappedHidden(Set<WrappedSection> hidden)
-		{
-			// Nothing to save when the choice is the one a card starts with
-			String saved = WrappedSection.save(hidden);
-			if (saved.isEmpty())
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, saved);
-			}
 		}
 
 		@Override

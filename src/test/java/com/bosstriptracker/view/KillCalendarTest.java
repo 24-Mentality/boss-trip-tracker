@@ -29,6 +29,5 @@ public class KillCalendarTest
 		// Sunday 4 October: that week began on Monday 28 September, and October has no kills yet
 		assertEquals(7, KillCalendar.totals(KILLS, LocalDate.of(2026, 10, 4)).getWeek());
 		assertEquals(0, KillCalendar.totals(KILLS, LocalDate.of(2026, 10, 4)).getMonth());
-		assertEquals("Thu 8 Oct 2026", KillCalendar.dayName(THU));
 	}
 }

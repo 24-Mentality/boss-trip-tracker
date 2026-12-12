@@ -28,18 +28,9 @@ public class LifetimeView
 	long netProfit;
 	Long averageKillMs;
 	/**
-	 * All loot valued at today's GE prices; null unless enabled in config.
-	 */
-	Long lootValueToday;
-	/**
 	 * Net profit of completed trips, oldest first.
 	 */
 	List<Long> netPerTrip;
-	/**
-	 * Completed trips' day, kills and net, oldest first, matching {@link #netPerTrip}.
-	 */
-	@Builder.Default
-	List<TripPoint> tripPoints = Collections.emptyList();
 	/**
 	 * Tracked kills per calendar day (only kills this plugin saw have a date).
 	 */
@@ -87,18 +78,4 @@ public class LifetimeView
 	 */
 	@Builder.Default
 	InsightsView insights = InsightsView.EMPTY;
-
-	/**
-	 * One completed trip on the profit chart.
-	 */
-	@Value
-	public static class TripPoint
-	{
-		/**
-		 * The day the trip ended.
-		 */
-		LocalDate day;
-		int kills;
-		long net;
-	}
 }

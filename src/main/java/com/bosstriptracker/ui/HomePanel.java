@@ -92,7 +92,6 @@ class HomePanel extends JPanel
 	private final JButton wrappedYear = new CardButton();
 	private final JButton wrappedMonth = new CardButton();
 	private final JButton wrappedAllTime = new CardButton();
-	private final JButton wrappedCustomise = new CardButton();
 	/**
 	 * What the lists were last built from: rebuilding them loses a hovered tooltip.
 	 */
@@ -106,7 +105,6 @@ class HomePanel extends JPanel
 	 */
 	private YearMonth chosenMonth;
 	private List<YearMonth> months = Collections.emptyList();
-	private CardCustomizer customizer;
 
 	/**
 	 * @param icons      where icons come from; null to draw none
@@ -301,7 +299,6 @@ class HomePanel extends JPanel
 		buttons.setOpaque(false);
 		buttons.setAlignmentX(LEFT_ALIGNMENT);
 		wrappedAllTime.setText("All-time");
-		wrappedCustomise.setText("Customize");
 		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
 		wrappedMonth.addActionListener(e ->
 		{
@@ -326,10 +323,8 @@ class HomePanel extends JPanel
 			}
 		});
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
-		wrappedCustomise.addActionListener(e -> customiseWrapped());
 		wrappedAllTime.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.4")));
-		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the three cards and what goes on them."));
-		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
+		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime})
 		{
 			buttons.add(button);
 		}
@@ -1452,31 +1447,5 @@ class HomePanel extends JPanel
 		spacer.setAlignmentX(LEFT_ALIGNMENT);
 		spacer.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
 		return spacer;
-	}
-
-	/**
-	 * Opens the window where the cards' shape and sections are chosen.
-	 */
-	private void customiseWrapped()
-	{
-		if (customizer != null && customizer.isDisplayable())
-		{
-			customizer.toFront();
-			return;
-		}
-		customizer = new CardCustomizer(this, actions);
-		customizer.setVisible(true);
-	}
-
-	/**
-	 * Closes the Customize window, if it is open: when the plugin is switched off.
-	 */
-	void shutDown()
-	{
-		if (customizer != null)
-		{
-			customizer.dispose();
-			customizer = null;
-		}
 	}
 }

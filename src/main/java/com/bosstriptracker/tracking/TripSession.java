@@ -93,7 +93,6 @@ class TripSession
 	/**
 	 * What loot and costs are valued at where they are shown or exported; the saved history keeps recorded prices.
 	 */
-	PriceBasis priceBasis = PriceBasis.RECORDED;
 	Valuation valuation = Valuation.RECORDED;
 
 	/**

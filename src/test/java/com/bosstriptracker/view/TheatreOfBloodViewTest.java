@@ -77,15 +77,15 @@ public class TheatreOfBloodViewTest
 	@Test
 	public void entryRaidsAreLeftOutOfLuck()
 	{
-		DrynessView dryness = builder.lifetime(boss, history, null, null, false, 0).getDryness();
+		DrynessView dryness = builder.lifetime(boss, history, null, null, 0).getDryness();
 
 		assertEquals(2, dryness.getLuckKills());
 		assertEquals(2 / 9.1 / 4, dryness.getExpectedUniques(), DELTA);
 		assertEquals(2, dryness.getKillsSinceUnique());
 		assertEquals(Integer.valueOf(6), dryness.getCurrentKc());
 		// The Normal chip shows Normal raids only; profit-wise every raid is listed under All
-		assertEquals(3, builder.lifetime(boss, history, null, null, false, 0).getTrips());
-		assertEquals(2, builder.lifetime(boss, history, TheatreOfBloodBoss.NORMAL, null, false, 0).getTrips());
+		assertEquals(3, builder.lifetime(boss, history, null, null, 0).getTrips());
+		assertEquals(2, builder.lifetime(boss, history, TheatreOfBloodBoss.NORMAL, null, 0).getTrips());
 	}
 
 	@Test
@@ -94,14 +94,14 @@ public class TheatreOfBloodViewTest
 		// The Loot Tracker's shared record, counted by Chat Commands: 6 Normal and 2 Hard raids
 		AllTimeCounts counts = new AllTimeCounts(8, 8, 1, 2, ImmutableMap.of(ItemID.GHRAZI_RAPIER, 1),
 			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6, TheatreOfBloodBoss.HARD, 2));
-		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, false, 0).getDryness().getAllTime();
+		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
 		assertEquals(8, allTime.getLootKills());
 		assertEquals(6 / 9.1 / 4 + 2 / 7.7 / 4, allTime.getExpectedUniques(), DELTA);
 		assertEquals(1, allTime.getUniquesReceived());
 
 		// "Typical team size for past raids" set to 2
 		builder.setPastTeamSize(2);
-		allTime = builder.lifetime(boss, history, null, counts, false, 0).getDryness().getAllTime();
+		allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
 		assertEquals(6 / 9.1 / 2 + 2 / 7.7 / 2, allTime.getExpectedUniques(), DELTA);
 	}
 
@@ -113,7 +113,7 @@ public class TheatreOfBloodViewTest
 		history.getTrips().forEach(trip -> trip.getKills().forEach(kill -> kill.setPartySize(2)));
 		AllTimeCounts counts = new AllTimeCounts(6, 6, 1, 10_000, ImmutableMap.of(),
 			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6));
-		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, false, 0).getDryness().getAllTime();
+		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
 		assertEquals(4 / 9.1 / 4 + 2 / 9.1 / 2, allTime.getExpectedUniques(), DELTA);
 		// The exact odds use the same chances
 		assertEquals(ImmutableMap.of(1 / 9.1 / 4, 4, 1 / 9.1 / 2, 2), allTime.getUniqueChances());
@@ -127,14 +127,14 @@ public class TheatreOfBloodViewTest
 			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6));
 		history.setGameDryStreak(2);
 		history.setGameDryStreakKc(6);
-		DrynessView dryness = builder.lifetime(boss, history, null, counts, false, 0).getDryness();
+		DrynessView dryness = builder.lifetime(boss, history, null, counts, 0).getDryness();
 		assertTrue(dryness.isSinceFromGameCount());
 		assertFalse(dryness.isSinceFromEnteredKc());
 		assertEquals(2, dryness.getKillsSinceUnique());
 
 		// A kill count you entered wins over the game's count
 		history.setLastUniqueKc(5);
-		dryness = builder.lifetime(boss, history, null, counts, false, 0).getDryness();
+		dryness = builder.lifetime(boss, history, null, counts, 0).getDryness();
 		assertFalse(dryness.isSinceFromGameCount());
 		assertEquals(1, dryness.getKillsSinceUnique());
 	}
@@ -143,20 +143,20 @@ public class TheatreOfBloodViewTest
 	public void teamDryStreakCountsEveryRaidSinceAnyonesPurple()
 	{
 		// Without the game's count: the 3 raids tracked, Entry included
-		DrynessView dryness = builder.lifetime(boss, history, TheatreOfBloodBoss.NORMAL, null, false, 0).getDryness();
+		DrynessView dryness = builder.lifetime(boss, history, TheatreOfBloodBoss.NORMAL, null, 0).getDryness();
 		assertEquals(Integer.valueOf(3), dryness.getTeamDryStreak());
 		assertFalse(dryness.isTeamDryStreakFromGame());
 
 		// "You have completed 7 raids since you've seen any purple." in the vault of the second raid: 7, plus one since
 		history.setGameTeamDryStreak(7);
 		history.setGameTeamDryStreakAt(2_000L);
-		dryness = builder.lifetime(boss, history, null, null, false, 0).getDryness();
+		dryness = builder.lifetime(boss, history, null, null, 0).getDryness();
 		assertEquals(Integer.valueOf(8), dryness.getTeamDryStreak());
 		assertTrue(dryness.isTeamDryStreakFromGame());
 
 		// A teammate's purple in the last raid resets it, though your own dry streak goes on
 		history.getTrips().get(2).getKills().get(0).getTeamUniques().add(ItemID.SCYTHE_OF_VITUR_UNCHARGED);
-		dryness = builder.lifetime(boss, history, null, null, false, 0).getDryness();
+		dryness = builder.lifetime(boss, history, null, null, 0).getDryness();
 		assertEquals(Integer.valueOf(0), dryness.getTeamDryStreak());
 		assertEquals(2, dryness.getKillsSinceUnique());
 	}

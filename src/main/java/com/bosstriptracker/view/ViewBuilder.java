@@ -44,9 +44,8 @@ public class ViewBuilder
 	 */
 	private final Map<String, Integer> bossPastTeamSizes = new HashMap<>();
 	private final Map<String, Set<Integer>> uniqueIds = new HashMap<>();
-	private PriceBasis priceBasis = PriceBasis.RECORDED;
-	private long priceEpoch;
-	private Valuation valuation = Valuation.RECORDED;
+	private long priceEpoch = -1;
+	private Valuation valuation;
 
 	public void setRuneIds(Set<Integer> runeIds)
 	{
@@ -54,21 +53,17 @@ public class ViewBuilder
 	}
 
 	/**
-	 * What loot and costs are valued at in every view built from here on.
+	 * Loot and costs at today's GE prices, read again every ten minutes.
 	 *
-	 * @param basis      a settled basis (not Automatic)
 	 * @param priceEpoch changes when today's prices should be read again
 	 */
-	public void setPriceBasis(PriceBasis basis, long priceEpoch)
+	public void setPriceEpoch(long priceEpoch)
 	{
-		if (basis == priceBasis && priceEpoch == this.priceEpoch)
+		if (priceEpoch != this.priceEpoch)
 		{
-			return;
+			this.priceEpoch = priceEpoch;
+			valuation = Valuations.today(prices);
 		}
-		priceBasis = basis;
-		this.priceEpoch = priceEpoch;
-		valuation = basis == PriceBasis.TODAY ? Valuations.today(prices)
-			: basis == PriceBasis.HIGH_ALCH ? Valuations.highAlch(prices::alchPrice) : Valuation.RECORDED;
 	}
 
 	/**
@@ -76,6 +71,10 @@ public class ViewBuilder
 	 */
 	public Valuation getValuation()
 	{
+		if (valuation == null)
+		{
+			valuation = Valuations.today(prices);
+		}
 		return valuation;
 	}
 
@@ -84,7 +83,7 @@ public class ViewBuilder
 	 */
 	private long lootPriceNow(int itemId)
 	{
-		return valuation.loot(new ItemEntry(itemId, 1, prices.price(itemId)));
+		return getValuation().loot(new ItemEntry(itemId, 1, prices.price(itemId)));
 	}
 
 	public void setPastTeamSize(int pastTeamSize)
@@ -169,7 +168,7 @@ public class ViewBuilder
 	 */
 	public Trip shown(BossDefinition boss, Trip saved)
 	{
-		return Valuations.reprice(saved, valuation);
+		return Valuations.reprice(saved, getValuation());
 	}
 
 	/**
@@ -193,7 +192,7 @@ public class ViewBuilder
 
 	public TripView trip(BossDefinition boss, Trip saved)
 	{
-		Trip trip = Valuations.reprice(saved, valuation);
+		Trip trip = Valuations.reprice(saved, getValuation());
 		List<ItemEntry> loot = new ArrayList<>();
 		boolean pet = false;
 		for (Kill kill : trip.getKills())
@@ -291,7 +290,7 @@ public class ViewBuilder
 	 * @param now current time, for the running segment of an open trip
 	 */
 	public LifetimeView lifetime(BossDefinition boss, BossHistory history, String variant, AllTimeCounts allTime,
-		boolean includeTodayValue, long now)
+		long now)
 	{
 		List<Trip> trips = filtered(history, variant);
 		LifetimeTotals totals = new LifetimeTotals(zone);
@@ -308,7 +307,7 @@ public class ViewBuilder
 			}
 		}
 		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
-		return lifetime(boss, history, totals, dryness, allTime, includeTodayValue)
+		return lifetime(boss, history, totals, dryness, allTime)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
 			.build();
@@ -324,17 +323,17 @@ public class ViewBuilder
 	 *                       polished or repriced, settings behind the luck numbers change)
 	 */
 	public LifetimeView lifetime(BossDefinition boss, BossHistory history, String variant, AllTimeCounts allTime,
-		boolean includeTodayValue, long now, Trip openTrip, long historyVersion)
+		long now, Trip openTrip, long historyVersion)
 	{
 		boolean sameHistory = cache.boss == boss && cache.history == history && Objects.equals(cache.variant, variant)
 			&& cache.historyVersion == historyVersion && cache.pastTeamSize == pastTeamSize(boss) && cache.openTrip == openTrip
-			&& cache.valuation == valuation;
+			&& cache.valuation == getValuation();
 		if (!sameHistory)
 		{
 			cache.boss = boss;
 			cache.history = history;
 			cache.variant = variant;
-			cache.valuation = valuation;
+			cache.valuation = getValuation();
 			cache.historyVersion = historyVersion;
 			cache.pastTeamSize = pastTeamSize(boss);
 			cache.openTrip = openTrip;
@@ -372,7 +371,7 @@ public class ViewBuilder
 			cache.allTime = allTime;
 			cache.openKills = openKills;
 		}
-		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
+		return lifetime(boss, history, totals, cache.dryness, allTime).toBuilder()
 			.insights(cache.insights)
 			.build();
 	}
@@ -409,21 +408,8 @@ public class ViewBuilder
 	}
 
 	private LifetimeView lifetime(BossDefinition boss, BossHistory history, LifetimeTotals totals, DrynessView dryness,
-		AllTimeCounts allTime, boolean includeTodayValue)
+		AllTimeCounts allTime)
 	{
-		Long today = null;
-		if (includeTodayValue)
-		{
-			long value = 0;
-			for (ItemTotals.Line line : totals.lootItems.lines())
-			{
-				if (!line.first.isPending())
-				{
-					value += line.quantity * prices.price(line.first.getItemId());
-				}
-			}
-			today = value;
-		}
 
 		List<String> choices = new ArrayList<>();
 		for (LootChoice choice : boss.getLootChoices())
@@ -445,9 +431,7 @@ public class ViewBuilder
 			.deathCost(totals.deathCost)
 			.netProfit(totals.loot - totals.supplies - totals.dropped - totals.deathCost)
 			.averageKillMs(totals.averageKillMs())
-			.lootValueToday(today)
 			.netPerTrip(new ArrayList<>(totals.netPerTrip))
-			.tripPoints(new ArrayList<>(totals.tripPoints))
 			.killsByDay(Collections.unmodifiableMap(new TreeMap<>(totals.killsByDay)))
 			.dryness(dryness)
 			.polish(polish(boss, history))

@@ -724,8 +724,7 @@ public abstract class BossDefinition
 	 * @param pastTrips     this boss's saved trips (the Doom averages its common loot over your claimed runs)
 	 * @return the outlook, or null for a boss without runs at stake
 	 */
-	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown, java.util.function.IntToLongFunction price,
-		List<Trip> pastTrips)
+	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown)
 	{
 		return null;
 	}

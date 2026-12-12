@@ -48,11 +48,6 @@ public interface PanelActions
 
 	void deleteTrip(String tripId);
 
-	/**
-	 * Shows the next page of older trips in History.
-	 */
-	void showMoreHistory();
-
 	void clearHistory();
 
 	void exportCsv();
@@ -76,13 +71,6 @@ public interface PanelActions
 	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.
 	 */
 	void shareAllTime();
-
-	/**
-	 * @return the sections left off the Wrapped and all-time cards
-	 */
-	java.util.Set<com.bosstriptracker.view.WrappedSection> wrappedHidden();
-
-	void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden);
 
 	/**
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.

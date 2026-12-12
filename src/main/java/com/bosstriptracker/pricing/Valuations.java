@@ -37,37 +37,6 @@ public final class Valuations
 	}
 
 	/**
-	 * Loot at its high alchemy value, for accounts that can't sell it; costs stay at the recorded Grand Exchange
-	 * price, since nobody alchs a brew they are about to drink.
-	 *
-	 * @param alchPrice an item's high alchemy value; 0 for one that can't be alched
-	 */
-	public static Valuation highAlch(IntToLongFunction alchPrice)
-	{
-		return new Valuation()
-		{
-			@Override
-			public long loot(ItemEntry entry)
-			{
-				if (entry.isPending())
-				{
-					return 0;
-				}
-				// Coins are worth themselves; anything else what the spell gives
-				long each = entry.getItemId() == ItemID.COINS ? 1
-					: entry.getItemId() == ItemID.PLATINUM ? 1_000 : Math.max(0, alchPrice.applyAsLong(entry.getItemId()));
-				return entry.getQuantity() * each;
-			}
-
-			@Override
-			public long cost(ItemEntry entry)
-			{
-				return entry.totalValue();
-			}
-		};
-	}
-
-	/**
 	 * A trip as the views should show it under a valuation: a copy whose lines carry the valuation's price instead
 	 * of the recorded one, so everything that adds a trip up needs no change. The saved trip is never touched.
 	 *

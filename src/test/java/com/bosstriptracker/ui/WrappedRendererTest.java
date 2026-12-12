@@ -86,7 +86,7 @@ public class WrappedRendererTest
 		assertEquals(drawn(renderer, none, id -> null).getHeight(), drawn(renderer, ordinary, id -> null).getHeight());
 		assertTrue(withStreak > drawn(renderer, ordinary, id -> null).getHeight());
 
-		Wrapped bare = rare.without(java.util.EnumSet.allOf(com.bosstriptracker.view.WrappedSection.class));
+		Wrapped bare = bare(rare);
 		assertTrue(bare.getLootByBoss().isEmpty());
 		assertTrue(drawn(renderer, bare, id -> null).getHeight() < withStreak / 3);
 		assertEquals(0, renderer.getTruncations());
@@ -149,7 +149,7 @@ public class WrappedRendererTest
 		BufferedImage heavy = renderer.render(full().toBuilder().facts(everyFact()).build(),
 			WrappedRendererTest::placeholderIcon, id -> null);
 		assertEquals(WIDE, heavy.getWidth());
-		Wrapped bare = full().without(EnumSet.allOf(WrappedSection.class)).toBuilder().recordLoot(0).recordKills(0).build();
+		Wrapped bare = bare(full()).toBuilder().recordLoot(0).recordKills(0).build();
 		assertEquals(WIDE, renderer.render(bare, id -> null, id -> null).getWidth());
 		assertEquals(WIDE, renderer.render(full().toBuilder().year(true).title("2026 Wrapped").build(),
 			WrappedRendererTest::placeholderIcon, id -> null).getWidth());
@@ -257,7 +257,7 @@ public class WrappedRendererTest
 		BufferedImage list = renderer.render(card, WrappedRendererTest::placeholderIcon, id -> null);
 		ImageIO.write(list, "PNG", new File("build/wrapped-tiles-preview.png"));
 		assertEquals(0, renderer.getTruncations());
-		BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)),
+		BufferedImage noStrip = renderer.render(card.toBuilder().biggestDrop(null).build(),
 			WrappedRendererTest::placeholderIcon, id -> null);
 		assertTrue(noStrip.getHeight() < list.getHeight());
 
@@ -385,5 +385,14 @@ public class WrappedRendererTest
 		g.fillOval(4, 4, 26, 24);
 		g.dispose();
 		return icon;
+	}
+
+	/**
+	 * The card with every section and highlight left off: the header and totals alone.
+	 */
+	private static Wrapped bare(Wrapped card)
+	{
+		return card.toBuilder().lootByBoss(Collections.emptyList()).facts(Collections.emptyList()).bestBoss(null).bestTrip(null)
+			.biggestDrop(null).mostDeaths(null).driest(null).topDrops(Collections.emptyList()).pets(Collections.emptyList()).build();
 	}
 }

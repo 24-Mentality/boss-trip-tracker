@@ -451,52 +451,6 @@ public class Wrapped
 	}
 
 	/**
-	 * @return this card without the sections left off
-	 */
-	public Wrapped without(Set<WrappedSection> hidden)
-	{
-		WrappedBuilder card = toBuilder();
-		if (hidden.contains(WrappedSection.LOOT_BY_BOSS))
-		{
-			card.lootByBoss(Collections.emptyList());
-		}
-		List<Fact> kept = new ArrayList<>();
-		for (Fact fact : facts)
-		{
-			if (!hidden.contains(fact.getSection()))
-			{
-				kept.add(fact);
-			}
-		}
-		card.facts(kept);
-		if (hidden.contains(WrappedSection.BEST_BOSS))
-		{
-			card.bestBoss(null);
-		}
-		if (hidden.contains(WrappedSection.BEST_TRIP))
-		{
-			card.bestTrip(null);
-		}
-		if (hidden.contains(WrappedSection.BIGGEST_DROP))
-		{
-			card.biggestDrop(null);
-		}
-		if (hidden.contains(WrappedSection.MOST_DEATHS))
-		{
-			card.mostDeaths(null);
-		}
-		if (hidden.contains(WrappedSection.DRIEST_STREAK))
-		{
-			card.driest(null);
-		}
-		if (hidden.contains(WrappedSection.UNIQUES))
-		{
-			card.topDrops(Collections.emptyList()).pets(Collections.emptyList());
-		}
-		return card.build();
-	}
-
-	/**
 	 * @param sources   every boss with its trips
 	 * @param itemNames an item's name, for the biggest drop; may return null
 	 * @return the card, or null when the period has fewer finished trips than it needs

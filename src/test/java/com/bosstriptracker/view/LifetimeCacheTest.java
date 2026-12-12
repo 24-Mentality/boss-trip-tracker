@@ -110,8 +110,8 @@ public class LifetimeCacheTest
 		// The open trip ends
 		open.setEndedAt(NOW);
 		version++;
-		assertEquals(builder.lifetime(boss, history, null, null, true, NOW),
-			builder.lifetime(boss, history, null, null, true, NOW, null, version));
+		assertEquals(builder.lifetime(boss, history, null, null, NOW),
+			builder.lifetime(boss, history, null, null, NOW, null, version));
 	}
 
 	@Test
@@ -127,8 +127,8 @@ public class LifetimeCacheTest
 
 	private void assertSame()
 	{
-		LifetimeView full = builder.lifetime(boss, history, null, null, true, NOW);
-		LifetimeView cached = builder.lifetime(boss, history, null, null, true, NOW, open, version);
+		LifetimeView full = builder.lifetime(boss, history, null, null, NOW);
+		LifetimeView cached = builder.lifetime(boss, history, null, null, NOW, open, version);
 		assertEquals(full, cached);
 	}
 }

@@ -37,7 +37,6 @@ class LifetimePanel extends JPanel
 	private final StatCell gpPerHour = new StatCell("Net GP/hr", true);
 	private final StatCell deaths = new StatCell("Deaths", false);
 	private final JLabel details = new JLabel();
-	private final JLabel todayValue = new JLabel();
 	private final JLabel trackedNote = new JLabel();
 	private final JLabel allTimeNote = new JLabel();
 	private final JPanel lootHolder = holder();
@@ -94,7 +93,7 @@ class LifetimePanel extends JPanel
 
 		JPanel footer = new JPanel(new GridLayout(0, 1, 0, 0));
 		footer.setOpaque(false);
-		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details, todayValue})
+		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details})
 		{
 			label.setFont(FontManager.getRunescapeSmallFont());
 			label.setForeground(UiFormat.MUTED_TEXT);
@@ -249,13 +248,6 @@ class LifetimePanel extends JPanel
 		details.setText(view.getChoiceSummary().isEmpty() ? pets
 			: view.getChoiceSummary() + (pets.isEmpty() ? "" : " · " + pets));
 
-		Long today = view.getLootValueToday();
-		todayValue.setVisible(today != null);
-		if (today != null)
-		{
-			todayValue.setText("Loot at today's prices: " + UiFormat.gp(today));
-			todayValue.setToolTipText(UiFormat.fullGp(today));
-		}
 
 		updateLoot();
 		updateSupplies();

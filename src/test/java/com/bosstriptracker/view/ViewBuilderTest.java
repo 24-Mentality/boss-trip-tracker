@@ -74,7 +74,7 @@ public class ViewBuilderTest
 	@Test
 	public void lifetimeTotals()
 	{
-		LifetimeView view = builder.lifetime(boss, history, null, null, false, 1_790_030_000_000L);
+		LifetimeView view = builder.lifetime(boss, history, null, null, 1_790_030_000_000L);
 
 		assertEquals(3, view.getTrips());
 		assertEquals(5, view.getKills());
@@ -88,7 +88,7 @@ public class ViewBuilderTest
 	@Test
 	public void luckFromTrackedOpenStomachKills()
 	{
-		DrynessView dryness = builder.lifetime(boss, history, null, null, false, 0).getDryness();
+		DrynessView dryness = builder.lifetime(boss, history, null, null, 0).getDryness();
 
 		assertEquals(4, dryness.getLuckKills());
 		assertEquals(1, dryness.getUniquesReceived());
@@ -121,19 +121,19 @@ public class ViewBuilderTest
 	public void enteredKcOnlyCountsWhenNewerThanTheTrackedUnique()
 	{
 		history.setLastUniqueKc(2500);
-		DrynessView older = builder.lifetime(boss, history, null, null, false, 0).getDryness();
+		DrynessView older = builder.lifetime(boss, history, null, null, 0).getDryness();
 		assertEquals(3, older.getKillsSinceUnique());
 		assertFalse(older.isSinceFromEnteredKc());
 		assertEquals(Integer.valueOf(2500), older.getEnteredLastUniqueKc());
 
 		history.setLastUniqueKc(2603);
-		DrynessView newer = builder.lifetime(boss, history, null, null, false, 0).getDryness();
+		DrynessView newer = builder.lifetime(boss, history, null, null, 0).getDryness();
 		// 2604 and 2605
 		assertEquals(2, newer.getKillsSinceUnique());
 		// Tracked fang at 2601, entered unique at 2603
 		assertEquals(2, newer.getLongestDryStreak());
 		history.setLastUniqueKc(2500);
-		assertEquals(101, builder.lifetime(boss, history, null, null, false, 0).getDryness().getLongestDryStreak());
+		assertEquals(101, builder.lifetime(boss, history, null, null, 0).getDryness().getLongestDryStreak());
 		assertTrue(newer.isSinceFromEnteredKc());
 		assertEquals(Integer.valueOf(2603), newer.getLastUniqueKc());
 	}
@@ -143,7 +143,7 @@ public class ViewBuilderTest
 	{
 		AllTimeCounts counts = new AllTimeCounts(2630, 2636, 1_785_447_588_633L, 0,
 			ImmutableMap.of(ItemID.ELDER_VENATOR_FANG, 6, ItemID.CRIMSON_KISTEN, 5));
-		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, false, 0).getDryness().getAllTime();
+		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
 
 		assertEquals(2630, allTime.getLootKills());
 		assertEquals(Integer.valueOf(2636), allTime.getKillCount());
@@ -163,7 +163,7 @@ public class ViewBuilderTest
 		// Take the tracked fang away: no unique tracked, none in the Loot Tracker, no KC entered
 		history.getTrips().get(0).getKills().get(0).getLoot().clear();
 		AllTimeCounts none = new AllTimeCounts(2630, 2700, 1_785_447_588_633L, 0, ImmutableMap.<Integer, Integer>of());
-		DrynessView dryness = builder.lifetime(boss, history, null, none, false, 0).getDryness();
+		DrynessView dryness = builder.lifetime(boss, history, null, none, 0).getDryness();
 		assertTrue(dryness.isSinceWholeKillCount());
 		assertEquals(2700, dryness.getKillsSinceUnique());
 		assertEquals(2700, dryness.getLongestDryStreak());
@@ -171,18 +171,18 @@ public class ViewBuilderTest
 
 		// A unique in the Loot Tracker's record: back to counting from tracking
 		AllTimeCounts one = new AllTimeCounts(2630, 2700, 1_785_447_588_633L, 0, ImmutableMap.of(ItemID.CRIMSON_KISTEN, 1));
-		dryness = builder.lifetime(boss, history, null, one, false, 0).getDryness();
+		dryness = builder.lifetime(boss, history, null, one, 0).getDryness();
 		assertFalse(dryness.isSinceWholeKillCount());
 		assertEquals(4, dryness.getKillsSinceUnique());
 
 		// A last-unique KC entered by hand takes over too
 		history.setLastUniqueKc(2600);
-		dryness = builder.lifetime(boss, history, null, none, false, 0).getDryness();
+		dryness = builder.lifetime(boss, history, null, none, 0).getDryness();
 		assertFalse(dryness.isSinceWholeKillCount());
 
 		// Without all-time records there's no kill count to use
 		history.setLastUniqueKc(null);
-		dryness = builder.lifetime(boss, history, null, null, false, 0).getDryness();
+		dryness = builder.lifetime(boss, history, null, null, 0).getDryness();
 		assertFalse(dryness.isSinceWholeKillCount());
 		assertEquals(4, dryness.getKillsSinceUnique());
 	}
@@ -193,7 +193,7 @@ public class ViewBuilderTest
 		// Saved before the fixture's first kill: the fang at 2601 and all four Open-stomach kills are newer
 		AllTimeCounts before = new AllTimeCounts(2630, 2600, 1_785_447_588_633L, 1_790_000_000_000L,
 			ImmutableMap.of(ItemID.ELDER_VENATOR_FANG, 6, ItemID.CRIMSON_KISTEN, 5));
-		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, before, false, 0).getDryness().getAllTime();
+		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, before, 0).getDryness().getAllTime();
 		assertEquals(2630 + 4, allTime.getLootKills());
 		assertEquals(7, allTime.getUniques().get(0).getReceived());
 		assertEquals(12, allTime.getUniquesReceived());
@@ -204,7 +204,7 @@ public class ViewBuilderTest
 		// Saved after the fang: only the Open-stomach kills at 2604 and 2605 are newer, no uniques among them
 		AllTimeCounts after = new AllTimeCounts(2634, 2605, 1_785_447_588_633L, 1_790_002_000_000L,
 			ImmutableMap.of(ItemID.ELDER_VENATOR_FANG, 7, ItemID.CRIMSON_KISTEN, 5));
-		allTime = builder.lifetime(boss, history, null, after, false, 0).getDryness().getAllTime();
+		allTime = builder.lifetime(boss, history, null, after, 0).getDryness().getAllTime();
 		assertEquals(2634 + 2, allTime.getLootKills());
 		assertEquals(7, allTime.getUniques().get(0).getReceived());
 	}
