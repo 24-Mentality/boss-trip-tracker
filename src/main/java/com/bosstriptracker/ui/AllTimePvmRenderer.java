@@ -1,16 +1,14 @@
 package com.bosstriptracker.ui;
 
-import lombok.*;
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.time.*;
-import java.time.format.*;
 import java.util.*;
 import java.util.function.*;
-import net.runelite.client.ui.*;
+import java.util.stream.*;
 
 /**
  * Draws an {@link AllTimePvm} card in the side panel's style, two columns like the Wrapped card: its sections 300
@@ -46,14 +44,8 @@ final class AllTimePvmRenderer extends CardRenderer
 		{
 			ids.add(header.getIconItemId());
 		}
-		for (AllTimePvm.Boss boss : card.getTopLoot())
-		{
-			ids.add(boss.getIconItemId());
-		}
-		for (AllTimePvm.DropLine drop : card.getBiggestDrops())
-		{
-			ids.add(drop.getItemId());
-		}
+		card.getTopLoot().forEach(boss -> ids.add(boss.getIconItemId()));
+		card.getBiggestDrops().forEach(drop -> ids.add(drop.getItemId()));
 		if (card.getTopDrop() != null)
 		{
 			ids.add(card.getTopDrop().getItemId());
@@ -74,10 +66,7 @@ final class AllTimePvmRenderer extends CardRenderer
 		{
 			ids.add(header.getIconSpriteId());
 		}
-		for (AllTimePvm.Boss boss : card.getTopLoot())
-		{
-			ids.add(boss.getIconSpriteId());
-		}
+		card.getTopLoot().forEach(boss -> ids.add(boss.getIconSpriteId()));
 		ids.remove(0);
 		return ids;
 	}
@@ -100,12 +89,9 @@ final class AllTimePvmRenderer extends CardRenderer
 			List<Block> blocks = new ArrayList<>();
 			if (!card.getTopLoot().isEmpty())
 			{
-				List<BossRow> rows = new ArrayList<>();
-				for (AllTimePvm.Boss boss : card.getTopLoot())
-				{
-					rows.add(new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)));
-				}
-				blocks.add(bossRows("Top bosses by loot", rows, icons, sprites));
+				blocks.add(bossRows("Top bosses by loot", card.getTopLoot().stream()
+					.map(boss -> new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)))
+					.collect(Collectors.toList()), icons, sprites));
 			}
 			if (!card.getMostKilled().isEmpty())
 			{
@@ -114,25 +100,19 @@ final class AllTimePvmRenderer extends CardRenderer
 			// As on the Wrapped cards: the drops on the left, the highlights and pets on the right
 			if (!card.getBiggestDrops().isEmpty())
 			{
-				List<DropTiles.Tile> tiles = new ArrayList<>();
-				for (AllTimePvm.DropLine drop : card.getBiggestDrops())
-				{
-					tiles.add(new DropTiles.Tile(drop.getItemId(), drop.getCount(), drop.total(), drop.getItemName(), drop.getBossName()));
-				}
-				blocks.add(drops(measuring, tiles, icons));
+				blocks.add(drops(measuring, card.getBiggestDrops().stream()
+					.map(drop -> new DropTiles.Tile(drop.getItemId(), drop.getCount(), drop.total(), drop.getItemName(), drop.getBossName()))
+					.collect(Collectors.toList()), icons));
 			}
 			if (!card.getHighlights().isEmpty())
 			{
-				List<Highlight> lines = new ArrayList<>();
-				for (AllTimePvm.Highlight line : card.getHighlights())
-				{
-					lines.add(new Highlight(caption(line), line.getName() == null ? "Item" : line.getName(), value(line), color(line)));
-				}
-				blocks.add(highlights(lines));
+				blocks.add(highlights(card.getHighlights().stream()
+					.map(line -> new Highlight(caption(line), line.getName() == null ? "Item" : line.getName(), value(line), color(line)))
+					.collect(Collectors.toList())));
 			}
 			if (!card.getPets().isEmpty())
 			{
-				blocks.add(pets("Pets: " + number(card.getPets().size()), card.getPets(), PET_ROW, icons));
+				blocks.add(pets("Pets: " + UiFormat.number(card.getPets().size()), card.getPets(), PET_ROW, icons));
 			}
 			return blocks;
 		}, best == null ? null : new Strip(best.getItemId(), TOP_DROP_CAPTION, best.getItemName(), topDropDetail(best),
@@ -164,43 +144,32 @@ final class AllTimePvmRenderer extends CardRenderer
 		AllTimePvm.Boss boss = headerBoss(card);
 		content.picture = boss == null ? null : CardPaint.bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId());
 		content.title = CardPaint.TITLE_PREFIX + AllTimePvm.TITLE;
-		content.name = card.getPlayerName() != null ? card.getPlayerName() : CardPaint.BRAND;
-		content.named = card.getPlayerName() != null;
-		boolean tasks = card.getCombatTasks() > 0;
-		boolean slots = card.getLogSlots() > 0;
-		List<String> captions = new ArrayList<>();
-		List<String> values = new ArrayList<>();
-		List<Color> colors = new ArrayList<>();
-		if (!tasks && !slots)
+		content.player(card.getPlayerName());
+		// With the game's own counts, when it has sent them, the pets go with the short figures in one row and the
+		// long ones in the other; without them, the pets end the second row
+		boolean game = card.getCombatTasks() > 0 || card.getLogSlots() > 0;
+		String pets = UiFormat.number(card.getPets().size());
+		content.add("Boss kills", UiFormat.number(card.getKills()), null);
+		content.add("Bosses", UiFormat.number(card.getBosses()), null);
+		if (game)
 		{
-			total(captions, values, colors, "Boss kills", number(card.getKills()), null);
-			total(captions, values, colors, "Bosses", number(card.getBosses()), null);
-			content.firstRow = captions.size();
-			total(captions, values, colors, "All loot", UiFormat.gp(card.getLoot()), UiFormat.profitColor(card.getLoot()));
-			total(captions, values, colors, "Kills with loot", number(card.getLootKills()), null);
-			total(captions, values, colors, "Pets", number(card.getPets().size()), null);
+			content.add("Pets", pets, null);
 		}
-		else
+		if (card.getCombatTasks() > 0)
 		{
-			// The game's own counts, when it has sent them: the short figures in one row, the long ones in the other
-			total(captions, values, colors, "Boss kills", number(card.getKills()), null);
-			total(captions, values, colors, "Bosses", number(card.getBosses()), null);
-			total(captions, values, colors, "Pets", number(card.getPets().size()), null);
-			if (tasks)
-			{
-				total(captions, values, colors, "Combat tasks", number(card.getCombatTasks()), null);
-			}
-			content.firstRow = captions.size();
-			total(captions, values, colors, "All loot", UiFormat.gp(card.getLoot()), UiFormat.profitColor(card.getLoot()));
-			total(captions, values, colors, "Kills with loot", number(card.getLootKills()), null);
-			if (slots)
-			{
-				total(captions, values, colors, "Log slots", logSlots(card.getLogSlots(), card.getLogSlotsMax()), null);
-			}
+			content.add("Combat tasks", UiFormat.number(card.getCombatTasks()), null);
 		}
-		content.captions = captions.toArray(new String[0]);
-		content.values = values.toArray(new String[0]);
-		content.colors = colors.toArray(new Color[0]);
+		content.firstRow = content.captions.size();
+		content.add("All loot", UiFormat.gp(card.getLoot()), UiFormat.profitColor(card.getLoot()));
+		content.add("Kills with loot", UiFormat.number(card.getLootKills()), null);
+		if (!game)
+		{
+			content.add("Pets", pets, null);
+		}
+		if (card.getLogSlots() > 0)
+		{
+			content.add("Log slots", logSlots(card.getLogSlots(), card.getLogSlotsMax()), null);
+		}
 		return content;
 	}
 
@@ -227,11 +196,9 @@ final class AllTimePvmRenderer extends CardRenderer
 		switch (line.getKind())
 		{
 			case LUCKIEST:
-				return String.format(Locale.ROOT, "Luckiest boss · %,d %s, %.1f expected", line.getAmount(),
-					line.getAmount() == 1 ? "unique" : "uniques", line.getExpected());
 			case DRIEST:
-				return String.format(Locale.ROOT, "Driest boss · %,d %s, %.1f expected", line.getAmount(),
-					line.getAmount() == 1 ? "unique" : "uniques", line.getExpected());
+				return String.format(Locale.ROOT, "%s boss · %,d %s, %.1f expected", lucky(line) ? "Luckiest" : "Driest",
+					line.getAmount(), line.getAmount() == 1 ? "unique" : "uniques", line.getExpected());
 			case LOOT_PER_KILL:
 				return "Most loot per kill";
 			default:
@@ -247,14 +214,18 @@ final class AllTimePvmRenderer extends CardRenderer
 		switch (line.getKind())
 		{
 			case LUCKIEST:
-				return String.format(Locale.ROOT, "Top %d%%", Math.max(1, Math.round(line.getTail() * 100)));
 			case DRIEST:
-				return String.format(Locale.ROOT, "Driest %d%%", Math.max(1, Math.round(line.getTail() * 100)));
+				return (lucky(line) ? "Top " : "Driest ") + UiFormat.tailPercent(line.getTail()) + "%";
 			case LOOT_PER_KILL:
 				return UiFormat.gp(line.getAmount());
 			default:
-				return "x" + number(line.getAmount());
+				return "x" + UiFormat.number(line.getAmount());
 		}
+	}
+
+	private static boolean lucky(AllTimePvm.Highlight line)
+	{
+		return line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST;
 	}
 
 	static Color color(AllTimePvm.Highlight line)
@@ -278,8 +249,8 @@ final class AllTimePvmRenderer extends CardRenderer
 	 */
 	static String detail(AllTimePvm.Boss boss)
 	{
-		String kills = number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills");
-		return kills + (partial(boss) ? " (" + number(boss.getLootKills()) + " with loot)" : "") + " · "
+		String kills = UiFormat.number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills");
+		return kills + (partial(boss) ? " (" + UiFormat.number(boss.getLootKills()) + " with loot)" : "") + " · "
 			+ UiFormat.gp(boss.lootPerKill()) + " per kill";
 	}
 
@@ -290,7 +261,7 @@ final class AllTimePvmRenderer extends CardRenderer
 		int row = y + 22;
 		for (AllTimePvm.Boss boss : card.getMostKilled())
 		{
-			String kills = number(boss.kills());
+			String kills = UiFormat.number(boss.kills());
 			int killsWidth = CardPaint.width(g, bold, kills) + 6;
 			String best = boss.getPersonalBest() == null ? "" : "PB " + time(boss.getPersonalBest());
 			int bestWidth = best.isEmpty() ? 0 : CardPaint.width(g, small, best) + 6;
@@ -312,14 +283,7 @@ final class AllTimePvmRenderer extends CardRenderer
 	 */
 	static String topDropDetail(AllTimePvm.DropLine drop)
 	{
-		return drop.getBossName() + (drop.getCount() > 1 ? String.format(Locale.ROOT, " · x%,d received", drop.getCount()) : "");
-	}
-
-	private static void total(List<String> captions, List<String> values, List<Color> colors, String caption, String value, Color color)
-	{
-		captions.add(caption);
-		values.add(value);
-		colors.add(color);
+		return drop.getBossName() + (drop.getCount() > 1 ? " · x" + UiFormat.number(drop.getCount()) + " received" : "");
 	}
 
 	/**
@@ -327,12 +291,7 @@ final class AllTimePvmRenderer extends CardRenderer
 	 */
 	static String logSlots(int filled, int max)
 	{
-		return max > 0 ? number(filled) + "/" + number(max) : number(filled);
-	}
-
-	private static String number(long n)
-	{
-		return String.format(Locale.ROOT, "%,d", n);
+		return max > 0 ? UiFormat.number(filled) + "/" + UiFormat.number(max) : UiFormat.number(filled);
 	}
 
 	/**

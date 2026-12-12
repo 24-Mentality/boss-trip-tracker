@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import java.util.List;
 import java.awt.*;
+import java.awt.image.*;
 import java.util.*;
 import java.util.function.*;
 import net.runelite.client.ui.*;
@@ -45,6 +46,21 @@ final class CardPaint
 				g.fillRect(pad + column * pitch, top + used, sectionWidth, layout.getHeight() - used);
 			}
 		}
+	}
+
+	/**
+	 * Starts drawing on an image made at a whole-number scale, filled with the card's background. Pixel fonts and item
+	 * sprites look right unsmoothed at such a scale.
+	 */
+	static Graphics2D canvas(BufferedImage image, int scale, Color background)
+	{
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+		g.scale(scale, scale);
+		g.setColor(background);
+		g.fillRect(0, 0, image.getWidth() / scale, image.getHeight() / scale);
+		return g;
 	}
 
 	static void icon(Graphics2D g, Image icon, int x, int y, int w, int h)
