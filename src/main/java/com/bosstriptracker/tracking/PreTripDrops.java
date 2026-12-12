@@ -87,9 +87,4 @@ final class PreTripDrops
 	{
 		drops.clear();
 	}
-
-	boolean isEmpty()
-	{
-		return drops.isEmpty();
-	}
 }

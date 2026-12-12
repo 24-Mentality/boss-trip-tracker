@@ -117,7 +117,6 @@ class ChargeCounter
 	}
 
 	@Value
-	@AllArgsConstructor
 	static class Gear
 	{
 		static final Gear NONE = new Gear(-1, -1, -1, -1);
@@ -126,11 +125,6 @@ class ChargeCounter
 		int shield;
 		int amulet;
 		int cape;
-
-		Gear(int weapon, int shield, int amulet)
-		{
-			this(weapon, shield, amulet, -1);
-		}
 	}
 
 	private static class TickEvents
@@ -260,13 +254,7 @@ class ChargeCounter
 
 	/**
 	 * Evaluates every tick up to and including {@code lastCompleteTick}.
-	 */
-	void process(int lastCompleteTick, Listener listener)
-	{
-		process(lastCompleteTick, listener, null);
-	}
-
-	/**
+	 *
 	 * @param weaponHit gets a weapon's item id (as worn) once for each tick in which the player's hits landed with
 	 *                  it: the weapon worn at their last animation before that tick, else the one worn in it. A
 	 *                  thrall's hits look like the player's own and count for the weapon in use. May be null.

@@ -47,15 +47,6 @@ public final class ChatPatterns
 	}
 
 	/**
-	 * @return the kill count if this is the kill-count message for the given boss, otherwise null
-	 */
-	public static Integer killCount(String message, String bossName)
-	{
-		KillCount kc = killCount(message);
-		return kc == null || !kc.getName().equalsIgnoreCase(bossName) ? null : kc.getCount();
-	}
-
-	/**
 	 * @return the boss name and kill count of a kill-count message, or null if it isn't one
 	 */
 	public static KillCount killCount(String message)
