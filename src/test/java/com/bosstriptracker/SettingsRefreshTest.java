@@ -9,7 +9,7 @@ public class SettingsRefreshTest
 	@Test
 	public void settingsThatChangeTheNumbersRefreshThePanel()
 	{
-		assertTrue(BossTripTrackerPlugin.refreshesView("tobPastTeamSize"));
+		assertTrue(BossTripTrackerPlugin.refreshesView("nexPastTeamSize"));
 		assertTrue(BossTripTrackerPlugin.refreshesView("showCurrentValue"));
 		assertTrue(BossTripTrackerPlugin.refreshesView("idlePauseSeconds"));
 	}

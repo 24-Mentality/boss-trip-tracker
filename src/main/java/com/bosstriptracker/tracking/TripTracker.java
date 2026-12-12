@@ -2386,7 +2386,6 @@ public class TripTracker
 	{
 		lastPushAt = System.currentTimeMillis();
 		BossDefinition boss = s.selectedBoss;
-		viewBuilder.setPastTeamSize(config.tobPastTeamSize());
 		viewBuilder.setPastTeamSize(NexBoss.ID, config.nexPastTeamSize());
 		viewBuilder.setTagFilter(s.selectedTag);
 		Valuation valuation = priceBasis();
