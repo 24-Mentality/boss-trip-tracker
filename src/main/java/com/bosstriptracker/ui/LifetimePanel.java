@@ -48,13 +48,11 @@ class LifetimePanel extends JPanel
 	private final DropChancesCard dropChances;
 	private final InfoCard eggCard = new InfoCard("Eggs popped");
 	private final InfoCard polishCard = new InfoCard("Polish results");
-	private final InfoCard onRateCard = new InfoCard("Net GP/hr on rate");
 	private final InfoCard recordsCard = new InfoCard("Records");
 	private final InfoCard deathsCard = new InfoCard("Cost of dying");
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
 	private InsightsView shownInsights;
-	private OnRateView shownOnRate;
 	private final JButton exportCsvButton = new JButton("Export CSV...");
 	private final JButton exportJsonButton = new JButton("Export JSON...");
 	private final JButton importJsonButton = new JButton("Import JSON...");
@@ -127,7 +125,7 @@ class LifetimePanel extends JPanel
 			add(infoCard);
 		}
 
-		for (InfoCard infoCard : new InfoCard[]{onRateCard, recordsCard, deathsCard})
+		for (InfoCard infoCard : new InfoCard[]{recordsCard, deathsCard})
 		{
 			add(spacer());
 			add(infoCard);
@@ -442,12 +440,6 @@ class LifetimePanel extends JPanel
 	private void updateInsights(LifetimeView view, Words words)
 	{
 		InsightsView insights = view.getInsights();
-		onRateCard.setVisible(view.getOnRate() != null && view.getTrips() > 0);
-		if (view.getOnRate() != null && !view.getOnRate().equals(shownOnRate))
-		{
-			shownOnRate = view.getOnRate();
-			onRateCard.setRows(InsightRows.onRate(shownOnRate, words));
-		}
 		if (insights == shownInsights)
 		{
 			return;

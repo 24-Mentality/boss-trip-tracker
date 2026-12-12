@@ -94,45 +94,6 @@ final class InsightRows
 	}
 
 	/**
-	 * GP per hour with average luck, beside what the same trips actually made.
-	 */
-	static List<String[]> onRate(OnRateView rate, Words words)
-	{
-		List<String[]> rows = new ArrayList<>();
-		if (rate.getMissing() == OnRateView.Missing.NO_RATES)
-		{
-			rows.add(new String[]{"No rates yet", Texts.get("InsightRows.5")});
-			return rows;
-		}
-		if (rate.getMissing() != null)
-		{
-			rows.add(new String[]{"Shows after " + rate.getUnitsNeeded() + " " + words.units() + " and an hour",
-				"So far: " + String.format(Locale.ROOT, "%,d", rate.getUnits()) + " over " + WrappedRenderer.hours(rate.getActiveMs())
-					+ " of fighting. Fewer says more about luck than about the boss."});
-			return rows;
-		}
-		String basis = rate.isHighAlch() ? "with loot at high alchemy value and supplies at the prices recorded" : "at today's prices";
-		rows.add(new String[]{UiFormat.pair("On rate", UiFormat.gp(rate.getOnRatePerHour()) + "/hr", UiFormat.profitColor(rate.getOnRatePerHour())),
-			"What this boss pays you per hour of fighting with average luck, " + basis + ": per " + words.getUnit() + ", "
-				+ UiFormat.fullGp(rate.getCommonPerKill()) + " of ordinary loot as you've had it, plus "
-				+ UiFormat.fullGp(rate.getDropsPerKill()) + " for the uniques and tertiaries at their drop rates (for the kind"
-				+ " of " + words.units() + " you did lately), less " + UiFormat.fullGp(rate.getCostPerKill())
-				+ " of supplies and death costs; times " + String.format(Locale.ROOT, "%.1f", rate.getKillsPerHour()) + " "
-				+ words.units() + " an hour." + (!rate.isUntradeable() ? "" : rate.isHighAlch()
-				? " Drops that can't be alched count as 0." : " Drops that can't be traded count as 0.")});
-		rows.add(new String[]{UiFormat.pair("Range", UiFormat.gp(rate.getLowPerHour()) + " to " + UiFormat.gp(rate.getHighPerHour())),
-			"How sure the ordinary loot is after " + String.format(Locale.ROOT, "%,d", rate.getUnits()) + " " + words.units()
-				+ Texts.get("InsightRows.6")});
-		long luck = rate.getActualPerHour() - rate.getOnRatePerHour();
-		rows.add(new String[]{UiFormat.pair("Actual", UiFormat.gp(rate.getActualPerHour()) + "/hr", UiFormat.profitColor(rate.getActualPerHour())),
-			rate.isHighAlch() ? "What the same trips made per hour, valued the same way."
-				: Texts.get("InsightRows.7")});
-		rows.add(new String[]{UiFormat.pair("Luck so far", (luck >= 0 ? "+" : "") + UiFormat.gp(luck) + "/hr", UiFormat.profitColor(luck)),
-			Texts.get("InsightRows.8")});
-		return rows;
-	}
-
-	/**
 	 * Width a setup's name may take on its card.
 	 */
 	static final int SETUP_NAME_WIDTH = 190;

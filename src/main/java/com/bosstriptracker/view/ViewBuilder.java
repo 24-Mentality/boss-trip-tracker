@@ -316,7 +316,6 @@ public class ViewBuilder
 		LifetimeTotals totals = new LifetimeTotals(zone);
 		List<Trip> finished = new ArrayList<>();
 		// For the drop-rate figures a split changes nothing: your share of the team's chance is already in the rates
-		List<Trip> rated = new ArrayList<>();
 		// Every trip: the Lifetime tab has no tag filter; History's month chart alone follows History's tag
 		for (Trip saved : trips)
 		{
@@ -325,14 +324,12 @@ public class ViewBuilder
 			if (!trip.isOpen())
 			{
 				finished.add(trip);
-				rated.add(Valuations.reprice(saved, valuation));
 			}
 		}
 		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime, includeTodayValue)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
-			.onRate(onRate(boss, rated))
 			.build();
 	}
 
@@ -362,7 +359,6 @@ public class ViewBuilder
 			cache.openTrip = openTrip;
 			cache.closed = new LifetimeTotals(zone);
 			List<Trip> finished = new ArrayList<>();
-			List<Trip> rated = new ArrayList<>();
 			for (Trip trip : filtered(history, variant))
 			{
 				if (trip != openTrip)
@@ -372,12 +368,10 @@ public class ViewBuilder
 					if (!valued.isOpen())
 					{
 						finished.add(valued);
-						rated.add(Valuations.reprice(trip, valuation));
 					}
 				}
 			}
 			cache.insights = Insights.of(finished, zone);
-			cache.onRate = onRate(boss, rated);
 			cache.finished = finished;
 			cache.dryness = null;
 		}
@@ -399,19 +393,7 @@ public class ViewBuilder
 		}
 		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
 			.insights(cache.insights)
-			.onRate(cache.onRate)
 			.build();
-	}
-
-	/**
-	 * GP per hour at the drop rates: at high alchemy values when that is how loot is valued, else at today's prices
-	 * whatever the trips are shown at, so that prices moving don't read as luck.
-	 */
-	private OnRateView onRate(BossDefinition boss, List<Trip> finished)
-	{
-		boolean alch = priceBasis == PriceBasis.HIGH_ALCH;
-		return OnRateView.of(boss, finished, alch ? Valuation.RECORDED : Valuations.today(prices),
-			alch ? this::lootPriceNow : prices::price, alch);
 	}
 
 	/**
@@ -1215,7 +1197,6 @@ public class ViewBuilder
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
 		Valuation valuation;
-		OnRateView onRate;
 		List<Trip> finished = Collections.emptyList();
 		DrynessView dryness;
 		AllTimeCounts allTime;
