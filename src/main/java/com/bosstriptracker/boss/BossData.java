@@ -5,8 +5,10 @@ import java.util.*;
 import lombok.*;
 
 /**
- * One boss as data: everything that isn't a mechanic of its own. A boss made only of this is a {@link TableBoss};
- * bosses with mechanics (a corpse choice, polishing, raid messages) add them as overrides.
+ * One boss as data: everything that isn't a mechanic of its own. A boss made only of this is a plain
+ * {@link BossDefinition}; bosses with mechanics (a corpse choice, polishing, raid messages) add them as overrides.
+ * Texts and regions are in text.properties under the boss's id (see {@link BossDefinition#text}); the icon is the
+ * pet's.
  */
 @Value
 @Builder
@@ -15,19 +17,17 @@ public class BossData
 	String id;
 	String displayName;
 	/**
-	 * Item shown as the boss's icon (usually its pet).
-	 */
-	int iconItemId;
-	/**
 	 * Built from game logs and the OSRS Wiki but not yet checked through a whole trip in game: marked "beta" in the
 	 * boss dropdown.
 	 */
-	@Builder.Default
-	boolean beta = false;
+	boolean beta;
 	/**
 	 * NPC whose name the game uses in kill-count messages and Loot Tracker events.
 	 */
 	int nameNpcId;
+	/**
+	 * The boss's NPCs (any of its forms); empty for just {@link #nameNpcId}.
+	 */
 	@Builder.Default
 	Set<Integer> bossNpcIds = ImmutableSet.of();
 	/**
@@ -42,16 +42,6 @@ public class BossData
 	@Builder.Default
 	Map<String, String> killNames = ImmutableMap.of();
 	/**
-	 * Template regions of the boss's area (instances included).
-	 */
-	@Builder.Default
-	Set<Integer> regions = ImmutableSet.of();
-	/**
-	 * Regions just outside, where a trip waits (paused) for a while after walking out.
-	 */
-	@Builder.Default
-	Set<Integer> waitingRegions = ImmutableSet.of();
-	/**
 	 * Several kills in an instance per trip, or one raid per trip.
 	 */
 	@Builder.Default
@@ -64,31 +54,27 @@ public class BossData
 	@Builder.Default
 	DropModel dropModel = DropModel.SUM_OF_UNIQUES;
 	/**
-	 * Where RuneLite keeps its all-time records for the boss.
+	 * Where RuneLite keeps its all-time records for the boss; empty for the Loot Tracker's and Chat Commands' keys
+	 * by the display name ("drops_NPC_Vorkath", "vorkath").
 	 */
 	@Builder.Default
 	List<AllTimeSource> allTimeSources = ImmutableList.of();
 	/**
-	 * Item to loot box category (the OSRS Wiki's drop table groups).
+	 * Item to loot box category (the OSRS Wiki's drop table groups). Uniques and the pet are filed under
+	 * {@link LootCategories#UNIQUES} unless listed.
 	 */
 	@Builder.Default
 	Map<Integer, String> lootCategories = ImmutableMap.of();
 	/**
-	 * "kill", or "raid" for a raid.
-	 */
-	@Builder.Default
-	String unitNoun = "kill";
-	/**
-	 * Where the fight is: "lair", "dream", "Theatre".
-	 */
-	@Builder.Default
-	String areaNoun = "area";
-	/**
-	 * Shown on the Trip tab before the first trip; null for the default.
-	 */
-	String emptyStateText;
-	/**
 	 * The third cell of the profit card; null for the uniques this trip.
 	 */
 	TripStat profitCell;
+	/**
+	 * See {@link BossDefinition#isLuckApproximate()}.
+	 */
+	boolean luckApproximate;
+	/**
+	 * See {@link BossDefinition#isGravestoneFeeEstimated()}.
+	 */
+	boolean gravestoneFeeEstimated;
 }

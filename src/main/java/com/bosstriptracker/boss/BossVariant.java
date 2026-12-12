@@ -6,6 +6,7 @@ import lombok.*;
  * A mode of a boss that is tracked separately in the variant chips (e.g. Theatre of Blood Hard).
  */
 @Value
+@AllArgsConstructor
 public class BossVariant
 {
 	/**
@@ -21,14 +22,6 @@ public class BossVariant
 	 * Whether its kills are recognised yet. Until then it has no chip, since there would be nothing behind it.
 	 */
 	boolean tracked;
-
-	public BossVariant(String id, String label, boolean beta, boolean tracked)
-	{
-		this.id = id;
-		this.label = label;
-		this.beta = beta;
-		this.tracked = tracked;
-	}
 
 	public BossVariant(String id, String label, boolean beta)
 	{

@@ -52,9 +52,10 @@ public class TfaMessagesTest
 	@Test
 	public void gravestonePayment()
 	{
-		assertEquals(Long.valueOf(125_000), TfaMessages.bankPayment(text("Payment has been taken from your bank: 125,000 x Coins")));
+		BossDefinition boss = new FracturedArchiveBoss();
+		assertEquals(Long.valueOf(125_000), boss.reclaimFee(text("Payment has been taken from your bank: 125,000 x Coins")));
 		// The Grand Exchange's version names no amount
-		assertNull(TfaMessages.bankPayment(text("Payment has been taken from your bank.")));
+		assertNull(boss.reclaimFee(text("Payment has been taken from your bank.")));
 	}
 
 	@Test

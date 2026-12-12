@@ -6,7 +6,7 @@ import lombok.*;
 
 /**
  * Parsers for the Fractured Archive's game messages. Input is a message without colour tags. The challenge, death,
- * wipe, abandon and bank payment texts are from the diagnostic raids of 2026-10-21 (16 raids, none completed). The
+ * wipe and abandon texts (and the gravestone's bank payment, read by {@link BossDefinition#reclaimFee}) are from the diagnostic raids of 2026-10-21 (16 raids, none completed). The
  * completion-count and total-time messages haven't been seen: they follow RuneLite's Chat Commands patterns
  * ("The Fractured Archive: Total completion time:" is in its personal-best regex) and are unverified.
  */
@@ -28,15 +28,6 @@ public final class TfaMessages
 	private static final Pattern OWN_DEATH = Pattern.compile("^You have died\\. Total deaths: [\\d,]+\\.?$");
 	public static final String WIPE = "You failed to survive the Fractured Archive.";
 	public static final String ABANDON = "You abandon the raid and leave the Fractured Archive.";
-	/**
-	 * "You enter the Archive..." (3 ticks before the Nexus loads).
-	 */
-	public static final String ENTER = "You enter the Archive...";
-	/**
-	 * The gravestone outside the Archive after a wipe: "Payment has been taken from your bank: 125,000 x Coins"
-	 * (after "Check" on the grave and Unlock).
-	 */
-	private static final Pattern BANK_PAYMENT = Pattern.compile("^Payment has been taken from your bank: ([\\d,]+) x Coins");
 	/**
 	 * Unverified: by RuneLite's Chat Commands pattern, "Your completed Fractured Archive count is: 1." (it keys the
 	 * count as "fractured archive"); "The" in front and "completion count" are accepted in case the game words it so.
@@ -105,15 +96,6 @@ public final class TfaMessages
 	public static boolean isAbandon(String text)
 	{
 		return ABANDON.equals(text);
-	}
-
-	/**
-	 * @return the coins taken from the bank for the gravestone, or null if the message isn't that payment
-	 */
-	public static Long bankPayment(String text)
-	{
-		Matcher m = BANK_PAYMENT.matcher(text);
-		return m.find() ? Long.valueOf(m.group(1).replace(",", "")) : null;
 	}
 
 	/**
