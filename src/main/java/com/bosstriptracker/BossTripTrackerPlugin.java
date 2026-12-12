@@ -469,9 +469,8 @@ public class BossTripTrackerPlugin extends Plugin
 			+ " finished trips across your bosses.";
 	}
 
-	private static final String NO_PRICES = "RuneLite's prices haven't loaded yet, so the loot can't be valued. Try again in a moment.";
-	private static final String NO_RECORDS = "Log in first. The card is made from the boss kill counts and loot RuneLite's Chat"
-		+ " Commands and Loot Tracker plugins have saved for the account, and it has none yet.";
+	private static final String NO_PRICES = Texts.get("BossTripTrackerPlugin.1");
+	private static final String NO_RECORDS = Texts.get("BossTripTrackerPlugin.2");
 
 	/**
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.

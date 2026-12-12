@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -28,9 +29,7 @@ final class WrappedRenderer
 	/**
 	 * The same on every card, whether or not the Loot Tracker adds anything to it, so a year's card and a month's read alike.
 	 */
-	static final String RECORDS_NOTE = "All kills, All loot, Loot by boss and the drops also count what RuneLite's Loot Tracker"
-		+ " recorded outside this plugin's tracked trips, at today's prices, for bosses it only has loot from within this period."
-		+ " Everything else covers tracked trips only.";
+	static final String RECORDS_NOTE = Texts.get("WrappedRenderer.1");
 	private static final int BOSS_ROW = 30;
 	private static final int HIGHLIGHT_ROW = 36;
 	/**

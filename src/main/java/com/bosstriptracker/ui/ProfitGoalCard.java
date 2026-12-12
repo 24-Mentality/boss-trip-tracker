@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -55,8 +56,7 @@ class ProfitGoalCard extends JPanel
 			}
 		};
 		setLink.addMouseListener(set);
-		setLink.setToolTipText(UiFormat.tooltip("A GP amount, or an item to save for, counted from the net profit of"
-			+ " every boss's trips from now on."));
+		setLink.setToolTipText(UiFormat.tooltip(Texts.get("ProfitGoalCard.1")));
 		change.addMouseListener(set);
 		change.setToolTipText(UiFormat.tooltip("Change or remove the profit goal."));
 
@@ -101,7 +101,7 @@ class ProfitGoalCard extends JPanel
 		}
 		String help = UiFormat.tooltip((goal.getItemName() != null ? goal.getItemName() + " at today's price: "
 			: "Profit goal: ") + UiFormat.fullGp(goal.getTarget()) + ". Counted from " + UiFormat.dateTime(goal.getStartedAt())
-			+ ": the net profit (loot less supplies and death costs) of every boss's trips started since then, "
+			+ Texts.get("ProfitGoalCard.2")
 			+ UiFormat.fullGp(goal.getEarned()) + " so far.");
 		UiFormat.setToolTip(heading, help);
 		UiFormat.setToolTip(icon, help);
@@ -109,9 +109,7 @@ class ProfitGoalCard extends JPanel
 		UiFormat.setToolTip(progress, help);
 		UiFormat.setText(left, summary(goal));
 		left.setForeground(goal.isReached() ? UiFormat.PROFIT : UiFormat.MUTED_TEXT);
-		UiFormat.setToolTip(left, pace(goal) == null ? null : UiFormat.tooltip("About that many trips and hours of fighting, at your"
-			+ " tracked net profit per trip and per hour at " + goal.getBossName() + ", the boss last shown. Pick another in the"
-			+ " dropdown, then come back Home, to see it at that one's."));
+		UiFormat.setToolTip(left, pace(goal) == null ? null : UiFormat.tooltip(Texts.get("ProfitGoalCard.3") + goal.getBossName() + Texts.get("ProfitGoalCard.4")));
 	}
 
 	/**

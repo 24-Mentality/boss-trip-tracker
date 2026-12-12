@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import javax.swing.Timer;
 import com.bosstriptracker.boss.*;
@@ -155,7 +156,7 @@ public class TrackerPanel extends PluginPanel
 
 		readOnlyWarning.setFont(FontManager.getRunescapeSmallFont());
 		readOnlyWarning.setForeground(UiFormat.LOSS);
-		readOnlyWarning.setText("<html>History could not be loaded or is from a newer version. Changes will not be saved.</html>");
+		readOnlyWarning.setText(Texts.get("TrackerPanel.1"));
 		readOnlyWarning.setVisible(false);
 		readOnlyWarning.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
 		corruptWarning.setFont(FontManager.getRunescapeSmallFont());
@@ -165,8 +166,7 @@ public class TrackerPanel extends PluginPanel
 		corruptWarning.setAlignmentX(LEFT_ALIGNMENT);
 		unsavedWarning.setFont(FontManager.getRunescapeSmallFont());
 		unsavedWarning.setForeground(UiFormat.LOSS);
-		unsavedWarning.setText("<html>Your trip history couldn't be saved (is the disk full, or the plugin's data folder"
-			+ " read-only?). It's being tried again; nothing is lost while the client stays open.</html>");
+		unsavedWarning.setText(Texts.get("TrackerPanel.2"));
 		unsavedWarning.setVisible(false);
 		unsavedWarning.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
 		unsavedWarning.setAlignmentX(LEFT_ALIGNMENT);
@@ -177,8 +177,7 @@ public class TrackerPanel extends PluginPanel
 		header.setOpaque(false);
 		header.setBorder(BorderFactory.createEmptyBorder(6, 5, 0, 5));
 		shareButton.setDisabledIcon(new CameraIcon(UiFormat.MUTED_TEXT.darker()));
-		shareButton.setToolTipText("Share card: copies an image of this boss's stats to your clipboard, ready to paste"
-			+ " into Discord, and saves it to your screenshots folder, in Boss Trip Tracker under the boss's name");
+		shareButton.setToolTipText(Texts.get("TrackerPanel.3"));
 		shareButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		shareButton.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 2));
 		shareButton.setEnabled(false);
@@ -196,15 +195,12 @@ public class TrackerPanel extends PluginPanel
 		betaNote.setFont(FontManager.getRunescapeSmallFont());
 		betaNote.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		betaNote.setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
-		betaNote.setToolTipText("<html>This boss was built from game logs and the OSRS Wiki, but hasn't been checked through a"
-			+ " whole trip in game yet.<br>Its tracking and numbers may be off.</html>");
+		betaNote.setToolTipText(Texts.get("TrackerPanel.4"));
 		betaNote.setVisible(false);
 		valueNote.setFont(FontManager.getRunescapeSmallFont());
 		valueNote.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		valueNote.setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
-		valueNote.setToolTipText(UiFormat.tooltip("Set by Value items at in Configuration → Display (Automatic uses high"
-			+ " alchemy value on an ironman). With high alchemy, supplies and fees stay at the GE price recorded. Your"
-			+ " saved history keeps the recorded prices either way."));
+		valueNote.setToolTipText(UiFormat.tooltip(Texts.get("TrackerPanel.5")));
 		valueNote.setVisible(false);
 		JPanel notes = new JPanel(new BorderLayout());
 		notes.setOpaque(false);
@@ -418,8 +414,7 @@ public class TrackerPanel extends PluginPanel
 		unsavedWarning.setVisible(state.isUnsaved());
 		if (state.getCorruptBackup() != null)
 		{
-			corruptWarning.setText("<html>Part of your trip history couldn't be read. Everything readable was loaded; the"
-				+ " unreadable files are kept in the plugin's data folder: " + state.getCorruptBackup() + ".</html>");
+			corruptWarning.setText(Texts.get("TrackerPanel.6") + state.getCorruptBackup() + ".</html>");
 		}
 	}
 
@@ -470,8 +465,7 @@ public class TrackerPanel extends PluginPanel
 	{
 		ProfitGoalView goal = state == null ? null : state.getProfitGoal();
 		String current = goal == null ? "" : goal.getItemName() != null ? goal.getItemName() : String.valueOf(goal.getTarget());
-		Object answer = JOptionPane.showInputDialog(this, "A GP amount (250m, 1.5b) or the name of an item to save for.\n"
-				+ "It counts the net profit of every boss's trips from now on. Leave empty to remove the goal.",
+		Object answer = JOptionPane.showInputDialog(this, Texts.get("TrackerPanel.7"),
 			"Profit goal", JOptionPane.PLAIN_MESSAGE, null, null, current);
 		if (answer == null)
 		{
@@ -504,7 +498,7 @@ public class TrackerPanel extends PluginPanel
 		}
 		if (item == null || item.getPrice() <= 0)
 		{
-			showMessage("Profit goal", "Enter a GP amount like 250m, or the name of an item traded on the Grand Exchange.", true);
+			showMessage("Profit goal", Texts.get("TrackerPanel.8"), true);
 			return;
 		}
 		actions.setProfitGoal(0, item.getId());
@@ -528,9 +522,7 @@ public class TrackerPanel extends PluginPanel
 	private void promptSplit(TripView trip, PanelActions actions)
 	{
 		int current = trip.getSplitSize() > 0 ? trip.getSplitSize() : trip.getTeamSize();
-		Object answer = JOptionPane.showInputDialog(this, "Split this trip's uniques between how many people, you included?\n"
-				+ "Your uniques and your teammates' then count for your share of their value.\n"
-				+ "Leave empty (or 1) for no split. Split tracking is new: check its numbers against your own.",
+		Object answer = JOptionPane.showInputDialog(this, Texts.get("TrackerPanel.9"),
 			"Split uniques", JOptionPane.PLAIN_MESSAGE, null, null, current > 1 ? String.valueOf(current) : "");
 		if (answer == null)
 		{
@@ -576,9 +568,8 @@ public class TrackerPanel extends PluginPanel
 		}
 		List<Integer> ids = new java.util.ArrayList<>(uniques.keySet());
 		Object[] names = uniques.values().toArray();
-		Object answer = JOptionPane.showInputDialog(this, "Which unique did a teammate get on this trip?\n"
-				+ "Only the item is kept, at its price now, never whose it was."
-				+ (trip.getSplitSize() > 0 ? "" : "\nIt counts towards your profit once the trip is split (Split uniques...)."),
+		Object answer = JOptionPane.showInputDialog(this, Texts.get("TrackerPanel.10")
+				+ (trip.getSplitSize() > 0 ? "" : Texts.get("TrackerPanel.11")),
 			"Teammate's drop", JOptionPane.PLAIN_MESSAGE, null, names, names[0]);
 		if (answer != null)
 		{
@@ -805,8 +796,7 @@ public class TrackerPanel extends PluginPanel
 		JComboBox<String> item = new JComboBox<>(drops.stream().map(DrynessView.Drop::getName).toArray(String[]::new));
 		JSpinner count = new JSpinner(new SpinnerNumberModel(1, 1, 50, 1));
 		JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
-		form.add(new JLabel("<html>A unique a run's reward screen showed and a death took before you claimed was still"
-			+ " rolled, so luck counts it.<br>Tracked runs are counted on their own; add any from before tracking.<br><br>"
+		form.add(new JLabel(Texts.get("TrackerPanel.12")
 			+ (entered.length() == 0 ? "None entered yet." : "Entered: " + entered + ".") + "</html>"));
 		form.add(item);
 		form.add(count);
@@ -829,9 +819,7 @@ public class TrackerPanel extends PluginPanel
 		Integer entered = state == null || state.getLifetime() == null ? null
 			: state.getLifetime().getDryness().getEnteredLastUniqueKc();
 		Object input = JOptionPane.showInputDialog(this,
-			"At what " + boss.getDisplayName() + " kill count did you get your last unique?\n"
-				+ "Your dry streak counts from there unless the plugin tracks a newer unique.\n"
-				+ "Leave it empty to clear it.",
+			"At what " + boss.getDisplayName() + Texts.get("TrackerPanel.13"),
 			"Last unique", JOptionPane.QUESTION_MESSAGE, null, null, entered == null ? "" : String.valueOf(entered));
 		if (input == null)
 		{

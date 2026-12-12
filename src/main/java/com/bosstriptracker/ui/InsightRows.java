@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -51,7 +52,7 @@ final class InsightRows
 					help = "Supplies, items left behind and death costs, divided by the trip's " + words.units() + ".";
 					break;
 				case DEATHLESS:
-					help = "The most " + words.units() + " in a row without dying, across trips. This is the trip the run's last "
+					help = "The most " + words.units() + Texts.get("InsightRows.1")
 						+ words.getUnit() + " was on.";
 					break;
 				default:
@@ -81,15 +82,13 @@ final class InsightRows
 			UiFormat.fullGp(deaths.getFees()) + " in reclaim and gravestone fees and grave moves."});
 		rows.add(new String[]{UiFormat.pair("Failed attempts", (deaths.isAttemptEstimated() ? "about " : "")
 			+ UiFormat.gp(deaths.getAttemptSupplies())),
-			"Supplies used on the attempts that ended in a death, from the kill before it to the death."
-				+ (deaths.isAttemptEstimated() ? " Partly an estimate: for deaths from before this was recorded, the trip's"
-				+ " supplies by the share of its time the attempt took." : "")});
+			Texts.get("InsightRows.2")
+				+ (deaths.isAttemptEstimated() ? Texts.get("InsightRows.3") : "")});
 		if (deaths.getNetProfit() > 0)
 		{
 			double share = 100.0 * deaths.total() / (deaths.getNetProfit() + deaths.total());
 			rows.add(new String[]{UiFormat.pair("Of profit before deaths", String.format(Locale.ROOT, share < 10 ? "%.1f%%" : "%.0f%%", share)),
-				"Fees and failed attempts (" + UiFormat.fullGp(deaths.total()) + ") as a share of what the net profit would"
-					+ " have been without them."});
+				"Fees and failed attempts (" + UiFormat.fullGp(deaths.total()) + Texts.get("InsightRows.4")});
 		}
 		return rows;
 	}
@@ -102,8 +101,7 @@ final class InsightRows
 		List<String[]> rows = new ArrayList<>();
 		if (rate.getMissing() == OnRateView.Missing.NO_RATES)
 		{
-			rows.add(new String[]{"No rates yet", "This boss's drop rates aren't published, so there's nothing to hold your"
-				+ " loot against."});
+			rows.add(new String[]{"No rates yet", Texts.get("InsightRows.5")});
 			return rows;
 		}
 		if (rate.getMissing() != null)
@@ -124,14 +122,13 @@ final class InsightRows
 				? " Drops that can't be alched count as 0." : " Drops that can't be traded count as 0.")});
 		rows.add(new String[]{UiFormat.pair("Range", UiFormat.gp(rate.getLowPerHour()) + " to " + UiFormat.gp(rate.getHighPerHour())),
 			"How sure the ordinary loot is after " + String.format(Locale.ROOT, "%,d", rate.getUnits()) + " " + words.units()
-				+ ": 95 times in 100 the true figure is in this range. It narrows as you track more."});
+				+ Texts.get("InsightRows.6")});
 		long luck = rate.getActualPerHour() - rate.getOnRatePerHour();
 		rows.add(new String[]{UiFormat.pair("Actual", UiFormat.gp(rate.getActualPerHour()) + "/hr", UiFormat.profitColor(rate.getActualPerHour())),
 			rate.isHighAlch() ? "What the same trips made per hour, valued the same way."
-				: "What the same trips made per hour, also at today's prices (so it can differ from the GP/hr above when that"
-				+ " uses the prices recorded then)."});
+				: Texts.get("InsightRows.7")});
 		rows.add(new String[]{UiFormat.pair("Luck so far", (luck >= 0 ? "+" : "") + UiFormat.gp(luck) + "/hr", UiFormat.profitColor(luck)),
-			"Actual less on rate: what your drops have added or cost you per hour compared with average luck."});
+			Texts.get("InsightRows.8")});
 		return rows;
 	}
 

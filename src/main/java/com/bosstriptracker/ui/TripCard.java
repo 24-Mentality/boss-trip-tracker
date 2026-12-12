@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.view.*;
@@ -67,9 +68,8 @@ class TripCard extends JPanel
 		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0)
 		{
 			below.add(note(deathLine(trip), UiFormat.LOSS,
-				"What dying on this trip cost: the fees paid, and the supplies used on the attempts that ended in a death"
-					+ (trip.isDeathAttemptEstimated() ? " (an estimate for deaths from before this was recorded: the"
-					+ " trip's supplies by the share of its time those attempts took)." : ".")));
+				Texts.get("TripCard.1")
+					+ (trip.isDeathAttemptEstimated() ? Texts.get("TripCard.2") : ".")));
 		}
 		if (trip.getSplitSize() > 0)
 		{
@@ -79,8 +79,7 @@ class TripCard extends JPanel
 					+ UiFormat.fullGp(trip.getSplitGiven()) + " goes to the team) and your teammates' "
 					+ trip.getTeamDrops().size() + (trip.getTeamDrops().size() == 1 ? " unique pays" : " uniques pay") + " you "
 					+ UiFormat.fullGp(trip.getSplitFromTeam()) + (trip.getTeamDrops().isEmpty() ? "" : " ("
-					+ String.join(", ", trip.getTeamDrops()) + ")") + ". Common loot is yours as it dropped, and luck isn't"
-					+ " affected. Right-click the trip to change the split or add a teammate's drop."));
+					+ String.join(", ", trip.getTeamDrops()) + ")") + Texts.get("TripCard.3")));
 		}
 		if (!records.isEmpty())
 		{

@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
@@ -19,12 +20,7 @@ import net.runelite.client.util.*;
  */
 class DropChancesCard extends JPanel
 {
-	private static final String HELP = "<html><b>Expected:</b> how many of each drop the rate predicts for your kills so"
-		+ " far. The number is the whole drops and the bar the part after it: 1.62 expected shows 1 and a bar 62%% full."
-		+ " Every kill has the same chance, however long you've gone without.<br><br>"
-		+ "<b>Received:</b> each bar shows how many drops you are ahead of (green, to the right) or behind (red, to the"
-		+ " left) that prediction, and the number is how many you have actually received.<br><br>"
-		+ "%s All-time numbers come from RuneLite's Loot Tracker when it has a record for this account.</html>";
+	private static final String HELP = Texts.get("DropChancesCard.1");
 
 	/**
 	 * The Received tab is shown; saved in the settings.
@@ -195,7 +191,7 @@ class DropChancesCard extends JPanel
 				: String.format(Locale.ROOT, "%.2f", chance.getExpected()) + " expected at this rate from " + basis)
 				+ (i == petRow && eggPetExpected > 0 ? String.format(Locale.ROOT, " plus eggs popped (%.3f)", eggPetExpected) : "")
 				+ "."
-				+ (i == petRow && allTime != null ? " The Loot Tracker doesn't record pets, so pets are the ones this plugin saw." : "")
+				+ (i == petRow && allTime != null ? Texts.get("DropChancesCard.2") : "")
 				+ extras.get(i);
 			row.panel.setToolTipText(UiFormat.tooltip(help));
 			row.bar.setToolTipText(UiFormat.tooltip(help));

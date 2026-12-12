@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -102,7 +103,7 @@ public final class TheatreOfBloodBoss extends TableBoss
 		.build();
 
 	private static final TripStat PURPLES_STAT = new TripStat("Purples",
-		"Purples this raid: yours / the team's (yours included). The team's come from the game's broadcast.",
+		Texts.get("TheatreOfBloodBoss.1"),
 		trip -> countMine(trip) + " / " + countTeam(trip));
 	private static final List<AllTimeSource> ALL_TIME = ImmutableList.of(
 		new AllTimeSource("drops_EVENT_Theatre of Blood", null, null,
@@ -180,8 +181,7 @@ public final class TheatreOfBloodBoss extends TableBoss
 	@Override
 	public String getLuckNote()
 	{
-		return "Your chance per raid is the team's purple chance divided by the team size, which assumes equal"
-			+ " contribution and no deaths. Entry Mode raids have no purples.";
+		return Texts.get("TheatreOfBloodBoss.2");
 	}
 
 	@Override
@@ -314,7 +314,7 @@ public final class TheatreOfBloodBoss extends TableBoss
 	@Override
 	public String getPetRateNote()
 	{
-		return "1/650 (Normal) to 1/500 (Hard), lower with weaker personal performance";
+		return Texts.get("TheatreOfBloodBoss.3");
 	}
 
 	@Override

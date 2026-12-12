@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -113,7 +114,7 @@ public final class NexBoss extends TableBoss
 		.lootCategories(LOOT_CATEGORIES)
 		.areaNoun("chamber")
 		.emptyStateText("No trips yet. Fight Nex to start one.")
-		.profitCell(new TripStat("MVP", "Kills where the game named you the fight's MVP, out of this trip's kills.",
+		.profitCell(new TripStat("MVP", Texts.get("NexBoss.1"),
 			trip -> mvpKills(trip.getKills()) + " / " + trip.getKills().size()))
 		.build();
 
@@ -207,9 +208,7 @@ public final class NexBoss extends TableBoss
 	@Override
 	public String getLuckNote()
 	{
-		return "Your chance per kill is the team's (1/43 for any unique) times your share of that kill's loot, which the"
-			+ " game splits by contribution as it does the uniques (the MVP's extra share included). Kills without a share"
-			+ " use the team size, as if everyone did the same. The pet is taken as shared the same way.";
+		return Texts.get("NexBoss.2");
 	}
 
 	@Override

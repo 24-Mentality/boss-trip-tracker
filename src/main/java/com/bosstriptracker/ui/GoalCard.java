@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -81,12 +82,9 @@ class GoalCard extends JPanel
 
 		setButton.addActionListener(e -> onSetGoal.run());
 		pauseButton.addActionListener(e -> onPause.run());
-		pauseButton.setToolTipText(UiFormat.tooltip("Stop the trip and goal clocks now, before the automatic idle pause."
-			+ " Kills, loot and supplies still count. Resumes when you press it again or attack the boss. The clocks only"
-			+ " run in the lair while you're fighting."));
+		pauseButton.setToolTipText(UiFormat.tooltip(Texts.get("GoalCard.1")));
 		resetButton.addActionListener(e -> onReset.run());
-		resetButton.setToolTipText(UiFormat.tooltip("Count the goal's kills again, from now or from one of your recent"
-			+ " trips."));
+		resetButton.setToolTipText(UiFormat.tooltip(Texts.get("GoalCard.2")));
 		buttons.setOpaque(false);
 
 		progressRow.setOpaque(false);
@@ -134,8 +132,7 @@ class GoalCard extends JPanel
 		{
 			words = newWords;
 			pauseButton.setToolTipText(UiFormat.tooltip("Stop the trip and goal clocks now, before the automatic idle"
-				+ " pause. " + words.unitsTitle() + ", loot and supplies still count. Resumes when you press it again or"
-				+ " attack the boss. The clocks only run in the " + words.getArea() + " while you're fighting."));
+				+ " pause. " + words.unitsTitle() + Texts.get("GoalCard.3") + words.getArea() + " while you're fighting."));
 			resetButton.setToolTipText(UiFormat.tooltip("Count the goal's " + words.units() + " again, from now or from"
 				+ " one of your recent trips."));
 			setButton.setText(empty ? "Set " + words.getUnit() + " goal" : "Set goal");

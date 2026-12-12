@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
@@ -106,8 +107,7 @@ class LuckOverviewCard extends JPanel
 		setKcLink.setFont(FontManager.getRunescapeSmallFont());
 		setKcLink.setForeground(ColorScheme.BRAND_ORANGE);
 		setKcLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		setKcLink.setToolTipText(UiFormat.tooltip("Your dry streak counts from when you installed the plugin until it"
-			+ " knows the kill count of your last unique. Click to enter it."));
+		setKcLink.setToolTipText(UiFormat.tooltip(Texts.get("LuckOverviewCard.1")));
 		setKcLink.addMouseListener(clickTo(onSetLastUniqueKc));
 		setKcLink.setVisible(false);
 		// The Last Unique row opens the same prompt, to change or clear it
@@ -117,9 +117,7 @@ class LuckOverviewCard extends JPanel
 		lostLink.setFont(FontManager.getRunescapeSmallFont());
 		lostLink.setForeground(ColorScheme.BRAND_ORANGE);
 		lostLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		lostLink.setToolTipText(UiFormat.tooltip("A unique the run's reward screen showed, lost to a death before you"
-			+ " claimed, was still rolled, so luck counts it. The plugin counts those on tracked runs itself; click to"
-			+ " enter any from before tracking."));
+		lostLink.setToolTipText(UiFormat.tooltip(Texts.get("LuckOverviewCard.2")));
 		lostLink.addMouseListener(clickTo(onLostUniques));
 		lostLink.setVisible(false);
 
@@ -239,8 +237,7 @@ class LuckOverviewCard extends JPanel
 			? (logReadAt != null
 			? "From RuneLite's Loot Tracker record and your Collection Log (read " + UiFormat.date(logReadAt) + "): "
 			+ words.count(luck.getBasisKills()) + ". Open the log at this boss again to refresh it."
-			: "From RuneLite's Loot Tracker record: " + words.count(luck.getBasisKills()) + ". The Loot Tracker forgets"
-			+ " a boss a year after its last drop; open the Collection Log at this boss to add what it has lost.")
+			: "From RuneLite's Loot Tracker record: " + words.count(luck.getBasisKills()) + Texts.get("LuckOverviewCard.3"))
 			: String.format(Locale.ROOT, "From the %,d %s this plugin has tracked.", luck.getBasisKills(), boss.getLuckKillsName())
 			+ " Open the Collection Log at this boss for your all-time uniques."));
 
@@ -256,19 +253,15 @@ class LuckOverviewCard extends JPanel
 		lostLink.setVisible(boss.isRunAtStake());
 		set(since, "Dry streak", number(dryness.getKillsSinceUnique()), null,
 			(dryness.isSinceWholeKillCount()
-				? "You haven't had a unique yet (RuneLite's Loot Tracker has none either), so this is your whole kill count"
+				? Texts.get("LuckOverviewCard.4")
 				: dryness.isSinceFromGameCount()
 				? "From the game's own dry streak count, which also counts Entry Mode raids"
 				: words.unitsTitle() + " since your last unique" + (dryness.isSinceFromEnteredKc() && dryness.getLastUniqueKc() != null
 				? String.format(Locale.ROOT, " (KC %,d, as you entered it)", dryness.getLastUniqueKc()) : "")
-				+ (dryness.getLastUniqueKc() != null ? ", by your all-time kill count, so kills done without the plugin"
-				+ " count too" : ""))
+				+ (dryness.getLastUniqueKc() != null ? Texts.get("LuckOverviewCard.5") : ""))
 				+ ". Click Last unique to set the kill count of your last unique.");
 		set(longest, "Worst dry streak", number(dryness.getLongestDryStreak()), null,
-			"The longest gap between two of your uniques, by kill count, counting the uniques this plugin tracked and"
-				+ " the kill count you entered for your last unique from before tracking (or the current streak, if"
-				+ " that is longer). When RuneLite's Loot Tracker has no other uniques, the kills before your first"
-				+ " one count too; otherwise earlier uniques aren't known.");
+			Texts.get("LuckOverviewCard.6"));
 		set(lastUnique, "Last unique", dryness.getLastUniqueKc() != null
 				? String.format(Locale.ROOT, "KC %,d", dryness.getLastUniqueKc())
 				: dryness.isSinceWholeKillCount() ? "None yet" : "Unknown", null,

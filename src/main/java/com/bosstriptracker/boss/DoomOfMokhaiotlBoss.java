@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
 import com.google.common.collect.*;
@@ -408,11 +409,8 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	@Override
 	public String getLuckNote()
 	{
-		return "Each level completed is a delve with its own rates: the Mokhaiotl cloth from level 2, the Eye of Ayak "
-			+ "from 3, the Avernic treads from 4, and Dom from 6, all rarer the shallower the level. Once you've opened the "
-			+ "scoreboard in the lobby, each level's completions there are counted at that level's rates. Until then, "
-			+ "RuneLite's record counts claims, not levels, so each past claim is taken as a " + PAST_RUN_LEVELS
-			+ "-level run, and the Collection Log's total delves at the average of levels 1 to " + PAST_RUN_LEVELS + ".";
+		return Texts.get("DoomOfMokhaiotlBoss.1") + PAST_RUN_LEVELS
+			+ Texts.get("DoomOfMokhaiotlBoss.2") + PAST_RUN_LEVELS + ".";
 	}
 
 	@Override
@@ -448,9 +446,7 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 			? "your " + common.runs + " claimed runs"
 			: "a sample of claimed runs (yours from " + OWN_RUNS_NEEDED + " claims)";
 		String how = "Common loot from " + source + ": about " + String.format(Locale.ENGLISH, "%,d", common.perLevel)
-			+ " gp a level, scaled by each level's multiplier from the OSRS Wiki; plus the level's guaranteed Demon tears"
-			+ " and each unique's chance at today's prices (the pet counts as nothing). Dying loses everything at stake."
-			+ " Never counted as loot.";
+			+ Texts.get("DoomOfMokhaiotlBoss.3");
 		if (next <= GOAL_LEVEL)
 		{
 			long total = atStake;

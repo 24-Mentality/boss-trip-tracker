@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.tracking.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -354,9 +355,7 @@ public final class ForgottenFourBoss extends TableBoss
 		String luckNote(String vestigeName)
 		{
 			return "Uniques are the tradeable table (1 in " + tableDenominator + " per kill, 3 times as often awakened): "
-				+ "the " + vestigeName + ", the axe piece, Virtus and chromium ingots. The vestige drops on the third hit "
-				+ "of its slot (the first two give gold rings), so its luck is approximate. The quartz rate is the "
-				+ "wiki's average: it climbs from 1/200 to 1/50 until your first.";
+				+ "the " + vestigeName + Texts.get("ForgottenFourBoss.1");
 		}
 	}
 

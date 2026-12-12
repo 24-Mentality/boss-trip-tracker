@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.persistence.*;
@@ -346,7 +347,7 @@ class HistoryKeeper
 		{
 			csv.append(column.getLabel()).append(',');
 		}
-		csv.append("deaths,pet,loot_gp,supplies_gp,dropped_gp,death_costs_gp,net_gp,gp_per_hour,avg_kill_seconds,split\n");
+		csv.append(Texts.get("HistoryKeeper.1"));
 		DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 		for (Trip saved : s.history.boss(boss.getId()).getTrips())
 		{
@@ -423,8 +424,7 @@ class HistoryKeeper
 			? " The file is from a different account" + (imported.getLastDisplayName() != null
 			? " (" + imported.getLastDisplayName() + ")" : "") + "."
 			: "";
-		return "Add " + added + " of " + total + " trips from the file to this account?"
-			+ " Trips you already have are skipped." + account;
+		return "Add " + added + " of " + total + Texts.get("HistoryKeeper.2") + account;
 	}
 
 	static Trip findTrip(BossHistory boss, String id)

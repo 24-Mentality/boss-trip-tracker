@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
@@ -356,8 +357,7 @@ class LifetimePanel extends JPanel
 		List<SectionStat> stats = new ArrayList<>();
 		stats.add(trackedStat(view));
 		stats.add(SectionStat.of("Supplies", UiFormat.gp(view.getSupplyCost()),
-			"Everything used up across the trips this plugin tracked (RuneLite doesn't record supplies, so there's no"
-				+ " all-time count). Dropped items and death costs are counted separately under Costs."));
+			Texts.get("LifetimePanel.1")));
 		for (SupplyCategory category : view.getSupplyCategories())
 		{
 			stats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), TripDetails.categoryHelp(category.getName())));
@@ -407,8 +407,7 @@ class LifetimePanel extends JPanel
 	private static String allTimeHelp(LifetimeView view, Words words)
 	{
 		DrynessView.AllTime record = view.getDryness().getAllTime();
-		return "From RuneLite's own records for this account, which count every " + words.getUnit() + " on any client and from"
-			+ " before this plugin was installed: the game's kill count"
+		return "From RuneLite's own records for this account, which count every " + words.getUnit() + Texts.get("LifetimePanel.2")
 			+ (record.getKillCount() != null ? String.format(Locale.ROOT, " (%,d, Chat Commands)", record.getKillCount()) : "")
 			+ " and the loot of " + String.format(Locale.ROOT, "%,d", record.getLootKills()) + " " + view.getDryness().getWords().units()
 			+ " in the Loot Tracker at today's prices"

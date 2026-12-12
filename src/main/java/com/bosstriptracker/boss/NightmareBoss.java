@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -220,8 +221,7 @@ public final class NightmareBoss extends TableBoss
 		// Leaving out the thrall's hits, four Check readings (2026-09-28/29) that used 90, 52, 130 and 15 charges
 		// count 95, 51, 137 and 14
 		return type == ChargeType.BLOOD_FURY
-			? "Approximate at the Nightmare: within about 6% of the amulet's Check in testing;"
-				+ " at the Maggot King it's exact."
+			? Texts.get("NightmareBoss.1")
 			: null;
 	}
 

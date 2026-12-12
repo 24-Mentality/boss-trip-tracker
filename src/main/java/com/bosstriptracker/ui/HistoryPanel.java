@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -57,8 +58,7 @@ class HistoryPanel extends JPanel
 		monthTitle.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		monthTitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
 		monthTitle.setAlignmentX(LEFT_ALIGNMENT);
-		monthTitle.setToolTipText(UiFormat.tooltip("Each month's net profit per kill (top, green or red) and supply cost per"
-			+ " kill (bottom, orange), from finished trips. Hover a month for its figures."));
+		monthTitle.setToolTipText(UiFormat.tooltip(Texts.get("HistoryPanel.1")));
 		monthChart.setAlignmentX(LEFT_ALIGNMENT);
 		count.setFont(FontManager.getRunescapeSmallFont());
 		count.setForeground(UiFormat.MUTED_TEXT);

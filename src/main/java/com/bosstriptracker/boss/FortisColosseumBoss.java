@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
 import com.google.common.collect.*;
@@ -477,10 +478,10 @@ public final class FortisColosseumBoss extends TableBoss
 		Long nextValue = nextUnitShown != null ? nextUnitShown : expectedWaveValue(next, price);
 		String after = next + 1 > WAVES ? ""
 			: ", then the average loot of " + (next + 1 == WAVES ? "wave " + WAVES : "waves " + (next + 1) + " to " + WAVES)
-			+ " from the OSRS Wiki's loot tables at today's prices (a unique comes instead of a wave's common loot)";
+			+ Texts.get("FortisColosseumBoss.1");
 		String note = "At stake, plus wave " + next + "'s loot" + (nextUnitShown != null ? " as shown" : " on average")
 			+ after + ", and Dizana's quiver on wave " + WAVES + " at " + String.format(java.util.Locale.ENGLISH, "%,d", QUIVER_SPLINTERS)
-			+ " Sunfire splinters (it can't be sold; the pet counts as nothing). Assumes you clear wave 12. Never counted as loot.";
+			+ Texts.get("FortisColosseumBoss.2");
 		return new RunOutlook("Wave", unitsDone, atStake, nextValue, nextUnitShown != null, "Upon completion",
 			ifYouFinish(atStake, unitsDone, nextUnitShown, price), note);
 	}
@@ -623,13 +624,7 @@ public final class FortisColosseumBoss extends TableBoss
 	@Override
 	public String getLuckNote()
 	{
-		return "Each wave completed has its own rates: uniques from wave 4, more likely every wave, and Smol heredit on "
-			+ "wave 12. Once you've opened the scoreboard by the "
-			+ "lobby's entrance (View-stats), its waves completed are counted, shared out across waves like your tracked "
-			+ "runs, plus the waves tracked since. Until then, RuneLite's record counts claims, not waves, so each past "
-			+ "claim is taken as a full " + WAVES + "-wave run (an early claim had fewer waves). Waves in runs lost to a "
-			+ "death count too, though their loot was forfeited. Each Sunfire fanatic piece is a third of the armour chance; "
-			+ "the game gives a full set before a duplicate.";
+		return Texts.get("FortisColosseumBoss.3") + WAVES + Texts.get("FortisColosseumBoss.4");
 	}
 
 	@Override

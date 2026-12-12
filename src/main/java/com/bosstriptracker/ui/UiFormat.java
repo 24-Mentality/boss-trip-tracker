@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import java.awt.*;
 import java.time.*;
@@ -148,13 +149,10 @@ final class UiFormat
 	 */
 	static String teamDryStreakHelp(boolean fromGame)
 	{
-		return "Raids since you last saw a purple from anyone in your team. This isn't your personal dry streak: a"
-			+ " teammate's purple resets it too, and Entry Mode raids count."
+		return Texts.get("UiFormat.1")
 			+ (fromGame
-			? " It starts from the game's own count (\"You have completed 7 raids since you've seen any purple.\" when"
-				+ " you enter the vault), plus raids since."
-			: " Counted from the raids this plugin has tracked until the game's own count shows up when you next enter"
-				+ " the vault.");
+			? Texts.get("UiFormat.2")
+			: Texts.get("UiFormat.3"));
 	}
 
 	static String html(String text)

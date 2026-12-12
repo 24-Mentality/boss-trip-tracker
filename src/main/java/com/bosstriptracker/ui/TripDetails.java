@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.view.*;
 import java.util.*;
 import javax.swing.*;
@@ -66,8 +67,7 @@ class TripDetails extends JPanel
 		long lootPerKill = trip.getKills() > 0 ? trip.getLootValue() / trip.getKills() : 0;
 		List<SectionStat> lootStats = new ArrayList<>();
 		lootStats.add(SectionStat.of("Loot", UiFormat.gp(trip.getLootValue()),
-			UiFormat.fullGp(trip.getLootValue()) + ": everything looted this trip, at the GE prices recorded when each"
-				+ " drop came in, before costs."));
+			UiFormat.fullGp(trip.getLootValue()) + Texts.get("TripDetails.1")));
 		lootStats.add(SectionStat.of("GP/" + trip.getWords().getUnit(), UiFormat.gp(lootPerKill),
 			"Loot value divided by " + trip.getWords().units() + ": " + UiFormat.fullGp(trip.getLootValue()) + " / "
 				+ trip.getKills() + "."));
@@ -79,8 +79,7 @@ class TripDetails extends JPanel
 	{
 		List<SectionStat> supplyStats = new ArrayList<>();
 		supplyStats.add(SectionStat.of("Supplies", UiFormat.gp(trip.getSupplyCost()),
-			"Everything used up in the " + trip.getWords().getArea() + ": the sum of the categories below (charges, runes, potions, food and other)."
-				+ " Dropped items and death costs are counted separately under Costs."));
+			"Everything used up in the " + trip.getWords().getArea() + Texts.get("TripDetails.2")));
 		for (SupplyCategory category : trip.getSupplyCategories())
 		{
 			supplyStats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), categoryHelp(category.getName())));
@@ -92,7 +91,7 @@ class TripDetails extends JPanel
 	{
 		List<SectionStat> droppedStats = new ArrayList<>();
 		droppedStats.add(SectionStat.of("Dropped", UiFormat.gp(trip.getDroppedCost()),
-			"Items dropped in the " + trip.getWords().getArea() + " and not picked back up before leaving, at GE price. Items under 100 gp are ignored."));
+			"Items dropped in the " + trip.getWords().getArea() + Texts.get("TripDetails.3")));
 		return droppedStats;
 	}
 
@@ -134,17 +133,11 @@ class TripDetails extends JPanel
 		switch (category)
 		{
 			case "Charges":
-				return "Charges used, counted from your attacks and priced from what recharges them: Amulet of blood"
-					+ " fury (a blood shard per 10,000), Tome of fire (a page per 20), revenant bows such as the"
-					+ " Webweaver bow (a revenant ether per shot), Scythe of Vitur (a vial of blood and 200 blood runes"
-					+ " per 100), Tumeken's shadow (2 soul and 5 chaos runes a cast), Sanguinesti staff (2 blood runes"
-					+ " a cast), Trident of the swamp and of the seas (runes plus a Zulrah's scale or 10 coins a cast),"
-					+ " Eye of Ayak (a demon tear or runes a cast), Toxic blowpipe (scales and the darts lost) and"
-					+ " Crystal halberd (crystal shards, 0 gp).";
+				return Texts.get("TripDetails.4");
 			case "Runes":
 				return "Runes used from your inventory and rune pouch, at GE price.";
 			case "Potions":
-				return "Potion doses drunk, priced per dose from the highest-dose potion's GE price.";
+				return Texts.get("TripDetails.5");
 			case "Food":
 				return "Food eaten (anything with an Eat option), at GE price.";
 			default:

@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -46,8 +47,7 @@ class BossSelector extends JComboBox<BossOption>
 		setFocusable(false);
 		setMaximumRowCount(16);
 		setRenderer(new Renderer());
-		setToolTipText(UiFormat.tooltip("Home is your account across every boss. A boss shows its Trip, History and"
-			+ " Lifetime tabs."));
+		setToolTipText(UiFormat.tooltip(Texts.get("BossSelector.1")));
 		addActionListener(e ->
 		{
 			BossOption option = (BossOption) getSelectedItem();

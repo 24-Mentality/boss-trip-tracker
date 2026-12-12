@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -166,8 +167,8 @@ class HomePanel extends JPanel
 			MaterialTab tab = new MaterialTab(names[i], homeTabs, pages[i]);
 			tab.setHorizontalAlignment(SwingConstants.CENTER);
 			tab.setToolTipText(i == ALL_TIME_TAB
-				? "Every boss on the account, from RuneLite's own records: bosses by loot and by kills, drops, highlights, pets"
-				: "Your tracked trips lately: the profit goal, this week and month, recent trips, this year");
+				? Texts.get("HomePanel.1")
+				: Texts.get("HomePanel.2"));
 			homeTabs.addTab(tab);
 		}
 		homeTabs.select(homeTabs.getTab(ALL_TIME_TAB));
@@ -214,10 +215,7 @@ class HomePanel extends JPanel
 			foot.setFont(FontManager.getRunescapeSmallFont());
 			foot.setForeground(UiFormat.MUTED_TEXT);
 			foot.setAlignmentX(LEFT_ALIGNMENT);
-			foot.setToolTipText(UiFormat.tooltip("Figures marked " + TRACKED + " come from the trips this plugin tracked: only the time"
-				+ " it has been installed and running while you bossed. Boss kills, All loot, the lists of bosses, drops and"
-				+ " pets and the luck lines come from RuneLite's own Loot Tracker and Chat Commands records, which go back"
-				+ " further, cover every client and take in bosses this plugin doesn't track. Loot is at today's prices."));
+			foot.setToolTipText(UiFormat.tooltip("Figures marked " + TRACKED + Texts.get("HomePanel.3")));
 			content.add(foot);
 		}
 		trackedFoot.setBorder(BorderFactory.createEmptyBorder(5, 3, 0, 0));
@@ -346,10 +344,7 @@ class HomePanel extends JPanel
 		});
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
 		wrappedCustomise.addActionListener(e -> customiseWrapped());
-		wrappedAllTime.setToolTipText(UiFormat.tooltip("The all-time PvM Wrapped card: every boss from what RuneLite itself has saved, so it works"
-			+ " before you've tracked a trip: your kill counts, the loot the Loot Tracker has, your most valuable drops, best times"
-			+ " and pets. Loot only: RuneLite keeps no supplies, time or deaths. Saved to your screenshots folder, in"
-			+ " Boss Trip Tracker/Wrapped, and copied to the clipboard."));
+		wrappedAllTime.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.4")));
 		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the three cards and what goes on them."));
 		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
 		{
@@ -441,7 +436,7 @@ class HomePanel extends JPanel
 		game.setOpaque(false);
 		game.add(combatTasks);
 		game.add(logSlots);
-		time.help("Time spent fighting on every trip this plugin tracked, any boss (idle time left out).");
+		time.help(Texts.get("HomePanel.5"));
 		trips.help("Finished trips this plugin tracked, any boss.");
 		deaths.help("Deaths on tracked trips, any boss.");
 		net.help("Loot less supplies, dropped items and death costs, over every tracked trip.");
@@ -467,8 +462,7 @@ class HomePanel extends JPanel
 		entryNote.setForeground(UiFormat.MUTED_TEXT);
 		entryNote.setIcon(new CheckIcon());
 		entryNote.setIconTextGap(4);
-		entryNote.setToolTipText(UiFormat.tooltip("A boss with the green tick opens this panel on its Trip tab when you enter its"
-			+ " area. The others are still tracked: the panel is just left as it was. Click a boss to switch it."));
+		entryNote.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.6")));
 		JPanel entry = new JPanel(new BorderLayout(4, 0))
 		{
 			@Override
@@ -503,9 +497,7 @@ class HomePanel extends JPanel
 		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).getName());
 		months = home == null || home.getMonths() == null ? Collections.emptyList() : home.getMonths();
 		UiFormat.setText(wrappedMonth, monthButton(chosenMonth, YearMonth.from(today)));
-		String wrappedHelp = "The %s's PvM Wrapped card: every boss's tracked trips in it on one card, with time, profit, your most"
-			+ " profitable boss and trip and your most valuable drops. Saved to your screenshots folder, in Boss Trip"
-			+ " Tracker/Wrapped, and copied to the clipboard.";
+		String wrappedHelp = Texts.get("HomePanel.7");
 		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
 		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")
 			+ " Right-click to pick another month."));
@@ -522,28 +514,25 @@ class HomePanel extends JPanel
 		deaths.setValue(number(home.getDeaths()));
 		net.setValue(UiFormat.gp(home.getNet()), UiFormat.profitColor(home.getNet()), UiFormat.fullGp(home.getNet()));
 		boolean read = home.getBossKills() != null;
-		String unread = "Read from RuneLite's own records once you're logged in and its prices have loaded.";
+		String unread = Texts.get("HomePanel.8");
 		bossKills.setValue(read ? number(home.getBossKills()) : NOT_READ);
 		bossKills.help(!read ? unread : "Every boss's kill count together, " + number(home.getBosses()) + (home.getBosses() == 1 ? " boss" : " bosses")
-			+ ": what RuneLite's Chat Commands and Loot Tracker have saved for this account, on any client and from before this"
-			+ " plugin was installed. " + number(home.getKills()) + " of them were on tracked trips.");
+			+ Texts.get("HomePanel.9") + number(home.getKills()) + " of them were on tracked trips.");
 		allLoot.setValue(read ? UiFormat.gp(home.getAllLoot()) : NOT_READ, read ? UiFormat.PROFIT : ColorScheme.LIGHT_GRAY_COLOR,
 			read ? UiFormat.fullGp(home.getAllLoot()) : null);
 		allLoot.help(!read ? unread : "Everything RuneLite's Loot Tracker has recorded from those bosses"
 			+ (home.getLootSince() != null ? " since " + UiFormat.date(home.getLootSince()) : "")
-			+ ", at today's prices, before supplies and other costs. It forgets a boss a year after its last drop.");
+			+ Texts.get("HomePanel.10"));
 		AllTimePvm game = home.getAllTime();
 		int tasks = game == null ? 0 : game.getCombatTasks();
 		combatTasks.setValue(tasks > 0 ? number(tasks) : NOT_READ);
 		combatTasks.help(tasks > 0 ? "Combat achievement tasks done, every tier, as the game counts them."
-			: "The game's count of combat achievement tasks done, once it has sent it. If this stays empty, open the Combat"
-			+ " Achievements interface once.");
+			: Texts.get("HomePanel.11"));
 		int slots = game == null ? 0 : game.getLogSlots();
 		logSlots.setValue(slots > 0 ? AllTimePvmRenderer.logSlots(slots, game.getLogSlotsMax()) : NOT_READ);
 		logSlots.help(slots > 0 ? "Collection Log slots filled" + (game.getLogSlotsMax() > 0 ? ", of the " + number(game.getLogSlotsMax())
 			+ " there are" : "") + ", as the game counts them."
-			: "The game's count of Collection Log slots filled, once it has sent it. If this stays empty, open the"
-			+ " Collection Log once.");
+			: Texts.get("HomePanel.12"));
 		UiFormat.setText(trackedNote, home.getTrackedSince() == null ? "Nothing tracked yet"
 			: "Tracked since " + UiFormat.date(home.getTrackedSince()));
 		UiFormat.setText(trackedFoot, trackedFoot(home.getTrackedSince()));
@@ -723,8 +712,7 @@ class HomePanel extends JPanel
 		dropsLayout.setFont(FontManager.getRunescapeSmallFont());
 		dropsLayout.setForeground(ColorScheme.BRAND_ORANGE);
 		dropsLayout.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		dropsLayout.setToolTipText(UiFormat.tooltip("Show these drops as tiles or as a list. Only this page changes: the share cards"
-			+ " have their own choice under Customize."));
+		dropsLayout.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.13")));
 		dropsLayout.addMouseListener(new MouseAdapter()
 		{
 			@Override
@@ -776,7 +764,7 @@ class HomePanel extends JPanel
 			name, bestDetail(drop),
 			name + ": your most valuable single drop " + when + ", " + UiFormat.fullGp(drop.getValue())
 				+ (drop.getAt() != null ? " at the GE price when it dropped, on a tracked trip."
-				: " at today's price. RuneLite's Loot Tracker recorded it outside this plugin's tracked trips, so there is no date."),
+				: Texts.get("HomePanel.14")),
 			drop.getBossName() == null ? null : bossClick(home, drop.getBossName()));
 	}
 
@@ -846,7 +834,7 @@ class HomePanel extends JPanel
 			String name = ever.getItemName() == null ? "Item" : ever.getItemName();
 			addHighlight(highlightRows, AllTimePvmRenderer.TOP_DROP_CAPTION, UiFormat.gp(ever.getPriceEach()),
 				UiFormat.profitColor(ever.getPriceEach()), itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
-				name + ": the drop worth most apiece today among everything RuneLite's Loot Tracker has recorded for you, "
+				name + Texts.get("HomePanel.15")
 					+ UiFormat.fullGp(ever.getPriceEach()) + ". From " + ever.getBossName() + ".", bossClick(home, ever.getBossName()));
 		}
 		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
@@ -876,10 +864,9 @@ class HomePanel extends JPanel
 		switch (line.getKind())
 		{
 			case LOOT_PER_KILL:
-				return line.getName() + " gave the most loot a kill, " + UiFormat.fullGp(line.getAmount()) + " at today's prices, among bosses"
-					+ " RuneLite's Loot Tracker has at least " + AllTimePvm.MIN_RATED_KILLS + " kills of.";
+				return line.getName() + " gave the most loot a kill, " + UiFormat.fullGp(line.getAmount()) + Texts.get("HomePanel.16") + AllTimePvm.MIN_RATED_KILLS + " kills of.";
 			case MOST_OF_ONE:
-				return "The drop worth 1M or more that you've had most often, by RuneLite's Loot Tracker: "
+				return Texts.get("HomePanel.17")
 					+ number(line.getAmount()) + " of them" + (line.getDetail() == null ? "" : ", from " + line.getDetail()) + ".";
 			default:
 				return null;
@@ -948,8 +935,7 @@ class HomePanel extends JPanel
 
 	private static String luckHelp(HomeView.Luck luck, String than)
 	{
-		return String.format(Locale.ROOT, "%,d %s all-time against %.1f expected at the drop rates, from RuneLite's records and your"
-				+ " Collection Log page where it was read. About %d%% of players would be this %s. Only bosses this plugin tracks.",
+		return String.format(Locale.ROOT, Texts.get("HomePanel.18"),
 			luck.getReceived(), luck.getReceived() == 1 ? "unique" : "uniques", luck.getExpected(),
 			Math.max(1, Math.round(luck.getTail() * 100)), than);
 	}
@@ -963,8 +949,7 @@ class HomePanel extends JPanel
 		List<Integer> pets = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getPets();
 		show(petsCard, !pets.isEmpty());
 		UiFormat.setText(petsCard.title, "Pets: " + number(pets.size()));
-		UiFormat.setToolTip(petsCard.title, UiFormat.tooltip("The pets RuneLite's Chat Commands has saved from your Collection Log (open the"
-			+ " log's pets page in game to bring it up to date)."));
+		UiFormat.setToolTip(petsCard.title, UiFormat.tooltip(Texts.get("HomePanel.19")));
 		Map<Integer, String> names = home.getAllTime() == null ? Collections.emptyMap() : home.getAllTime().getPetNames();
 		for (int pet : pets)
 		{
@@ -1046,9 +1031,9 @@ class HomePanel extends JPanel
 	static String bossTip(BossOption boss, boolean enabled, boolean opens)
 	{
 		return boss.getName() + (boss.isBeta() ? " (beta)" : "") + (boss.isLive() ? "\nTrip in progress." : "")
-			+ "\n" + (opens ? "Opens this panel on its Trip tab when you enter its area.\nClick to stop it opening the panel."
-			: enabled ? "Doesn't open this panel when you enter its area (still tracked).\nClick to have it open the panel."
-			: "Doesn't open the panel on entry: \"Open panel on entry\" is off in the settings.");
+			+ "\n" + (opens ? Texts.get("HomePanel.20")
+			: enabled ? Texts.get("HomePanel.21")
+			: Texts.get("HomePanel.22"));
 	}
 
 	/**

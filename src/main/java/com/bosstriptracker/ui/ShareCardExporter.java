@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import javax.swing.Timer;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -130,7 +131,7 @@ public class ShareCardExporter
 	static String folder(String name)
 	{
 		// Nothing a file system refuses in a folder's name, and no way out of the folder
-		String safe = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").replaceAll("\\s+", " ")
+		String safe = name == null ? "" : name.replaceAll(Texts.get("ShareCardExporter.1"), " ").replaceAll("\\s+", " ")
 			.replaceAll("^[. ]+|[. ]+$", "");
 		return safe.isEmpty() ? SCREENSHOT_FOLDER : SCREENSHOT_FOLDER + "/" + safe;
 	}
@@ -264,8 +265,7 @@ public class ShareCardExporter
 		onNotice.accept("Copied to the clipboard");
 		if (missingIcons > 0)
 		{
-			onMessage.accept(missingIcons + (missingIcons == 1 ? " icon hadn't" : " icons hadn't") + " loaded when the card was drawn, so"
-				+ " it is missing from the picture. Share it again in a moment.");
+			onMessage.accept(missingIcons + (missingIcons == 1 ? " icon hadn't" : " icons hadn't") + Texts.get("ShareCardExporter.2"));
 		}
 
 		String fileName = what;
@@ -276,8 +276,7 @@ public class ShareCardExporter
 				// The screenshot utility refuses on the login screen, and the chat isn't visible there either
 				if (client.getGameState() != GameState.LOGGED_IN)
 				{
-					SwingUtilities.invokeLater(() -> onMessage.accept("Copied to the clipboard. Log in to also save it in"
-						+ " your screenshots folder."));
+					SwingUtilities.invokeLater(() -> onMessage.accept(Texts.get("ShareCardExporter.3")));
 					return;
 				}
 				imageCapture.saveScreenshot(image, fileName, folder, false, false);

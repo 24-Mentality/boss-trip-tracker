@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -28,10 +29,8 @@ final class AllTimePvmRenderer
 	/**
 	 * What the card is made from, so nobody reads the loot as profit.
 	 */
-	private static final String SOURCE_NOTE = "From RuneLite's Loot Tracker%s and Chat Commands. Loot at today's prices, before"
-		+ " supplies and other costs.";
-	private static final String PARTIAL_NOTE = "Where RuneLite's Loot Tracker recorded the loot of only some of a boss's kills,"
-		+ " how many is in brackets, and the loot per kill is from those.";
+	private static final String SOURCE_NOTE = Texts.get("AllTimePvmRenderer.1");
+	private static final String PARTIAL_NOTE = Texts.get("AllTimePvmRenderer.2");
 	/**
 	 * A boss is marked when the Loot Tracker has fewer of its kills than this share of the game's count.
 	 */

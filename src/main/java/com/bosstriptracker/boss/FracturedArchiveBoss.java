@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -155,8 +156,7 @@ public final class FracturedArchiveBoss extends TableBoss
 	@Override
 	public String getLuckNote()
 	{
-		return "Jagex hasn't published the Fractured Archive's drop rates yet, so nothing is expected and there is no"
-			+ " luck tier. Uniques are still counted.";
+		return Texts.get("FracturedArchiveBoss.1");
 	}
 
 	@Override
