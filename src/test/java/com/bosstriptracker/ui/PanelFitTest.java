@@ -204,7 +204,7 @@ public class PanelFitTest
 	/**
 	 * For looking at the layout: build/panel-preview.png (top of the Trip tab) and build/panel-lifetime-preview.png.
 	 */
-	private static void preview(TrackerPanel panel, String file, int height)
+	private static void preview(Component panel, String file, int height)
 	{
 		BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = image.createGraphics();
@@ -439,6 +439,34 @@ public class PanelFitTest
 			assertNotNull(find(panel, TripSummaryCard.class));
 			panel.shutDown();
 		});
+	}
+
+	@Test
+	public void killChartsFitAtSidebarWidth() throws Exception
+	{
+		List<String> problems = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			java.time.LocalDate today = java.time.LocalDate.of(2026, 10, 8);
+			java.util.Map<java.time.LocalDate, Integer> kills = new java.util.TreeMap<>();
+			java.util.Map<java.time.LocalDate, Long> profit = new java.util.TreeMap<>();
+			for (int i = 0; i < 300; i += 1 + i % 3)
+			{
+				kills.put(today.minusDays(i), 1 + (i * 7) % 40);
+				profit.put(today.minusDays(i), (i % 5 - 1) * 12_345_678L);
+			}
+			KillChartsPanel charts = new KillChartsPanel(() -> today);
+			charts.update(kills, profit, Words.KILLS);
+			javax.swing.JPanel holder = new javax.swing.JPanel(new java.awt.BorderLayout());
+			holder.setBackground(net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR);
+			holder.add(charts, java.awt.BorderLayout.NORTH);
+			holder.setSize(WIDTH - 10, 400);
+			layout(holder);
+			layout(holder);
+			findLabels(holder, "kill charts", problems);
+			preview(holder, "build/kill-charts-preview.png", 300);
+		});
+		assertTrue("Labels that don't fit:\n" + String.join("\n", problems), problems.isEmpty());
 	}
 
 	private static <T> T find(Component component, Class<T> type, java.util.function.Predicate<T> matches)

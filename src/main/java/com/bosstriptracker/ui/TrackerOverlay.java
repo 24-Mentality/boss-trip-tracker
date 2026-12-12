@@ -319,7 +319,7 @@ public class TrackerOverlay extends OverlayPanel
 			case KC_THIS_MONTH:
 				// Tracked kills by calendar day, as in the History tab
 				KillCalendar.Totals kc = totals(s.getLifetime().getKillsByDay());
-				int count = stat == OverlayStat.KC_TODAY ? kc.getToday()
+				long count = stat == OverlayStat.KC_TODAY ? kc.getToday()
 					: stat == OverlayStat.KC_THIS_WEEK ? kc.getWeek() : kc.getMonth();
 				String label = stat == OverlayStat.KC_TODAY ? TODAY_KC : stat == OverlayStat.KC_THIS_WEEK ? WEEK_KC : MONTH_KC;
 				return line(label, UiFormat.number(count), Color.WHITE);

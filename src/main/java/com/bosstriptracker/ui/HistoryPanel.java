@@ -3,6 +3,7 @@ package com.bosstriptracker.ui;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
+import java.time.*;
 import java.util.*;
 import java.util.function.*;
 import javax.swing.*;
@@ -10,8 +11,8 @@ import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 
 /**
- * The History tab: the kills heatmap with net profit by week, then the trip count and net for the selected chip, then one card per
- * completed trip, newest first.
+ * The History tab: the kill charts (bars, heatmap, net profit by week, totals and best days), then the trip count and
+ * net for the selected chip, then one card per completed trip, newest first.
  */
 class HistoryPanel extends JPanel
 {
@@ -19,7 +20,7 @@ class HistoryPanel extends JPanel
 	private final SectionStates sectionStates;
 	private final Consumer<TripView> onDelete;
 	private final Set<String> expandedTrips = new HashSet<>();
-	private final KillHeatmap heatmap = new KillHeatmap();
+	private final KillChartsPanel charts = new KillChartsPanel(LocalDate::now);
 	private final JLabel count = new JLabel();
 	private final JPanel cards = UiFormat.column();
 	private List<TripView> shown;
@@ -41,8 +42,8 @@ class HistoryPanel extends JPanel
 		UiFormat.muted(count).setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
 		count.setAlignmentX(LEFT_ALIGNMENT);
 
-		heatmap.setAlignmentX(LEFT_ALIGNMENT);
-		add(heatmap);
+		charts.setAlignmentX(LEFT_ALIGNMENT);
+		add(charts);
 		add(count);
 		add(cards);
 	}
@@ -54,7 +55,7 @@ class HistoryPanel extends JPanel
 	 */
 	void update(List<TripView> trips, int total, LifetimeView lifetime)
 	{
-		heatmap.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
+		charts.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
 			lifetime == null ? Collections.emptyMap() : lifetime.getNetByDay(),
 			lifetime == null || lifetime.getDryness() == null ? Words.KILLS : lifetime.getDryness().getWords());
 		// Completed trips only, like the list (the Lifetime totals include a trip in progress)
