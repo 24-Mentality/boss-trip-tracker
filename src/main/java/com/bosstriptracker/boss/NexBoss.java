@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -15,22 +16,9 @@ import net.runelite.api.gameval.*;
  * so going back to bank ends it (one trip = one inventory). Unverified: a death (the reclaim chest's fee is the
  * wiki's), a private instance's fee, a unique, and being MVP.
  */
-public final class NexBoss extends TableBoss
+public final class NexBoss extends BossDefinition
 {
 	public static final String ID = "nex";
-	/**
-	 * The bank lobby, the way to it from the door and Nex's chamber (2026-12-09).
-	 */
-	public static final int PRISON_REGION_ID = 11601;
-	/**
-	 * The chamber is east of the Ancient Barrier: the player stood at x 2904 to 2907 to pass it and at 2914 and beyond
-	 * inside (2026-12-09); the barrier itself is in between.
-	 */
-	static final int CHAMBER_MIN_X = 2909;
-	/**
-	 * The game's fight clock starts 28 ticks after Nex appears (exact on both logged kills: 5:33.60 and 5:30.00).
-	 */
-	static final long FIGHT_START_AFTER_SPAWN_MS = 28 * 600L;
 	/**
 	 * The OSRS Wiki's reclaim fee at the chest in the bank lobby; unverified (no death logged).
 	 */
@@ -45,14 +33,17 @@ public final class NexBoss extends TableBoss
 	private static final String YOU_WERE_MVP = "You were the MVP for this fight!";
 	private static final Pattern DOOR = Pattern.compile("^The door devours ([\\d,]+) Ancient essence as it opens\\.$");
 
+	@Override
+	public boolean isFoughtAlone()
+	{
+		return false;
+	}
+
 	/**
 	 * The team's chance per kill of the unique table (OSRS Wiki: "an effective 1 in 43"), and each item's share of it.
 	 */
 	public static final double TEAM_UNIQUE_RATE = 1 / 43.0;
-	public static final double TEAM_TORVA_PIECE_RATE = 1 / 258.0;
-	public static final double TEAM_NIHIL_HORN_RATE = 1 / 258.0;
-	public static final double TEAM_VAMBRACES_RATE = 1 / 172.0;
-	public static final double TEAM_HILT_RATE = 1 / 516.0;
+	private static final double TEAM_TORVA_PIECE_RATE = 1 / 258.0;
 	/**
 	 * The wiki doesn't say how the pet is shared: taken as split like the uniques.
 	 */
@@ -62,53 +53,37 @@ public final class NexBoss extends TableBoss
 	 */
 	public static final int TYPICAL_TEAM_SIZE = 4;
 
-	private static final List<ExpectedDrop> DROPS = ImmutableList.of(
-		shared(ItemID.BROKEN_TORVA_HELM, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
-		shared(ItemID.BROKEN_TORVA_CHEST, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
-		shared(ItemID.BROKEN_TORVA_LEGS, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
-		shared(ItemID.NIHIL_HORN, DropKind.UNIQUE, TEAM_NIHIL_HORN_RATE),
-		shared(ItemID.ZARYTE_VAMBRACES, DropKind.UNIQUE, TEAM_VAMBRACES_RATE),
-		shared(ItemID.GODWARS_GODSWORD_HILT_ANCIENT, DropKind.UNIQUE, TEAM_HILT_RATE),
-		shared(ItemID.NEXPET, DropKind.PET, TEAM_PET_RATE));
-
 	/**
-	 * The OSRS Wiki's drop table groups.
+	 * Both all-time keys, under her name, are on the account ("drops_NPC_Nex", "nex").
 	 */
-	private static final Map<Integer, String> LOOT_CATEGORIES = LootCategories.builder()
-		.put(LootCategories.UNIQUES, ItemID.BROKEN_TORVA_HELM, ItemID.BROKEN_TORVA_CHEST, ItemID.BROKEN_TORVA_LEGS,
-			ItemID.NIHIL_HORN, ItemID.ZARYTE_VAMBRACES, ItemID.GODWARS_GODSWORD_HILT_ANCIENT, ItemID.NEXPET)
-		.put(LootCategories.GEAR, ItemID.RUNE_SWORD)
-		.put(LootCategories.RUNES_AND_AMMO, ItemID.AIRRUNE, ItemID.FIRERUNE, ItemID.WATERRUNE, ItemID.BLOODRUNE,
-			ItemID.DEATHRUNE, ItemID.SOULRUNE, ItemID.DRAGON_BOLTS_UNFEATHERED,
-			ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX_ENCHANTED, ItemID.MCANNONBALL)
-		.put(LootCategories.RESOURCES, ItemID.AIR_ORB, ItemID.COAL, ItemID.RUNITE_ORE, ItemID.UNCUT_RUBY,
-			ItemID.UNCUT_DIAMOND, ItemID.WINE_OF_ZAMORAK, ItemID.BIG_BONES)
-		.put(LootCategories.COINS, ItemID.COINS)
-		.put(LootCategories.CONSUMABLES, ItemID.SHARK, ItemID._4DOSEPRAYERRESTORE, ItemID._4DOSEPOTIONOFSARADOMIN,
-			ItemID._4DOSE2RESTORE)
-		.put(LootCategories.OTHER, ItemID.BLOOD_ESSENCE_INACTIVE, ItemID.ECUMENICAL_KEY_SHARD, ItemID.NIHIL_SHARD)
-		.build();
-
-	/**
-	 * Both keys are on the account ("drops_NPC_Nex", "nex").
-	 */
-	private static final List<AllTimeSource> ALL_TIME = ImmutableList.of(new AllTimeSource("drops_NPC_Nex", "nex", null));
-
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Nex")
-		.iconItemId(ItemID.NEXPET)
 		.nameNpcId(NpcID.NEX)
 		.bossNpcIds(ImmutableSet.of(NpcID.NEX, NpcID.NEX_SPAWNING, NpcID.NEX_SOULSPLIT, NpcID.NEX_DEFLECT, NpcID.NEX_DYING))
-		.regions(ImmutableSet.of(PRISON_REGION_ID))
-		.drops(DROPS)
+		.drops(ImmutableList.of(
+			shared(ItemID.BROKEN_TORVA_HELM, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
+			shared(ItemID.BROKEN_TORVA_CHEST, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
+			shared(ItemID.BROKEN_TORVA_LEGS, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
+			shared(ItemID.NIHIL_HORN, DropKind.UNIQUE, 1 / 258.0),
+			shared(ItemID.ZARYTE_VAMBRACES, DropKind.UNIQUE, 1 / 172.0),
+			shared(ItemID.GODWARS_GODSWORD_HILT_ANCIENT, DropKind.UNIQUE, 1 / 516.0),
+			shared(ItemID.NEXPET, DropKind.PET, TEAM_PET_RATE)))
 		.dropModel((uniques, context) -> TEAM_UNIQUE_RATE * yourShare(context))
-		.allTimeSources(ALL_TIME)
-		.lootCategories(LOOT_CATEGORIES)
-		.areaNoun("chamber")
-		.emptyStateText("No trips yet. Fight Nex to start one.")
-		.profitCell(new TripStat("MVP", "Kills where the game named you the fight's MVP, out of this trip's kills.",
-			trip -> mvpKills(trip.getKills()) + " / " + trip.getKills().size()))
+		// The OSRS Wiki's drop table groups (coins go to Coins by the generic rules)
+		.lootCategories(LootCategories.builder()
+			.gear(ItemID.RUNE_SWORD)
+			.runesAndAmmo(ItemID.AIRRUNE, ItemID.FIRERUNE, ItemID.WATERRUNE, ItemID.BLOODRUNE, ItemID.DEATHRUNE,
+				ItemID.SOULRUNE, ItemID.DRAGON_BOLTS_UNFEATHERED, ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX_ENCHANTED,
+				ItemID.MCANNONBALL)
+			.resources(ItemID.AIR_ORB, ItemID.COAL, ItemID.RUNITE_ORE, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND,
+				ItemID.WINE_OF_ZAMORAK, ItemID.BIG_BONES)
+			.consumables(ItemID.SHARK, ItemID._4DOSEPRAYERRESTORE, ItemID._4DOSEPOTIONOFSARADOMIN, ItemID._4DOSE2RESTORE)
+			.other(ItemID.BLOOD_ESSENCE_INACTIVE, ItemID.ECUMENICAL_KEY_SHARD, ItemID.NIHIL_SHARD)
+			.build())
+		.profitCell(new TripStat("MVP", Texts.get("NexBoss.1"),
+			trip -> trip.getKills().stream().filter(NexBoss::isMvp).count() + " / " + trip.getKills().size()))
+		.luckApproximate(true)
 		.build();
 
 	public NexBoss()
@@ -116,16 +91,23 @@ public final class NexBoss extends TableBoss
 		super(DATA);
 	}
 
+	/**
+	 * The chamber is east of the Ancient Barrier: the player stood at x 2904 to 2907 to pass it and at 2914 and beyond
+	 * inside (2026-12-09); the barrier itself is in between.
+	 */
 	@Override
 	public boolean isInsideArea(int x, int y, int plane)
 	{
-		return x >= CHAMBER_MIN_X;
+		return x >= 2909;
 	}
 
+	/**
+	 * The game's fight clock starts 28 ticks after Nex appears (exact on both logged kills: 5:33.60 and 5:30.00).
+	 */
 	@Override
 	public long fightStartAfterSpawnMs()
 	{
-		return FIGHT_START_AFTER_SPAWN_MS;
+		return 28 * 600L;
 	}
 
 	@Override
@@ -193,20 +175,6 @@ public final class NexBoss extends TableBoss
 	}
 
 	@Override
-	public boolean isLuckApproximate()
-	{
-		return true;
-	}
-
-	@Override
-	public String getLuckNote()
-	{
-		return "Your chance per kill is the team's (1/43 for any unique) times your share of that kill's loot, which the"
-			+ " game splits by contribution as it does the uniques (the MVP's extra share included). Kills without a share"
-			+ " use the team size, as if everyone did the same. The pet is taken as shared the same way.";
-	}
-
-	@Override
 	public KillContext pastKillContext(String variant, int pastTeamSize)
 	{
 		return new KillContext(null, Math.max(1, pastTeamSize));
@@ -220,31 +188,13 @@ public final class NexBoss extends TableBoss
 		return Boolean.TRUE.equals(kill.getMvp());
 	}
 
-	static int mvpKills(List<Kill> kills)
-	{
-		int mvp = 0;
-		for (Kill kill : kills)
-		{
-			if (isMvp(kill))
-			{
-				mvp++;
-			}
-		}
-		return mvp;
-	}
-
-	static int teamSize(KillContext context)
-	{
-		return context.getPartySize() == null ? TYPICAL_TEAM_SIZE : Math.max(1, context.getPartySize());
-	}
-
 	/**
 	 * Your part of the team's chance: your share of the kill's loot where it's known, else an equal part of the team.
 	 */
 	static double yourShare(KillContext context)
 	{
 		Double share = context.getLootShare();
-		return share != null && share > 0 && share <= 1 ? share : 1.0 / teamSize(context);
+		return share != null && share > 0 && share <= 1 ? share : 1.0 / context.teamSize(TYPICAL_TEAM_SIZE);
 	}
 
 	private static long number(String digits)

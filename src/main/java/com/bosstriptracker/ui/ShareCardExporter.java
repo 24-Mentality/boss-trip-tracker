@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
+import com.bosstriptracker.Texts;
 import javax.swing.Timer;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -15,19 +17,23 @@ import lombok.extern.slf4j.*;
 import net.runelite.api.*;
 import net.runelite.client.chat.*;
 import net.runelite.client.game.*;
-import net.runelite.client.ui.*;
 import net.runelite.client.util.*;
 
 /**
  * Makes a share card: renders it, copies it to the clipboard and saves it with RuneLite's screenshot utility, then
  * confirms in the game chat. Each kind has its own folder in the screenshots folder, under "Boss Trip Tracker": one per
- * boss for its share cards, death recaps and drop screenshots, and "Wrapped" for the year, month and all-time cards.
+ * boss for its share cards, and "Wrapped" for the year, month and all-time cards.
  * Nothing is uploaded.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class ShareCardExporter
 {
 	private static final String SCREENSHOT_FOLDER = "Boss Trip Tracker";
+	/**
+	 * The folder of the cards that cover every boss.
+	 */
+	static final String WRAPPED_FOLDER = "Wrapped";
 	/**
 	 * Item icons normally load at once; don't wait longer than this for one that doesn't.
 	 */
@@ -40,17 +46,8 @@ public class ShareCardExporter
 	private final ChatMessageManager chatMessageManager;
 	private final ExecutorService executor;
 	private final ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.systemDefault());
-
-	public ShareCardExporter(Client client, ItemManager itemManager, SpriteManager spriteManager, ImageCapture imageCapture,
-		ChatMessageManager chatMessageManager, ExecutorService executor)
-	{
-		this.client = client;
-		this.itemManager = itemManager;
-		this.spriteManager = spriteManager;
-		this.imageCapture = imageCapture;
-		this.chatMessageManager = chatMessageManager;
-		this.executor = executor;
-	}
+	private final WrappedRenderer wrappedRenderer = new WrappedRenderer(ZoneId.systemDefault());
+	private final AllTimePvmRenderer allTimeRenderer = new AllTimePvmRenderer(ZoneId.systemDefault());
 
 	/**
 	 * Call on the Swing thread.
@@ -72,69 +69,36 @@ public class ShareCardExporter
 	}
 
 	/**
-	 * After a unique or pet: saves the share card to the screenshots folder (not the clipboard). Call on the Swing
-	 * thread.
+	 * Copies and saves a Wrapped card. Call on the Swing thread.
 	 */
-	public void saveAutomatically(PanelState state, boolean showName, boolean detailed)
+	public void share(Wrapped card, Consumer<String> onMessage, Consumer<String> onNotice)
 	{
-		ShareCard card = state == null ? null : ShareCard.from(state, showName, System.currentTimeMillis());
-		if (card != null)
-		{
-			withIcons(iconIds(card), Collections.emptySet(), icons -> save(renderer.render(card, icons.items::get, detailed),
-				card.getBossName() + " share card", card.getBossName(), card.getBossName() + " share card",
-				"saved to your screenshots folder"));
-		}
+		// The renderer says which icons it draws, so none it draws goes unloaded
+		withIcons(WrappedRenderer.itemIcons(card), WrappedRenderer.spriteIcons(card), icons ->
+			export(wrappedRenderer.render(card, icons.items::get, icons.sprites::get), card.getTitle(), WRAPPED_FOLDER,
+				icons.missing, onMessage, onNotice));
 	}
 
 	/**
-	 * After a unique or pet: saves an image of the whole RuneLite window, the sidebar included. Call on the Swing
-	 * thread.
+	 * Copies and saves the all-time card. Call on the Swing thread.
 	 */
-	public void saveWindow(DrawManager drawManager, String bossName)
+	public void share(AllTimePvm card, Consumer<String> onMessage, Consumer<String> onNotice)
 	{
-		WindowScreenshot.capture(drawManager, client.getCanvas(), image ->
-			save(image, bossName + " drop", bossName, "Screenshot", "of the RuneLite window saved to your screenshots folder"));
+		withIcons(AllTimePvmRenderer.itemIcons(card), AllTimePvmRenderer.spriteIcons(card), icons ->
+			export(allTimeRenderer.render(card, icons.items::get, icons.sprites::get), AllTimePvm.TITLE, WRAPPED_FOLDER,
+				icons.missing, onMessage, onNotice));
 	}
 
 	/**
-	 * @param name a boss's name
+	 * @param name a boss's name, or {@link #WRAPPED_FOLDER}
 	 * @return its folder inside the player's screenshots folder: "Boss Trip Tracker/Maggot King"
 	 */
 	static String folder(String name)
 	{
 		// Nothing a file system refuses in a folder's name, and no way out of the folder
-		String safe = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").replaceAll("\\s+", " ")
+		String safe = name == null ? "" : name.replaceAll(Texts.get("ShareCardExporter.1"), " ").replaceAll("\\s+", " ")
 			.replaceAll("^[. ]+|[. ]+$", "");
 		return safe.isEmpty() ? SCREENSHOT_FOLDER : SCREENSHOT_FOLDER + "/" + safe;
-	}
-
-	private void save(BufferedImage image, String fileName, String folderName, String what, String done)
-	{
-		String folder = folder(folderName);
-		try
-		{
-			executor.execute(() ->
-			{
-				if (client.getGameState() != GameState.LOGGED_IN)
-				{
-					return;
-				}
-				imageCapture.saveScreenshot(image, fileName, folder, false, false);
-				chatMessageManager.queue(QueuedMessage.builder()
-					.type(ChatMessageType.GAMEMESSAGE)
-					.runeLiteFormattedMessage(new ChatMessageBuilder()
-						.append(ChatColorType.HIGHLIGHT)
-						.append(what)
-						.append(ChatColorType.NORMAL)
-						.append(" " + done + " (" + folder + ").")
-						.build())
-					.build());
-			});
-		}
-		catch (RejectedExecutionException e)
-		{
-			// Plugin is shutting down
-		}
 	}
 
 	private static Set<Integer> iconIds(ShareCard card)
@@ -217,7 +181,7 @@ public class ShareCardExporter
 
 	/**
 	 * @param what         the image's name, in the chat message and as its file name, e.g. "Vorkath share card"
-	 * @param folderName   whose folder it is saved in: a boss's name
+	 * @param folderName   whose folder it is saved in: a boss's name, or {@link #WRAPPED_FOLDER}
 	 * @param missingIcons how many of its icons hadn't loaded when it was drawn
 	 */
 	private void export(BufferedImage image, String what, String folderName, int missingIcons, Consumer<String> onMessage,
@@ -237,8 +201,7 @@ public class ShareCardExporter
 		onNotice.accept("Copied to the clipboard");
 		if (missingIcons > 0)
 		{
-			onMessage.accept(missingIcons + (missingIcons == 1 ? " icon hadn't" : " icons hadn't") + " loaded when the card was drawn, so"
-				+ " it is missing from the picture. Share it again in a moment.");
+			onMessage.accept(missingIcons + (missingIcons == 1 ? " icon hadn't" : " icons hadn't") + Texts.get("ShareCardExporter.2"));
 		}
 
 		String fileName = what;
@@ -249,8 +212,7 @@ public class ShareCardExporter
 				// The screenshot utility refuses on the login screen, and the chat isn't visible there either
 				if (client.getGameState() != GameState.LOGGED_IN)
 				{
-					SwingUtilities.invokeLater(() -> onMessage.accept("Copied to the clipboard. Log in to also save it in"
-						+ " your screenshots folder."));
+					SwingUtilities.invokeLater(() -> onMessage.accept(Texts.get("ShareCardExporter.3")));
 					return;
 				}
 				imageCapture.saveScreenshot(image, fileName, folder, false, false);
@@ -275,14 +237,10 @@ public class ShareCardExporter
 	/**
 	 * An image on the clipboard.
 	 */
+	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static class ImageSelection implements Transferable
 	{
 		private final Image image;
-
-		ImageSelection(Image image)
-		{
-			this.image = image;
-		}
 
 		@Override
 		public DataFlavor[] getTransferDataFlavors()

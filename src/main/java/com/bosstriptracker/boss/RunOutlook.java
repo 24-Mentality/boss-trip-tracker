@@ -3,40 +3,16 @@ package com.bosstriptracker.boss;
 import lombok.*;
 
 /**
- * What a run at stake holds and what going on would bring, for the Trip tab's "Estimated loot" card (the Fortis
- * Colosseum's waves, the Doom of Mokhaiotl's levels). A live figure: never saved as loot, never on share cards.
+ * A run whose loot is lost on a death until claimed: what it holds now, and the next wave's loot when the game shows it.
  */
 @Value
 public class RunOutlook
 {
-	/**
-	 * "Wave" or "Level".
-	 */
 	String unitName;
-	/**
-	 * The last unit completed (0 before the first).
-	 */
 	int unitsDone;
-	/**
-	 * What the run holds now, as the game's screen shows it.
-	 */
 	long atStake;
 	/**
-	 * The next unit's loot: as the game shows it when {@link #nextUnitShown}, else its expected value; null if none
-	 * is left.
+	 * The next wave's loot as the game shows it; null when it doesn't.
 	 */
 	Long nextUnitValue;
-	boolean nextUnitShown;
-	/**
-	 * The goal line ("Upon completion", "To wave 8", "One more wave"), or null for none.
-	 */
-	String goalLabel;
-	/**
-	 * At stake plus what the run would bring by the goal; null with no goal.
-	 */
-	Long goalValue;
-	/**
-	 * How the goal's figure was made, for its tooltip.
-	 */
-	String goalNote;
 }

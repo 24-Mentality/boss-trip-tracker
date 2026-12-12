@@ -40,9 +40,10 @@ public class YamaBossTest
 		ChatPatterns.KillCount kc = ChatPatterns.killCount("Your Yama success count is: <col=ff0000>177</col>.");
 		assertEquals("Yama", kc.getName());
 		assertEquals(177, kc.getCount());
-		assertEquals(Integer.valueOf(1_234), ChatPatterns.killCount("Your Yama success count is: 1,234.", "Yama"));
+		assertEquals(new ChatPatterns.KillCount("Yama", 1_234), ChatPatterns.killCount("Your Yama success count is: 1,234."));
 		// Everyone else's still reads
-		assertEquals(Integer.valueOf(4_342), ChatPatterns.killCount("Your Vorkath kill count is: <col=ff0000>4,342</col>.", "Vorkath"));
+		assertEquals(new ChatPatterns.KillCount("Vorkath", 4_342),
+			ChatPatterns.killCount("Your Vorkath kill count is: <col=ff0000>4,342</col>."));
 		assertNull(ChatPatterns.killCount("Your Yama failure count is: 3."));
 	}
 
@@ -66,9 +67,8 @@ public class YamaBossTest
 		assertFalse(boss.isUnique(ItemID.OATHPLATE_SHARDS));
 		assertEquals(ItemID.YAMAPET, boss.getPet().getItemId());
 		assertEquals(1 / 2_500.0, boss.getPet().chance(KillContext.DEFAULT), 1e-12);
-		// The wiki's per-kill figures: dossier 1/12.1, lockbox 1/33 (not followed: it turns into its contents)
+		// The wiki's per-kill figure: dossier 1/12.1 (the lockbox, 1/33, isn't followed: it turns into its contents)
 		assertEquals(12.1, 1 / YamaBoss.DOSSIER_RATE, 0.01);
-		assertEquals(33.0, 1 / YamaBoss.LOCKBOX_RATE, 0.05);
 		// The lockbox is worth what's inside: pending until opened
 		assertTrue(boss.isPendingDrop(ItemID.FORGOTTEN_LOCKBOX));
 		assertFalse(boss.isPendingDrop(ItemID.YAMA_DOSSIER));

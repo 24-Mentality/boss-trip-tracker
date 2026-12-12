@@ -25,15 +25,8 @@ public class KillGoal
 	 */
 	public static KillGoal startingAt(int target, long startedAt, List<Trip> trips)
 	{
-		long activeMs = 0;
-		for (Trip trip : trips)
-		{
-			if (trip.getStartedAt() >= startedAt)
-			{
-				activeMs += trip.getActiveMs();
-			}
-		}
-		return new KillGoal(target, startedAt, activeMs);
+		return new KillGoal(target, startedAt,
+			trips.stream().filter(trip -> trip.getStartedAt() >= startedAt).mapToLong(Trip::getActiveMs).sum());
 	}
 
 	public KillGoal copy()

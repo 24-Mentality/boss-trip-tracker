@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.view.*;
 import java.util.*;
@@ -98,8 +99,7 @@ class LuckSummary
 		StringBuilder help = new StringBuilder();
 		if (ratesPending)
 		{
-			return UiFormat.tooltip("Jagex hasn't published this boss's drop rates yet, so there is nothing to compare"
-				+ " your uniques with. They are still counted; the tiers appear once the rates are known.");
+			return UiFormat.tooltip(Texts.get("LuckSummary.1"));
 		}
 		if (tier == LuckTier.TOO_EARLY)
 		{
@@ -118,17 +118,15 @@ class LuckSummary
 		{
 			help.append("Most players with as many " + words.units() + " have about as many uniques as you.");
 		}
-		help.append("\n\nDRY AS RUCK: in the driest 10% of players\nDry: the driest 35%\nOn Rate: in between\n"
-			+ "Lucky: the luckiest 35%\nLUCKY AS RUCK: the luckiest 10%");
+		help.append(Texts.get("LuckSummary.2"));
 		if (approximate)
 		{
-			help.append("\n\nApproximate: your chance is taken as an equal share of the team's, with no deaths.");
+			help.append(Texts.get("LuckSummary.3"));
 		}
 		if (lost > 0)
 		{
 			help.append("\n\nIncludes ").append(lost).append(lost == 1 ? " unique" : " uniques")
-				.append(" the run's reward screen showed and a death took before you claimed: the drop was rolled, so luck"
-					+ " counts it. The Collection Log doesn't.");
+				.append(Texts.get("LuckSummary.4"));
 		}
 		return UiFormat.tooltip(help.toString());
 	}
@@ -143,7 +141,7 @@ class LuckSummary
 
 	private static String oneIn(double chance)
 	{
-		return String.format(Locale.ROOT, "%,d", Math.max(1, Math.round(1 / Math.max(chance, 1e-9))));
+		return UiFormat.number(Math.max(1, Math.round(1 / Math.max(chance, 1e-9))));
 	}
 
 	/**

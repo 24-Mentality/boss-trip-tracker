@@ -110,25 +110,25 @@ public class LifetimeCacheTest
 		// The open trip ends
 		open.setEndedAt(NOW);
 		version++;
-		assertEquals(builder.lifetime(boss, history, null, null, true, NOW),
-			builder.lifetime(boss, history, null, null, true, NOW, null, version));
+		assertEquals(builder.lifetime(boss, history, null, null, NOW),
+			builder.lifetime(boss, history, null, null, NOW, null, version));
 	}
 
 	@Test
 	public void goalCountMatchesARecount()
 	{
 		history.setGoal(KillGoal.startingAt(100, 0, history.getTrips()));
-		assertEquals(builder.goal(history, open, NOW), builder.goal(history, open, NOW, version));
+		assertEquals(builder.goal(history, open, NOW, -1), builder.goal(history, open, NOW, version));
 		Kill kill = new Kill();
 		kill.setEndedAt(NOW);
 		open.getKills().add(kill);
-		assertEquals(builder.goal(history, open, NOW), builder.goal(history, open, NOW, version));
+		assertEquals(builder.goal(history, open, NOW, -1), builder.goal(history, open, NOW, version));
 	}
 
 	private void assertSame()
 	{
-		LifetimeView full = builder.lifetime(boss, history, null, null, true, NOW);
-		LifetimeView cached = builder.lifetime(boss, history, null, null, true, NOW, open, version);
+		LifetimeView full = builder.lifetime(boss, history, null, null, NOW);
+		LifetimeView cached = builder.lifetime(boss, history, null, null, NOW, open, version);
 		assertEquals(full, cached);
 	}
 }

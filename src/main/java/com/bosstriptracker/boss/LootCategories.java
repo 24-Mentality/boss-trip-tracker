@@ -2,6 +2,7 @@ package com.bosstriptracker.boss;
 
 import com.google.common.collect.*;
 import java.util.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Names of the loot box categories, and a builder for a boss's item-to-category map. Categories are worked out
@@ -26,6 +27,14 @@ public final class LootCategories
 	public static final String GEAR = "Gear";
 	public static final String OTHER = "Other";
 
+	/**
+	 * The rare seed drop table (OSRS Wiki), shared by Vorkath and the Phantom Muspah.
+	 */
+	static final int[] RARE_SEEDS = {ItemID.RANARR_SEED, ItemID.SNAPDRAGON_SEED, ItemID.TORSTOL_SEED, ItemID.WATERMELON_SEED,
+		ItemID.WILLOW_SEED, ItemID.MAHOGANY_SEED, ItemID.MAPLE_SEED, ItemID.TEAK_SEED, ItemID.YEW_SEED,
+		ItemID.PAPAYA_TREE_SEED, ItemID.MAGIC_TREE_SEED, ItemID.PALM_TREE_SEED, ItemID.SPIRIT_TREE_SEED,
+		ItemID.DRAGONFRUIT_TREE_SEED, ItemID.REDWOOD_TREE_SEED};
+
 	private LootCategories()
 	{
 	}
@@ -49,6 +58,36 @@ public final class LootCategories
 				map.put(itemId, category);
 			}
 			return this;
+		}
+
+		Builder gear(int... itemIds)
+		{
+			return put(GEAR, itemIds);
+		}
+
+		Builder resources(int... itemIds)
+		{
+			return put(RESOURCES, itemIds);
+		}
+
+		Builder runesAndAmmo(int... itemIds)
+		{
+			return put(RUNES_AND_AMMO, itemIds);
+		}
+
+		Builder consumables(int... itemIds)
+		{
+			return put(CONSUMABLES, itemIds);
+		}
+
+		Builder herbsAndSeeds(int... itemIds)
+		{
+			return put(HERBS_AND_SEEDS, itemIds);
+		}
+
+		Builder other(int... itemIds)
+		{
+			return put(OTHER, itemIds);
 		}
 
 		/**

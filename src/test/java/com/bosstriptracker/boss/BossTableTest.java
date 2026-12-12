@@ -112,33 +112,40 @@ public class BossTableTest
 			assertTrue(boss.getDisplayName() + " has no uniques",
 				boss.getDrops().stream().anyMatch(drop -> drop.getKind() == DropKind.UNIQUE));
 			assertNotNull(boss.getProfitCell());
-			assertTrue(boss.getDisplayName() + " is not a table entry", boss instanceof TableBoss);
+			assertNotNull(boss.getDisplayName() + " has no pet for its icon", boss.getPet());
 		}
 	}
 
 	/**
-	 * A boss made from data alone: the default uniques profit cell, and any unique as the sum of its uniques.
+	 * A boss made from data alone, with nothing in text.properties: the default uniques profit cell, any unique as the
+	 * sum of its uniques, the default texts and all-time keys, its name NPC as its boss NPC and its pet as its icon.
 	 */
 	@Test
 	public void aDataOnlyBossWorks()
 	{
-		TableBoss boss = new TableBoss(BossData.builder()
+		BossDefinition boss = new BossDefinition(BossData.builder()
 			.id("example")
 			.displayName("Example")
-			.iconItemId(ItemID.COINS)
 			.nameNpcId(NpcID.MAGGOT_KING)
-			.bossNpcIds(Set.of(NpcID.MAGGOT_KING))
-			.regions(Set.of(1))
 			.drops(List.of(
-				ExpectedDrop.fixed(ItemID.ELDER_VENATOR_FANG, DropKind.UNIQUE, 1 / 100.0),
-				ExpectedDrop.fixed(ItemID.CRIMSON_KISTEN, DropKind.UNIQUE, 1 / 300.0),
-				ExpectedDrop.fixed(ItemID.MAGGOTKINGPET, DropKind.PET, 1 / 1000.0)))
+				ExpectedDrop.unique(ItemID.ELDER_VENATOR_FANG, 1 / 100.0),
+				ExpectedDrop.unique(ItemID.CRIMSON_KISTEN, 1 / 300.0),
+				ExpectedDrop.pet(ItemID.MAGGOTKINGPET, 1 / 1000.0)))
 			.build());
 		assertEquals(1 / 75.0, boss.anyUniqueChance(KillContext.DEFAULT), 1e-12);
 		assertEquals("Uniques", boss.getProfitCell().getLabel());
+		assertEquals("Uniques you received this trip.", boss.getProfitCell().getHelp());
 		assertEquals("kill", boss.getUnitNoun());
+		assertEquals("area", boss.getAreaNoun());
 		assertEquals("No trips yet. Go to Example to start one.", boss.getEmptyStateText());
+		assertEquals("", boss.getLuckNote());
 		assertTrue(boss.getVariants().isEmpty());
+		assertTrue(boss.getRegions().isEmpty());
+		assertEquals(Set.of(NpcID.MAGGOT_KING), boss.getBossNpcIds());
+		assertEquals(ItemID.MAGGOTKINGPET, boss.getIconItemId());
+		assertEquals(LootCategories.UNIQUES, boss.lootCategory(ItemID.MAGGOTKINGPET, 0));
+		assertEquals("drops_NPC_Example", boss.getAllTimeSources().get(0).getLootTrackerKey());
+		assertEquals("example", boss.getAllTimeSources().get(0).getKillCountKey());
 	}
 
 	private static List<String> variants(BossDefinition boss)

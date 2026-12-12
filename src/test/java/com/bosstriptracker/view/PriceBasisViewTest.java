@@ -11,14 +11,13 @@ import com.bosstriptracker.model.Kill;
 import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripEndReason;
 import com.bosstriptracker.model.Valuation;
-import com.bosstriptracker.pricing.PriceBasis;
 import com.bosstriptracker.pricing.PriceService;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Before;
 import org.junit.Test;
 
 /**
- * The Value items at setting changes what the views show and nothing that is saved.
+ * Loot and costs are shown at today's GE prices, and nothing saved is changed.
  */
 public class PriceBasisViewTest
 {
@@ -34,12 +33,6 @@ public class PriceBasisViewTest
 			// Bones have gone up since, sharks down; the head can't be traded
 			return itemId == ItemID.DRAGON_BONES_SUPERIOR ? 12_000 : itemId == ItemID.SHARK ? 700
 				: itemId == ItemID.DRAGON_PLATELEGS ? 160_000 : 0;
-		}
-
-		@Override
-		public long alchPrice(int itemId)
-		{
-			return itemId == ItemID.DRAGON_PLATELEGS ? 162_000 : itemId == ItemID.VORKATH_HEAD ? 100 : 0;
 		}
 
 		@Override
@@ -96,20 +89,8 @@ public class PriceBasisViewTest
 	}
 
 	@Test
-	public void recordedIsTheSavedPrices()
-	{
-		TripView view = builder.trip(boss, closed);
-		assertEquals(18_000 + 165_000 + 1_000, view.getLootValue());
-		assertEquals(3_200, view.getSupplyCost());
-		assertEquals(800, view.getDroppedCost());
-		assertEquals(184_000 - 4_000, view.getNetProfit());
-		assertSame(Valuation.RECORDED, builder.getValuation());
-	}
-
-	@Test
 	public void todayRepricesLootAndCosts()
 	{
-		builder.setPriceBasis(PriceBasis.TODAY, 1);
 		TripView view = builder.trip(boss, closed);
 		// The head has no price today, so it keeps its recorded one (0); coins keep theirs
 		assertEquals(24_000 + 160_000 + 1_000, view.getLootValue());
@@ -122,37 +103,25 @@ public class PriceBasisViewTest
 	}
 
 	@Test
-	public void highAlchValuesLootAndLeavesCosts()
+	public void lifetimeIsAtTodaysPricesCachedOrNot()
 	{
-		builder.setPriceBasis(PriceBasis.HIGH_ALCH, 0);
-		TripView view = builder.trip(boss, closed);
-		// Bones can't be alched; the legs and the head can; coins are coins
-		assertEquals(162_000 + 100 + 1_000, view.getLootValue());
-		assertEquals(3_200, view.getSupplyCost());
-		assertEquals(800, view.getDroppedCost());
-	}
-
-	@Test
-	public void lifetimeFollowsTheBasisCachedOrNot()
-	{
-		for (PriceBasis basis : new PriceBasis[]{PriceBasis.RECORDED, PriceBasis.TODAY, PriceBasis.HIGH_ALCH, PriceBasis.RECORDED})
+		for (int epoch = 1; epoch <= 3; epoch++)
 		{
-			// The history hasn't changed (same version): the basis alone must be enough to add it up again
-			builder.setPriceBasis(basis, 0);
-			LifetimeView cached = builder.lifetime(boss, history, null, null, false, NOW, open, 7);
-			LifetimeView recount = builder.lifetime(boss, history, null, null, false, NOW);
-			assertEquals(basis.name(), recount.getLootValue(), cached.getLootValue());
-			assertEquals(basis.name(), recount.getSupplyCost(), cached.getSupplyCost());
-			assertEquals(basis.name(), recount.getNetProfit(), cached.getNetProfit());
-			long each = basis == PriceBasis.TODAY ? 185_000 : basis == PriceBasis.HIGH_ALCH ? 163_100 : 184_000;
-			assertEquals(basis.name(), 2 * each, cached.getLootValue());
+			// The history hasn't changed (same version): new prices alone must be enough to add it up again
+			builder.setPriceEpoch(epoch);
+			LifetimeView cached = builder.lifetime(boss, history, null, null, NOW, open, 7);
+			LifetimeView recount = builder.lifetime(boss, history, null, null, NOW);
+			assertEquals(recount.getLootValue(), cached.getLootValue());
+			assertEquals(recount.getSupplyCost(), cached.getSupplyCost());
+			assertEquals(recount.getNetProfit(), cached.getNetProfit());
+			assertEquals(2 * 185_000, cached.getLootValue());
 		}
 	}
 
 	@Test
 	public void lifetimeSuppliesSayWhatAKillTakes()
 	{
-		LifetimeView view = builder.lifetime(boss, history, null, null, false, NOW);
+		LifetimeView view = builder.lifetime(boss, history, null, null, NOW);
 		// 8 sharks over 2 kills
 		assertEquals("About 4.0 per kill", view.getSupplies().get(0).getNote());
 		assertEquals(null, view.getLoot().get(0).getNote());
@@ -171,28 +140,13 @@ public class PriceBasisViewTest
 	@Test
 	public void theValuationOnlyChangesWhenItsValuesMay()
 	{
-		builder.setPriceBasis(PriceBasis.TODAY, 1);
+		builder.setPriceEpoch(1);
 		Valuation first = builder.getValuation();
-		builder.setPriceBasis(PriceBasis.TODAY, 1);
+		builder.setPriceEpoch(1);
 		assertSame(first, builder.getValuation());
-		// Ten minutes on: today's prices are read again
-		builder.setPriceBasis(PriceBasis.TODAY, 2);
+		// Ten minutes on, or the price list loaded: today's prices are read again
+		builder.setPriceEpoch(2);
 		assertNotSame(first, builder.getValuation());
-	}
-
-	@Test
-	public void automaticIsHighAlchOnAnIronman()
-	{
-		assertEquals(PriceBasis.RECORDED, PriceBasis.AUTOMATIC.resolve(0));
-		for (int ironman = 1; ironman <= 6; ironman++)
-		{
-			assertEquals(PriceBasis.HIGH_ALCH, PriceBasis.AUTOMATIC.resolve(ironman));
-		}
-		assertEquals(PriceBasis.TODAY, PriceBasis.TODAY.resolve(1));
-		assertEquals(PriceBasis.RECORDED, PriceBasis.RECORDED.resolve(1));
-		assertEquals(null, PriceBasis.RECORDED.note());
-		assertEquals("Loot", PriceBasis.RECORDED.lootCaption());
-		assertEquals("Loot (alch)", PriceBasis.HIGH_ALCH.lootCaption());
 	}
 
 	private static Trip trip(String id, long startedAt, long activeMs)

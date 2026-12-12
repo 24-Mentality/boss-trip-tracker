@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import com.google.gson.Gson;
 import java.util.Arrays;
-import java.util.Collections;
 import org.junit.Test;
 
 public class TripMathTest
@@ -45,8 +44,8 @@ public class TripMathTest
 		Kill unknown = new Kill();
 		trip.setKills(Arrays.asList(known, unknown));
 
-		assertEquals(Long.valueOf(100_000), TripMath.averageKillMs(Collections.singletonList(trip)));
-		assertNull(TripMath.averageKillMs(Collections.singletonList(new Trip())));
+		assertEquals(Long.valueOf(100_000), TripMath.averageKillMs(trip));
+		assertNull(TripMath.averageKillMs(new Trip()));
 	}
 
 	@Test

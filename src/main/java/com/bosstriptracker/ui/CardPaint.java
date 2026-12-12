@@ -2,6 +2,7 @@ package com.bosstriptracker.ui;
 
 import java.util.List;
 import java.awt.*;
+import java.awt.image.*;
 import java.util.*;
 import java.util.function.*;
 import net.runelite.client.ui.*;
@@ -25,6 +26,41 @@ final class CardPaint
 
 	private CardPaint()
 	{
+	}
+
+	/**
+	 * Carries the last section of a shorter column down to where the tallest column ends, so a card's columns finish
+	 * level whatever is in them.
+	 *
+	 * @param pitch from one column's left edge to the next's
+	 * @param top   where the columns begin
+	 */
+	static void levelColumns(Graphics2D g, CardColumns layout, Color card, int pad, int pitch, int sectionWidth, int top)
+	{
+		g.setColor(card);
+		for (int column = 0; column < layout.getColumns(); column++)
+		{
+			int used = layout.heightOf(column);
+			if (used > 0 && used < layout.getHeight())
+			{
+				g.fillRect(pad + column * pitch, top + used, sectionWidth, layout.getHeight() - used);
+			}
+		}
+	}
+
+	/**
+	 * Starts drawing on an image made at a whole-number scale, filled with the card's background. Pixel fonts and item
+	 * sprites look right unsmoothed at such a scale.
+	 */
+	static Graphics2D canvas(BufferedImage image, int scale, Color background)
+	{
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+		g.scale(scale, scale);
+		g.setColor(background);
+		g.fillRect(0, 0, image.getWidth() / scale, image.getHeight() / scale);
+		return g;
 	}
 
 	static void icon(Graphics2D g, Image icon, int x, int y, int w, int h)
@@ -66,6 +102,15 @@ final class CardPaint
 	}
 
 	/**
+	 * A boss's icon: its own from the hiscores when it has one and it is there, else an item's.
+	 */
+	static Image bossIcon(IntFunction<Image> items, IntFunction<Image> sprites, int itemId, int spriteId)
+	{
+		Image sprite = spriteId > 0 ? sprites.apply(spriteId) : null;
+		return sprite != null ? sprite : itemId > 0 ? items.apply(itemId) : null;
+	}
+
+	/**
 	 * @return the text broken into lines no wider than {@code maxWidth}, at its spaces
 	 */
 	static List<String> wrap(Graphics2D g, Font font, String text, int maxWidth)
@@ -90,5 +135,22 @@ final class CardPaint
 			lines.add(line);
 		}
 		return lines;
+	}
+
+	/**
+	 * @return the text, cut short with ".." when it is wider than {@code maxWidth}
+	 */
+	static String fit(Graphics2D g, Font font, String text, int maxWidth)
+	{
+		if (width(g, font, text) <= maxWidth)
+		{
+			return text;
+		}
+		String cut = text;
+		while (cut.length() > 1 && width(g, font, cut + "..") > maxWidth)
+		{
+			cut = cut.substring(0, cut.length() - 1);
+		}
+		return cut + "..";
 	}
 }

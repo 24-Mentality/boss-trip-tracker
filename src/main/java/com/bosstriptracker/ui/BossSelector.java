@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -11,7 +12,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.util.*;
 
 /**
- * The dropdown at the top of the panel: each boss's icon and name, with a green dot for the boss
+ * The dropdown at the top of the panel: Home first, then each boss's icon and name, with a green dot for the boss
  * whose trip is in progress and, in the open list, a "beta" tag for bosses not yet confirmed in game (the closed
  * dropdown has no room for it beside its arrow: the panel shows a note under it instead). Choosing an entry only
  * changes what the panel shows.
@@ -24,6 +25,7 @@ class BossSelector extends JComboBox<BossOption>
 	static final String BETA_TAG = "beta";
 
 	private final ItemManager itemManager;
+	private final ItemIcons sprites;
 	private final Map<Integer, ImageIcon> icons = new HashMap<>();
 	private List<BossOption> shown;
 	/**
@@ -32,16 +34,20 @@ class BossSelector extends JComboBox<BossOption>
 	private boolean updating;
 	private BossOption chosen;
 
-	BossSelector(ItemManager itemManager, Consumer<String> onSelect)
+	/**
+	 * @param sprites where game sprites come from (the Home entry's house); null to draw item icons only
+	 */
+	BossSelector(ItemManager itemManager, ItemIcons sprites, Consumer<String> onSelect)
 	{
 		this.itemManager = itemManager;
+		this.sprites = sprites;
 		setFont(FontManager.getRunescapeFont());
 		setForeground(Color.WHITE);
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		setFocusable(false);
 		setMaximumRowCount(16);
 		setRenderer(new Renderer());
-		setToolTipText(UiFormat.tooltip("The boss shown in the Trip, History and Lifetime tabs."));
+		setToolTipText(UiFormat.tooltip(Texts.get("BossSelector.1")));
 		addActionListener(e ->
 		{
 			BossOption option = (BossOption) getSelectedItem();
@@ -67,7 +73,7 @@ class BossSelector extends JComboBox<BossOption>
 			onSelect.accept(option.getId());
 		});
 		// Before the first state arrives there is still something to show
-		update(java.util.Collections.emptyList(), null);
+		update(java.util.Collections.emptyList(), BossOption.HOME_ID);
 	}
 
 	void update(List<BossOption> options, String selectedId)
@@ -97,13 +103,14 @@ class BossSelector extends JComboBox<BossOption>
 	}
 
 	/**
-	 * The bosses and raids, under their own headers when there are both.
+	 * Home first, then the bosses and raids, under their own headers when there are both.
 	 */
 	static List<BossOption> withHeaders(List<BossOption> options)
 	{
 		boolean anyRaid = options.stream().anyMatch(BossOption::isRaid);
 		boolean anyBoss = options.stream().anyMatch(o -> !o.isRaid());
 		List<BossOption> rows = new ArrayList<>();
+		rows.add(BossOption.home());
 		Boolean lastRaid = null;
 		for (BossOption option : options)
 		{
@@ -115,6 +122,32 @@ class BossSelector extends JComboBox<BossOption>
 			rows.add(option);
 		}
 		return rows;
+	}
+
+	/**
+	 * An entry's icon: its sprite where it has one, and until that has loaded its item's.
+	 */
+	private Icon icon(BossOption option)
+	{
+		Icon item = icon(option.getIconItemId());
+		int spriteId = option.getIconSpriteId();
+		if (spriteId <= 0 || sprites == null || !(item instanceof ImageIcon) || ((ImageIcon) item).getImage() == null)
+		{
+			return item;
+		}
+		return icons.computeIfAbsent(-spriteId, id ->
+		{
+			ImageIcon icon = new ImageIcon(((ImageIcon) item).getImage());
+			sprites.loadSprite(spriteId, image ->
+			{
+				if (image != null && image.getWidth() > 0 && image.getHeight() > 0)
+				{
+					icon.setImage(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT, true));
+					repaint();
+				}
+			});
+			return icon;
+		});
 	}
 
 	private Icon icon(int itemId)
@@ -150,10 +183,8 @@ class BossSelector extends JComboBox<BossOption>
 			panel.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
 			name.setFont(FontManager.getRunescapeFont());
 			name.setIconTextGap(5);
-			beta.setFont(FontManager.getRunescapeSmallFont());
-			beta.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			JPanel marks = new JPanel(new BorderLayout(4, 0));
-			marks.setOpaque(false);
+			UiFormat.small(beta, ColorScheme.LIGHT_GRAY_COLOR);
+			JPanel marks = UiFormat.transparent(new BorderLayout(4, 0));
 			marks.add(beta, BorderLayout.CENTER);
 			marks.add(dot, BorderLayout.EAST);
 			panel.add(name, BorderLayout.CENTER);
@@ -164,35 +195,18 @@ class BossSelector extends JComboBox<BossOption>
 		public Component getListCellRendererComponent(JList<? extends BossOption> list, BossOption option, int index,
 			boolean selected, boolean focused)
 		{
-			boolean highlighted = selected && index >= 0;
-			panel.setBackground(highlighted ? ColorScheme.DARK_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
-			name.setForeground(Color.WHITE);
-			if (option == null)
-			{
-				name.setText("");
-				name.setIcon(null);
-				beta.setVisible(false);
-				dot.setVisible(false);
-				return panel;
-			}
-			if (option.isHeader())
-			{
-				panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-				name.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-				name.setFont(FontManager.getRunescapeSmallFont());
-				name.setText(option.getName().toUpperCase());
-				name.setIcon(null);
-				beta.setVisible(false);
-				dot.setVisible(false);
-				return panel;
-			}
-			name.setFont(FontManager.getRunescapeFont());
-			name.setText(option.getName());
-			name.setIcon(icon(option.getIconItemId()));
+			// A section header is never highlighted; an empty entry (no list yet) and a header have no icon or marks
+			boolean header = option != null && option.isHeader();
+			boolean entry = option != null && !header;
+			panel.setBackground(selected && index >= 0 && !header ? ColorScheme.DARK_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
+			name.setForeground(header ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
+			name.setFont(header ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont());
+			name.setText(option == null ? "" : header ? option.getName().toUpperCase() : option.getName());
+			name.setIcon(entry ? icon(option) : null);
 			// Only in the open list (index -1 is the closed dropdown, which has the arrow to fit as well)
-			beta.setVisible(option.isBeta() && index >= 0);
-			dot.setVisible(option.isLive());
-			dot.setToolTipText(option.isLive() ? "Trip in progress" : null);
+			beta.setVisible(entry && option.isBeta() && index >= 0);
+			dot.setVisible(entry && option.isLive());
+			dot.setToolTipText(entry && option.isLive() ? "Trip in progress" : null);
 			return panel;
 		}
 	}

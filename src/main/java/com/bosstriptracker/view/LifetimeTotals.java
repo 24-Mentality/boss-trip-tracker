@@ -1,5 +1,6 @@
 package com.bosstriptracker.view;
 
+import lombok.*;
 import com.bosstriptracker.model.*;
 import java.time.*;
 import java.util.*;
@@ -8,6 +9,7 @@ import java.util.*;
  * Running totals over trips for the Lifetime tab. The totals of finished trips are kept and the trip in progress is
  * added on top of a copy, so the whole history isn't added up again on every update.
  */
+@RequiredArgsConstructor
 final class LifetimeTotals
 {
 	int trips;
@@ -24,10 +26,6 @@ final class LifetimeTotals
 	 * Net profit of each finished trip, oldest first.
 	 */
 	final List<Long> netPerTrip = new ArrayList<>();
-	/**
-	 * Each finished trip's day, kills and net, oldest first (for the profit chart's tooltips).
-	 */
-	final List<LifetimeView.TripPoint> tripPoints = new ArrayList<>();
 	final Map<String, Integer> choices = new HashMap<>();
 	long killMsTotal;
 	int killMsCount;
@@ -38,12 +36,11 @@ final class LifetimeTotals
 	 * Kills per calendar day, in {@link #zone}.
 	 */
 	final Map<LocalDate, Integer> killsByDay = new TreeMap<>();
+	/**
+	 * Net profit of finished trips by the calendar day each started, in {@link #zone}.
+	 */
+	final Map<LocalDate, Long> netByDay = new TreeMap<>();
 	private final ZoneId zone;
-
-	LifetimeTotals(ZoneId zone)
-	{
-		this.zone = zone;
-	}
 
 	/**
 	 * @param now current time, for the running segment of an open trip
@@ -72,7 +69,7 @@ final class LifetimeTotals
 			{
 				choices.merge(kill.getChoice(), 1, Integer::sum);
 			}
-			killsByDay.merge(Instant.ofEpochMilli(kill.getEndedAt()).atZone(zone).toLocalDate(), 1, Integer::sum);
+			killsByDay.merge(Wrapped.day(kill.getEndedAt(), zone), 1, Integer::sum);
 			if (kill.getDurationMs() != null)
 			{
 				killMsTotal += kill.getDurationMs();
@@ -83,9 +80,7 @@ final class LifetimeTotals
 		{
 			long net = TripMath.netProfit(trip);
 			netPerTrip.add(net);
-			long endedAt = trip.getEndedAt() != null ? trip.getEndedAt() : trip.getStartedAt();
-			tripPoints.add(new LifetimeView.TripPoint(Instant.ofEpochMilli(endedAt).atZone(zone).toLocalDate(),
-				trip.getKills().size(), net));
+			netByDay.merge(Wrapped.day(trip.getStartedAt(), zone), net, Long::sum);
 		}
 	}
 
@@ -103,7 +98,6 @@ final class LifetimeTotals
 		copy.deathCost = deathCost;
 		copy.firstStartedAt = firstStartedAt;
 		copy.netPerTrip.addAll(netPerTrip);
-		copy.tripPoints.addAll(tripPoints);
 		copy.choices.putAll(choices);
 		copy.killMsTotal = killMsTotal;
 		copy.killMsCount = killMsCount;
@@ -111,6 +105,7 @@ final class LifetimeTotals
 		copy.supplyItems.addAll(supplyItems);
 		copy.droppedItems.addAll(droppedItems);
 		copy.killsByDay.putAll(killsByDay);
+		copy.netByDay.putAll(netByDay);
 		return copy;
 	}
 

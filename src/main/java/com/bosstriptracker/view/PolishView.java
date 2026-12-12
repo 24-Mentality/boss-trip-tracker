@@ -9,7 +9,6 @@ import lombok.*;
 @Value
 public class PolishView
 {
-	int tarnishedItemId;
 	String tarnishedName;
 	int total;
 	List<ItemView> outcomes;

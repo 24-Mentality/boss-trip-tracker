@@ -44,7 +44,6 @@ public class TrackerOverlay extends OverlayPanel
 	 */
 	static final int ROW_WIDTH = ComponentConstants.STANDARD_WIDTH - 2 * BORDER_SIZE
 		- (ROWS_AND_ICON_BORDER.x + ROWS_AND_ICON_BORDER.width) - ICON_WIDTH - ROWS_AND_ICON_GAP;
-	private static final Color BAR_BACKGROUND = new Color(61, 56, 49);
 	// Row labels, named as the panel names them; KPH becomes "Raids/hr" for a raid
 	static final String TIME_TO_GOAL = "TTG:";
 	static final String KC_DONE = "Kills done:";
@@ -93,7 +92,6 @@ public class TrackerOverlay extends OverlayPanel
 		return "kill".equals(words.getUnit()) || ms == null ? UiFormat.killTime(ms) : UiFormat.duration(ms);
 	}
 
-	private static final String NOT_AVAILABLE = "N/A";
 	/**
 	 * LineComponent needs a few pixels between its two sides.
 	 */
@@ -160,7 +158,11 @@ public class TrackerOverlay extends OverlayPanel
 		List<Row> rows = new ArrayList<>(3);
 		for (OverlayStat stat : settings.stats())
 		{
-			addRow(rows, stat, s, goal, trip, now);
+			Row row = row(stat, s, goal, trip, now);
+			if (row != null)
+			{
+				rows.add(row);
+			}
 		}
 		boolean bar = settings.isEnabled() && goal != null && config.overlayProgressBar();
 		if (rows.isEmpty() && !bar)
@@ -254,9 +256,9 @@ public class TrackerOverlay extends OverlayPanel
 	}
 
 	/**
-	 * Adds the row for a stat, or nothing when what it shows isn't there (no goal, no trip).
+	 * The row for a stat, or null when what it shows isn't there (no goal, no trip).
 	 */
-	private void addRow(List<Row> rows, OverlayStat stat, PanelState s, GoalView goal, TripView trip, long now)
+	private Row row(OverlayStat stat, PanelState s, GoalView goal, TripView trip, long now)
 	{
 		Words words = Words.of(s.getBoss());
 		// Time-based numbers are greyed while the clocks are stopped, as in the panel
@@ -264,95 +266,65 @@ public class TrackerOverlay extends OverlayPanel
 		switch (stat)
 		{
 			case KILLS_PER_HOUR:
-				if (goal != null)
+				if (goal == null)
 				{
-					double killsPerHour = goal.killsPerHourAt(now);
-					rows.add(line(killsPerHour(words), killsPerHour > 0 ? String.format(Locale.ROOT, "%.1f", killsPerHour) : NOT_AVAILABLE, goalClock));
+					return null;
 				}
-				break;
+				double killsPerHour = goal.killsPerHourAt(now);
+				return line(killsPerHour(words), killsPerHour > 0 ? String.format(Locale.ROOT, "%.1f", killsPerHour) : GoalCard.NOT_AVAILABLE, goalClock);
 			case TIME_TO_GOAL:
-				if (goal != null)
+				if (goal == null)
 				{
-					Long toGoal = goal.msToGoalAt(now);
-					rows.add(line(TIME_TO_GOAL, goal.getRemaining() == 0 ? "Done" : toGoal != null ? GoalCard.timeToGoal(toGoal)
-						: NOT_AVAILABLE, goalClock));
+					return null;
 				}
-				break;
+				Long toGoal = goal.msToGoalAt(now);
+				return line(TIME_TO_GOAL, goal.getRemaining() == 0 ? "Done" : toGoal != null ? GoalCard.timeToGoal(toGoal)
+					: GoalCard.NOT_AVAILABLE, goalClock);
 			case KILLS_DONE:
-				if (goal != null)
-				{
-					rows.add(line(KC_DONE, GoalCard.count(goal.getDone()), Color.WHITE));
-				}
-				break;
+				return goal == null ? null : line(KC_DONE, GoalCard.count(goal.getDone()), Color.WHITE);
 			case KILLS_LEFT:
-				if (goal != null)
-				{
-					rows.add(line(KC_LEFT, GoalCard.count(goal.getRemaining()), Color.WHITE));
-				}
-				break;
+				return goal == null ? null : line(KC_LEFT, GoalCard.count(goal.getRemaining()), Color.WHITE);
 			case CURRENT_KILL:
-				if (trip != null)
+				if (trip == null)
 				{
-					Long start = s.getKillStartedAt();
-					// Counts from the boss spawning, like the game's Fight duration; the last kill's time between kills
-					rows.add(start != null ? line(unitTimer(true, words), UiFormat.duration(now - start), Color.WHITE)
-						: line(unitTimer(false, words), lastUnitTime(trip.getLastKillMs(), words), MUTED));
+					return null;
 				}
-				break;
+				Long start = s.getKillStartedAt();
+				// Counts from the boss spawning, like the game's Fight duration; the last kill's time between kills
+				return start != null ? line(unitTimer(true, words), UiFormat.duration(now - start), Color.WHITE)
+					: line(unitTimer(false, words), lastUnitTime(trip.getLastKillMs(), words), MUTED);
 			case TRIP_TIME:
-				if (trip != null)
-				{
-					rows.add(line(TRIP_TIME, tripTime(trip.activeMsAt(now)), s.getPauseText() != null ? MUTED : Color.WHITE));
-				}
-				break;
+				return trip == null ? null : line(TRIP_TIME, tripTime(trip.activeMsAt(now)), s.getPauseText() != null ? MUTED : Color.WHITE);
 			case KILLS:
-				if (trip != null)
-				{
-					rows.add(line(inUnits(TRIP_KC, words), String.valueOf(trip.getKills()), Color.WHITE));
-				}
-				break;
+				return trip == null ? null : line(inUnits(TRIP_KC, words), String.valueOf(trip.getKills()), Color.WHITE);
 			case AVERAGE_KILL:
-				if (trip != null)
-				{
-					rows.add(line(inUnits(AVERAGE_KC, words), UiFormat.killTime(trip.getAverageKillMs()), Color.WHITE));
-				}
-				break;
+				return trip == null ? null : line(inUnits(AVERAGE_KC, words), UiFormat.killTime(trip.getAverageKillMs()), Color.WHITE);
 			case PB:
-				if (trip != null)
-				{
-					rows.add(line(PB, UiFormat.killTime(trip.getFastestKillMs()), Color.WHITE));
-				}
-				break;
+				return trip == null ? null : line(PB, UiFormat.killTime(trip.getFastestKillMs()), Color.WHITE);
 			case NET_PROFIT:
-				if (trip != null)
-				{
-					rows.add(line(NET_PROFIT, UiFormat.gp(trip.getNetProfit()), UiFormat.profitColor(trip.getNetProfit())));
-				}
-				break;
+				return trip == null ? null : line(NET_PROFIT, UiFormat.gp(trip.getNetProfit()), UiFormat.profitColor(trip.getNetProfit()));
 			case NET_GP_PER_HOUR:
-				if (trip != null)
+				if (trip == null)
 				{
-					long rate = TripMath.gpPerHour(trip.getNetProfit(), trip.activeMsAt(now));
-					rows.add(line(NET_GP_PER_HOUR, UiFormat.gp(rate), UiFormat.profitColor(rate)));
+					return null;
 				}
-				break;
+				long rate = TripMath.gpPerHour(trip.getNetProfit(), trip.activeMsAt(now));
+				return line(NET_GP_PER_HOUR, UiFormat.gp(rate), UiFormat.profitColor(rate));
 			case LUCK:
 				// The Luck card's tier, from the same numbers
 				LuckTier tier = luckTier(s.getLifetime().getDryness());
-				rows.add(tier == null ? line(LUCK, NOT_AVAILABLE, MUTED) : line(LUCK, tier.getLabel(), UiFormat.tierColor(tier)));
-				break;
+				return tier == null ? line(LUCK, GoalCard.NOT_AVAILABLE, MUTED) : line(LUCK, tier.getLabel(), UiFormat.tierColor(tier));
 			case KC_TODAY:
 			case KC_THIS_WEEK:
 			case KC_THIS_MONTH:
 				// Tracked kills by calendar day, as in the History tab
 				KillCalendar.Totals kc = totals(s.getLifetime().getKillsByDay());
-				int count = stat == OverlayStat.KC_TODAY ? kc.getToday()
+				long count = stat == OverlayStat.KC_TODAY ? kc.getToday()
 					: stat == OverlayStat.KC_THIS_WEEK ? kc.getWeek() : kc.getMonth();
 				String label = stat == OverlayStat.KC_TODAY ? TODAY_KC : stat == OverlayStat.KC_THIS_WEEK ? WEEK_KC : MONTH_KC;
-				rows.add(line(label, String.format(Locale.ROOT, "%,d", count), Color.WHITE));
-				break;
+				return line(label, UiFormat.number(count), Color.WHITE);
 			default:
-				break;
+				return null;
 		}
 	}
 
@@ -390,7 +362,7 @@ public class TrackerOverlay extends OverlayPanel
 	private static ProgressBarComponent progressBar(GoalView goal)
 	{
 		ProgressBarComponent bar = new ProgressBarComponent();
-		bar.setBackgroundColor(BAR_BACKGROUND);
+		bar.setBackgroundColor(GoalCard.BAR_BACKGROUND);
 		bar.setForegroundColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
 		bar.setLeftLabel(GoalCard.count(goal.getDone()));
 		bar.setRightLabel(GoalCard.count(goal.getTarget()));

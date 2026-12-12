@@ -53,14 +53,6 @@ public class Trip
 	 */
 	private Integer splitSize;
 
-	/**
-	 * @return the tags, never null (and not to be changed: use {@link #setTags})
-	 */
-	public List<String> tags()
-	{
-		return tags == null ? Collections.emptyList() : tags;
-	}
-
 	public boolean isOpen()
 	{
 		return endedAt == null;

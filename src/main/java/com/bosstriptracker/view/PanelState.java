@@ -31,7 +31,7 @@ public class PanelState
 	/**
 	 * History cards shown at first, and added by each "Show more".
 	 */
-	public static final int HISTORY_PAGE = 50;
+	public static final int HISTORY_PAGE = 10;
 
 	/**
 	 * The boss shown in all three tabs.
@@ -45,11 +45,6 @@ public class PanelState
 	 * Selected variant chip; null for All.
 	 */
 	String variant;
-	/**
-	 * The tags on the shown boss's trips, and the one History and Lifetime are filtered by (null for every trip).
-	 */
-	List<TripTags.Count> tags;
-	String tagFilter;
 	/**
 	 * Status of the shown boss: a trip for another boss keeps tracking but shows here as IDLE.
 	 */
@@ -72,19 +67,9 @@ public class PanelState
 	 */
 	GoalView goal;
 	/**
-	 * How items are valued when not at the recorded price, for a note under the boss dropdown; else null.
+	 * The Home page: the account across every boss; null while no history is loaded.
 	 */
-	String valueNote;
-	/**
-	 * The shown boss's uniques, item id to name: what a teammate's drop is picked from.
-	 */
-	@Builder.Default
-	Map<Integer, String> uniqueNames = Collections.emptyMap();
-	/**
-	 * The caption for loot on a share card: it says so when loot isn't at the recorded price.
-	 */
-	@Builder.Default
-	String lootCaption = "Loot";
+	HomeView home;
 	/**
 	 * Why the open trip's clock is stopped, e.g. "Trip paused (idle)"; null while it runs.
 	 */

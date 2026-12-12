@@ -1,9 +1,9 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.time.*;
-import java.time.format.*;
 import java.util.*;
 import java.util.function.*;
 import net.runelite.client.ui.*;
@@ -12,6 +12,7 @@ import net.runelite.client.ui.*;
  * Draws a {@link ShareCard} in the side panel's style. It is laid out at sidebar-like sizes and drawn at twice the
  * size, so the pixel fonts stay sharp and readable when Discord shrinks the image; the result is 760 px wide.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class ShareCardRenderer
 {
 	static final int SCALE = 2;
@@ -24,45 +25,31 @@ final class ShareCardRenderer
 	private static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
 	private static final Color TEXT = ColorScheme.LIGHT_GRAY_COLOR;
 	private static final Color ACCENT = ColorScheme.BRAND_ORANGE;
-	private static final DateTimeFormatter TRIP_DATE = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH);
-	private static final DateTimeFormatter CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+	/**
+	 * Where a section's text starts and ends.
+	 */
+	private static final int LEFT = PAD + INNER;
+	private static final int RIGHT = WIDTH - PAD - INNER;
+	private static final int HEADER = 44;
+	private static final int STATS = 58;
 
 	private final Font regular = FontManager.getRunescapeFont();
 	private final Font bold = FontManager.getRunescapeBoldFont();
 	private final Font small = FontManager.getRunescapeSmallFont();
 	private final ZoneId zone;
 
-	ShareCardRenderer(ZoneId zone)
-	{
-		this.zone = zone;
-	}
-
 	/**
-	 * @param icons item id to its icon; may return null for an icon that isn't available
-	 */
-	BufferedImage render(ShareCard card, IntFunction<Image> icons)
-	{
-		return render(card, icons, true);
-	}
-
-	/**
+	 * @param icons    item id to its icon; may return null for an icon that isn't available
 	 * @param detailed with the drop chances and recent trips; the compact card has the header, luck and totals
 	 */
 	BufferedImage render(ShareCard card, IntFunction<Image> icons, boolean detailed)
 	{
-		int height = PAD + header() + GAP + luck(card, detailed) + GAP
-			+ (detailed ? chances(card) + GAP : 0) + stats() + GAP + (detailed ? trips(card) + GAP : 0) + footer() + PAD;
+		int height = PAD + HEADER + GAP + luck(card, detailed) + GAP
+			+ (detailed ? chances(card) + GAP : 0) + STATS + GAP + (detailed ? trips(card) + GAP : 0) + CardPaint.BRAND_LINE + PAD;
 		BufferedImage image = new BufferedImage(WIDTH * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = image.createGraphics();
+		Graphics2D g = CardPaint.canvas(image, SCALE, BACKGROUND);
 		try
 		{
-			// Pixel fonts and item sprites look right unsmoothed at a whole-number scale
-			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-			g.scale(SCALE, SCALE);
-			g.setColor(BACKGROUND);
-			g.fillRect(0, 0, WIDTH, height);
-
 			int y = PAD;
 			y = drawHeader(g, card, icons, y) + GAP;
 			y = drawLuck(g, card, icons, y, detailed) + GAP;
@@ -86,33 +73,27 @@ final class ShareCardRenderer
 
 	// ---- Sections: each returns the y below it ----
 
-	private static int header()
-	{
-		return 44;
-	}
-
 	private int drawHeader(Graphics2D g, ShareCard card, IntFunction<Image> icons, int y)
 	{
-		int h = header();
+		int h = HEADER;
 		card(g, y, h);
 		// Orange strip on the left, like a selected tab
 		g.setColor(ACCENT);
 		g.fillRect(PAD, y, 2, h);
 
-		drawIcon(g, icons.apply(card.getIconItemId()), PAD + INNER, y + 6, 36, 32);
-		int x = headerTextLeft();
+		CardPaint.icon(g, icons.apply(card.getIconItemId()), PAD + INNER, y + 6, 36, 32);
+		int x = LEFT + 42;
 		String title = card.getBossName() + (card.getVariant() != null ? " (" + card.getVariant() + ")" : "");
-		text(g, bold, Color.WHITE, title, x, y + 19);
+		CardPaint.text(g, bold, Color.WHITE, title, x, y + 19);
 		String name = card.getPlayerName() != null ? card.getPlayerName() : "Boss Trip Tracker";
-		text(g, regular, card.getPlayerName() != null ? TEXT : UiFormat.MUTED_TEXT, name, x, y + 36);
+		CardPaint.text(g, regular, card.getPlayerName() != null ? TEXT : UiFormat.MUTED_TEXT, name, x, y + 36);
 
 		// Kill count, then total loot at the right edge
-		int right = WIDTH - PAD - INNER;
-		textRight(g, small, UiFormat.MUTED_TEXT, TOTAL_LOOT, right, y + 17);
-		textRight(g, bold, Color.WHITE, UiFormat.gp(card.getTotalLoot()), right, y + 35);
-		int kcRight = right - headerColumnWidth(g, TOTAL_LOOT, UiFormat.gp(card.getTotalLoot())) - HEADER_COLUMN_GAP;
-		textRight(g, small, UiFormat.MUTED_TEXT, KILL_COUNT, kcRight, y + 17);
-		textRight(g, bold, Color.WHITE, killCount(card), kcRight, y + 35);
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, TOTAL_LOOT, RIGHT, y + 17);
+		CardPaint.textRight(g, bold, Color.WHITE, UiFormat.gp(card.getTotalLoot()), RIGHT, y + 35);
+		int kcRight = RIGHT - headerColumnWidth(g, TOTAL_LOOT, UiFormat.gp(card.getTotalLoot())) - HEADER_COLUMN_GAP;
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, KILL_COUNT, kcRight, y + 17);
+		CardPaint.textRight(g, bold, Color.WHITE, killCount(card), kcRight, y + 35);
 		return y + h;
 	}
 
@@ -122,20 +103,12 @@ final class ShareCardRenderer
 
 	private static String killCount(ShareCard card)
 	{
-		return card.getKillCount() != null ? String.format(Locale.ROOT, "%,d", card.getKillCount()) : "-";
+		return card.getKillCount() != null ? UiFormat.number(card.getKillCount()) : "-";
 	}
 
 	private int headerColumnWidth(Graphics2D g, String label, String value)
 	{
-		return Math.max(width(g, small, label), width(g, bold, value));
-	}
-
-	/**
-	 * Where the header's title and name start.
-	 */
-	static int headerTextLeft()
-	{
-		return PAD + INNER + 42;
+		return Math.max(CardPaint.width(g, small, label), CardPaint.width(g, bold, value));
 	}
 
 	/**
@@ -143,7 +116,7 @@ final class ShareCardRenderer
 	 */
 	private static final int DROP_CELL = 64;
 	private static final int DROP_ROW = 26;
-	private static final int DROPS_PER_ROW = (WIDTH - 2 * PAD - 2 * INNER) / DROP_CELL;
+	private static final int DROPS_PER_ROW = (RIGHT - LEFT) / DROP_CELL;
 
 	/**
 	 * The detailed card shows each unique's count in its drop chances, so the luck section leaves its icons out.
@@ -162,59 +135,57 @@ final class ShareCardRenderer
 	{
 		int h = luck(card, detailed);
 		card(g, y, h);
-		int left = PAD + INNER;
-		int right = WIDTH - PAD - INNER;
 
-		text(g, bold, TEXT, "Luck:", left, y + 17);
+		CardPaint.text(g, bold, TEXT, "Luck:", LEFT, y + 17);
 		if (card.getTier() != null)
 		{
-			text(g, bold, UiFormat.tierColor(card.getTier()), card.getTier().getLabel(), left + width(g, bold, "Luck:") + 6, y + 17);
+			CardPaint.text(g, bold, UiFormat.tierColor(card.getTier()), card.getTier().getLabel(), LEFT + CardPaint.width(g, bold, "Luck:") + 6, y + 17);
 		}
-		textRight(g, small, UiFormat.MUTED_TEXT, (card.isAllTime() ? "All-time (Loot Tracker)" : "Tracked " + card.getWords().units())
-			+ (card.isApproximate() ? " · approx." : ""), right, y + 16);
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, (card.isAllTime() ? "All-time (Loot Tracker)" : "Tracked " + card.getWords().units())
+			+ (card.isApproximate() ? " · approx." : ""), RIGHT, y + 16);
 
 		String expected = card.isRatesPending() ? "?"
 			: String.format(Locale.ROOT, card.getUniquesExpected() >= 10 ? "%.1f" : "%.2f", card.getUniquesExpected());
-		int half = (right - left) / 2;
-		pair(g, "Uniques", card.getUniquesReceived() + " / " + expected, left, y + 36);
-		pair(g, "Dry streak", card.getWords().count(card.getDryKills()), left + half, y + 36);
+		int half = (RIGHT - LEFT) / 2;
+		pair(g, "Uniques", card.getUniquesReceived() + " / " + expected, LEFT, y + 36);
+		pair(g, "Dry streak", card.getWords().count(card.getDryKills()), LEFT + half, y + 36);
 		if (card.isRatesPending())
 		{
 			// Nothing to compare with until Jagex publishes the table
-			pair(g, "Drop rates", "not published yet", left, y + 54);
+			pair(g, "Drop rates", "not published yet", LEFT, y + 54);
 		}
 		else if (card.getDueInKills() > 0)
 		{
-			pair(g, "Due in", card.getWords().count(card.getDueInKills()), left, y + 54);
+			pair(g, "Due in", card.getWords().count(card.getDueInKills()), LEFT, y + 54);
 		}
 		else
 		{
-			pair(g, "Overdue", "+" + card.getWords().count(-card.getDueInKills()), UiFormat.LOSS, left, y + 54);
+			pair(g, "Overdue", "+" + card.getWords().count(-card.getDueInKills()), UiFormat.LOSS, LEFT, y + 54);
 		}
 		if (!card.isRatesPending())
 		{
-			pair(g, "Rate", "1/" + UiFormat.oneIn(card.getUniqueRate()), left + half, y + 54);
+			pair(g, "Rate", "1/" + UiFormat.oneIn(card.getUniqueRate()), LEFT + half, y + 54);
 		}
-		pair(g, "Worst dry streak", card.getWords().count(card.getLongestDryStreak()), left, y + 72);
+		pair(g, "Worst dry streak", card.getWords().count(card.getLongestDryStreak()), LEFT, y + 72);
 		if (card.getTeamDryStreak() != null)
 		{
 			// Anyone's purple resets it, unlike the dry streak above
-			pair(g, "Team dry streak", card.getWords().count(card.getTeamDryStreak()), left + half, y + 72);
+			pair(g, "Team dry streak", card.getWords().count(card.getTeamDryStreak()), LEFT + half, y + 72);
 		}
 		else if (card.getLastUniqueKc() != null)
 		{
-			pair(g, "Last unique", String.format(Locale.ROOT, "KC %,d", card.getLastUniqueKc()), left + half, y + 72);
+			pair(g, "Last unique", "KC " + UiFormat.number(card.getLastUniqueKc()), LEFT + half, y + 72);
 		}
 
 		// One icon and count per unique, then the pet (the detailed card has them in its drop chances)
 		for (int i = 0; i < card.getDrops().size() && !detailed; i++)
 		{
 			ShareCard.Drop drop = card.getDrops().get(i);
-			int x = left + (i % DROPS_PER_ROW) * DROP_CELL;
+			int x = LEFT + (i % DROPS_PER_ROW) * DROP_CELL;
 			int rowY = y + 82 + (i / DROPS_PER_ROW) * DROP_ROW;
-			drawIcon(g, icons.apply(drop.getItemId()), x, rowY, 27, 24);
+			CardPaint.icon(g, icons.apply(drop.getItemId()), x, rowY, 27, 24);
 			String count = "x" + drop.getCount();
-			text(g, bold, drop.getCount() > 0 ? UiFormat.UNIQUE_BORDER : UiFormat.MUTED_TEXT, count, x + 29, rowY + 18);
+			CardPaint.text(g, bold, drop.getCount() > 0 ? UiFormat.UNIQUE_BORDER : UiFormat.MUTED_TEXT, count, x + 29, rowY + 18);
 		}
 		return y + h;
 	}
@@ -239,17 +210,15 @@ final class ShareCardRenderer
 	{
 		int h = chances(card);
 		card(g, y, h);
-		int left = PAD + INNER;
-		int right = WIDTH - PAD - INNER;
-		text(g, bold, TEXT, "Drop chances", left, y + 17);
-		textRight(g, small, UiFormat.MUTED_TEXT, card.getChancesSource(), right, y + 16);
+		CardPaint.text(g, bold, TEXT, "Drop chances", LEFT, y + 17);
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, card.getChancesSource(), RIGHT, y + 16);
 
-		int barsLeft = left + 28;
-		int column = (right - barsLeft - 8) / 2;
+		int barsLeft = LEFT + 28;
+		int column = (RIGHT - barsLeft - 8) / 2;
 		int barWidth = column - CHANCE_NUMBER;
 		int receivedLeft = barsLeft + column + 8;
-		text(g, small, UiFormat.MUTED_TEXT, "Expected", barsLeft, y + 32);
-		text(g, small, UiFormat.MUTED_TEXT, "Received", receivedLeft, y + 32);
+		CardPaint.text(g, small, UiFormat.MUTED_TEXT, "Expected", barsLeft, y + 32);
+		CardPaint.text(g, small, UiFormat.MUTED_TEXT, "Received", receivedLeft, y + 32);
 
 		double scale = DropChances.luckScale(card.getChances());
 		int rowY = y + 36;
@@ -257,47 +226,42 @@ final class ShareCardRenderer
 		{
 			if (row.getItemId() == DropChances.ANY)
 			{
-				text(g, small, Color.YELLOW, "Any", left + 2, rowY + 13);
+				CardPaint.text(g, small, Color.YELLOW, "Any", LEFT + 2, rowY + 13);
 			}
 			else
 			{
-				drawIcon(g, icons.apply(row.getItemId()), left, rowY, 23, 20);
+				CardPaint.icon(g, icons.apply(row.getItemId()), LEFT, rowY, 23, 20);
 			}
 			int barY = rowY + (CHANCE_ROW - CHANCE_BAR) / 2;
 			DropBar.paintExpected(g, small, barsLeft, barY, barWidth, CHANCE_BAR, row.fraction());
-			textRight(g, small, TEXT, card.isRatesPending() ? "?" : String.valueOf((int) Math.floor(row.getExpected())),
+			CardPaint.textRight(g, small, TEXT, card.isRatesPending() ? "?" : String.valueOf((int) Math.floor(row.getExpected())),
 				barsLeft + column, barY + 12);
 			DropBar.paintReceived(g, small, receivedLeft, barY, barWidth, CHANCE_BAR, row.luck(), scale);
-			textRight(g, small, TEXT, String.valueOf(row.getReceived()), receivedLeft + column, barY + 12);
+			CardPaint.textRight(g, small, TEXT, String.valueOf(row.getReceived()), receivedLeft + column, barY + 12);
 			rowY += CHANCE_ROW;
 		}
 		return y + h;
 	}
 
-	private static int stats()
-	{
-		return 58;
-	}
-
 	private int drawStats(Graphics2D g, ShareCard card, int y)
 	{
-		int h = stats();
+		int h = STATS;
 		card(g, y, h);
 		// The totals only cover what the plugin has tracked, so say from where
-		text(g, bold, TEXT, "Tracked totals", PAD + INNER, y + 17);
+		CardPaint.text(g, bold, TEXT, "Tracked totals", LEFT, y + 17);
 		String since = card.getWords().count(card.getTrackedKills())
-			+ (card.getTrackedFromKc() != null ? String.format(Locale.ROOT, " since KC %,d", card.getTrackedFromKc()) : "");
-		textRight(g, small, UiFormat.MUTED_TEXT, since, WIDTH - PAD - INNER, y + 16);
+			+ (card.getTrackedFromKc() != null ? " since KC " + UiFormat.number(card.getTrackedFromKc()) : "");
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, since, RIGHT, y + 16);
 		int row = y + 20;
-		String[] captions = {card.getLootCaption(), "Costs", "Net profit", "Net GP/hr"};
+		String[] captions = {"Loot", "Costs", "Net profit", "Net GP/hr"};
 		long[] values = {card.getLoot(), card.getCosts(), card.getNet(), card.getGpPerHour()};
-		int cell = (WIDTH - 2 * PAD - 2 * INNER) / captions.length;
+		int cell = (RIGHT - LEFT) / captions.length;
 		for (int i = 0; i < captions.length; i++)
 		{
-			int x = PAD + INNER + i * cell;
+			int x = LEFT + i * cell;
 			Color color = i >= 2 ? UiFormat.profitColor(values[i]) : TEXT;
-			text(g, small, UiFormat.MUTED_TEXT, captions[i], x, row + 15);
-			text(g, bold, color, UiFormat.gp(values[i]), x, row + 31);
+			CardPaint.text(g, small, UiFormat.MUTED_TEXT, captions[i], x, row + 15);
+			CardPaint.text(g, bold, color, UiFormat.gp(values[i]), x, row + 31);
 		}
 		return y + h;
 	}
@@ -311,36 +275,29 @@ final class ShareCardRenderer
 	{
 		int h = trips(card);
 		card(g, y, h);
-		int left = PAD + INNER;
-		int right = WIDTH - PAD - INNER;
-		text(g, bold, TEXT, "Recent trips", left, y + 17);
-		textRight(g, small, UiFormat.MUTED_TEXT, String.format(Locale.ROOT, "%,d trips tracked", card.getTrips()), right, y + 16);
+		CardPaint.text(g, bold, TEXT, "Recent trips", LEFT, y + 17);
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, UiFormat.number(card.getTrips()) + " trips tracked", RIGHT, y + 16);
 
 		int row = y + 36;
 		if (card.getRecentTrips().isEmpty())
 		{
-			text(g, regular, UiFormat.MUTED_TEXT, "No completed trips yet", left, row);
+			CardPaint.text(g, regular, UiFormat.MUTED_TEXT, "No completed trips yet", LEFT, row);
 		}
 		for (ShareCard.TripLine trip : card.getRecentTrips())
 		{
-			text(g, regular, TEXT, TRIP_DATE.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), left, row);
-			text(g, regular, TEXT, trip.getDetail() != null ? trip.getDetail()
-				: card.getWords().count(trip.getKills()), left + 150, row);
-			textRight(g, bold, UiFormat.profitColor(trip.getNet()), UiFormat.gp(trip.getNet()), right, row);
+			CardPaint.text(g, regular, TEXT, UiFormat.DATE_TIME.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), LEFT, row);
+			CardPaint.text(g, regular, TEXT, trip.getDetail() != null ? trip.getDetail()
+				: card.getWords().count(trip.getKills()), LEFT + 150, row);
+			CardPaint.textRight(g, bold, UiFormat.profitColor(trip.getNet()), UiFormat.gp(trip.getNet()), RIGHT, row);
 			row += 16;
 		}
 		return y + h;
 	}
 
-	private static int footer()
-	{
-		return CardPaint.BRAND_LINE;
-	}
-
 	private void drawFooter(Graphics2D g, ShareCard card, int y)
 	{
 		CardPaint.brand(g, bold, small, PAD + 2, y + 13);
-		textRight(g, small, UiFormat.MUTED_TEXT, CARD_DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)),
+		CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, UiFormat.DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)),
 			WIDTH - PAD - 2, y + 13);
 	}
 
@@ -359,27 +316,7 @@ final class ShareCardRenderer
 
 	private void pair(Graphics2D g, String label, String value, Color color, int x, int baseline)
 	{
-		text(g, regular, UiFormat.MUTED_TEXT, label + ":", x, baseline);
-		text(g, bold, color, value, x + width(g, regular, label + ":") + 4, baseline);
-	}
-
-	private static void drawIcon(Graphics2D g, Image icon, int x, int y, int w, int h)
-	{
-		CardPaint.icon(g, icon, x, y, w, h);
-	}
-
-	private static void text(Graphics2D g, Font font, Color color, String text, int x, int baseline)
-	{
-		CardPaint.text(g, font, color, text, x, baseline);
-	}
-
-	private static void textRight(Graphics2D g, Font font, Color color, String text, int right, int baseline)
-	{
-		CardPaint.textRight(g, font, color, text, right, baseline);
-	}
-
-	private static int width(Graphics2D g, Font font, String text)
-	{
-		return CardPaint.width(g, font, text);
+		CardPaint.text(g, regular, UiFormat.MUTED_TEXT, label + ":", x, baseline);
+		CardPaint.text(g, bold, color, value, x + CardPaint.width(g, regular, label + ":") + 4, baseline);
 	}
 }

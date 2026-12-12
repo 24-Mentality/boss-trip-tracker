@@ -58,13 +58,6 @@ final class ItemTotals
 		}
 	}
 
-	ItemTotals copy()
-	{
-		ItemTotals copy = new ItemTotals();
-		copy.addAll(this);
-		return copy;
-	}
-
 	Collection<Line> lines()
 	{
 		return lines.values();

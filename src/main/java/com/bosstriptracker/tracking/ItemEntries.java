@@ -25,10 +25,7 @@ final class ItemEntries
 			if (entry.getItemId() == itemId && entry.isPerDose() == perDose && !entry.isPending() && !entry.isCharges()
 				&& entry.getPolishedFrom() == 0 && (entry.getPriceEach() == 0) == (priceEach == 0))
 			{
-				long total = entry.getQuantity() + quantity;
-				double value = (double) entry.getQuantity() * entry.getPriceEach() + (double) quantity * priceEach;
-				entry.setQuantity(total);
-				entry.setPriceEach(Math.round(value / total));
+				add(entry, quantity, priceEach);
 				return;
 			}
 		}
@@ -36,6 +33,17 @@ final class ItemEntries
 		ItemEntry entry = new ItemEntry(itemId, quantity, priceEach);
 		entry.setPerDose(perDose);
 		entries.add(entry);
+	}
+
+	/**
+	 * Adds to a line, its recorded price becoming the quantity-weighted average.
+	 */
+	private static void add(ItemEntry entry, long quantity, long priceEach)
+	{
+		long total = entry.getQuantity() + quantity;
+		double value = (double) entry.getQuantity() * entry.getPriceEach() + (double) quantity * priceEach;
+		entry.setQuantity(total);
+		entry.setPriceEach(Math.round(value / total));
 	}
 
 	/**
@@ -98,10 +106,7 @@ final class ItemEntries
 				&& entry.getChargesPerItem() == added.getChargesPerItem()
 				&& (entry.getPriceEach() == 0) == (added.getPriceEach() == 0))
 			{
-				long total = entry.getQuantity() + added.getQuantity();
-				double value = (double) entry.getQuantity() * entry.getPriceEach() + (double) added.getQuantity() * added.getPriceEach();
-				entry.setQuantity(total);
-				entry.setPriceEach(Math.round(value / total));
+				add(entry, added.getQuantity(), added.getPriceEach());
 				return;
 			}
 		}

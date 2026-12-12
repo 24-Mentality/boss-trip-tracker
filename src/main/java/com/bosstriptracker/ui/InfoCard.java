@@ -1,35 +1,21 @@
 package com.bosstriptracker.ui;
 
-import java.util.List;
-import java.awt.*;
-import java.awt.event.*;
 import java.util.*;
 import javax.swing.*;
-import net.runelite.client.ui.*;
 
 /**
  * A titled card of text lines, used for the dryness, egg and polish summaries.
  */
 class InfoCard extends JPanel
 {
-	private final JPanel lines = new JPanel();
+	private final JPanel lines = UiFormat.column();
 
 	InfoCard(String title)
 	{
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
-		setAlignmentX(LEFT_ALIGNMENT);
+		UiFormat.card(this);
+		add(UiFormat.heading(title));
 
-		JLabel titleLabel = new JLabel(title);
-		titleLabel.setFont(FontManager.getRunescapeBoldFont());
-		titleLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		titleLabel.setAlignmentX(LEFT_ALIGNMENT);
-		add(titleLabel);
-
-		lines.setLayout(new BoxLayout(lines, BoxLayout.Y_AXIS));
-		lines.setOpaque(false);
-		lines.setAlignmentX(LEFT_ALIGNMENT);
 		lines.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
 		add(lines);
 	}
@@ -69,22 +55,10 @@ class InfoCard extends JPanel
 			Runnable click = clicks == null || i >= clicks.size() ? null : clicks.get(i);
 			if (click != null)
 			{
-				label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-				label.addMouseListener(new MouseAdapter()
-				{
-					@Override
-					public void mousePressed(MouseEvent e)
-					{
-						if (e.getButton() == MouseEvent.BUTTON1)
-						{
-							click.run();
-						}
-					}
-				});
+				UiFormat.onClick(label, click);
 			}
 			label.setToolTipText(row[1] == null ? null : UiFormat.tooltip(row[1]));
-			label.setFont(FontManager.getRunescapeSmallFont());
-			label.setForeground(UiFormat.MUTED_TEXT.brighter());
+			UiFormat.small(label, UiFormat.MUTED_TEXT.brighter());
 			label.setAlignmentX(LEFT_ALIGNMENT);
 			label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 			lines.add(label);

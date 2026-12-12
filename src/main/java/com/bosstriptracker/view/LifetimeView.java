@@ -28,26 +28,22 @@ public class LifetimeView
 	long netProfit;
 	Long averageKillMs;
 	/**
-	 * All loot valued at today's GE prices; null unless enabled in config.
-	 */
-	Long lootValueToday;
-	/**
 	 * Net profit of completed trips, oldest first.
 	 */
 	List<Long> netPerTrip;
-	/**
-	 * Completed trips' day, kills and net, oldest first, matching {@link #netPerTrip}.
-	 */
-	@Builder.Default
-	List<TripPoint> tripPoints = Collections.emptyList();
 	/**
 	 * Tracked kills per calendar day (only kills this plugin saw have a date).
 	 */
 	@Builder.Default
 	Map<LocalDate, Integer> killsByDay = Collections.emptyMap();
+	/**
+	 * Net profit of finished trips by the day each started, for History's weekly chart.
+	 */
+	@Builder.Default
+	Map<LocalDate, Long> netByDay = Collections.emptyMap();
 	DrynessView dryness;
 	/**
-	 * Every tracked trip's loot, supplies and items left behind added together, at the prices recorded then.
+	 * Every tracked trip's loot, supplies and items left behind added together, at today's GE prices.
 	 */
 	@Builder.Default
 	List<ItemView> loot = Collections.emptyList();
@@ -87,45 +83,4 @@ public class LifetimeView
 	 */
 	@Builder.Default
 	InsightsView insights = InsightsView.EMPTY;
-
-	/**
-	 * The same over the trips History shows: those with the tag chosen there, or every trip. Only History's month chart
-	 * follows the tag; the Lifetime tab always covers every trip.
-	 */
-	@Builder.Default
-	InsightsView historyInsights = InsightsView.EMPTY;
-
-	/**
-	 * GP per hour with average luck, from the finished trips; null before it has been worked out.
-	 */
-	OnRateView onRate;
-	/**
-	 * The setups side by side; empty when there is nothing to compare.
-	 */
-	@Builder.Default
-	List<Setups.Row> setups = Collections.emptyList();
-	/**
-	 * What finishing the log is likely to take; null without rates or followed uniques.
-	 */
-	LogForecastView logForecast;
-	/**
-	 * The items the boss's Collection Log page showed as obtained when last read; empty if never read. A slot the log
-	 * has filled counts as had for the log's progress even where its count is shared with other bosses' pages.
-	 */
-	@Builder.Default
-	Set<Integer> logSlots = Collections.emptySet();
-
-	/**
-	 * One completed trip on the profit chart.
-	 */
-	@Value
-	public static class TripPoint
-	{
-		/**
-		 * The day the trip ended.
-		 */
-		LocalDate day;
-		int kills;
-		long net;
-	}
 }

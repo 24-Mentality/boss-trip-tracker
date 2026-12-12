@@ -31,7 +31,7 @@ public final class TripMath
 
 	public static long supplyCost(Trip trip)
 	{
-		return sum(trip.getSupplies());
+		return supplyCost(trip, Valuation.RECORDED);
 	}
 
 	public static long supplyCost(Trip trip, Valuation valuation)
@@ -41,7 +41,7 @@ public final class TripMath
 
 	public static long droppedCost(Trip trip)
 	{
-		return sum(trip.getDropped());
+		return droppedCost(trip, Valuation.RECORDED);
 	}
 
 	public static long droppedCost(Trip trip, Valuation valuation)
@@ -74,12 +74,7 @@ public final class TripMath
 
 	public static long deathCost(Trip trip)
 	{
-		long total = 0;
-		for (DeathRecord death : trip.getDeaths())
-		{
-			total += death.totalCost();
-		}
-		return total;
+		return trip.getDeaths().stream().mapToLong(DeathRecord::totalCost).sum();
 	}
 
 	public static long totalCost(Trip trip)
@@ -111,52 +106,38 @@ public final class TripMath
 
 	public static int countChoice(Trip trip, String choice)
 	{
-		int count = 0;
-		for (Kill kill : trip.getKills())
-		{
-			if (choice.equals(kill.getChoice()))
-			{
-				count++;
-			}
-		}
-		return count;
+		return (int) trip.getKills().stream().filter(kill -> choice.equals(kill.getChoice())).count();
 	}
 
 	/**
-	 * @return mean fight duration over kills with a known duration, or null if none
+	 * @return mean fight duration over the trip's kills with a known duration, or null if none
 	 */
-	public static Long averageKillMs(Collection<Trip> trips)
+	public static Long averageKillMs(Trip trip)
 	{
 		long total = 0;
 		int count = 0;
-		for (Trip trip : trips)
+		for (Kill kill : trip.getKills())
 		{
-			for (Kill kill : trip.getKills())
+			if (kill.getDurationMs() != null)
 			{
-				if (kill.getDurationMs() != null)
-				{
-					total += kill.getDurationMs();
-					count++;
-				}
+				total += kill.getDurationMs();
+				count++;
 			}
 		}
 		return count == 0 ? null : total / count;
 	}
 
 	/**
-	 * @return shortest fight duration over kills with a known duration, or null if none
+	 * @return shortest fight duration over the trip's kills with a known duration, or null if none
 	 */
-	public static Long fastestKillMs(Collection<Trip> trips)
+	public static Long fastestKillMs(Trip trip)
 	{
 		Long fastest = null;
-		for (Trip trip : trips)
+		for (Kill kill : trip.getKills())
 		{
-			for (Kill kill : trip.getKills())
+			if (kill.getDurationMs() != null && (fastest == null || kill.getDurationMs() < fastest))
 			{
-				if (kill.getDurationMs() != null && (fastest == null || kill.getDurationMs() < fastest))
-				{
-					fastest = kill.getDurationMs();
-				}
+				fastest = kill.getDurationMs();
 			}
 		}
 		return fastest;
@@ -169,15 +150,5 @@ public final class TripMath
 			return 0;
 		}
 		return (long) (net * (3_600_000.0 / activeMs));
-	}
-
-	private static long sum(Collection<ItemEntry> entries)
-	{
-		long total = 0;
-		for (ItemEntry entry : entries)
-		{
-			total += entry.totalValue();
-		}
-		return total;
 	}
 }

@@ -1,5 +1,7 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.persistence.*;
@@ -18,6 +20,7 @@ import net.runelite.client.callback.*;
  * couldn't be written is tried again, with the same months, until it is. Client thread.
  */
 @Slf4j
+@RequiredArgsConstructor
 class HistoryKeeper
 {
 	private static final long SAVE_DELAY_MS = 1_000;
@@ -37,17 +40,6 @@ class HistoryKeeper
 	private final PendingMonths pending = new PendingMonths();
 	private long retryDelayMs = FIRST_RETRY_MS;
 
-	HistoryKeeper(TripSession s, HistoryStore store, Gson gson, ScheduledExecutorService executor,
-		ClientThread clientThread, BossRegistry registry)
-	{
-		this.s = s;
-		this.store = store;
-		this.gson = gson;
-		this.executor = executor;
-		this.clientThread = clientThread;
-		this.registry = registry;
-	}
-
 	/**
 	 * Forgets the months waiting to be written, e.g. when another account's history loads.
 	 */
@@ -61,6 +53,24 @@ class HistoryKeeper
 	void requestSave()
 	{
 		scheduleSave(SAVE_DELAY_MS);
+	}
+
+	/**
+	 * Something shown changed: the views are worked out again, and a save is requested.
+	 */
+	void viewChanged()
+	{
+		s.viewDirty = true;
+		requestSave();
+	}
+
+	/**
+	 * The saved history changed: the views and cached totals are worked out again, and a save is requested.
+	 */
+	void historyChanged()
+	{
+		s.historyChanged();
+		requestSave();
 	}
 
 	private void scheduleSave(long delayMs)
@@ -158,11 +168,6 @@ class HistoryKeeper
 			saveFuture.cancel(false);
 			saveFuture = null;
 		}
-		if (s.history == null || s.readOnly)
-		{
-			written.run();
-			return;
-		}
 		saveNow(written);
 	}
 
@@ -227,18 +232,6 @@ class HistoryKeeper
 		});
 	}
 
-	String bossIdOf(BossHistory boss)
-	{
-		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet())
-		{
-			if (e.getValue() == boss)
-			{
-				return e.getKey();
-			}
-		}
-		return null;
-	}
-
 	/**
 	 * The trip to change. The trip in progress is changed as it is; a finished trip is replaced in the history by a
 	 * copy, which is changed instead (the saver may be writing the original from another thread), and its month is
@@ -286,41 +279,10 @@ class HistoryKeeper
 	}
 
 	/**
-	 * @return this account's full history (every boss) as JSON, made when called (on the IO thread), or null if none
-	 * is loaded. Client thread.
-	 */
-	public Supplier<String> exportJson()
-	{
-		if (s.history == null)
-		{
-			return null;
-		}
-		// Finished trips never change in place, so they're shared; the rest is copied now
-		AccountHistory export = HistoryLayout.accountWithoutTrips(s.history);
-		s.history.getBosses().forEach((bossId, boss) ->
-		{
-			List<Trip> trips = new ArrayList<>();
-			for (Trip trip : boss.getTrips())
-			{
-				trips.add(trip == s.currentTrip ? trip.copy() : trip);
-			}
-			export.getBosses().get(bossId).setTrips(trips);
-		});
-		return () -> gson.toJson(export);
-	}
-
-	/**
+	 * @param shown a saved trip as the panel shows it: at the prices chosen, with its split
 	 * @return the shown boss's completed trips as CSV (oldest first), or null if no history is loaded. Client thread.
 	 */
-	public Supplier<String> exportCsv()
-	{
-		return exportCsv((boss, trip) -> trip);
-	}
-
-	/**
-	 * @param shown a saved trip as the panel shows it: at the prices chosen, with its split
-	 */
-	public Supplier<String> exportCsv(BinaryOperatorOfTrip shown)
+	public Supplier<String> exportCsv(BiFunction<BossDefinition, Trip, Trip> shown)
 	{
 		if (s.history == null)
 		{
@@ -330,15 +292,7 @@ class HistoryKeeper
 		return () -> csv;
 	}
 
-	/**
-	 * Gives the trip to put in an export for a saved one.
-	 */
-	public interface BinaryOperatorOfTrip
-	{
-		Trip apply(BossDefinition boss, Trip saved);
-	}
-
-	private String csv(BinaryOperatorOfTrip shown)
+	private String csv(BiFunction<BossDefinition, Trip, Trip> shown)
 	{
 		BossDefinition boss = s.selectedBoss;
 		StringBuilder csv = new StringBuilder("start,end,active_minutes,end_reason,kills,");
@@ -346,7 +300,7 @@ class HistoryKeeper
 		{
 			csv.append(column.getLabel()).append(',');
 		}
-		csv.append("deaths,pet,loot_gp,supplies_gp,dropped_gp,death_costs_gp,net_gp,gp_per_hour,avg_kill_seconds,tags,split\n");
+		csv.append(Texts.get("HistoryKeeper.1"));
 		DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 		for (Trip saved : s.history.boss(boss.getId()).getTrips())
 		{
@@ -354,10 +308,10 @@ class HistoryKeeper
 			{
 				continue;
 			}
-			// Valued as the panel shows it (the Value items at setting)
+			// Valued as the panel shows it (today's prices, and its split)
 			Trip trip = shown.apply(boss, saved);
 			long net = TripMath.netProfit(trip);
-			Long averageKill = TripMath.averageKillMs(Collections.singletonList(trip));
+			Long averageKill = TripMath.averageKillMs(trip);
 			csv.append(format.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()))).append(',')
 				.append(format.format(Instant.ofEpochMilli(trip.getEndedAt()).atZone(ZoneId.systemDefault()))).append(',')
 				.append(String.format(Locale.ROOT, "%.1f", trip.getActiveMs() / 60_000.0)).append(',')
@@ -376,79 +330,10 @@ class HistoryKeeper
 				.append(net).append(',')
 				.append(TripMath.gpPerHour(net, trip.getActiveMs())).append(',')
 				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0)).append(',')
-				.append(csvTags(trip.tags())).append(',')
 				.append(saved.getSplitSize() == null || saved.getSplitSize() < 2 ? "" : String.valueOf(saved.getSplitSize()))
 				.append('\n');
 		}
 		return csv.toString();
-	}
-
-	/**
-	 * A trip's own tags as one CSV field: quoted, separated by "; ". A tag that a spreadsheet would read as a formula
-	 * (a file imported from someone else can hold any text) is kept as text by a leading apostrophe.
-	 */
-	static String csvTags(List<String> tags)
-	{
-		if (tags.isEmpty())
-		{
-			return "";
-		}
-		StringBuilder field = new StringBuilder("\"");
-		for (int i = 0; i < tags.size(); i++)
-		{
-			String tag = tags.get(i).replace("\"", "\"\"");
-			if (i == 0 && !tag.isEmpty() && "=+-@".indexOf(tag.charAt(0)) >= 0)
-			{
-				field.append('\'');
-			}
-			field.append(i > 0 ? "; " : "").append(tag);
-		}
-		return field.append('"').toString();
-	}
-
-	static boolean isImportable(Trip trip, BossHistory mine)
-	{
-		return trip.getId() != null && !trip.isOpen() && (mine == null || findTrip(mine, trip.getId()) == null);
-	}
-
-	/**
-	 * Describes what importing would do, or returns an error message starting with "!". Client thread.
-	 */
-	public String describeImport(AccountHistory imported)
-	{
-		if (s.history == null)
-		{
-			return "!Log in first so the history can be imported into your account.";
-		}
-		if (s.readOnly)
-		{
-			return "!This account's history is read-only.";
-		}
-		if (imported.getSchemaVersion() > AccountHistory.CURRENT_SCHEMA_VERSION)
-		{
-			return "!This file is from a newer version of the plugin.";
-		}
-
-		int added = 0;
-		int total = 0;
-		for (Map.Entry<String, BossHistory> e : imported.getBosses().entrySet())
-		{
-			BossHistory mine = s.history.getBosses().get(e.getKey());
-			for (Trip trip : e.getValue().getTrips())
-			{
-				total++;
-				if (isImportable(trip, mine))
-				{
-					added++;
-				}
-			}
-		}
-		String account = imported.getAccountHash() != 0 && imported.getAccountHash() != s.accountHash
-			? " The file is from a different account" + (imported.getLastDisplayName() != null
-			? " (" + imported.getLastDisplayName() + ")" : "") + "."
-			: "";
-		return "Add " + added + " of " + total + " trips from the file to this account?"
-			+ " Trips you already have are skipped." + account;
 	}
 
 	static Trip findTrip(BossHistory boss, String id)

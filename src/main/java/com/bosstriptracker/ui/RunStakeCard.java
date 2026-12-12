@@ -45,13 +45,7 @@ class RunStakeCard extends InfoCard
 		{
 			int next = done + 1;
 			rows.add(new String[]{UiFormat.pair(unit + " " + next + " loot", UiFormat.gp(stake.getNextUnitValue())),
-				stake.isNextUnitShown()
-					? unit + " " + next + "'s loot is already rolled: the game shows it before the " + lower + "."
-					: "The average loot of " + lower + " " + next + " (the game doesn't show it in advance)."});
-		}
-		if (stake.getGoalLabel() != null && stake.getGoalValue() != null)
-		{
-			rows.add(new String[]{UiFormat.pair(stake.getGoalLabel(), UiFormat.gp(stake.getGoalValue())), stake.getGoalNote()});
+				unit + " " + next + "'s loot is already rolled: the game shows it before the " + lower + "."});
 		}
 		return rows;
 	}

@@ -20,6 +20,8 @@ import net.runelite.client.plugins.PluginDescriptor;
 @PluginDescriptor(
 	name = "Boss Trip Tracker diagnostics",
 	description = "Development only: logs boss related game events to diagnostic.log",
+	// The log goes in ~/.runelite/plugin-data/boss-trip-tracker-diagnostics/
+	internalName = DiagnosticConfig.GROUP,
 	developerPlugin = true
 )
 public class DiagnosticPlugin extends Plugin

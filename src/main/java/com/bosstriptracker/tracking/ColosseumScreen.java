@@ -4,7 +4,6 @@ import net.runelite.api.gameval.InterfaceID;
 import java.util.*;
 import java.util.regex.*;
 import net.runelite.api.*;
-import net.runelite.api.gameval.*;
 import net.runelite.api.widgets.*;
 
 /**
@@ -38,16 +37,7 @@ public final class ColosseumScreen
 	 */
 	public static StakeReading parse(List<String> titleTexts, List<String> leftTexts, String nextValueText)
 	{
-		Long total = null;
-		for (String text : leftTexts)
-		{
-			Long value = number(TOTAL, text);
-			if (value != null)
-			{
-				total = value;
-				break;
-			}
-		}
+		Long total = leftTexts.stream().map(text -> number(TOTAL, text)).filter(Objects::nonNull).findFirst().orElse(null);
 		if (total == null)
 		{
 			return null;
@@ -55,17 +45,13 @@ public final class ColosseumScreen
 		int wavesDone = -1;
 		for (String text : titleTexts)
 		{
-			if (text == null)
+			Long wave = number(TITLE_WAVE, text);
+			if (wave != null)
 			{
-				continue;
-			}
-			Matcher m = TITLE_WAVE.matcher(text.trim());
-			if (m.matches())
-			{
-				wavesDone = Integer.parseInt(m.group(1));
+				wavesDone = wave.intValue();
 				break;
 			}
-			if (TITLE_START.equals(text.trim()))
+			if (text != null && TITLE_START.equals(text.trim()))
 			{
 				wavesDone = 0;
 				break;
@@ -74,7 +60,10 @@ public final class ColosseumScreen
 		return new StakeReading(wavesDone, total, number(VALUE, nextValueText));
 	}
 
-	private static Long number(Pattern pattern, String text)
+	/**
+	 * The number in a match's group 1, commas allowed; null for no match.
+	 */
+	static Long number(Pattern pattern, String text)
 	{
 		if (text == null)
 		{
@@ -102,15 +91,13 @@ public final class ColosseumScreen
 	 */
 	public static StakeReading read(Client client)
 	{
-		Widget root = client.getWidget(InterfaceID.ColosseumIntermission2.INFINITY);
-		if (root == null || root.isHidden())
+		if (!isOpen(client, InterfaceID.ColosseumIntermission2.INFINITY))
 		{
 			return null;
 		}
-		Widget nextValue = client.getWidget(InterfaceID.ColosseumIntermission2.RIGHT_LOOT_VALUE);
 		return parse(texts(client.getWidget(InterfaceID.ColosseumIntermission2.FRAME)),
 			texts(client.getWidget(InterfaceID.ColosseumIntermission2.LEFT)),
-			nextValue == null || nextValue.isHidden() ? null : nextValue.getText());
+			visibleText(client.getWidget(InterfaceID.ColosseumIntermission2.RIGHT_LOOT_VALUE)));
 	}
 
 	/**
@@ -119,12 +106,25 @@ public final class ColosseumScreen
 	 */
 	public static Map<Integer, Integer> lastWaveItems(Client client)
 	{
-		Widget root = client.getWidget(InterfaceID.ColosseumIntermission2.INFINITY);
-		if (root == null || root.isHidden())
-		{
-			return null;
-		}
-		return items(client.getWidget(InterfaceID.ColosseumIntermission2.LEFT_LOOT));
+		return isOpen(client, InterfaceID.ColosseumIntermission2.INFINITY)
+			? items(client.getWidget(InterfaceID.ColosseumIntermission2.LEFT_LOOT)) : null;
+	}
+
+	/**
+	 * Whether an interface is open: its root component is there and shown.
+	 */
+	static boolean isOpen(Client client, int rootId)
+	{
+		Widget root = client.getWidget(rootId);
+		return root != null && !root.isHidden();
+	}
+
+	/**
+	 * A component's text, or null if it isn't there or is hidden.
+	 */
+	static String visibleText(Widget widget)
+	{
+		return widget == null || widget.isHidden() ? null : widget.getText();
 	}
 
 	/**

@@ -1,5 +1,8 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.view.*;
+import java.util.*;
+
 /**
  * What the panel's buttons do. Called on the Swing thread.
  */
@@ -9,11 +12,6 @@ public interface PanelActions
 	 * Show this boss in all three tabs.
 	 */
 	void selectBoss(String bossId);
-
-	/**
-	 * @return whether the "Open panel on entry" setting is on at all
-	 */
-	boolean openPanelOnEntry();
 
 	/**
 	 * @param variant variant id, or null for All
@@ -42,11 +40,6 @@ public interface PanelActions
 	void deleteTrip(String tripId);
 
 	/**
-	 * Replaces a trip's own tags; an empty list removes them.
-	 */
-	void setTripTags(String tripId, java.util.List<String> tags);
-
-	/**
 	 * Splits a trip's uniques between this many people; fewer than two removes the split.
 	 */
 	void setTripSplit(String tripId, int size);
@@ -61,16 +54,6 @@ public interface PanelActions
 	 */
 	void removeTeamDrop(String tripId, int index);
 
-	/**
-	 * Limits History and Lifetime to the trips with a tag; null shows every trip.
-	 */
-	void selectTag(String tag);
-
-	/**
-	 * Shows the next page of older trips in History.
-	 */
-	void showMoreHistory();
-
 	void clearHistory();
 
 	void exportCsv();
@@ -81,13 +64,31 @@ public interface PanelActions
 	void shareCard();
 
 	/**
+	 * Make a Wrapped card of every boss's trips this year (in January, last year) or this month.
+	 */
+	void shareWrapped(boolean year);
+
+	/**
+	 * Make a Wrapped card of every boss's trips in one month, picked from those with enough of them.
+	 */
+	void shareWrappedMonth(java.time.YearMonth month);
+
+	/**
+	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.
+	 */
+	void shareAllTime();
+
+	/**
+	 * @return the sections left off the Wrapped and all-time cards
+	 */
+	Set<WrappedSection> wrappedHidden();
+
+	void setWrappedHidden(Set<WrappedSection> hidden);
+
+	/**
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.
 	 */
 	void showTrip(String tripId);
-
-	void exportJson();
-
-	void importJson();
 
 	/**
 	 * @param target kills; 0 removes the goal

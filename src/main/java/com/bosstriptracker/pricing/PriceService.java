@@ -14,6 +14,7 @@ import net.runelite.http.api.item.*;
  * GE prices and potion dose handling. Item names always come from ItemManager at runtime.
  * Must be used on the client thread.
  */
+@RequiredArgsConstructor
 public class PriceService implements ItemInfo
 {
 	private static final Pattern DOSE_NAME = Pattern.compile("^(.+)\\((\\d)\\)$");
@@ -26,11 +27,6 @@ public class PriceService implements ItemInfo
 	private final Map<Integer, Boolean> drinkCache = new HashMap<>();
 	private final Map<Integer, Boolean> equipableCache = new HashMap<>();
 	private final Map<Integer, Boolean> stackableCache = new HashMap<>();
-
-	public PriceService(ItemManager itemManager)
-	{
-		this.itemManager = itemManager;
-	}
 
 	@Override
 	public long price(int itemId)
@@ -45,22 +41,6 @@ public class PriceService implements ItemInfo
 	public boolean pricesLoaded()
 	{
 		return itemManager.getItemPrice(ItemID.SHARK) > 0;
-	}
-
-	/**
-	 * A weapon's base item: the charged, uncharged and ornamented versions of one weapon are the same item here.
-	 */
-	public int baseWeapon(int itemId)
-	{
-		return ItemVariationMapping.map(itemId);
-	}
-
-	/**
-	 * What High Level Alchemy gives for an item; 0 for one it can't be cast on. Client thread only.
-	 */
-	public long alchPrice(int itemId)
-	{
-		return Math.max(0, itemManager.getItemComposition(itemId).getHaPrice());
 	}
 
 	public boolean isTradeable(int itemId)
@@ -101,14 +81,7 @@ public class PriceService implements ItemInfo
 
 	private boolean hasAction(int itemId, String option)
 	{
-		for (String action : itemManager.getItemComposition(itemId).getInventoryActions())
-		{
-			if (option.equalsIgnoreCase(action))
-			{
-				return true;
-			}
-		}
-		return false;
+		return Arrays.stream(itemManager.getItemComposition(itemId).getInventoryActions()).anyMatch(option::equalsIgnoreCase);
 	}
 
 	/**

@@ -1,6 +1,5 @@
 package com.bosstriptracker;
 
-import com.bosstriptracker.pricing.*;
 import net.runelite.client.config.*;
 
 @ConfigGroup(BossTripTrackerConfig.GROUP)
@@ -10,11 +9,6 @@ public interface BossTripTrackerConfig extends Config
 	 * Kept from when the plugin only tracked the Maggot King, so saved settings carry over.
 	 */
 	String GROUP = "bosstriptracker";
-	/**
-	 * The config group before the plugin became the Boss Trip Tracker; settings under it are copied over once
-	 * (see BossTripTrackerPlugin#migrateSettings).
-	 */
-	String LEGACY_GROUP = "maggotkingtriptracker";
 
 	@ConfigSection(
 		name = "Trips",
@@ -30,12 +24,6 @@ public interface BossTripTrackerConfig extends Config
 	)
 	String chargesSection = "charges";
 
-	@ConfigSection(
-		name = "Loot alerts",
-		description = "Notifications for good drops",
-		position = 4
-	)
-	String alertsSection = "alerts";
 
 	@ConfigSection(
 		name = "Display",
@@ -52,18 +40,19 @@ public interface BossTripTrackerConfig extends Config
 	String overlaySection = "overlay";
 
 	@ConfigSection(
+		name = "Theatre of Blood",
+		description = "Settings that only apply to the Theatre of Blood",
+		position = 1
+	)
+	String theatreSection = "theatreOfBlood";
+
+	@ConfigSection(
 		name = "Nex",
 		description = "Settings that only apply to Nex",
 		position = 2
 	)
 	String nexSection = "nex";
 
-	@ConfigSection(
-		name = "Screenshots",
-		description = "Save images automatically a few seconds after a unique or pet",
-		position = 7
-	)
-	String screenshotSection = "screenshots";
 
 	@ConfigItem(
 		keyName = "logoutGraceMinutes",
@@ -95,7 +84,8 @@ public interface BossTripTrackerConfig extends Config
 		keyName = "idlePauseSeconds",
 		name = "Idle pause after",
 		description = "During a trip, stop the trip and goal clocks after this long without dealing damage (the idle"
-			+ " time isn't counted). They restart on your next hit. 0 turns it off.",
+			+ " time isn't counted). They restart on your next hit. 0 turns it off. Raids never pause: the time"
+			+ " between rooms is part of the raid.",
 		section = tripsSection,
 		position = 4
 	)
@@ -145,6 +135,20 @@ public interface BossTripTrackerConfig extends Config
 	default boolean splitByDefault()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "tobPastTeamSize",
+		name = "Typical team size for past raids",
+		description = "Theatre of Blood raids from RuneLite's all-time records don't say the team size; luck assumes"
+			+ " this one. Raids this plugin tracks use their own team size.",
+		section = theatreSection,
+		position = 0
+	)
+	@Range(min = 1, max = 5)
+	default int tobPastTeamSize()
+	{
+		return 4;
 	}
 
 	@ConfigItem(
@@ -199,55 +203,6 @@ public interface BossTripTrackerConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "alertUniques",
-		name = "Unique drops",
-		description = "Notify when you get a unique drop",
-		section = alertsSection,
-		position = 0
-	)
-	default boolean alertUniques()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "alertPet",
-		name = "Pet",
-		description = "Notify when you get a boss pet (for the Maggot King, from a kill or an egg)",
-		section = alertsSection,
-		position = 1
-	)
-	default boolean alertPet()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "alertValue",
-		name = "Drops worth at least",
-		description = "Notify for any boss drop (including polished tarnished items) worth at least this"
-			+ " many gp. 0 turns it off.",
-		section = alertsSection,
-		position = 2
-	)
-	default int alertValue()
-	{
-		return 0;
-	}
-
-	@ConfigItem(
-		keyName = "alertNotification",
-		name = "Notification",
-		description = "How loot alerts are shown",
-		section = alertsSection,
-		position = 3
-	)
-	default Notification alertNotification()
-	{
-		return Notification.ON;
-	}
-
-	@ConfigItem(
 		keyName = "openPanelOnEntry",
 		name = "Open panel on entry",
 		description = "Open this plugin's side panel on the boss's Trip tab when you enter a tracked boss's area.",
@@ -257,34 +212,6 @@ public interface BossTripTrackerConfig extends Config
 	default boolean openPanelOnEntry()
 	{
 		return true;
-	}
-
-	@ConfigItem(
-		keyName = "priceBasis",
-		name = "Value items at",
-		description = "What loot and costs are valued at in the panel, on share cards, the overlay and CSV exports."
-			+ " GE price then: the price recorded when it dropped or was used. GE price today: everything at today's"
-			+ " prices. High alchemy: loot at its alch value, supplies still at the recorded GE price."
-			+ " Automatic: GE price then, or high alchemy on an ironman. Your saved history isn't changed.",
-		section = displaySection,
-		position = 1
-	)
-	default PriceBasis priceBasis()
-	{
-		return PriceBasis.AUTOMATIC;
-	}
-
-	@ConfigItem(
-		keyName = "showCurrentValue",
-		name = "Show today's value",
-		description = "On the Lifetime tab, also show all loot valued at today's GE prices (when items are valued at the"
-			+ " GE price then)",
-		section = displaySection,
-		position = 2
-	)
-	default boolean showCurrentValue()
-	{
-		return false;
 	}
 
 	@ConfigItem(
@@ -387,50 +314,13 @@ public interface BossTripTrackerConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(
-		keyName = "screenshotShareCard",
-		name = "Save share card",
-		description = "After a unique or pet, save the share card to your screenshots folder (Boss Trip Tracker, under the boss's name)",
-		section = screenshotSection,
-		position = 0
-	)
-	default boolean screenshotShareCard()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "screenshotWindow",
-		name = "Screenshot the window",
-		description = "After a unique or pet, save an image of the whole RuneLite window, with the side panel that's"
-			+ " open (e.g. this plugin's), to your screenshots folder (Boss Trip Tracker, under the boss's name)",
-		section = screenshotSection,
-		position = 1
-	)
-	default boolean screenshotWindow()
-	{
-		return false;
-	}
-
-	@Range(min = 2, max = 15)
-	@Units(Units.SECONDS)
-	@ConfigItem(
-		keyName = "screenshotDelaySeconds",
-		name = "Wait before saving",
-		description = "Seconds after the drop before the images are saved, so the Loot Tracker and this panel have"
-			+ " caught up with it",
-		section = screenshotSection,
-		position = 2
-	)
-	default int screenshotDelaySeconds()
-	{
-		return 5;
-	}
-
+	/**
+	 * The boss shown in the side panel.
+	 */
 	@ConfigItem(
 		keyName = "selectedBoss",
 		name = "",
-		description = "The boss shown in the side panel",
+		description = "",
 		hidden = true
 	)
 	default String selectedBoss()
@@ -446,10 +336,13 @@ public interface BossTripTrackerConfig extends Config
 	)
 	void setSelectedBoss(String bossId);
 
+	/**
+	 * Which item boxes in the side panel are open, e.g. trip.loot=open,history.supplies=closed.
+	 */
 	@ConfigItem(
 		keyName = "sectionStates",
 		name = "",
-		description = "Which item boxes in the side panel are open, e.g. trip.loot=open,history.supplies=closed",
+		description = "",
 		hidden = true
 	)
 	default String sectionStates()

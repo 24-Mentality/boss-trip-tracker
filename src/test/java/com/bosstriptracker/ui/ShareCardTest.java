@@ -9,6 +9,7 @@ import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.boss.NightmareBoss;
+import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.model.LuckTier;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.LifetimeView;
@@ -98,12 +99,12 @@ public class ShareCardTest
 	public void rendersUnder800PxWide() throws Exception
 	{
 		ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.of("UTC"));
-		BufferedImage image = renderer.render(ShareCard.from(state(8), true, NOW), ShareCardTest::placeholderIcon);
+		BufferedImage image = renderer.render(ShareCard.from(state(8), true, NOW), ShareCardTest::placeholderIcon, true);
 		assertEquals(760, image.getWidth());
 		// Header, luck, drop chances (any unique, fang, kisten, pet), totals and five trips
 		assertTrue(image.getHeight() < 1_100);
 
-		BufferedImage few = renderer.render(ShareCard.from(state(0), false, NOW), id -> null);
+		BufferedImage few = renderer.render(ShareCard.from(state(0), false, NOW), id -> null, true);
 		assertTrue(few.getHeight() < image.getHeight());
 
 		// The compact card leaves out the drop chances and trips
@@ -160,8 +161,8 @@ public class ShareCardTest
 			.build();
 
 		ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.of("UTC"));
-		BufferedImage maggotKing = renderer.render(ShareCard.from(base, true, NOW), ShareCardTest::placeholderIcon);
-		BufferedImage image = renderer.render(ShareCard.from(state, true, NOW), ShareCardTest::placeholderIcon);
+		BufferedImage maggotKing = renderer.render(ShareCard.from(base, true, NOW), ShareCardTest::placeholderIcon, true);
+		BufferedImage image = renderer.render(ShareCard.from(state, true, NOW), ShareCardTest::placeholderIcon, true);
 		// Eight uniques and the pet: six more drop chances rows (the detailed card shows counts there, not as icons)
 		assertEquals(maggotKing.getHeight() + 6 * ShareCardRenderer.CHANCE_ROW * ShareCardRenderer.SCALE, image.getHeight());
 		// The compact card shows them as icons: two rows instead of one
@@ -171,6 +172,37 @@ public class ShareCardTest
 		ImageIO.write(image, "PNG", new File("build/share-card-nightmare.png"));
 	}
 
+	@Test
+	public void theatreCardShowsTheTeamDryStreak() throws Exception
+	{
+		PanelState base = state(5);
+		assertNull(ShareCard.from(base, true, NOW).getTeamDryStreak());
+
+		DrynessView dryness = base.getLifetime().getDryness().toBuilder().teamDryStreak(12_345).build();
+		PanelState state = base.toBuilder()
+			.boss(new TheatreOfBloodBoss())
+			.lifetime(base.getLifetime().toBuilder().dryness(dryness).build())
+			.build();
+		List<TripView> raids = new ArrayList<>();
+		for (TripView trip : base.getHistory())
+		{
+			raids.add(TripView.builder().id(trip.getId()).startedAt(trip.getStartedAt()).kills(1).detail("Normal · team of 4")
+				.bossStat(trip.getBossStat()).netProfit(trip.getNetProfit()).loot(trip.getLoot()).supplies(trip.getSupplies())
+				.dropped(trip.getDropped()).supplyCategories(trip.getSupplyCategories()).build());
+		}
+		state = state.toBuilder().history(raids).build();
+		ShareCard card = ShareCard.from(state, true, NOW);
+		assertEquals(Integer.valueOf(12_345), card.getTeamDryStreak());
+		// A raid's line shows its mode and team rather than "1 kill"
+		assertEquals("Normal · team of 4", card.getRecentTrips().get(0).getDetail());
+
+		// Beside the longest dry streak, so the card keeps its height
+		ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.of("UTC"));
+		BufferedImage image = renderer.render(card, ShareCardTest::placeholderIcon, true);
+		assertEquals(renderer.render(ShareCard.from(base, true, NOW), ShareCardTest::placeholderIcon, true).getHeight(),
+			image.getHeight());
+		ImageIO.write(image, "PNG", new File("build/share-card-tob.png"));
+	}
 
 	private static Image placeholderIcon(int itemId)
 	{

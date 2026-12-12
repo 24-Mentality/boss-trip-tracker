@@ -15,13 +15,13 @@ public class ChatPatternsTest
 	@Test
 	public void parsesKillCount()
 	{
-		assertEquals(Integer.valueOf(2565), ChatPatterns.killCount(KC, "Maggot King"));
+		assertEquals(new ChatPatterns.KillCount("Maggot King", 2565), ChatPatterns.killCount(KC));
 	}
 
 	@Test
 	public void ignoresOtherBossesKillCount()
 	{
-		assertNull(ChatPatterns.killCount("Your Vorkath kill count is: <col=ff0000>12</col>.", "Maggot King"));
+		assertEquals("Vorkath", ChatPatterns.killCount("Your Vorkath kill count is: <col=ff0000>12</col>.").getName());
 	}
 
 	@Test

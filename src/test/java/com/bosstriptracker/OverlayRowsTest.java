@@ -13,7 +13,7 @@ public class OverlayRowsTest
 	{
 		for (OverlayStat stat : OverlayStat.values())
 		{
-			assertEquals(stat, OverlayOptionalStat.of(stat).getStat());
+			assertEquals(stat, OverlayOptionalStat.valueOf(stat.name()).getStat());
 		}
 		assertEquals(OverlayStat.values().length + 1, OverlayOptionalStat.values().length);
 	}

@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
@@ -36,36 +37,22 @@ class LifetimePanel extends JPanel
 	private final StatCell gpPerHour = new StatCell("Net GP/hr", true);
 	private final StatCell deaths = new StatCell("Deaths", false);
 	private final JLabel details = new JLabel();
-	private final JLabel todayValue = new JLabel();
 	private final JLabel trackedNote = new JLabel();
 	private final JLabel allTimeNote = new JLabel();
-	private final JPanel lootHolder = holder();
-	private final JPanel suppliesHolder = holder();
+	private final JPanel lootHolder = UiFormat.column();
+	private final JPanel suppliesHolder = UiFormat.column();
 	private final JLabel trackedSwitch = switchLabel("Tracked");
 	private final JLabel allTimeSwitch = switchLabel("All-time");
-	private final JPanel lootSwitch = new JPanel(new GridLayout(1, 2, 4, 0));
+	private final JPanel lootSwitch = UiFormat.transparent(new GridLayout(1, 2, 4, 0));
 	private final DropChancesCard dropChances;
 	private final InfoCard eggCard = new InfoCard("Eggs popped");
 	private final InfoCard polishCard = new InfoCard("Polish results");
-	private final InfoCard onRateCard = new InfoCard("Net GP/hr on rate");
-	private final InfoCard setupsCard = new InfoCard("Setups");
-	private List<Setups.Row> shownSetups;
 	private final InfoCard recordsCard = new InfoCard("Records");
 	private final InfoCard deathsCard = new InfoCard("Cost of dying");
-	private final InfoCard greenLogCard = new InfoCard("Cost of the log");
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
-	private final Consumer<String> onShowSetup;
 	private InsightsView shownInsights;
-	private OnRateView shownOnRate;
-	private List<Object> shownLog;
-	/**
-	 * Saved with the collapsed sections: whether the log forecast counts the pet and the page's other slots.
-	 */
-	private static final String FORECAST_WHOLE_LOG = "lifetime.logForecastWhole";
 	private final JButton exportCsvButton = new JButton("Export CSV...");
-	private final JButton exportJsonButton = new JButton("Export JSON...");
-	private final JButton importJsonButton = new JButton("Import JSON...");
 	private final JButton clearButton = new JButton("Clear all...");
 
 	private LifetimeView view;
@@ -81,7 +68,7 @@ class LifetimePanel extends JPanel
 	 * @param onShowSetup shows History with only one setup's trips (its tag)
 	 */
 	LifetimePanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, Runnable onClear,
-		Consumer<String> onShowTrip, Consumer<String> onShowSetup)
+		Consumer<String> onShowTrip)
 	{
 		this.actions = actions;
 		this.onShowTrip = onShowTrip;
@@ -89,29 +76,21 @@ class LifetimePanel extends JPanel
 		this.sectionStates = sectionStates;
 		this.trackedLoot = sectionStates.isOpen(TRACKED_LOOT_KEY, false);
 		this.dropChances = new DropChancesCard(itemManager, sectionStates);
-		this.onShowSetup = onShowSetup;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		JPanel card = new JPanel(new BorderLayout(0, 3));
-		card.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		card.setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
-		card.setAlignmentX(LEFT_ALIGNMENT);
+		JPanel card = UiFormat.card(new JPanel(new BorderLayout(0, 3)));
 
-		JPanel grid = new JPanel(new GridLayout(3, 3, 4, 3));
-		grid.setOpaque(false);
+		JPanel grid = UiFormat.transparent(new GridLayout(3, 3, 4, 3));
 		for (StatCell cell : new StatCell[]{trips, kills, time, loot, costs, net, gpPerHour, averageKill, deaths})
 		{
 			grid.add(cell);
 		}
 
-		JPanel footer = new JPanel(new GridLayout(0, 1, 0, 0));
-		footer.setOpaque(false);
-		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details, todayValue})
+		JPanel footer = UiFormat.transparent(new GridLayout(0, 1, 0, 0));
+		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details})
 		{
-			label.setFont(FontManager.getRunescapeSmallFont());
-			label.setForeground(UiFormat.MUTED_TEXT);
-			footer.add(label);
+			footer.add(UiFormat.muted(label));
 		}
 
 		card.add(grid, BorderLayout.CENTER);
@@ -122,7 +101,6 @@ class LifetimePanel extends JPanel
 		dropChances.setAlignmentX(LEFT_ALIGNMENT);
 		add(dropChances);
 
-		lootSwitch.setOpaque(false);
 		lootSwitch.add(trackedSwitch);
 		lootSwitch.add(allTimeSwitch);
 		trackedSwitch.addMouseListener(selectLoot(true));
@@ -130,28 +108,19 @@ class LifetimePanel extends JPanel
 		add(lootHolder);
 		add(suppliesHolder);
 
-		for (InfoCard infoCard : new InfoCard[]{eggCard, polishCard})
+		for (InfoCard infoCard : new InfoCard[]{eggCard, polishCard, recordsCard, deathsCard})
 		{
-			add(spacer());
-			add(infoCard);
-		}
-
-		for (InfoCard infoCard : new InfoCard[]{onRateCard, setupsCard, recordsCard, deathsCard, greenLogCard})
-		{
-			add(spacer());
+			add(UiFormat.spacer(2));
 			add(infoCard);
 		}
 
 		add(title("Data"));
-		JPanel buttons = new JPanel(new GridLayout(0, 2, 4, 4));
-		buttons.setOpaque(false);
+		JPanel buttons = UiFormat.transparent(new GridLayout(0, 2, 4, 4));
 		buttons.setAlignmentX(LEFT_ALIGNMENT);
 		exportCsvButton.addActionListener(e -> actions.exportCsv());
-		exportJsonButton.addActionListener(e -> actions.exportJson());
-		importJsonButton.addActionListener(e -> actions.importJson());
 		clearButton.setForeground(UiFormat.LOSS);
 		clearButton.addActionListener(e -> onClear.run());
-		for (JButton button : new JButton[]{exportCsvButton, exportJsonButton, importJsonButton, clearButton})
+		for (JButton button : new JButton[]{exportCsvButton, clearButton})
 		{
 			button.setFocusPainted(false);
 			button.setFont(FontManager.getRunescapeSmallFont());
@@ -161,32 +130,11 @@ class LifetimePanel extends JPanel
 		add(buttons);
 	}
 
-	private static JPanel holder()
-	{
-		JPanel holder = new JPanel();
-		holder.setLayout(new BoxLayout(holder, BoxLayout.Y_AXIS));
-		holder.setOpaque(false);
-		holder.setAlignmentX(LEFT_ALIGNMENT);
-		return holder;
-	}
-
 	private static JLabel title(String text)
 	{
-		JLabel title = new JLabel(text);
-		title.setFont(FontManager.getRunescapeBoldFont());
-		title.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel title = UiFormat.heading(text);
 		title.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
-		title.setAlignmentX(LEFT_ALIGNMENT);
 		return title;
-	}
-
-	private static JPanel spacer()
-	{
-		JPanel spacer = new JPanel();
-		spacer.setOpaque(false);
-		spacer.setAlignmentX(LEFT_ALIGNMENT);
-		spacer.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
-		return spacer;
 	}
 
 	private static JLabel switchLabel(String text)
@@ -241,9 +189,8 @@ class LifetimePanel extends JPanel
 			UiFormat.fullGp(view.getLootValue()) + " at recorded prices");
 
 		long totalCosts = view.getSupplyCost() + view.getDroppedCost() + view.getDeathCost();
-		costs.setValue(UiFormat.gp(totalCosts), ColorScheme.LIGHT_GRAY_COLOR, "<html>Supplies: " + UiFormat.fullGp(view.getSupplyCost())
-			+ "<br>Dropped: " + UiFormat.fullGp(view.getDroppedCost())
-			+ "<br>Deaths: " + UiFormat.fullGp(view.getDeathCost()) + "</html>");
+		costs.setValue(UiFormat.gp(totalCosts), ColorScheme.LIGHT_GRAY_COLOR,
+			UiFormat.costsHelp(view.getSupplyCost(), view.getDroppedCost(), view.getDeathCost()));
 		net.setValue(UiFormat.gp(view.getNetProfit()), UiFormat.profitColor(view.getNetProfit()), UiFormat.fullGp(view.getNetProfit()));
 		long rate = TripMath.gpPerHour(view.getNetProfit(), view.getActiveMs());
 		gpPerHour.setValue(UiFormat.gp(rate), UiFormat.profitColor(rate), UiFormat.fullGp(rate) + " per hour in the " + area);
@@ -264,13 +211,6 @@ class LifetimePanel extends JPanel
 		details.setText(view.getChoiceSummary().isEmpty() ? pets
 			: view.getChoiceSummary() + (pets.isEmpty() ? "" : " · " + pets));
 
-		Long today = view.getLootValueToday();
-		todayValue.setVisible(today != null);
-		if (today != null)
-		{
-			todayValue.setText("Loot at today's prices: " + UiFormat.gp(today));
-			todayValue.setToolTipText(UiFormat.fullGp(today));
-		}
 
 		updateLoot();
 		updateSupplies();
@@ -280,8 +220,6 @@ class LifetimePanel extends JPanel
 		updateInsights(view, words);
 
 		exportCsvButton.setEnabled(view.getTrips() > 0);
-		exportJsonButton.setEnabled(view.getTrips() > 0);
-		importJsonButton.setEnabled(!readOnly);
 		clearButton.setEnabled(!readOnly && view.getTrips() > 0);
 		revalidate();
 		repaint();
@@ -289,7 +227,7 @@ class LifetimePanel extends JPanel
 
 	/**
 	 * All loot: RuneLite's Loot Tracker record at today's prices, or the loot of every tracked trip at the prices
-	 * recorded then. Net profit stays on tracked trips (the totals above), as costs are only known for those.
+	 * today's. Net profit stays on tracked trips (the totals above), as costs are only known for those.
 	 */
 	private void updateLoot()
 	{
@@ -301,7 +239,7 @@ class LifetimePanel extends JPanel
 		allTimeSwitch.setToolTipText(UiFormat.tooltip("Everything RuneLite's Loot Tracker has recorded for this boss"
 			+ (view.getAllTimeSince() > 0 ? " since " + UiFormat.date(view.getAllTimeSince()) : "")
 			+ ", at today's prices (it doesn't keep prices)."));
-		trackedSwitch.setToolTipText(UiFormat.tooltip("Loot of every trip this plugin tracked, at the prices recorded then."));
+		trackedSwitch.setToolTipText(UiFormat.tooltip("Loot of every trip this plugin tracked, at today's GE prices."));
 
 		List<ItemView> items = allTime ? view.getAllTimeLoot() : view.getLoot();
 		List<LootCategory> categories = allTime ? view.getAllTimeLootCategories() : view.getLootCategories();
@@ -325,7 +263,7 @@ class LifetimePanel extends JPanel
 			stats.add(SectionStat.of("All loot", UiFormat.gp(value),
 				UiFormat.fullGp(value) + " at today's prices: everything in RuneLite's Loot Tracker record."));
 			stats.add(SectionStat.of("GP/" + Words.of(boss).getUnit(), UiFormat.gp(recordKills > 0 ? value / recordKills : 0),
-				"All loot divided by the " + String.format(Locale.ROOT, "%,d", recordKills) + " " + killsName
+				"All loot divided by the " + UiFormat.number(recordKills) + " " + killsName
 					+ " in the record."));
 			if (view.getAllTimeSince() > 0)
 			{
@@ -337,7 +275,7 @@ class LifetimePanel extends JPanel
 		{
 			long value = view.getLootValue();
 			stats.add(SectionStat.of("Loot", UiFormat.gp(value),
-				UiFormat.fullGp(value) + " at the prices recorded when each drop came in."));
+				UiFormat.fullGp(value) + " at today's GE prices."));
 			stats.add(SectionStat.of("GP/" + Words.of(boss).getUnit(), UiFormat.gp(view.getKills() > 0 ? value / view.getKills() : 0),
 				"Loot divided by the " + Words.of(boss).count(view.getKills()) + " tracked."));
 		}
@@ -366,8 +304,7 @@ class LifetimePanel extends JPanel
 		List<SectionStat> stats = new ArrayList<>();
 		stats.add(trackedStat(view));
 		stats.add(SectionStat.of("Supplies", UiFormat.gp(view.getSupplyCost()),
-			"Everything used up across the trips this plugin tracked (RuneLite doesn't record supplies, so there's no"
-				+ " all-time count). Dropped items and death costs are counted separately under Costs."));
+			Texts.get("LifetimePanel.1")));
 		for (SupplyCategory category : view.getSupplyCategories())
 		{
 			stats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), TripDetails.categoryHelp(category.getName())));
@@ -395,7 +332,7 @@ class LifetimePanel extends JPanel
 		}
 		Integer firstKc = view.getDryness().getFirstTrackedKc();
 		return "Tracked since " + UiFormat.date(view.getTrackedSince())
-			+ (firstKc != null ? String.format(Locale.ROOT, " (KC %,d)", firstKc) : "");
+			+ (firstKc != null ? " (KC " + UiFormat.number(firstKc) + ")" : "");
 	}
 
 	/**
@@ -410,17 +347,16 @@ class LifetimePanel extends JPanel
 			return null;
 		}
 		int kills = record.getKillCount() != null ? Math.max(record.getKillCount(), record.getLootKills()) : record.getLootKills();
-		return String.format(Locale.ROOT, "All-time: KC %,d", kills)
+		return "All-time: KC " + UiFormat.number(kills)
 			+ (view.getAllTimeLoot() != null ? " · " + UiFormat.gp(view.getAllTimeLootValue()) + " loot" : "");
 	}
 
 	private static String allTimeHelp(LifetimeView view, Words words)
 	{
 		DrynessView.AllTime record = view.getDryness().getAllTime();
-		return "From RuneLite's own records for this account, which count every " + words.getUnit() + " on any client and from"
-			+ " before this plugin was installed: the game's kill count"
-			+ (record.getKillCount() != null ? String.format(Locale.ROOT, " (%,d, Chat Commands)", record.getKillCount()) : "")
-			+ " and the loot of " + String.format(Locale.ROOT, "%,d", record.getLootKills()) + " " + view.getDryness().getWords().units()
+		return "From RuneLite's own records for this account, which count every " + words.getUnit() + Texts.get("LifetimePanel.2")
+			+ (record.getKillCount() != null ? " (" + UiFormat.number(record.getKillCount()) + ", Chat Commands)" : "")
+			+ " and the loot of " + UiFormat.number(record.getLootKills()) + " " + view.getDryness().getWords().units()
 			+ " in the Loot Tracker at today's prices"
 			+ (record.getCollectionLogReadAt() != null ? ", with your Collection Log page" : "")
 			+ ". The totals above only count the trips this plugin tracked.";
@@ -432,7 +368,7 @@ class LifetimePanel extends JPanel
 		String units = view.getDryness().getWords().units();
 		return what + " only count " + units + " this plugin recorded after it was installed"
 			+ (view.getTrackedSince() > 0 ? ", starting " + UiFormat.date(view.getTrackedSince())
-			+ (firstKc != null ? String.format(Locale.ROOT, " at KC %,d", firstKc) : "") : "")
+			+ (firstKc != null ? " at KC " + UiFormat.number(firstKc) : "") : "")
 			+ ". Earlier " + units + " aren't included.";
 	}
 
@@ -442,7 +378,7 @@ class LifetimePanel extends JPanel
 	private static SectionStat trackedStat(LifetimeView view)
 	{
 		Integer firstKc = view.getDryness().getFirstTrackedKc();
-		String value = view.getTrackedSince() <= 0 ? "-" : firstKc != null ? String.format(Locale.ROOT, "KC %,d", firstKc)
+		String value = view.getTrackedSince() <= 0 ? "-" : firstKc != null ? "KC " + UiFormat.number(firstKc)
 			: UiFormat.date(view.getTrackedSince());
 		return SectionStat.of("From", value, trackedHelp(view, "These"));
 	}
@@ -453,51 +389,6 @@ class LifetimePanel extends JPanel
 	private void updateInsights(LifetimeView view, Words words)
 	{
 		InsightsView insights = view.getInsights();
-		GreenLogView greenLog = GreenLogView.of(view);
-		greenLogCard.setVisible(greenLog != null && view.getTrips() > 0);
-		boolean wholeLog = sectionStates.isOpen(FORECAST_WHOLE_LOG, false);
-		List<Object> logShown = Arrays.asList(greenLog, view.getLogForecast(), wholeLog, words);
-		if (greenLog != null && !logShown.equals(shownLog))
-		{
-			shownLog = logShown;
-			List<String[]> logRows = InsightRows.greenLog(greenLog, words);
-			List<Runnable> logClicks = new ArrayList<>();
-			if (view.getLogForecast() != null)
-			{
-				logRows.addAll(InsightRows.logForecast(view.getLogForecast(), wholeLog, words));
-				for (int i = 0; i < logRows.size() - 1; i++)
-				{
-					logClicks.add(null);
-				}
-				// The last row switches between the uniques and the whole log; the panel is drawn again with the choice
-				logClicks.add(() ->
-				{
-					sectionStates.setOpen(FORECAST_WHOLE_LOG, !wholeLog);
-					updateInsights(view, words);
-				});
-			}
-			greenLogCard.setRows(logRows, logClicks);
-		}
-		setupsCard.setVisible(!view.getSetups().isEmpty());
-		if (!view.getSetups().equals(shownSetups))
-		{
-			shownSetups = view.getSetups();
-			List<Runnable> setupClicks = new ArrayList<>();
-			for (Setups.Row setup : shownSetups)
-			{
-				// Three rows a setup; a click on any of them shows that setup's trips in History (its tag)
-				Runnable click = setup.isNamed() ? () -> onShowSetup.accept(setup.getName()) : null;
-				setupClicks.addAll(Arrays.asList(click, click, click));
-			}
-			setupsCard.setRows(InsightRows.setups(shownSetups, words,
-				getFontMetrics(FontManager.getRunescapeSmallFont())::stringWidth), setupClicks);
-		}
-		onRateCard.setVisible(view.getOnRate() != null && view.getTrips() > 0);
-		if (view.getOnRate() != null && !view.getOnRate().equals(shownOnRate))
-		{
-			shownOnRate = view.getOnRate();
-			onRateCard.setRows(InsightRows.onRate(shownOnRate, words));
-		}
 		if (insights == shownInsights)
 		{
 			return;
@@ -537,12 +428,12 @@ class LifetimePanel extends JPanel
 				continue;
 			}
 			popped += tier.getPopped();
-			eggRows.add(new String[]{tier.getName() + ": " + String.format(Locale.ROOT, "%,d", tier.getPopped())
+			eggRows.add(new String[]{tier.getName() + ": " + UiFormat.number(tier.getPopped())
 				+ (tier.getPets() > 0 ? " · pets: " + tier.getPets() : ""),
 				"Popped, with a 1/" + Math.round(1 / tier.getPetRate()) + " pet chance each."});
 		}
 		eggRows.add(popped == 0 ? new String[]{"No eggs popped yet", null}
-			: new String[]{"Egg pet chance: " + percent(dryness.getEggPetChance())
+			: new String[]{"Egg pet chance: " + DropChancesCard.percent(dryness.getEggPetChance())
 			+ (dryness.getPetsFromEggs() > 0 ? " · pets: " + dryness.getPetsFromEggs() : ""),
 			"Chance of at least one pet from all the eggs popped so far."});
 		eggCard.setRows(eggRows);
@@ -565,11 +456,5 @@ class LifetimePanel extends JPanel
 			rows.add("Nothing polished yet");
 		}
 		polishCard.setLines(rows);
-	}
-
-	private static String percent(double chance)
-	{
-		double pct = chance * 100;
-		return String.format(Locale.ROOT, pct < 1 ? "%.2f%%" : "%.1f%%", pct);
 	}
 }

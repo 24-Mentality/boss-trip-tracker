@@ -1,15 +1,16 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.*;
+import java.util.stream.*;
 import javax.swing.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
-import net.runelite.client.util.*;
 
 /**
  * Expected vs received drops per unique, with an Expected tab (the chance of at least one by now) and a
@@ -19,12 +20,7 @@ import net.runelite.client.util.*;
  */
 class DropChancesCard extends JPanel
 {
-	private static final String HELP = "<html><b>Expected:</b> how many of each drop the rate predicts for your kills so"
-		+ " far. The number is the whole drops and the bar the part after it: 1.62 expected shows 1 and a bar 62%% full."
-		+ " Every kill has the same chance, however long you've gone without.<br><br>"
-		+ "<b>Received:</b> each bar shows how many drops you are ahead of (green, to the right) or behind (red, to the"
-		+ " left) that prediction, and the number is how many you have actually received.<br><br>"
-		+ "%s All-time numbers come from RuneLite's Loot Tracker when it has a record for this account.</html>";
+	private static final String HELP = Texts.get("DropChancesCard.1");
 
 	/**
 	 * The Received tab is shown; saved in the settings.
@@ -37,7 +33,7 @@ class DropChancesCard extends JPanel
 	private final JLabel expectedTab = tabLabel("Expected");
 	private final JLabel receivedTab = tabLabel("Received");
 	private final JLabel help = new JLabel(new HelpIcon());
-	private final JPanel rowPanel = new JPanel(new GridLayout(0, 1, 0, 3));
+	private final JPanel rowPanel = UiFormat.transparent(new GridLayout(0, 1, 0, 3));
 	private final List<Row> rows = new ArrayList<>();
 	private final JLabel source = new JLabel();
 	private DrynessView dryness;
@@ -54,20 +50,15 @@ class DropChancesCard extends JPanel
 
 		expectedTab.addMouseListener(select(false));
 		receivedTab.addMouseListener(select(true));
-		JPanel tabs = new JPanel(new GridLayout(1, 2, 4, 0));
-		tabs.setOpaque(false);
+		JPanel tabs = UiFormat.transparent(new GridLayout(1, 2, 4, 0));
 		tabs.add(expectedTab);
 		tabs.add(receivedTab);
 
-		JPanel header = new JPanel(new BorderLayout(4, 0));
-		header.setOpaque(false);
+		JPanel header = UiFormat.transparent(new BorderLayout(4, 0));
 		header.add(tabs, BorderLayout.CENTER);
 		header.add(help, BorderLayout.EAST);
 
-		rowPanel.setOpaque(false);
-
-		source.setFont(FontManager.getRunescapeSmallFont());
-		source.setForeground(UiFormat.MUTED_TEXT);
+		UiFormat.muted(source);
 
 		add(header, BorderLayout.NORTH);
 		add(rowPanel, BorderLayout.CENTER);
@@ -95,12 +86,12 @@ class DropChancesCard extends JPanel
 		{
 			if (drop.getKind() == DropKind.UNIQUE)
 			{
-				rows.add(new Row(itemIcon(itemManager, drop.getItemId())));
+				rows.add(new Row(itemIcon(drop.getItemId())));
 			}
 		}
 		if (boss.getPet() != null)
 		{
-			rows.add(new Row(itemIcon(itemManager, boss.getPet().getItemId())));
+			rows.add(new Row(itemIcon(boss.getPet().getItemId())));
 		}
 		for (Row row : rows)
 		{
@@ -164,7 +155,7 @@ class DropChancesCard extends JPanel
 				+ (allTime.getFirstRecordedAt() > 0 ? " since " + UiFormat.date(allTime.getFirstRecordedAt()) : "")
 				+ (allTime.getCollectionLogReadAt() != null
 				? " and your Collection Log (read " + UiFormat.date(allTime.getCollectionLogReadAt()) + ")" : "")
-				+ (allTime.getKillCount() != null ? String.format(Locale.ROOT, " (KC %,d)", allTime.getKillCount()) : "");
+				+ (allTime.getKillCount() != null ? " (KC " + UiFormat.number(allTime.getKillCount()) + ")" : "");
 			source.setText(DropChances.source(dryness));
 		}
 		else
@@ -195,7 +186,7 @@ class DropChancesCard extends JPanel
 				: String.format(Locale.ROOT, "%.2f", chance.getExpected()) + " expected at this rate from " + basis)
 				+ (i == petRow && eggPetExpected > 0 ? String.format(Locale.ROOT, " plus eggs popped (%.3f)", eggPetExpected) : "")
 				+ "."
-				+ (i == petRow && allTime != null ? " The Loot Tracker doesn't record pets, so pets are the ones this plugin saw." : "")
+				+ (i == petRow && allTime != null ? Texts.get("DropChancesCard.2") : "")
 				+ extras.get(i);
 			row.panel.setToolTipText(UiFormat.tooltip(help));
 			row.bar.setToolTipText(UiFormat.tooltip(help));
@@ -211,18 +202,17 @@ class DropChancesCard extends JPanel
 		{
 			if (tracked.getItemId() == itemId && !tracked.getKillCounts().isEmpty())
 			{
-				List<String> kcs = new ArrayList<>();
-				for (Integer kc : tracked.getKillCounts())
-				{
-					kcs.add(kc == null ? "?" : String.format(Locale.ROOT, "%,d", kc));
-				}
-				return " Tracked at KC " + String.join(", ", kcs) + ".";
+				return " Tracked at KC " + tracked.getKillCounts().stream().map(kc -> kc == null ? "?" : UiFormat.number(kc))
+					.collect(Collectors.joining(", ")) + ".";
 			}
 		}
 		return "";
 	}
 
-	private static String percent(double chance)
+	/**
+	 * "12.5%", or to two decimals under 1% ("0.42%").
+	 */
+	static String percent(double chance)
 	{
 		double pct = chance * 100;
 		return String.format(Locale.ROOT, pct < 1 ? "%.2f%%" : "%.1f%%", pct);
@@ -267,39 +257,30 @@ class DropChancesCard extends JPanel
 
 	private static JLabel anyLabel()
 	{
-		JLabel label = new JLabel("Any", SwingConstants.CENTER);
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(Color.YELLOW);
-		return label;
+		return UiFormat.small(new JLabel("Any", SwingConstants.CENTER), Color.YELLOW);
 	}
 
-	private static JLabel itemIcon(ItemManager itemManager, int itemId)
+	private JLabel itemIcon(int itemId)
 	{
 		JLabel label = new JLabel();
 		label.setHorizontalAlignment(SwingConstants.CENTER);
-		if (itemManager == null)
+		if (itemManager != null)
 		{
-			return label;
+			UiFormat.itemIcon(itemManager, label, itemId, 23, 20);
 		}
-		AsyncBufferedImage image = itemManager.getImage(itemId);
-		Runnable scaled = () -> label.setIcon(new ImageIcon(ImageUtil.resizeImage(image, 23, 20)));
-		image.onLoaded(scaled);
-		scaled.run();
 		return label;
 	}
 
 	private static class Row
 	{
-		final JPanel panel = new JPanel(new BorderLayout(4, 0));
+		final JPanel panel = UiFormat.transparent(new BorderLayout(4, 0));
 		final DropBar bar = new DropBar();
 		final JLabel number = new JLabel("0", SwingConstants.RIGHT);
 
 		Row(JLabel icon)
 		{
-			panel.setOpaque(false);
 			icon.setPreferredSize(new Dimension(26, 20));
-			number.setFont(FontManager.getRunescapeSmallFont());
-			number.setForeground(new Color(229, 229, 229));
+			UiFormat.small(number, new Color(229, 229, 229));
 			number.setPreferredSize(new Dimension(22, 20));
 			panel.add(icon, BorderLayout.WEST);
 			panel.add(bar, BorderLayout.CENTER);

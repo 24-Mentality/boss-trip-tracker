@@ -3,6 +3,7 @@ package com.bosstriptracker.view;
 import com.bosstriptracker.model.*;
 import java.util.*;
 import java.util.function.*;
+import java.util.stream.*;
 import lombok.*;
 import net.runelite.api.gameval.*;
 
@@ -34,7 +35,6 @@ public final class Splits
 		 * The part of your own uniques that goes to the team.
 		 */
 		long given;
-		int teamDrops;
 	}
 
 	private Splits()
@@ -51,19 +51,24 @@ public final class Splits
 	}
 
 	/**
+	 * "Split team trips by default": a finished team trip not already split is split between its team.
+	 */
+	public static void splitByDefault(Trip trip, boolean setting)
+	{
+		int team = teamSize(trip);
+		if (setting && trip.getSplitSize() == null && team > 1)
+		{
+			trip.setSplitSize(Math.min(team, MAX_SIZE));
+		}
+	}
+
+	/**
 	 * The largest team seen on the trip's kills, or 0 when no team size was recorded.
 	 */
 	public static int teamSize(Trip trip)
 	{
-		int team = 0;
-		for (Kill kill : trip.getKills())
-		{
-			if (kill.getPartySize() != null)
-			{
-				team = Math.max(team, kill.getPartySize());
-			}
-		}
-		return team;
+		return trip.getKills().stream().map(Kill::getPartySize).filter(Objects::nonNull).mapToInt(Integer::intValue)
+			.max().orElse(0);
 	}
 
 	/**
@@ -76,10 +81,7 @@ public final class Splits
 		if (kill.getTeamUniques() != null)
 		{
 			List<Integer> priced = new ArrayList<>();
-			for (ItemEntry drop : kill.teamDrops())
-			{
-				priced.add(drop.getItemId());
-			}
+			kill.teamDrops().forEach(drop -> priced.add(drop.getItemId()));
 			for (Integer itemId : kill.getTeamUniques())
 			{
 				// One recorded both ways is the same drop
@@ -99,11 +101,7 @@ public final class Splits
 	 */
 	public static boolean addTeamDrop(Trip trip, int itemId, long price)
 	{
-		int already = 0;
-		for (Kill kill : trip.getKills())
-		{
-			already += teamDrops(kill, id -> 0).size();
-		}
+		int already = trip.getKills().stream().mapToInt(kill -> teamDrops(kill, id -> 0).size()).sum();
 		if (itemId <= 0 || trip.getKills().isEmpty() || already >= MAX_TEAM_DROPS)
 		{
 			return false;
@@ -160,10 +158,10 @@ public final class Splits
 	}
 
 	/**
-	 * @param uniques the boss's uniques: the drops that are split
+	 * @param isUnique the boss's uniques: the drops that are split
 	 * @return what the split moved, or null for a trip that isn't split
 	 */
-	public static Share share(Trip trip, Set<Integer> uniques, IntToLongFunction priceNow)
+	public static Share share(Trip trip, IntPredicate isUnique, IntToLongFunction priceNow)
 	{
 		int size = size(trip);
 		if (size == 0)
@@ -172,23 +170,12 @@ public final class Splits
 		}
 		long team = 0;
 		long own = 0;
-		int drops = 0;
 		for (Kill kill : trip.getKills())
 		{
-			for (ItemEntry drop : teamDrops(kill, priceNow))
-			{
-				team += drop.totalValue();
-				drops++;
-			}
-			for (ItemEntry entry : kill.getLoot())
-			{
-				if (uniques.contains(entry.getItemId()))
-				{
-					own += entry.totalValue();
-				}
-			}
+			team += value(teamDrops(kill, priceNow).stream());
+			own += value(kill.getLoot().stream().filter(entry -> isUnique.test(entry.getItemId())));
 		}
-		return new Share(size, Math.round((double) team / size), own - Math.round((double) own / size), drops);
+		return new Share(size, Math.round((double) team / size), own - Math.round((double) own / size));
 	}
 
 	/**
@@ -198,7 +185,7 @@ public final class Splits
 	 *
 	 * @return the trip itself when it isn't split
 	 */
-	public static Trip apply(Trip trip, Set<Integer> uniques, IntToLongFunction priceNow)
+	public static Trip apply(Trip trip, IntPredicate isUnique, IntToLongFunction priceNow)
 	{
 		int size = size(trip);
 		if (size == 0)
@@ -210,21 +197,25 @@ public final class Splits
 		{
 			for (ItemEntry entry : kill.getLoot())
 			{
-				if (uniques.contains(entry.getItemId()) && !entry.isPending())
+				if (isUnique.test(entry.getItemId()) && !entry.isPending())
 				{
 					entry.setPriceEach(Math.round((double) entry.getPriceEach() / size));
 				}
 			}
-			long team = 0;
-			for (ItemEntry drop : teamDrops(kill, priceNow))
-			{
-				team += drop.totalValue();
-			}
+			long team = value(teamDrops(kill, priceNow).stream());
 			if (team > 0)
 			{
 				kill.getLoot().add(new ItemEntry(ItemID.COINS, Math.round((double) team / size), 1));
 			}
 		}
 		return copy;
+	}
+
+	/**
+	 * What some lines are worth together, at the prices they carry.
+	 */
+	private static long value(Stream<ItemEntry> entries)
+	{
+		return entries.mapToLong(ItemEntry::totalValue).sum();
 	}
 }

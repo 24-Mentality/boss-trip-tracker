@@ -4,8 +4,6 @@ import net.runelite.api.gameval.InterfaceID;
 import java.util.*;
 import java.util.regex.*;
 import net.runelite.api.*;
-import net.runelite.api.gameval.*;
-import net.runelite.api.widgets.*;
 
 /**
  * The Doom of Mokhaiotl's end-of-level screen (interface 919, DomEndLevelUi), which opens at the burrow hole after
@@ -27,7 +25,7 @@ public final class DoomScreen
 	 */
 	public static StakeReading parse(List<String> titleTexts, String valueText)
 	{
-		Long value = number(VALUE, valueText);
+		Long value = ColosseumScreen.number(VALUE, valueText);
 		if (value == null)
 		{
 			return null;
@@ -35,7 +33,7 @@ public final class DoomScreen
 		int levelsDone = -1;
 		for (String text : titleTexts)
 		{
-			Long level = number(TITLE, text);
+			Long level = ColosseumScreen.number(TITLE, text);
 			if (level != null)
 			{
 				levelsDone = level.intValue();
@@ -45,39 +43,14 @@ public final class DoomScreen
 		return new StakeReading(levelsDone, value, null);
 	}
 
-	private static Long number(Pattern pattern, String text)
-	{
-		if (text == null)
-		{
-			return null;
-		}
-		Matcher m = pattern.matcher(text.trim());
-		if (!m.matches())
-		{
-			return null;
-		}
-		try
-		{
-			return Long.parseLong(m.group(1).replace(",", ""));
-		}
-		catch (NumberFormatException e)
-		{
-			return null;
-		}
-	}
-
 	/**
 	 * Everything the run holds (LOOT_CONTENTS) while the end-of-level screen is open: item id to quantity. Null if the
 	 * screen isn't open. Client thread only.
 	 */
 	public static Map<Integer, Integer> loot(Client client)
 	{
-		Widget root = client.getWidget(InterfaceID.DomEndLevelUi.UNIVERSE);
-		if (root == null || root.isHidden())
-		{
-			return null;
-		}
-		return ColosseumScreen.items(client.getWidget(InterfaceID.DomEndLevelUi.LOOT_CONTENTS));
+		return ColosseumScreen.isOpen(client, InterfaceID.DomEndLevelUi.UNIVERSE)
+			? ColosseumScreen.items(client.getWidget(InterfaceID.DomEndLevelUi.LOOT_CONTENTS)) : null;
 	}
 
 	/**
@@ -87,13 +60,8 @@ public final class DoomScreen
 	 */
 	public static StakeReading read(Client client)
 	{
-		Widget root = client.getWidget(InterfaceID.DomEndLevelUi.UNIVERSE);
-		if (root == null || root.isHidden())
-		{
-			return null;
-		}
-		Widget value = client.getWidget(InterfaceID.DomEndLevelUi.LOOT_VALUE);
-		return parse(ColosseumScreen.texts(client.getWidget(InterfaceID.DomEndLevelUi.FRAME)),
-			value == null || value.isHidden() ? null : value.getText());
+		return ColosseumScreen.isOpen(client, InterfaceID.DomEndLevelUi.UNIVERSE)
+			? parse(ColosseumScreen.texts(client.getWidget(InterfaceID.DomEndLevelUi.FRAME)),
+			ColosseumScreen.visibleText(client.getWidget(InterfaceID.DomEndLevelUi.LOOT_VALUE))) : null;
 	}
 }

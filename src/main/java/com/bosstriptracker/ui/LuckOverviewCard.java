@@ -1,15 +1,14 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
-import java.awt.event.*;
 import java.util.*;
 import javax.swing.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
-import net.runelite.client.util.*;
 
 /**
  * The share card's luck section as a panel card: tier, uniques received vs expected, kills since the last unique,
@@ -32,7 +31,7 @@ class LuckOverviewCard extends JPanel
 	private static final int MAX_IN_ROW = 3;
 
 	private final ItemManager itemManager;
-	private final JLabel title = new JLabel("Luck:");
+	private final JLabel title = UiFormat.heading("Luck:");
 	private final JLabel tier = new JLabel();
 	private final JLabel source = new JLabel();
 	private final JLabel uniques = statLabel();
@@ -42,16 +41,16 @@ class LuckOverviewCard extends JPanel
 	private final JLabel longest = statLabel();
 	private final JLabel lastUnique = statLabel();
 	private final JLabel teamDry = statLabel();
-	private final JPanel stats = new JPanel(new GridLayout(4, 1, 0, 0));
+	private final JPanel stats = UiFormat.transparent(new GridLayout(4, 1, 0, 0));
 	private final JPanel drops = new JPanel();
 	private final JPanel dropRow = new JPanel();
 	private final List<JLabel> counts = new ArrayList<>();
-	private final JPanel body = new JPanel(new BorderLayout(0, 4));
+	private final JPanel body = UiFormat.transparent(new BorderLayout(0, 4));
 	private final JLabel eye = new JLabel();
 	/**
 	 * Shown when the dry streak can't be placed: no tracked unique and no kill count entered.
 	 */
-	private final JLabel setKcLink = new JLabel("Dry streak off? Set your last unique's KC");
+	private final JLabel setKcLink = new JLabel("Dry streak off? Set last unique's KC");
 	private final List<JLabel> icons = new ArrayList<>();
 	private final JLabel lostLink = new JLabel();
 	private final SectionStates states;
@@ -76,19 +75,14 @@ class LuckOverviewCard extends JPanel
 			BorderFactory.createLineBorder(HEADER_BORDER, 1),
 			BorderFactory.createEmptyBorder(3, 6, 5, 6)));
 
-		title.setFont(FontManager.getRunescapeBoldFont());
-		title.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		tier.setFont(FontManager.getRunescapeBoldFont());
-		source.setFont(FontManager.getRunescapeSmallFont());
-		source.setForeground(UiFormat.MUTED_TEXT);
+		UiFormat.muted(source);
 
-		JPanel titleLeft = new JPanel(new BorderLayout(6, 0));
-		titleLeft.setOpaque(false);
+		JPanel titleLeft = UiFormat.transparent(new BorderLayout(6, 0));
 		titleLeft.add(title, BorderLayout.WEST);
 		titleLeft.add(tier, BorderLayout.CENTER);
 		// Two rows of two as on the share card. The sidebar is too narrow for its columns ("Since last unique" alone
 		// takes over half the width), so each row sizes its cells to their contents
-		stats.setOpaque(false);
 		stats.add(row(uniques, due));
 		stats.add(row(since, rate));
 		stats.add(longest);
@@ -103,58 +97,30 @@ class LuckOverviewCard extends JPanel
 		dropRow.add(drops, BorderLayout.CENTER);
 		dropRow.add(source, BorderLayout.EAST);
 
-		setKcLink.setFont(FontManager.getRunescapeSmallFont());
-		setKcLink.setForeground(ColorScheme.BRAND_ORANGE);
-		setKcLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		setKcLink.setToolTipText(UiFormat.tooltip("Your dry streak counts from when you installed the plugin until it"
-			+ " knows the kill count of your last unique. Click to enter it."));
-		setKcLink.addMouseListener(clickTo(onSetLastUniqueKc));
-		setKcLink.setVisible(false);
+		link(setKcLink, "LuckOverviewCard.1", onSetLastUniqueKc);
 		// The Last Unique row opens the same prompt, to change or clear it
-		lastUnique.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		lastUnique.addMouseListener(clickTo(onSetLastUniqueKc));
+		UiFormat.onClick(lastUnique, onSetLastUniqueKc);
+		link(lostLink, "LuckOverviewCard.2", onLostUniques);
 
-		lostLink.setFont(FontManager.getRunescapeSmallFont());
-		lostLink.setForeground(ColorScheme.BRAND_ORANGE);
-		lostLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		lostLink.setToolTipText(UiFormat.tooltip("A unique the run's reward screen showed, lost to a death before you"
-			+ " claimed, was still rolled, so luck counts it. The plugin counts those on tracked runs itself; click to"
-			+ " enter any from before tracking."));
-		lostLink.addMouseListener(clickTo(onLostUniques));
-		lostLink.setVisible(false);
-
-		JPanel links = new JPanel();
-		links.setLayout(new BoxLayout(links, BoxLayout.Y_AXIS));
-		links.setOpaque(false);
+		JPanel links = UiFormat.column();
 		links.add(setKcLink);
 		links.add(lostLink);
-		JPanel bottom = new JPanel(new BorderLayout());
-		bottom.setOpaque(false);
+		JPanel bottom = UiFormat.transparent(new BorderLayout());
 		bottom.add(dropRow, BorderLayout.CENTER);
 		bottom.add(links, BorderLayout.SOUTH);
 
-		body.setOpaque(false);
 		body.add(stats, BorderLayout.NORTH);
 		body.add(bottom, BorderLayout.CENTER);
 
-		eye.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		eye.setHorizontalAlignment(SwingConstants.RIGHT);
-		eye.addMouseListener(new MouseAdapter()
+		UiFormat.onClick(eye, () ->
 		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1)
-				{
-					hidden = !hidden;
-					states.setOpen(STATE_KEY, !hidden);
-					applyVisibility();
-				}
-			}
+			hidden = !hidden;
+			states.setOpen(STATE_KEY, !hidden);
+			applyVisibility();
 		});
 		// The tier stays in the title row, so it's still visible when the card is collapsed
-		JPanel titleRow = new JPanel(new BorderLayout());
-		titleRow.setOpaque(false);
+		JPanel titleRow = UiFormat.transparent(new BorderLayout());
 		titleRow.add(titleLeft, BorderLayout.CENTER);
 		titleRow.add(eye, BorderLayout.EAST);
 
@@ -164,19 +130,17 @@ class LuckOverviewCard extends JPanel
 		applyVisibility();
 	}
 
-	private static MouseAdapter clickTo(Runnable action)
+	/**
+	 * An orange link under the stats, hidden until there is something to say.
+	 *
+	 * @param help the key of its tooltip's text
+	 */
+	private static void link(JLabel link, String help, Runnable action)
 	{
-		return new MouseAdapter()
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1)
-				{
-					action.run();
-				}
-			}
-		};
+		UiFormat.small(link, ColorScheme.BRAND_ORANGE);
+		link.setToolTipText(UiFormat.tooltip(Texts.get(help)));
+		UiFormat.onClick(link, action);
+		link.setVisible(false);
 	}
 
 	private void applyVisibility()
@@ -190,8 +154,7 @@ class LuckOverviewCard extends JPanel
 
 	private static JPanel row(JLabel left, JLabel right)
 	{
-		JPanel row = new JPanel(new FitRowLayout(4));
-		row.setOpaque(false);
+		JPanel row = UiFormat.transparent(new FitRowLayout(4));
 		row.add(left);
 		row.add(right);
 		return row;
@@ -239,8 +202,7 @@ class LuckOverviewCard extends JPanel
 			? (logReadAt != null
 			? "From RuneLite's Loot Tracker record and your Collection Log (read " + UiFormat.date(logReadAt) + "): "
 			+ words.count(luck.getBasisKills()) + ". Open the log at this boss again to refresh it."
-			: "From RuneLite's Loot Tracker record: " + words.count(luck.getBasisKills()) + ". The Loot Tracker forgets"
-			+ " a boss a year after its last drop; open the Collection Log at this boss to add what it has lost.")
+			: "From RuneLite's Loot Tracker record: " + words.count(luck.getBasisKills()) + Texts.get("LuckOverviewCard.3"))
 			: String.format(Locale.ROOT, "From the %,d %s this plugin has tracked.", luck.getBasisKills(), boss.getLuckKillsName())
 			+ " Open the Collection Log at this boss for your all-time uniques."));
 
@@ -251,26 +213,22 @@ class LuckOverviewCard extends JPanel
 			? "Uniques received. Nothing is expected until the drop rates are published."
 			: "Uniques received vs expected.") + lost);
 		int pastLost = dryness.getPastLostUniques().values().stream().mapToInt(Integer::intValue).sum();
-		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost + " (change)"
-			: "Lost a unique to a death before tracking?");
+		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost
+			: "Unique lost to a death before tracking?");
 		lostLink.setVisible(boss.isRunAtStake());
-		set(since, "Dry streak", number(dryness.getKillsSinceUnique()), null,
+		set(since, "Dry streak", UiFormat.number(dryness.getKillsSinceUnique()), null,
 			(dryness.isSinceWholeKillCount()
-				? "You haven't had a unique yet (RuneLite's Loot Tracker has none either), so this is your whole kill count"
+				? Texts.get("LuckOverviewCard.4")
 				: dryness.isSinceFromGameCount()
 				? "From the game's own dry streak count, which also counts Entry Mode raids"
 				: words.unitsTitle() + " since your last unique" + (dryness.isSinceFromEnteredKc() && dryness.getLastUniqueKc() != null
-				? String.format(Locale.ROOT, " (KC %,d, as you entered it)", dryness.getLastUniqueKc()) : "")
-				+ (dryness.getLastUniqueKc() != null ? ", by your all-time kill count, so kills done without the plugin"
-				+ " count too" : ""))
+				? " (KC " + UiFormat.number(dryness.getLastUniqueKc()) + ", as you entered it)" : "")
+				+ (dryness.getLastUniqueKc() != null ? Texts.get("LuckOverviewCard.5") : ""))
 				+ ". Click Last unique to set the kill count of your last unique.");
-		set(longest, "Worst dry streak", number(dryness.getLongestDryStreak()), null,
-			"The longest gap between two of your uniques, by kill count, counting the uniques this plugin tracked and"
-				+ " the kill count you entered for your last unique from before tracking (or the current streak, if"
-				+ " that is longer). When RuneLite's Loot Tracker has no other uniques, the kills before your first"
-				+ " one count too; otherwise earlier uniques aren't known.");
+		set(longest, "Worst dry streak", UiFormat.number(dryness.getLongestDryStreak()), null,
+			Texts.get("LuckOverviewCard.6"));
 		set(lastUnique, "Last unique", dryness.getLastUniqueKc() != null
-				? String.format(Locale.ROOT, "KC %,d", dryness.getLastUniqueKc())
+				? "KC " + UiFormat.number(dryness.getLastUniqueKc())
 				: dryness.isSinceWholeKillCount() ? "None yet" : "Unknown", null,
 			dryness.getLastUniqueKc() != null
 				? "The kill count of your last unique" + (dryness.isSinceFromEnteredKc() ? ", as you entered it" : "")
@@ -295,7 +253,7 @@ class LuckOverviewCard extends JPanel
 		}
 		if (team)
 		{
-			set(teamDry, "Team dry streak", number(dryness.getTeamDryStreak()), null,
+			set(teamDry, "Team dry streak", UiFormat.number(dryness.getTeamDryStreak()), null,
 				UiFormat.teamDryStreakHelp(dryness.isTeamDryStreakFromGame()));
 		}
 		int dry = dryness.getKillsSinceUnique();
@@ -307,12 +265,12 @@ class LuckOverviewCard extends JPanel
 		}
 		else if (dueIn > 0)
 		{
-			set(due, "Due in", number(dueIn), null, "Kills until the average number of " + words.units()
+			set(due, "Due in", UiFormat.number(dueIn), null, "Kills until the average number of " + words.units()
 				+ " between uniques (1/" + UiFormat.oneIn(luck.getRate()) + ").");
 		}
 		else
 		{
-			set(due, "Overdue", "+" + number(-dueIn), UiFormat.LOSS, "Kills past the average number of "
+			set(due, "Overdue", "+" + UiFormat.number(-dueIn), UiFormat.LOSS, "Kills past the average number of "
 				+ words.units() + " between uniques (1/" + UiFormat.oneIn(luck.getRate()) + "). Each " + words.getUnit()
 				+ " is still the same chance.");
 		}
@@ -363,10 +321,7 @@ class LuckOverviewCard extends JPanel
 			icons.add(icon);
 			if (itemManager != null)
 			{
-				AsyncBufferedImage image = itemManager.getImage(drop.getItemId());
-				Runnable scaled = () -> icon.setIcon(new ImageIcon(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT)));
-				image.onLoaded(scaled);
-				scaled.run();
+				UiFormat.itemIcon(itemManager, icon, drop.getItemId(), ICON_WIDTH, ICON_HEIGHT);
 			}
 			else
 			{
@@ -379,8 +334,7 @@ class LuckOverviewCard extends JPanel
 			counts.add(count);
 			if (grid)
 			{
-				JPanel cell = new JPanel(new BorderLayout());
-				cell.setOpaque(false);
+				JPanel cell = UiFormat.transparent(new BorderLayout());
 				cell.add(icon, BorderLayout.WEST);
 				cell.add(count, BorderLayout.CENTER);
 				drops.add(cell);
@@ -399,13 +353,5 @@ class LuckOverviewCard extends JPanel
 	{
 		label.setText(UiFormat.pair(name, value, color));
 		label.setToolTipText(UiFormat.tooltip(help));
-	}
-
-	/**
-	 * A count in a cell, without its unit: the card is narrow, and each cell's tooltip says what it counts.
-	 */
-	private static String number(long n)
-	{
-		return String.format(Locale.ROOT, "%,d", n);
 	}
 }

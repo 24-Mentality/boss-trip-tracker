@@ -357,7 +357,7 @@ public class HistoryMigrationTest
 			assertNull(same.getWeaponHits());
 			assertNull(same.getCarriedIn());
 			assertNull(same.getSplitSize());
-			assertTrue(same.tags().isEmpty());
+			assertNull(same.getTags());
 			for (Kill kill : same.getKills())
 			{
 				assertNull(kill.getLootShare());
@@ -497,7 +497,7 @@ public class HistoryMigrationTest
 		HistoryCodec.Decoded fromText = HistoryCodec.decode(gson, Fixtures.historyV1());
 		HistoryCodec.Decoded fromTree = HistoryCodec.decode(gson, gson.fromJson(Fixtures.historyV1(), JsonObject.class));
 		assertEquals(gson.toJson(fromText.getHistory()), gson.toJson(fromTree.getHistory()));
-		assertEquals(fromText.isMigrated(), fromTree.isMigrated());
+		assertEquals(fromText.getSourceVersion(), fromTree.getSourceVersion());
 		assertNull(HistoryCodec.decode(gson, (JsonObject) null));
 	}
 

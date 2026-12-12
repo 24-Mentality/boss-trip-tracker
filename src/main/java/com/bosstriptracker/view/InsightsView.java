@@ -1,6 +1,5 @@
 package com.bosstriptracker.view;
 
-import java.time.*;
 import java.util.*;
 import lombok.*;
 
@@ -11,7 +10,7 @@ import lombok.*;
 @Value
 public class InsightsView
 {
-	public static final InsightsView EMPTY = new InsightsView(Collections.emptyList(), null, Collections.emptyList());
+	public static final InsightsView EMPTY = new InsightsView(Collections.emptyList(), null);
 
 	@Getter
 	@RequiredArgsConstructor
@@ -19,9 +18,7 @@ public class InsightsView
 	{
 		MOST_PROFIT("Most profitable trip"),
 		BEST_GP_HOUR("Highest net GP/hr on a trip"),
-		CHEAPEST("Cheapest per %s"),
 		MOST_KILLS("Most %s in one trip"),
-		DEATHLESS("Longest run without dying"),
 		FASTEST("Fastest %s");
 
 		private final String label;
@@ -59,36 +56,10 @@ public class InsightsView
 		 */
 		long attemptSupplies;
 		boolean attemptEstimated;
-		/**
-		 * Net profit of every trip, deaths included, to set the cost against.
-		 */
-		long netProfit;
 
 		public long total()
 		{
 			return fees + attemptSupplies;
-		}
-	}
-
-	/**
-	 * One calendar month of finished trips.
-	 */
-	@Value
-	public static class Month
-	{
-		YearMonth month;
-		int kills;
-		long supplyCost;
-		long netProfit;
-
-		public long supplyPerKill()
-		{
-			return kills == 0 ? 0 : supplyCost / kills;
-		}
-
-		public long netPerKill()
-		{
-			return kills == 0 ? 0 : netProfit / kills;
 		}
 	}
 
@@ -100,8 +71,4 @@ public class InsightsView
 	 * Null without deaths.
 	 */
 	DeathCosts deaths;
-	/**
-	 * Months with a kill, oldest first.
-	 */
-	List<Month> months;
 }

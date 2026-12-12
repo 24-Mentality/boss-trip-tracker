@@ -22,6 +22,7 @@ import net.runelite.client.util.*;
  * All disk IO runs on the supplied executor; callbacks are invoked on that executor thread.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class HistoryStore
 {
 	/**
@@ -42,13 +43,6 @@ public class HistoryStore
 	// Only touched on the executor thread
 	private Filepath directory;
 	private boolean saveFailing;
-
-	public HistoryStore(Gson gson, Callable<Filepath> directorySupplier, ExecutorService executor)
-	{
-		this.gson = gson;
-		this.directorySupplier = directorySupplier;
-		this.executor = executor;
-	}
 
 	public void load(long accountHash, Consumer<LoadResult> callback)
 	{
@@ -128,51 +122,6 @@ public class HistoryStore
 	}
 
 	/**
-	 * Reads a user-chosen history export, checked and cleaned by {@link ImportSanitizer}.
-	 *
-	 * @param knownBossIds bosses this version tracks; others in the file are left out
-	 */
-	public void readHistoryFile(Filepath file, Set<String> knownBossIds, ImportCallback callback)
-	{
-		submit(() ->
-		{
-			try
-			{
-				if (file.size() > ImportSanitizer.MAX_FILE_BYTES)
-				{
-					callback.done(null, 0, "That file is over 50 MB, too large to be a Boss Trip Tracker export.");
-					return;
-				}
-				// Parsed once: an export can be tens of megabytes
-				JsonObject root = gson.fromJson(readString(file), JsonObject.class);
-				HistoryCodec.Decoded decoded = ImportSanitizer.isHistory(root) ? HistoryCodec.decode(gson, root) : null;
-				if (decoded == null)
-				{
-					callback.done(null, 0, "That file isn't a Boss Trip Tracker export.");
-					return;
-				}
-				int leftOut = ImportSanitizer.sanitize(decoded.getHistory(), knownBossIds);
-				callback.done(decoded, leftOut, null);
-			}
-			catch (Exception e)
-			{
-				log.warn("Unable to read import", e);
-				callback.done(null, 0, "That file couldn't be read as a Boss Trip Tracker export.");
-			}
-		});
-	}
-
-	public interface ImportCallback
-	{
-		/**
-		 * @param decoded the cleaned history, or null if the file was rejected
-		 * @param leftOut invalid or unknown entries left out of it
-		 * @param error   why the file was rejected, for the panel; null if it was read
-		 */
-		void done(HistoryCodec.Decoded decoded, int leftOut, String error);
-	}
-
-	/**
 	 * @return whether the task was queued (false while the plugin shuts down)
 	 */
 	private boolean submit(Runnable task)
@@ -202,17 +151,24 @@ public class HistoryStore
 			}
 			// A folder is read even without its account file (moved aside as unreadable, or never written): its trips
 			// are the history, and a save would otherwise write over their months
-			if (folder.isDirectory())
-			{
-				return readFolder(accountHash, folder, null);
-			}
-			return new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, null);
+			return readFolderOrEmpty(accountHash, folder, null);
 		}
 		catch (Exception e)
 		{
 			log.warn("Unable to load trip history", e);
 			return new LoadResult(emptyHistory(accountHash), true, AccountHistory.CURRENT_SCHEMA_VERSION, null);
 		}
+	}
+
+	/**
+	 * The folder's history, or an empty one when there is no folder.
+	 *
+	 * @param alsoUnreadable a file moved aside as unreadable, or null
+	 */
+	private LoadResult readFolderOrEmpty(long accountHash, Filepath folder, String alsoUnreadable) throws IOException
+	{
+		return folder.isDirectory() ? readFolder(accountHash, folder, alsoUnreadable)
+			: new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, alsoUnreadable);
 	}
 
 	private LoadResult readFolder(long accountHash, Filepath folder, String alsoUnreadable) throws IOException
@@ -263,15 +219,13 @@ public class HistoryStore
 			Filepath backup = directory().joinSegment(fileName(accountHash) + ".corrupt-" + System.currentTimeMillis());
 			log.warn("Trip history for this account is unreadable; moving it to {}", backup.getFileName(), e);
 			oldFile.moveTo(backup);
-			return folder.isDirectory() ? readFolder(accountHash, folder, backup.getFileName())
-				: new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, backup.getFileName());
+			return readFolderOrEmpty(accountHash, folder, backup.getFileName());
 		}
 		if (decoded == null)
 		{
 			// An empty file
 			oldFile.delete();
-			return folder.isDirectory() ? readFolder(accountHash, folder, null)
-				: new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, null);
+			return readFolderOrEmpty(accountHash, folder, null);
 		}
 
 		AccountHistory history = decoded.getHistory();
@@ -435,12 +389,7 @@ public class HistoryStore
 
 	private static int tripCount(AccountHistory history)
 	{
-		int count = 0;
-		for (BossHistory boss : history.getBosses().values())
-		{
-			count += boss.getTrips().size();
-		}
-		return count;
+		return history.getBosses().values().stream().mapToInt(boss -> boss.getTrips().size()).sum();
 	}
 
 	/**
@@ -449,14 +398,13 @@ public class HistoryStore
 	 */
 	private void pruneBackups(long accountHash) throws Exception
 	{
-		List<Filepath> backups;
+		List<String> names;
 		try (Stream<Filepath> files = directory().walk(1))
 		{
-			backups = files.filter(f -> isMigrationBackup(fileName(accountHash), f.getFileName()))
-				.collect(Collectors.toList());
+			names = files.map(Filepath::getFileName).collect(Collectors.toList());
 		}
-		for (String name : backupsToDelete(fileName(accountHash), backups.stream().map(Filepath::getFileName)
-			.collect(Collectors.toList())))
+		// Only the migration backups among them are ever deleted
+		for (String name : backupsToDelete(fileName(accountHash), names))
 		{
 			directory().joinSegment(name).deleteIfExists();
 			log.debug("Deleted old history backup {}", name);

@@ -60,26 +60,14 @@ final class ZeroPrices
 
 	private static boolean needsRepricing(Trip trip, Pricing pricing)
 	{
-		for (Kill kill : trip.getKills())
-		{
-			if (needsRepricing(kill.getLoot(), pricing))
-			{
-				return true;
-			}
-		}
-		return needsRepricing(trip.getSupplies(), pricing) || needsRepricing(trip.getDropped(), pricing);
+		return trip.getKills().stream().anyMatch(kill -> needsRepricing(kill.getLoot(), pricing))
+			|| needsRepricing(trip.getSupplies(), pricing) || needsRepricing(trip.getDropped(), pricing);
 	}
 
 	private static boolean needsRepricing(List<ItemEntry> lines, Pricing pricing)
 	{
-		for (ItemEntry entry : lines)
-		{
-			if (entry.getPriceEach() == 0 && !entry.isPending() && pricing.tradeable(entry) && pricing.price(entry) > 0)
-			{
-				return true;
-			}
-		}
-		return false;
+		return lines.stream().anyMatch(entry -> entry.getPriceEach() == 0 && !entry.isPending() && pricing.tradeable(entry)
+			&& pricing.price(entry) > 0);
 	}
 
 	private static int reprice(List<ItemEntry> lines, Pricing pricing, long junkPrice)

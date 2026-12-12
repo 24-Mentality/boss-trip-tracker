@@ -1,5 +1,6 @@
 package com.bosstriptracker.tracking;
 
+import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
@@ -15,6 +16,7 @@ import net.runelite.client.plugins.loottracker.*;
  * happens. Client thread only.
  */
 @Slf4j
+@RequiredArgsConstructor
 class PolishTracker
 {
 	static final String OPTION_POLISH = "Polish";
@@ -25,13 +27,6 @@ class PolishTracker
 	private final TrackerHost host;
 	private final List<PendingPolish> pendingPolishes = new ArrayList<>();
 
-	PolishTracker(BossRegistry registry, PriceService prices, TrackerHost host)
-	{
-		this.registry = registry;
-		this.prices = prices;
-		this.host = host;
-	}
-
 	boolean isTarnished(int itemId)
 	{
 		return registry.forTarnished(itemId) != null;
@@ -41,11 +36,6 @@ class PolishTracker
 	{
 		BossDefinition boss = registry.forPendingDrop(itemId);
 		return boss != null && boss.getOpenedItems().contains(itemId);
-	}
-
-	private boolean isPendingDrop(int itemId)
-	{
-		return registry.forPendingDrop(itemId) != null;
 	}
 
 	/**
@@ -76,15 +66,8 @@ class PolishTracker
 			return;
 		}
 
-		PendingPolish polish = null;
-		for (PendingPolish pending : pendingPolishes)
-		{
-			if (pending.tarnishedId == tarnishedId && pending.eventItems.isEmpty())
-			{
-				polish = pending;
-				break;
-			}
-		}
+		PendingPolish polish = pendingPolishes.stream()
+			.filter(pending -> pending.tarnishedId == tarnishedId && pending.eventItems.isEmpty()).findFirst().orElse(null);
 		if (polish == null)
 		{
 			polish = new PendingPolish(tarnishedId, tick);
@@ -154,12 +137,10 @@ class PolishTracker
 	 */
 	static Integer choosePolishResult(Set<Integer> eventItems, Set<Integer> netGains)
 	{
-		for (int itemId : eventItems)
+		Integer reported = eventItems.stream().filter(netGains::contains).findFirst().orElse(null);
+		if (reported != null)
 		{
-			if (netGains.contains(itemId))
-			{
-				return itemId;
-			}
+			return reported;
 		}
 		if (netGains.size() == 1)
 		{
@@ -200,7 +181,6 @@ class PolishTracker
 			pending.setPriceEach(prices.price(resultId));
 			pending.setPending(false);
 			pending.setPolishedFrom(tarnishedId);
-			host.alertForDrop(boss, resultId, count);
 		}
 		host.historyChanged();
 	}
@@ -248,10 +228,11 @@ class PolishTracker
 
 	private boolean isResultCandidate(int itemId)
 	{
-		return itemId != ItemID.VIAL_EMPTY && itemId != ItemID.COINS && !isPendingDrop(itemId)
+		return itemId != ItemID.VIAL_EMPTY && itemId != ItemID.COINS && registry.forPendingDrop(itemId) == null
 			&& prices.doseInfo(itemId) == null;
 	}
 
+	@RequiredArgsConstructor
 	private static class PendingPolish
 	{
 		final int tarnishedId;
@@ -259,10 +240,5 @@ class PolishTracker
 		final Map<Integer, Long> eventItems = new LinkedHashMap<>();
 		final Map<Integer, Long> netGains = new LinkedHashMap<>();
 
-		PendingPolish(int tarnishedId, int tick)
-		{
-			this.tarnishedId = tarnishedId;
-			this.tick = tick;
-		}
 	}
 }

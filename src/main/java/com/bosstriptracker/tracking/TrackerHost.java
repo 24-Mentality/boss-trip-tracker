@@ -23,8 +23,4 @@ interface TrackerHost
 	 * never changed in place); null if it's no longer in the history.
 	 */
 	Trip editable(Trip trip);
-
-	void alertPet(String message);
-
-	void alertForDrop(BossDefinition boss, int itemId, long quantity);
 }

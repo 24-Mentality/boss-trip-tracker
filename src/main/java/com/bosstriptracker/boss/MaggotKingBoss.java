@@ -9,29 +9,10 @@ import net.runelite.api.gameval.*;
  * The Maggot King in Vampyrium: a solo instanced boss with several kills per trip. Ids and messages are from the
  * diagnostic logs (PROJECT_BRIEF.md, "Observed in-game"); rates are from the OSRS Wiki.
  */
-public final class MaggotKingBoss extends TableBoss
+public final class MaggotKingBoss extends BossDefinition
 {
 	public static final String ID = "maggot_king";
-
-	/**
-	 * Template region of the lair. There is no gameval for regions.
-	 */
-	public static final int LAIR_REGION_ID = 11645;
-	/**
-	 * Just outside the lair: where the lair exit leads.
-	 */
-	public static final int LAIR_ENTRANCE_REGION_ID = 10618;
-
-	public static final int BOSS = NpcID.MAGGOT_KING;
-	public static final int CORPSE = NpcID.MAGGOT_KING_CORPSE;
-	public static final int PET_ITEM = ItemID.MAGGOTKINGPET;
 	public static final int FANG = ItemID.ELDER_VENATOR_FANG;
-	public static final int KISTEN = ItemID.CRIMSON_KISTEN;
-
-	public static final double ANY_UNIQUE = 1 / 205.6;
-	public static final double FANG_RATE = 1 / 340.0;
-	public static final double KISTEN_RATE = 1 / 520.0;
-	public static final double PET_PER_STOMACH = 1 / 3500.0;
 
 	/**
 	 * Open-stomach rolls the drop table (uniques and the kill pet); Take-eggs rolls the egg table.
@@ -60,20 +41,7 @@ public final class MaggotKingBoss extends TableBoss
 		ItemID.TARNISHED_AMULET
 	);
 
-
-	private static final Set<Integer> TARNISHED_JEWELLERY = ImmutableSet.of(
-		ItemID.TARNISHED_RING,
-		ItemID.TARNISHED_BRACELET,
-		ItemID.TARNISHED_NECKLACE,
-		ItemID.TARNISHED_AMULET
-	);
-
-
-	private static final TripStat SPLIT = new TripStat("Stom / Eggs",
-		"Kills where you chose Open-stomach / Take-eggs on the corpse.",
-		trip -> TripMath.countChoice(trip, STOMACH.getKey()) + " / " + TripMath.countChoice(trip, EGGS.getKey()));
-
-	private static final Set<Integer> CORPSE_NPCS = ImmutableSet.of(CORPSE);
+	private static final Set<Integer> CORPSE_NPCS = ImmutableSet.of(NpcID.MAGGOT_KING_CORPSE);
 	private static final List<LootChoice> CHOICES = ImmutableList.of(STOMACH, EGGS);
 	/**
 	 * Popping eggs and polishing tarnished items convert them rather than use them up.
@@ -93,46 +61,37 @@ public final class MaggotKingBoss extends TableBoss
 		new TripStat("eggs", null, trip -> String.valueOf(TripMath.countChoice(trip, EGGS.getKey()))));
 
 	/**
-	 * The OSRS Wiki drop table groups. Tarnished items are filed by type; a polished drop goes with the tarnished
-	 * item it came from (see {@link #lootCategory}), so no list of polish outcomes is needed.
-	 */
-	private static final Map<Integer, String> LOOT_CATEGORIES = LootCategories.builder()
-		.put(LootCategories.UNIQUES, FANG, KISTEN, PET_ITEM)
-		.put(LootCategories.JEWELLERY, ItemID.TARNISHED_RING, ItemID.TARNISHED_BRACELET, ItemID.TARNISHED_NECKLACE,
-			ItemID.TARNISHED_AMULET)
-		.put(LootCategories.WEAPONS, ItemID.TARNISHED_SPEAR, ItemID.TARNISHED_BATTLEAXE, ItemID.TARNISHED_LONGSWORD,
-			ItemID.TARNISHED_HALBERD, ItemID.TARNISHED_2H_SWORD)
-		.put(LootCategories.RESOURCES, ItemID.UNCUT_RUBY, ItemID.MORTMYREMUSHROOM, ItemID.STYMPHIKE_FEATHER,
-			ItemID.LETVEK, ItemID.ADAMANTITE_ORE, ItemID.RUNITE_ORE, ItemID.GOLD_ORE, ItemID.MITHRIL_ORE,
-			ItemID.BLOOD_SAC, ItemID.ORIKALKUM_GRAVEL, ItemID.VENATOR_FANG, ItemID.VENATOR_TOOTH)
-		.put(LootCategories.EGGS, ItemID.MAGGOT_EGG, ItemID.SICKLY_MAGGOT_EGG, ItemID.WARM_MAGGOT_EGG,
-			ItemID.PULSATING_MAGGOT_EGG, ItemID.WRIGGLING_MAGGOT_EGG, ItemID.WRITHING_MAGGOT_EGG)
-		.put(LootCategories.OTHER, ItemID.STYMPHIKE_TARTARE, ItemID.DULL_ZAROSIAN_MEDAL, ItemID.KONAR_KEY)
-		.build();
-
-	/**
 	 * The Maggot King's table entry; its own mechanics (the corpse choice, eggs, tarnished items, the aranei scout)
 	 * are the overrides below.
 	 */
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Maggot King")
-		.iconItemId(PET_ITEM)
-		.nameNpcId(BOSS)
-		.bossNpcIds(ImmutableSet.of(BOSS))
-		.regions(ImmutableSet.of(LAIR_REGION_ID))
-		.waitingRegions(ImmutableSet.of(LAIR_ENTRANCE_REGION_ID))
+		// Its all-time records are under its name ("drops_NPC_Maggot King", "maggot king"), both seen in the RS
+		// profile config (PROJECT_BRIEF.md, 2026-09-27)
+		.nameNpcId(NpcID.MAGGOT_KING)
 		.drops(ImmutableList.of(
-			ExpectedDrop.fixed(FANG, DropKind.UNIQUE, FANG_RATE),
-			ExpectedDrop.fixed(KISTEN, DropKind.UNIQUE, KISTEN_RATE),
-			ExpectedDrop.fixed(PET_ITEM, DropKind.PET, PET_PER_STOMACH)))
-		.dropModel(DropModel.anyUniqueRate(ANY_UNIQUE))
-		// Both keys seen in the RS profile config (PROJECT_BRIEF.md, 2026-09-27)
-		.allTimeSources(ImmutableList.of(new AllTimeSource("drops_NPC_Maggot King", "maggot king", null)))
-		.lootCategories(LOOT_CATEGORIES)
-		.areaNoun("lair")
-		.emptyStateText("No trips yet. Enter the Maggot King's lair to start one.")
-		.profitCell(SPLIT)
+			ExpectedDrop.unique(FANG, 1 / 340.0),
+			ExpectedDrop.unique(ItemID.CRIMSON_KISTEN, 1 / 520.0),
+			ExpectedDrop.pet(ItemID.MAGGOTKINGPET, 1 / 3500.0)))
+		// The OSRS Wiki's "any unique 1/205.6"
+		.dropModel(DropModel.anyUniqueRate(1 / 205.6))
+		.lootCategories(LootCategories.builder()
+			// The OSRS Wiki drop table groups. Tarnished items are filed by type, and a polished drop with the
+			// tarnished item it came from (see lootCategory)
+			.put(LootCategories.JEWELLERY, ItemID.TARNISHED_RING, ItemID.TARNISHED_BRACELET, ItemID.TARNISHED_NECKLACE,
+				ItemID.TARNISHED_AMULET)
+			.put(LootCategories.WEAPONS, ItemID.TARNISHED_SPEAR, ItemID.TARNISHED_BATTLEAXE, ItemID.TARNISHED_LONGSWORD,
+				ItemID.TARNISHED_HALBERD, ItemID.TARNISHED_2H_SWORD)
+			.resources(ItemID.UNCUT_RUBY, ItemID.MORTMYREMUSHROOM, ItemID.STYMPHIKE_FEATHER, ItemID.LETVEK,
+				ItemID.ADAMANTITE_ORE, ItemID.RUNITE_ORE, ItemID.GOLD_ORE, ItemID.MITHRIL_ORE, ItemID.BLOOD_SAC,
+				ItemID.ORIKALKUM_GRAVEL, ItemID.VENATOR_FANG, ItemID.VENATOR_TOOTH)
+			.put(LootCategories.EGGS, ItemID.MAGGOT_EGG, ItemID.SICKLY_MAGGOT_EGG, ItemID.WARM_MAGGOT_EGG,
+				ItemID.PULSATING_MAGGOT_EGG, ItemID.WRIGGLING_MAGGOT_EGG, ItemID.WRITHING_MAGGOT_EGG)
+			.other(ItemID.STYMPHIKE_TARTARE, ItemID.DULL_ZAROSIAN_MEDAL, ItemID.KONAR_KEY)
+			.build())
+		.profitCell(new TripStat("Stom / Eggs", "Kills where you chose Open-stomach / Take-eggs on the corpse.",
+			trip -> TripMath.countChoice(trip, STOMACH.getKey()) + " / " + TripMath.countChoice(trip, EGGS.getKey())))
 		.build();
 
 	public MaggotKingBoss()
@@ -159,25 +118,9 @@ public final class MaggotKingBoss extends TableBoss
 	}
 
 	@Override
-	public String getLuckKillsName()
-	{
-		return "Open-stomach kills";
-	}
-
-	@Override
 	public Map<Integer, Double> getEggPetRates()
 	{
 		return EGG_PET;
-	}
-
-	@Override
-	public String lootCategory(int itemId, int polishedFrom)
-	{
-		if (polishedFrom > 0 && TARNISHED.contains(polishedFrom))
-		{
-			return TARNISHED_JEWELLERY.contains(polishedFrom) ? LootCategories.JEWELLERY : LootCategories.WEAPONS;
-		}
-		return super.lootCategory(itemId, polishedFrom);
 	}
 
 	@Override
@@ -198,6 +141,16 @@ public final class MaggotKingBoss extends TableBoss
 		return ARANEI_SCOUTS;
 	}
 
+	/**
+	 * Moving the grave costs coins, blood vials or feathers handed to the scout (see {@link #getGravePaymentItems()}),
+	 * never a bank payment.
+	 */
+	@Override
+	public Long reclaimFee(String text)
+	{
+		return null;
+	}
+
 	@Override
 	public Set<Integer> getGravePaymentItems()
 	{
@@ -209,13 +162,6 @@ public final class MaggotKingBoss extends TableBoss
 	{
 		return CSV_COLUMNS;
 	}
-
-	@Override
-	public String getLuckNote()
-	{
-		return "Uniques and the kill pet only come from Open-stomach.";
-	}
-
 
 	/**
 	 * The page counts every kill ("Maggot King kills"), Take-eggs included, but luck is counted over Open-stomach kills

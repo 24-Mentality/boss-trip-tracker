@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import lombok.*;
 import java.awt.*;
 
 /**
@@ -7,14 +8,10 @@ import java.awt.*;
  * (e.g. a kill count) leaves room for a wide one (e.g. a trip time) instead of every cell getting the same width.
  * If the row is too narrow, cells shrink in proportion to their preferred widths.
  */
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 class FitRowLayout implements LayoutManager
 {
 	private final int gap;
-
-	FitRowLayout(int gap)
-	{
-		this.gap = gap;
-	}
 
 	@Override
 	public void layoutContainer(Container parent)

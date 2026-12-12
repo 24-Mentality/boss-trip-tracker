@@ -1,18 +1,19 @@
 package com.bosstriptracker.ui;
 
-import java.util.List;
+import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.util.*;
 import java.util.function.*;
+import lombok.*;
 import javax.swing.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 
 /**
- * One completed trip in the History tab. Click to expand; right-click to delete.
+ * One completed trip in the History tab. Click to expand; right-click to split its uniques, add or remove a
+ * teammate's drop, or delete it.
  */
 class TripCard extends JPanel
 {
@@ -21,14 +22,14 @@ class TripCard extends JPanel
 	private final TripView trip;
 	private final JPanel header = new JPanel(new BorderLayout());
 	private JPanel body;
+	@Getter
 	private boolean expanded;
 
 	/**
-	 * @param records the records this trip holds, e.g. "Most profitable trip"; empty for most trips
+	 * @param splitMenu asks for a trip's split and teammates' drops
 	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
-		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records, Consumer<TripView> onEditTags,
-		SplitMenu splitMenu)
+		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, SplitMenu splitMenu)
 	{
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
@@ -41,9 +42,7 @@ class TripCard extends JPanel
 		header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 		header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-		JLabel date = new JLabel(UiFormat.dateTime(trip.getStartedAt()));
-		date.setFont(FontManager.getRunescapeBoldFont());
-		date.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel date = UiFormat.heading(UiFormat.dateTime(trip.getStartedAt()));
 
 		JLabel net = new JLabel(UiFormat.gp(trip.getNetProfit()));
 		net.setFont(FontManager.getRunescapeBoldFont());
@@ -56,20 +55,17 @@ class TripCard extends JPanel
 			// A completed raid is the usual end, so only other ends are named
 			+ (trip.getEndReason() == TripEndReason.COMPLETED ? ""
 			: " · " + CurrentTripPanel.endReason(trip.getEndReason(), trip.getWords())));
-		summary.setFont(FontManager.getRunescapeSmallFont());
-		summary.setForeground(UiFormat.MUTED_TEXT);
+		UiFormat.muted(summary);
 
 		header.add(date, BorderLayout.WEST);
 		header.add(net, BorderLayout.EAST);
-		JPanel below = new JPanel(new GridLayout(0, 1));
-		below.setOpaque(false);
+		JPanel below = UiFormat.transparent(new GridLayout(0, 1));
 		below.add(summary);
 		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0)
 		{
 			below.add(note(deathLine(trip), UiFormat.LOSS,
-				"What dying on this trip cost: the fees paid, and the supplies used on the attempts that ended in a death"
-					+ (trip.isDeathAttemptEstimated() ? " (an estimate for deaths from before this was recorded: the"
-					+ " trip's supplies by the share of its time those attempts took)." : ".")));
+				Texts.get("TripCard.1")
+					+ (trip.isDeathAttemptEstimated() ? Texts.get("TripCard.2") : ".")));
 		}
 		if (trip.getSplitSize() > 0)
 		{
@@ -79,51 +75,22 @@ class TripCard extends JPanel
 					+ UiFormat.fullGp(trip.getSplitGiven()) + " goes to the team) and your teammates' "
 					+ trip.getTeamDrops().size() + (trip.getTeamDrops().size() == 1 ? " unique pays" : " uniques pay") + " you "
 					+ UiFormat.fullGp(trip.getSplitFromTeam()) + (trip.getTeamDrops().isEmpty() ? "" : " ("
-					+ String.join(", ", trip.getTeamDrops()) + ")") + ". Common loot is yours as it dropped, and luck isn't"
-					+ " affected. Right-click the trip to change the split or add a teammate's drop."));
-		}
-		String tags = tagLine(trip, text -> getFontMetrics(FontManager.getRunescapeSmallFont()).stringWidth(text));
-		if (tags != null)
-		{
-			JLabel tagNote = note(tags, ColorScheme.LIGHT_GRAY_COLOR, "This trip's tags"
-				+ (trip.getTags().isEmpty() ? "" : ": " + String.join(", ", trip.getTags()))
-				+ (trip.getAutoTags().isEmpty() ? "" : (trip.getTags().isEmpty() ? ": " : "; from the trip itself: ")
-				+ String.join(", ", trip.getAutoTags()))
-				+ ". Right-click the trip to change your own. The Trips dropdown above shows only the trips with one tag.");
-			below.add(tagNote);
-		}
-		if (!records.isEmpty())
-		{
-			below.add(note(records.size() == 1 ? "Record: " + records.get(0).toLowerCase(Locale.ROOT)
-				: "Holds " + records.size() + " records", UiFormat.UNIQUE_BORDER,
-				"This trip's records for the boss (see Records on the Lifetime tab): "
-					+ String.join(", ", records).toLowerCase(Locale.ROOT) + "."));
+					+ String.join(", ", trip.getTeamDrops()) + ")") + Texts.get("TripCard.3")));
 		}
 		header.add(below, BorderLayout.SOUTH);
 		add(header, BorderLayout.NORTH);
 
 		JPopupMenu menu = new JPopupMenu();
-		JMenuItem editTags = new JMenuItem(trip.getTags().isEmpty() ? "Add tags..." : "Edit tags...");
-		editTags.addActionListener(e -> onEditTags.accept(trip));
-		menu.add(editTags);
-		JMenuItem split = new JMenuItem(trip.getSplitSize() > 0 ? "Change split..." : "Split uniques...");
-		split.addActionListener(e -> splitMenu.split(trip));
-		menu.add(split);
+		menuItem(menu, trip.getSplitSize() > 0 ? "Change split..." : "Split uniques...", () -> splitMenu.split(trip));
 		if (trip.getKills() > 0)
 		{
-			JMenuItem addDrop = new JMenuItem("Add a teammate's drop...");
-			addDrop.addActionListener(e -> splitMenu.addTeamDrop(trip));
-			menu.add(addDrop);
+			menuItem(menu, "Add a teammate's drop...", () -> splitMenu.addTeamDrop(trip));
 		}
 		if (!trip.getTeamDrops().isEmpty())
 		{
-			JMenuItem removeDrop = new JMenuItem("Remove a teammate's drop...");
-			removeDrop.addActionListener(e -> splitMenu.removeTeamDrop(trip));
-			menu.add(removeDrop);
+			menuItem(menu, "Remove a teammate's drop...", () -> splitMenu.removeTeamDrop(trip));
 		}
-		JMenuItem delete = new JMenuItem("Delete trip");
-		delete.addActionListener(e -> onDelete.accept(trip));
-		menu.add(delete);
+		menuItem(menu, "Delete trip", () -> onDelete.accept(trip));
 		header.setComponentPopupMenu(menu);
 
 		header.addMouseListener(new MouseAdapter()
@@ -155,43 +122,13 @@ class TripCard extends JPanel
 	}
 
 	/**
-	 * E.g. "Deaths cost 124K + about 85K supplies".
+	 * Adds an entry to the trip's right-click menu.
 	 */
-	/**
-	 * The widest a card's tag line may be at the default sidebar width.
-	 */
-	static final int TAG_LINE_WIDTH = 190;
-
-	/**
-	 * Your tags, then the trip's own (mode, team size), as many as fit on one line and "+2" for the rest (the
-	 * tooltip lists them all); null without any.
-	 *
-	 * @param width measures a text in the line's font
-	 */
-	static String tagLine(TripView trip, java.util.function.ToIntFunction<String> width)
+	private static void menuItem(JPopupMenu menu, String text, Runnable action)
 	{
-		List<String> all = new java.util.ArrayList<>(trip.getTags());
-		if (trip.getDetail() == null)
-		{
-			// A raid's line above already names its mode and team
-			all.addAll(trip.getAutoTags());
-		}
-		if (all.isEmpty())
-		{
-			return null;
-		}
-		String line = all.get(0);
-		for (int i = 1; i < all.size(); i++)
-		{
-			String longer = line + " · " + all.get(i);
-			String rest = i + 1 < all.size() ? " +" + (all.size() - i - 1) : "";
-			if (width.applyAsInt(longer + rest) > TAG_LINE_WIDTH)
-			{
-				return line + " +" + (all.size() - i);
-			}
-			line = longer;
-		}
-		return line;
+		JMenuItem item = new JMenuItem(text);
+		item.addActionListener(e -> action.run());
+		menu.add(item);
 	}
 
 	/**
@@ -224,9 +161,7 @@ class TripCard extends JPanel
 
 	private static JLabel note(String text, Color color, String tooltip)
 	{
-		JLabel label = new JLabel(text);
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(color);
+		JLabel label = UiFormat.small(new JLabel(text), color);
 		label.setToolTipText(UiFormat.tooltip(tooltip));
 		return label;
 	}
@@ -245,11 +180,6 @@ class TripCard extends JPanel
 	String getTripId()
 	{
 		return trip.getId();
-	}
-
-	boolean isExpanded()
-	{
-		return expanded;
 	}
 
 	private void setExpanded(boolean expanded)

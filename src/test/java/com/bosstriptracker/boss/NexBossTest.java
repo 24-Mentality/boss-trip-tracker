@@ -154,7 +154,7 @@ public class NexBossTest
 	public void theChamberIsPastTheBarrier()
 	{
 		BossRegistry registry = BossRegistry.standard();
-		assertSame(registry.byId(NexBoss.ID), registry.forRegion(NexBoss.PRISON_REGION_ID));
+		assertSame(registry.byId(NexBoss.ID), registry.forRegion(11601));
 		assertFalse(nex.isInsideArea(2888, 5208, 0));
 		assertFalse(nex.isInsideArea(2898, 5203, 0));
 		assertFalse(nex.isInsideArea(2907, 5204, 0));
