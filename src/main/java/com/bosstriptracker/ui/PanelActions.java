@@ -39,6 +39,21 @@ public interface PanelActions
 
 	void deleteTrip(String tripId);
 
+	/**
+	 * Splits a trip's uniques between this many people; fewer than two removes the split.
+	 */
+	void setTripSplit(String tripId, int size);
+
+	/**
+	 * Adds one of the boss's uniques to a trip as a teammate's drop.
+	 */
+	void addTeamDrop(String tripId, int itemId);
+
+	/**
+	 * Removes a teammate's drop from a trip, by its place in the trip's list of them.
+	 */
+	void removeTeamDrop(String tripId, int index);
+
 	void clearHistory();
 
 	void exportCsv();

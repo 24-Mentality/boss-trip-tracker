@@ -19,6 +19,7 @@ class HistoryPanel extends JPanel
 	private final ItemManager itemManager;
 	private final SectionStates sectionStates;
 	private final Consumer<TripView> onDelete;
+	private final TripCard.SplitMenu splitMenu;
 	private final Set<String> expandedTrips = new HashSet<>();
 	private final KillChartsPanel charts = new KillChartsPanel(LocalDate::now);
 	private final JLabel count = new JLabel();
@@ -30,9 +31,12 @@ class HistoryPanel extends JPanel
 	private String revealTrip;
 
 	/**
+	 * @param splitMenu asks for a trip's split and teammates' drops
 	 */
-	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete)
+	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete,
+		TripCard.SplitMenu splitMenu)
 	{
+		this.splitMenu = splitMenu;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.onDelete = onDelete;
@@ -66,7 +70,7 @@ class HistoryPanel extends JPanel
 			: UiFormat.pair(tripCount + " · Net", UiFormat.gp(net), UiFormat.profitColor(net)));
 		count.setToolTipText(trips.isEmpty() ? null : UiFormat.tooltip("Every finished trip"
 			+ (lifetime != null ? ", net " + UiFormat.fullGp(net) : "") + ". The newest " + PanelState.HISTORY_PAGE
-			+ " are listed below. Right-click a trip to delete it."));
+			+ " are listed below. Right-click a trip to split its uniques or delete it."));
 
 		// Rebuilding the cards loses hover and scroll state, so only when the trips changed
 		if (trips != shown)
@@ -76,7 +80,7 @@ class HistoryPanel extends JPanel
 			for (TripView trip : trips)
 			{
 				TripCard card = new TripCard(itemManager, sectionStates, trip, expandedTrips.contains(trip.getId()),
-					this::toggled, onDelete);
+					this::toggled, onDelete, splitMenu);
 				card.setAlignmentX(LEFT_ALIGNMENT);
 				cards.add(card);
 			}
