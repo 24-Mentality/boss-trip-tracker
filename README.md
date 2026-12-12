@@ -83,10 +83,9 @@ of Blood (Entry, Normal and Hard Mode) and the Fractured Archive (trips, deaths,
 supplies; luck once Jagex publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta:** the Fortis Colosseum and the raids (the Theatre of Blood and the Fractured Archive) are
-marked **beta** in the dropdown. They were built from game logs and the OSRS Wiki and
-haven't been checked through a whole completed raid, run or tracked trip in game yet, so their tracking and
-numbers may be off.
+**Beta:** the raids (the Theatre of Blood and the Fractured Archive) are marked **beta** in the
+dropdown. They were built from game logs and the OSRS Wiki and haven't been checked through a
+whole completed raid in game yet, so their tracking and numbers may be off.
 If something looks wrong at any boss, please open an issue.
 
 ## Requirements
@@ -584,11 +583,12 @@ RuneLite's records use **Typical team size for past kills** (Nex section, defaul
 equal share each. Not seen in game yet: a death (the reclaim chest's 100,000 coin fee is the
 wiki's and is recorded at death), a private instance's fee, a unique.
 
-For the Fortis Colosseum (beta): a trip is one run. It starts when you enter the lobby (or at
+For the Fortis Colosseum: a trip is one run. It starts when you enter the lobby (or at
 "Wave: 1" if you're already there after a claim or a death), each wave completed is the trip's
-unit (with the game's wave duration, timed from "Wave: N"), and it ends when you claim the chest
-(the Loot Tracker's "Fortis Colosseum" event; the loot goes on the last wave), when you die, or
-when you leave. Dying sends you back to the lobby with the run's rewards forfeited: the trip ends
+unit (with the game's wave duration, timed from "Wave: N"; for wave 12 the game gives the whole
+run's time, so Sol Heredit's fight is timed from his entrance), and it ends when you claim the
+chest (the Loot Tracker's "Fortis Colosseum" event; the loot goes on the last wave), when you
+die, when you leave, or when you log out mid-run, which loses the run. Dying sends you back to the lobby with the run's rewards forfeited: the trip ends
 there, and the gravestone fee is estimated at death and replaced by the bank payment message
 when you check the grave. While a run is open, the Trip tab shows **Estimated loot**: what the
 chest holds (read from the between-waves screen, as the game shows it), the next wave's loot
@@ -607,8 +607,9 @@ Until then, RuneLite's record counts claims, so each past claim is taken as a fu
 A unique the between-waves screen showed and a death took before you claimed still counts as
 received for luck (the drop was rolled), though the Collection Log never has it; the Luck card's
 "Lost a unique to a death before tracking?" link adds ones from before tracking.
-Chat Commands' "sol heredit" count is wave-12 completions. Not seen in game yet: a claim, a
-unique, wave 12.
+Chat Commands' "sol heredit" count is wave-12 completions. Checked in game: deaths and their
+fees, a full clear and its claim, and the scoreboard. Not seen yet: the gravestone fee after a
+logout mid-run (the game takes it, the plugin doesn't record it yet).
 
 For Phosani's Nightmare: a trip runs from drinking from the Pool of Nightmares until you
 leave the dream (through the barrier, which works like walking out of the Maggot King's lair,

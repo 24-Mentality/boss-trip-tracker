@@ -238,7 +238,8 @@ class SupplyAccounting
 		Set<Integer> consumed = new HashSet<>();
 		for (RecentClicks.Click click : clicks.all())
 		{
-			if (OPTION_USE.equals(click.option) && tick - click.tick <= USE_TICKS)
+			// An item used on something (not the special attack bar's "Use", which has no item)
+			if (OPTION_USE.equals(click.option) && click.itemId > 0 && tick - click.tick <= USE_TICKS)
 			{
 				used = true;
 			}

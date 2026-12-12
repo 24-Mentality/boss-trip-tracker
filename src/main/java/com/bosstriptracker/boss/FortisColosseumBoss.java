@@ -55,6 +55,10 @@ public final class FortisColosseumBoss extends TableBoss
 	 * "Wave 3 completed! Wave duration: @mes_hl_red@1:27.00". The time is exactly the ticks from "Wave: 3" (both runs).
 	 * Wave 12's wording is assumed to match (unverified).
 	 */
+	/**
+	 * Wave 12 has no "Wave: 12": Sol Heredit's fight starts with this (2026-12-11, 3 ticks before he appears).
+	 */
+	private static final Pattern SOL_STARTS = Pattern.compile("^(?:@\\w+@)?Sol Heredit jumps down from his seat");
 	private static final Pattern WAVE_COMPLETE = Pattern.compile("^Wave (\\d+) completed! Wave duration: (?:@\\w+@)?(\\d[\\d:.]*\\d)");
 
 	/**
@@ -272,7 +276,6 @@ public final class FortisColosseumBoss extends TableBoss
 		.id(ID)
 		.displayName("Fortis Colosseum")
 		.iconItemId(ItemID.SOLHEREDITPET)
-		.beta(true)
 		// Minimus: the game names no kill after him, so Sol Heredit's kill-count message (if wave 12 sends one) can't
 		// count wave 12 a second time on top of "Wave 12 completed!"
 		.nameNpcId(NpcID.COLOSSEUM_MASTER)
@@ -376,7 +379,9 @@ public final class FortisColosseumBoss extends TableBoss
 			return null;
 		}
 		int wave = Integer.parseInt(m.group(1));
-		return new KillReport(null, variantFor(wave), DoomOfMokhaiotlBoss.timeMs(m.group(2)));
+		// For wave 12 the game gives the whole run's time ("Wave 12 completed! Wave duration: 34:07.80" with
+		// "Colosseum duration: 34:07.80", 2026-12-11): the plugin's own clock from Sol Heredit's entrance is used
+		return new KillReport(null, variantFor(wave), wave == WAVES ? null : DoomOfMokhaiotlBoss.timeMs(m.group(2)));
 	}
 
 	@Override
@@ -392,7 +397,7 @@ public final class FortisColosseumBoss extends TableBoss
 	@Override
 	public Long fightStartDelayMs(String text)
 	{
-		return waveStarted(text) > 0 ? 0L : null;
+		return waveStarted(text) > 0 || SOL_STARTS.matcher(text).find() ? 0L : null;
 	}
 
 	@Override
@@ -402,8 +407,8 @@ public final class FortisColosseumBoss extends TableBoss
 	}
 
 	/**
-	 * Unverified: no claim has been logged. The name and type are those of RuneLite's saved record
-	 * ("drops_EVENT_Fortis Colosseum").
+	 * The chest's claim (2026-12-11, a full clear): LootReceived "Fortis Colosseum", type EVENT, with every item of the
+	 * run, the uncharged quiver included, in the tick of "Search" on the Rewards Chest.
 	 */
 	@Override
 	public boolean isLootEvent(String name, LootRecordType type, String bossName)
@@ -514,6 +519,17 @@ public final class FortisColosseumBoss extends TableBoss
 	 * counts every wave completed, runs lost to a death included, as this plugin's tracked waves do.
 	 */
 	public static final String SCOREBOARD_WAVES = "Scoreboard waves";
+
+	/**
+	 * Logging out mid-run ends it: on 2026-12-11 the client was closed during wave 2 and the next login was in the
+	 * lobby with "Payment has been taken from your bank: 500,000 x Coins" (the gravestone fee). Before this, the
+	 * plugin carried the lost run on into the next one.
+	 */
+	@Override
+	public boolean isRunLostOnLogout()
+	{
+		return true;
+	}
 
 	@Override
 	public int getScoreboardGroup()

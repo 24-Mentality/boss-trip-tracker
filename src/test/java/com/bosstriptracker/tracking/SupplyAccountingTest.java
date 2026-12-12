@@ -518,6 +518,20 @@ public class SupplyAccountingTest
 	}
 
 	/**
+	 * The special attack bar's "Use" has no item: it isn't using one item on another (2026-12-11, at Sol Heredit).
+	 */
+	@Test
+	public void theSpecialAttackBarsUseIsNoAssembly()
+	{
+		items.item(ItemID.ELDRITCH_ORB, "Eldritch orb", 73_280_924)
+			.gear(ItemID.NIGHTMARE_STAFF_ELDRITCH, "Eldritch nightmare staff", 76_500_000);
+		clicks.add(6812, "Use", -1);
+		SupplyAccounting.Change change = change(ImmutableMap.of(ItemID.ELDRITCH_ORB, -1L, ItemID.NIGHTMARE_STAFF_ELDRITCH, 1L));
+		accounting.removeConversions(change, clicks, 6813, Collections.emptySet());
+		assertEquals(ImmutableMap.of(ItemID.ELDRITCH_ORB, 1L), change.removed);
+	}
+
+	/**
 	 * Without a Use click, an item gone next to new gear (loot picked up as a potion is drunk) is no conversion.
 	 */
 	@Test

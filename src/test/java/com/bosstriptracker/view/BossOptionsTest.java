@@ -39,7 +39,7 @@ public class BossOptionsTest
 			.filter(BossOption::isBeta)
 			.map(BossOption::getName)
 			.collect(Collectors.toList());
-		assertEquals(List.of("Fortis Colosseum", "Fractured Archive", "Theatre of Blood"), beta);
+		assertEquals(List.of("Fractured Archive", "Theatre of Blood"), beta);
 		assertFalse(BossOption.header("Bosses", false).isBeta());
 	}
 

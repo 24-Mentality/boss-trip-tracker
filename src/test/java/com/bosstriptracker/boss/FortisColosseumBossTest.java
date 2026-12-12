@@ -31,7 +31,7 @@ public class FortisColosseumBossTest
 		assertFalse(boss.isStillInside(v -> 0, 12345, true));
 		assertTrue(boss.getWaitingRegions().isEmpty());
 		assertEquals("wave", boss.getUnitNoun());
-		assertTrue(boss.isBeta());
+		assertFalse(boss.isBeta());
 		assertTrue(boss.isRunAtStake());
 		assertEquals(12, ((FortisColosseumBoss) boss).getRunLength());
 		assertTrue(boss.getShownVariants().isEmpty());
@@ -59,6 +59,10 @@ public class FortisColosseumBossTest
 		assertEquals(Long.valueOf(30_000), report.getDurationMs());
 		assertEquals(Long.valueOf(356_400), boss.killReport("Wave 5 completed! Wave duration: @mes_hl_red@5:56.40").getDurationMs());
 		assertEquals("wave12", boss.killReport("Wave 12 completed! Wave duration: @mes_hl_red@6:01.20").getVariant());
+		// The game gives the whole run's time for wave 12 (34:07.80, as "Colosseum duration", 2026-12-11): the plugin
+		// times it from Sol Heredit's entrance instead
+		assertNull(boss.killReport("Wave 12 completed! Wave duration: @mes_hl_red@34:07.80").getDurationMs());
+		assertEquals(Long.valueOf(0), boss.fightStartDelayMs("@mes_hl_red@Sol Heredit jumps down from his seat..."));
 		assertNull(boss.killReport("@mes_hl_red@Wave: 3"));
 		assertNull(boss.killReport("Your Vorkath kill count is: 4,339."));
 	}

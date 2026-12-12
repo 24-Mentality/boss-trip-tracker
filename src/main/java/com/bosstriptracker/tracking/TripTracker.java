@@ -1801,10 +1801,16 @@ public class TripTracker
 		KillReport report = s.tripBoss.killReport(text);
 		if (report != null)
 		{
+			Long fightStart = loot.getFightStartedAt();
 			loot.recordKill(report.getKillCount(), report.getVariant(), tick, now);
 			if (report.getDurationMs() != null)
 			{
 				loot.fightDuration(report.getDurationMs(), tick);
+			}
+			else if (fightStart != null)
+			{
+				// The message has no time of its own: the plugin's clock from the fight's start
+				loot.fightDuration(Math.max(0, now - fightStart), tick);
 			}
 			return;
 		}
@@ -2441,10 +2447,11 @@ public class TripTracker
 	private void openTrip(BossDefinition boss, long now)
 	{
 		if (s.currentTrip != null && (s.tripBoss != boss || (s.suspendedAt != null && (RaidSession.isRaid(boss) || now - s.suspendedAt > TimeUnit.MINUTES.toMillis(
-			s.suspendedOutside ? config.outsideGraceMinutes() : config.logoutGraceMinutes())))))
+			s.suspendedOutside ? config.outsideGraceMinutes() : config.logoutGraceMinutes())))
+			|| TripRules.runLostOnLogout(boss, s.currentTrip, s.suspendedAt != null && !s.suspendedOutside)))
 		{
-			// Past the grace period, a different boss's trip left open, or a raid left open by a client exit (you can't
-			// rejoin a raid)
+			// Past the grace period, a different boss's trip left open, a raid left open by a client exit (you can't
+			// rejoin a raid), or a run that a logout lost (the Fortis Colosseum)
 			endTrip(s.suspendedOutside ? TripEndReason.WALKED_OUT : TripEndReason.LOGOUT,
 				s.suspendedAt != null ? s.suspendedAt : now);
 		}

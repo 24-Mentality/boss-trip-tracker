@@ -757,6 +757,15 @@ public abstract class BossDefinition
 	}
 
 	/**
+	 * Whether logging out mid-run loses the run, so a trip left open by a logout with waves done is over rather than
+	 * continued at the next login (the Fortis Colosseum).
+	 */
+	public boolean isRunLostOnLogout()
+	{
+		return false;
+	}
+
+	/**
 	 * The interface group of the boss's lobby scoreboard, whose personal counts luck can be counted over; -1 for none.
 	 */
 	public int getScoreboardGroup()
