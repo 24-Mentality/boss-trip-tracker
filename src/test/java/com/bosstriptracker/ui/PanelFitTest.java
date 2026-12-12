@@ -712,10 +712,6 @@ public class PanelFitTest
 			.deathCost(9_999_999_000L)
 			.deathAttemptCost(9_999_999_000L)
 			.deathAttemptEstimated(true)
-			.splitSize(100)
-			.splitFromTeam(12_400_000_000L)
-			.splitGiven(24_800_000_000L)
-			.teamDrops(Arrays.asList("Scythe of vitur (uncharged)", "Ghrazi rapier"))
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
 			.fastestKillMs(599_900L)
@@ -916,21 +912,6 @@ public class PanelFitTest
 
 		@Override
 		public void setWrappedShape(com.bosstriptracker.view.CardShape shape)
-		{
-		}
-
-		@Override
-		public void setTripSplit(String tripId, int size)
-		{
-		}
-
-		@Override
-		public void addTeamDrop(String tripId, int itemId)
-		{
-		}
-
-		@Override
-		public void removeTeamDrop(String tripId, int index)
 		{
 		}
 

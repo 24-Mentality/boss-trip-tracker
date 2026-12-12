@@ -542,42 +542,6 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
-		public void setTripSplit(String tripId, int size)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.setTripSplit(tripId, size));
-		}
-
-		@Override
-		public void addTeamDrop(String tripId, int itemId)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.addTeamDrop(tripId, itemId));
-		}
-
-		@Override
-		public void removeTeamDrop(String tripId, int index)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.removeTeamDrop(tripId, index));
-		}
-
-		@Override
 		public void showMoreHistory()
 		{
 			TripTracker tracker = tripTracker;

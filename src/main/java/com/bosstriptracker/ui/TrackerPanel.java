@@ -103,26 +103,7 @@ public class TrackerPanel extends PluginPanel
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions),
 			() -> promptLostUniques(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
-			actions::showMoreHistory, new TripCard.SplitMenu()
-			{
-				@Override
-				public void split(TripView trip)
-				{
-					promptSplit(trip, actions);
-				}
-
-				@Override
-				public void addTeamDrop(TripView trip)
-				{
-					promptAddTeamDrop(trip, actions);
-				}
-
-				@Override
-				public void removeTeamDrop(TripView trip)
-				{
-					promptRemoveTeamDrop(trip, actions);
-				}
-			});
+			actions::showMoreHistory);
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
 			tripId -> showTrip(tripId, actions));
 
@@ -517,79 +498,6 @@ public class TrackerPanel extends PluginPanel
 			}
 		}
 		return found.size() == 1 ? found.get(0) : null;
-	}
-
-	private void promptSplit(TripView trip, PanelActions actions)
-	{
-		int current = trip.getSplitSize() > 0 ? trip.getSplitSize() : trip.getTeamSize();
-		Object answer = JOptionPane.showInputDialog(this, Texts.get("TrackerPanel.9"),
-			"Split uniques", JOptionPane.PLAIN_MESSAGE, null, null, current > 1 ? String.valueOf(current) : "");
-		if (answer == null)
-		{
-			return;
-		}
-		Integer size = parseSplitSize(answer.toString());
-		if (size == null)
-		{
-			JOptionPane.showMessageDialog(this, "Enter a number of people from 2 to " + Splits.MAX_SIZE + ", or leave it empty.",
-				"Split uniques", JOptionPane.WARNING_MESSAGE);
-			return;
-		}
-		actions.setTripSplit(trip.getId(), size);
-	}
-
-	static Integer parseSplitSize(String text)
-	{
-		String digits = text.trim();
-		if (digits.isEmpty())
-		{
-			return 0;
-		}
-		try
-		{
-			int size = Integer.parseInt(digits);
-			return size < 0 || size > Splits.MAX_SIZE ? null : size < 2 ? 0 : size;
-		}
-		catch (NumberFormatException e)
-		{
-			return null;
-		}
-	}
-
-	private void promptAddTeamDrop(TripView trip, PanelActions actions)
-	{
-		PanelState shown = state;
-		Map<Integer, String> uniques = shown == null ? java.util.Collections.emptyMap() : shown.getUniqueNames();
-		if (uniques.isEmpty())
-		{
-			JOptionPane.showMessageDialog(this, "This boss has no uniques to pick from.", "Teammate's drop",
-				JOptionPane.INFORMATION_MESSAGE);
-			return;
-		}
-		List<Integer> ids = new java.util.ArrayList<>(uniques.keySet());
-		Object[] names = uniques.values().toArray();
-		Object answer = JOptionPane.showInputDialog(this, Texts.get("TrackerPanel.10")
-				+ (trip.getSplitSize() > 0 ? "" : Texts.get("TrackerPanel.11")),
-			"Teammate's drop", JOptionPane.PLAIN_MESSAGE, null, names, names[0]);
-		if (answer != null)
-		{
-			actions.addTeamDrop(trip.getId(), ids.get(java.util.Arrays.asList(names).indexOf(answer)));
-		}
-	}
-
-	private void promptRemoveTeamDrop(TripView trip, PanelActions actions)
-	{
-		Object[] drops = new Object[trip.getTeamDrops().size()];
-		for (int i = 0; i < drops.length; i++)
-		{
-			drops[i] = (i + 1) + ". " + trip.getTeamDrops().get(i);
-		}
-		Object answer = JOptionPane.showInputDialog(this, "Which teammate's drop should be taken off this trip?",
-			"Teammate's drop", JOptionPane.PLAIN_MESSAGE, null, drops, drops[0]);
-		if (answer != null)
-		{
-			actions.removeTeamDrop(trip.getId(), java.util.Arrays.asList(drops).indexOf(answer));
-		}
 	}
 
 	/**

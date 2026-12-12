@@ -376,8 +376,7 @@ class HistoryKeeper
 				.append(TripMath.deathCost(trip)).append(',')
 				.append(net).append(',')
 				.append(TripMath.gpPerHour(net, trip.getActiveMs())).append(',')
-				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0)).append(',')
-				.append(saved.getSplitSize() == null || saved.getSplitSize() < 2 ? "" : String.valueOf(saved.getSplitSize()))
+				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0))
 				.append('\n');
 		}
 		return csv.toString();

@@ -526,71 +526,6 @@ public class TripTracker
 	}
 
 	/**
-	 * Marks a trip's uniques as split between this many people, or not split for fewer than two.
-	 */
-	public void setTripSplit(String tripId, int size)
-	{
-		editTrip(tripId, (boss, trip) ->
-		{
-			trip.setSplitSize(size < 2 ? null : Math.min(size, Splits.MAX_SIZE));
-			return true;
-		});
-	}
-
-	/**
-	 * Adds a unique a teammate got to a trip's last kill: the item and its price now, never whose it was.
-	 *
-	 * @param itemId one of the trip's boss's uniques
-	 */
-	public void addTeamDrop(String tripId, int itemId)
-	{
-		editTrip(tripId, (boss, trip) ->
-		{
-			boolean unique = boss.getDrops().stream()
-				.anyMatch(drop -> drop.getKind() == DropKind.UNIQUE && drop.getItemId() == itemId);
-			return unique && Splits.addTeamDrop(trip, itemId, prices.price(itemId));
-		});
-	}
-
-	/**
-	 * Takes a teammate's unique off a trip again.
-	 *
-	 * @param index its place among the trip's teammates' drops, as the trip's card lists them
-	 */
-	public void removeTeamDrop(String tripId, int index)
-	{
-		editTrip(tripId, (boss, trip) -> Splits.removeTeamDrop(trip, index));
-	}
-
-	/**
-	 * Changes a saved trip from its card, then saves and redraws.
-	 *
-	 * @param change returns whether it changed anything
-	 */
-	private void editTrip(String tripId, java.util.function.BiPredicate<BossDefinition, Trip> change)
-	{
-		if (s.history == null || s.readOnly)
-		{
-			return;
-		}
-		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet())
-		{
-			BossDefinition boss = registry.byId(e.getKey());
-			Trip trip = boss == null ? null : keeper.editable(HistoryKeeper.findTrip(e.getValue(), tripId));
-			if (trip != null)
-			{
-				if (change.test(boss, trip))
-				{
-					historyChanged();
-					keeper.requestSave();
-					pushState();
-				}
-				return;
-			}
-		}
-	}
-
-	/**
 	 * Shows the next page of older trips in History.
 	 */
 	public void showMoreHistory()
@@ -2098,11 +2033,6 @@ public class TripTracker
 		{
 			s.lastEndedTrip = s.currentTrip;
 			s.lastEndedBoss = s.tripBoss;
-			int team = Splits.teamSize(s.currentTrip);
-			if (config.splitByDefault() && s.currentTrip.getSplitSize() == null && team > 1)
-			{
-				s.currentTrip.setSplitSize(Math.min(team, Splits.MAX_SIZE));
-			}
 			// Finished: it's never changed in place again, and goes into its month's file
 			keeper.monthChanged(s.tripBoss.getId(), s.currentTrip);
 		}
