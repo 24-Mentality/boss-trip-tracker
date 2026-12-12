@@ -620,9 +620,9 @@ public class PanelFitTest
 			.biggestDrops(drops)
 			.topDrop(drops.get(0))
 			.highlights(Arrays.asList(
-				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0),
+				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0, 0, 0),
 				new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)",
-					"Thermonuclear Smoke Devil", 99_999, 0, 0)))
+					"Thermonuclear Smoke Devil", 99_999, 0, 0, 0, 0)))
 			.pets(pets)
 			.combatTasks(9_999)
 			.logSlots(1_699)
@@ -742,7 +742,7 @@ public class PanelFitTest
 				.build())
 			.build();
 
-		List<PolishView> polish = Collections.singletonList(new PolishView(ItemID.TARNISHED_NECKLACE, "Tarnished necklace",
+		List<PolishView> polish = Collections.singletonList(new PolishView("Tarnished necklace",
 			999, Collections.singletonList(new ItemView(ItemID.DIAMOND_NECKLACE, "Diamond necklace", 999, 0, false, false,
 			false, null, 0, null, null))));
 

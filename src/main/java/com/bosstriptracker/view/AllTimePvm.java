@@ -166,7 +166,6 @@ public class AllTimePvm
 	 * One line of the card's highlights; what it says is in whichever fields its kind uses.
 	 */
 	@Value
-	@AllArgsConstructor
 	public static class Highlight
 	{
 		public enum Kind
@@ -201,11 +200,6 @@ public class AllTimePvm
 		 */
 		int iconItemId;
 		int iconSpriteId;
-
-		public Highlight(Kind kind, String name, String detail, long amount, double expected, double tail)
-		{
-			this(kind, name, detail, amount, expected, tail, 0, 0);
-		}
 	}
 
 	/**
@@ -517,12 +511,12 @@ public class AllTimePvm
 		if (luckiest != null)
 		{
 			lines.add(new Highlight(Highlight.Kind.LUCKIEST, luckiest.getName(), null, luckiest.getReceived(), luckiest.getExpected(),
-				luckiest.getAtLeast()));
+				luckiest.getAtLeast(), 0, 0));
 		}
 		if (driest != null)
 		{
 			lines.add(new Highlight(Highlight.Kind.DRIEST, driest.getName(), null, driest.getReceived(), driest.getExpected(),
-				driest.getAtMost()));
+				driest.getAtMost(), 0, 0));
 		}
 		Boss richest = null;
 		for (Boss boss : bosses)

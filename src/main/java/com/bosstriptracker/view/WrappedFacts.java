@@ -92,7 +92,7 @@ final class WrappedFacts
 	/**
 	 * A kill's chance of any unique; 0 for one that doesn't count for luck or has no usable rate.
 	 */
-	private static double rate(BossDefinition boss, Kill kill)
+	static double rate(BossDefinition boss, Kill kill)
 	{
 		if (!boss.hasPublishedRates() || !boss.countsForLuck(kill))
 		{

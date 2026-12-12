@@ -852,7 +852,7 @@ public class ViewBuilder
 					false, false, false, null, 0, null, null));
 			}
 			items.sort(Comparator.comparingLong(ItemView::getQuantity).reversed());
-			views.add(new PolishView(tarnishedId, prices.name(tarnishedId), total, items));
+			views.add(new PolishView(prices.name(tarnishedId), total, items));
 		}
 		return views;
 	}

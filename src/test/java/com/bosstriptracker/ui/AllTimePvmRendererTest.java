@@ -152,17 +152,17 @@ public class AllTimePvmRendererTest
 	@Test
 	public void highlightsSayWhatTheyAreInTheirCaption()
 	{
-		AllTimePvm.Highlight lucky = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Maggot King", null, 7, 3.14, 0.031);
+		AllTimePvm.Highlight lucky = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Maggot King", null, 7, 3.14, 0.031, 0, 0);
 		assertEquals("Luckiest boss · 7 uniques, 3.1 expected", AllTimePvmRenderer.caption(lucky));
 		assertEquals("Top 3%", AllTimePvmRenderer.value(lucky));
-		AllTimePvm.Highlight dry = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Vorkath", null, 1, 6.02, 0.0004);
+		AllTimePvm.Highlight dry = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Vorkath", null, 1, 6.02, 0.0004, 0, 0);
 		assertEquals("Driest boss · 1 unique, 6.0 expected", AllTimePvmRenderer.caption(dry));
 		assertEquals("Driest 1%", AllTimePvmRenderer.value(dry));
-		AllTimePvm.Highlight paid = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Nex", null, 16_040_000L, 0, 0);
+		AllTimePvm.Highlight paid = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Nex", null, 16_040_000L, 0, 0, 0, 0);
 		assertEquals("Most loot per kill", AllTimePvmRenderer.caption(paid));
 		assertEquals("16.0M", AllTimePvmRenderer.value(paid));
 		AllTimePvm.Highlight most = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Elder venator fang", "Maggot King",
-			7, 0, 0);
+			7, 0, 0, 0, 0);
 		assertEquals("Most of one drop · Maggot King", AllTimePvmRenderer.caption(most));
 		assertEquals("x7", AllTimePvmRenderer.value(most));
 
@@ -170,11 +170,11 @@ public class AllTimePvmRendererTest
 		int without = drawn(renderer, full(), id -> null).getHeight();
 		// The longest names and figures the rows could carry
 		AllTimePvm with = full().toBuilder().highlights(Arrays.asList(
-			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Thermonuclear Smoke Devil", null, 1_234, 1_234.5, 0.004),
-			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Theatre of Blood: Hard Mode", null, 1_234, 1_234.5, 0.35),
-			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0),
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Thermonuclear Smoke Devil", null, 1_234, 1_234.5, 0.004, 0, 0),
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Theatre of Blood: Hard Mode", null, 1_234, 1_234.5, 0.35, 0, 0),
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0, 0, 0),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil",
-				12_345, 0, 0)))
+				12_345, 0, 0, 0, 0)))
 			.build();
 		int height = drawn(renderer, with, id -> null).getHeight();
 		assertEquals(0, renderer.getTruncations());

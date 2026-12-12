@@ -198,7 +198,7 @@ public class HomeView
 				bossNet += tripNet;
 				deaths += trip.getDeaths().size();
 				since = Math.min(since, trip.getStartedAt());
-				tripsByMonth.merge(YearMonth.from(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), 1, Integer::sum);
+				tripsByMonth.merge(YearMonth.from(Wrapped.day(trip.getStartedAt(), zone)), 1, Integer::sum);
 				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null})
 				{
 					if (period != null)

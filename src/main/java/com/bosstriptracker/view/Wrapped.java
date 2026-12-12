@@ -317,14 +317,7 @@ public class Wrapped
 
 	private Fact fact(WrappedSection section)
 	{
-		for (Fact fact : facts)
-		{
-			if (fact.getSection() == section)
-			{
-				return fact;
-			}
-		}
-		return null;
+		return facts.stream().filter(fact -> fact.getSection() == section).findFirst().orElse(null);
 	}
 
 	/**
@@ -396,12 +389,13 @@ public class Wrapped
 			for (Trip trip : inPeriod)
 			{
 				long net = TripMath.netProfit(trip);
+				long tripLoot = TripMath.lootValue(trip);
 				trips++;
 				bossMs += trip.getActiveMs();
 				bossNet += net;
 				bossKills += trip.getKills().size();
-				loot += TripMath.lootValue(trip);
-				mine.loot += TripMath.lootValue(trip);
+				loot += tripLoot;
+				mine.loot += tripLoot;
 				costs += TripMath.totalCost(trip);
 				deaths += trip.getDeaths().size();
 				bossDeaths += trip.getDeaths().size();
@@ -413,17 +407,18 @@ public class Wrapped
 				{
 					for (ItemEntry entry : kill.getLoot())
 					{
-						long value = Valuation.RECORDED.loot(entry);
-						if (value > 0 && (biggestDrop == null || value > biggestDrop.getValue()))
+						long value = entry.totalValue();
+						if (value <= 0)
+						{
+							continue;
+						}
+						if (biggestDrop == null || value > biggestDrop.getValue())
 						{
 							biggestDrop = new DropLine(entry.getItemId(), itemNames.apply(entry.getItemId()),
 								boss.getDisplayName(), value, kill.getEndedAt() > 0 ? kill.getEndedAt() : null, kill.getKillCount());
 						}
-						if (value > 0)
-						{
-							drops.computeIfAbsent(records.getCanonical().applyAsInt(entry.getItemId()), UniqueTally::new)
-								.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
-						}
+						drops.computeIfAbsent(records.getCanonical().applyAsInt(entry.getItemId()), UniqueTally::new)
+							.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
 					}
 					ExpectedDrop pet = boss.getPet();
 					if (kill.isPet() && pet != null)
@@ -528,12 +523,12 @@ public class Wrapped
 						line.fromDrop = true;
 					}
 				}
-				if (price > 0 && (biggestDrop == null || price > biggestDrop.getValue()))
-				{
-					biggestDrop = new DropLine(itemId, itemNames.apply(itemId), name, price, null, null);
-				}
 				if (price > 0)
 				{
+					if (biggestDrop == null || price > biggestDrop.getValue())
+					{
+						biggestDrop = new DropLine(itemId, itemNames.apply(itemId), name, price, null, null);
+					}
 					drops.computeIfAbsent(itemId, UniqueTally::new).add(name, (int) extra, extra * price);
 				}
 			}
@@ -551,7 +546,8 @@ public class Wrapped
 		{
 			if (line.loot > 0 || line.activeMs > 0)
 			{
-				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.words, line.activeMs, line.net));
+				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.words,
+					line.activeMs, line.net));
 			}
 		}
 		lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed()
@@ -731,10 +727,6 @@ public class Wrapped
 	 */
 	static Streak driest(BossDefinition boss, List<Trip> trips)
 	{
-		if (!boss.hasPublishedRates())
-		{
-			return null;
-		}
 		int run = 0;
 		double chance = 1;
 		int worstRun = 0;
@@ -743,8 +735,8 @@ public class Wrapped
 		{
 			for (Kill kill : trip.getKills())
 			{
-				double rate = boss.countsForLuck(kill) ? boss.anyUniqueChance(KillContext.of(kill)) : 0;
-				if (rate <= 0 || rate >= 1)
+				double rate = WrappedFacts.rate(boss, kill);
+				if (rate <= 0)
 				{
 					continue;
 				}

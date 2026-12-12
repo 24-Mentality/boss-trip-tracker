@@ -3,6 +3,8 @@ package com.bosstriptracker.model;
 import lombok.*;
 
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class DeathRecord
 {
 	private long at;
@@ -24,11 +26,6 @@ public class DeathRecord
 
 	public DeathRecord copy()
 	{
-		DeathRecord copy = new DeathRecord();
-		copy.at = at;
-		copy.reclaimFee = reclaimFee;
-		copy.graveMoveCost = graveMoveCost;
-		copy.attemptSupplyCost = attemptSupplyCost;
-		return copy;
+		return new DeathRecord(at, reclaimFee, graveMoveCost, attemptSupplyCost);
 	}
 }
