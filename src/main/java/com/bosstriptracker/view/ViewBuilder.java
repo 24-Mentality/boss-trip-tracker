@@ -309,7 +309,7 @@ public class ViewBuilder
 		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime)
 			.toBuilder()
-			.insights(Insights.of(finished, zone))
+			.insights(Insights.of(finished))
 			.build();
 	}
 
@@ -351,7 +351,7 @@ public class ViewBuilder
 					}
 				}
 			}
-			cache.insights = Insights.of(finished, zone);
+			cache.insights = Insights.of(finished);
 			cache.finished = finished;
 			cache.dryness = null;
 		}

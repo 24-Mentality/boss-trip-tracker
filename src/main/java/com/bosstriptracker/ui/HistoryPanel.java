@@ -12,7 +12,7 @@ import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 
 /**
- * The History tab: the kills heatmap, the month chart and the trip count and net for the selected chip, then one card per
+ * The History tab: the kills heatmap and the trip count and net for the selected chip, then one card per
  * completed trip, newest first.
  */
 class HistoryPanel extends JPanel
@@ -22,8 +22,6 @@ class HistoryPanel extends JPanel
 	private final Consumer<TripView> onDelete;
 	private final Set<String> expandedTrips = new HashSet<>();
 	private final KillHeatmap heatmap = new KillHeatmap();
-	private final JLabel monthTitle = new JLabel("By month");
-	private final MonthTrendChart monthChart = new MonthTrendChart();
 	private final JLabel count = new JLabel();
 	private final JPanel cards = new JPanel();
 	private List<TripView> shown;
@@ -42,12 +40,6 @@ class HistoryPanel extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		monthTitle.setFont(FontManager.getRunescapeSmallFont());
-		monthTitle.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		monthTitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
-		monthTitle.setAlignmentX(LEFT_ALIGNMENT);
-		monthTitle.setToolTipText(UiFormat.tooltip(Texts.get("HistoryPanel.1")));
-		monthChart.setAlignmentX(LEFT_ALIGNMENT);
 		count.setFont(FontManager.getRunescapeSmallFont());
 		count.setForeground(UiFormat.MUTED_TEXT);
 		count.setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
@@ -58,8 +50,6 @@ class HistoryPanel extends JPanel
 
 		heatmap.setAlignmentX(LEFT_ALIGNMENT);
 		add(heatmap);
-		add(monthTitle);
-		add(monthChart);
 		add(count);
 		add(cards);
 	}
@@ -73,16 +63,6 @@ class HistoryPanel extends JPanel
 	{
 		heatmap.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
 			lifetime == null || lifetime.getDryness() == null ? Words.KILLS : lifetime.getDryness().getWords());
-		// The same trips month by month, once there is more than one month to compare
-		boolean months = lifetime != null && !trips.isEmpty() && lifetime.getInsights() != null && lifetime.getInsights().getMonths().size() > 1;
-		monthTitle.setVisible(months);
-		monthChart.setVisible(months);
-		if (months)
-		{
-			monthChart.setMonths(lifetime.getInsights().getMonths(), lifetime.getDryness() != null
-				? lifetime.getDryness().getWords() : Words.KILLS);
-		}
-
 		// Completed trips only, like the list (the Lifetime totals include a trip in progress)
 		long net = lifetime == null ? 0 : lifetime.getNetPerTrip().stream().mapToLong(Long::longValue).sum();
 		String tripCount = String.format(Locale.ROOT, "%,d", total) + (total == 1 ? " trip" : " trips");

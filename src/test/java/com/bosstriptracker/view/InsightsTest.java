@@ -130,25 +130,6 @@ public class InsightsTest
 		assertEquals(12_000, Insights.attemptSupplyCost(trip, 0));
 	}
 
-	@Test
-	public void monthsAddUpKillsSuppliesAndNet()
-	{
-		// T0 is 30 November: the second trip ends on 1 December
-		Trip november = trip("a", T0, HOUR, 4, 100_000, 40_000, null);
-		Trip december = trip("b", T0 + 30 * HOUR, HOUR, 2, 50_000, 10_000, null);
-		Trip decemberToo = trip("c", T0 + 40 * HOUR, HOUR, 3, 50_000, 5_000, null);
-		Trip noKills = trip("d", T0 + 24 * 40 * HOUR, HOUR, 0, 0, 5_000, null);
-		List<InsightsView.Month> months = Insights.months(Arrays.asList(november, december, decemberToo, noKills), ZoneOffset.UTC);
-		assertEquals(2, months.size());
-		assertEquals(YearMonth.of(2026, 11), months.get(0).getMonth());
-		assertEquals(10_000, months.get(0).supplyPerKill());
-		assertEquals(90_000, months.get(0).netPerKill());
-		assertEquals(YearMonth.of(2026, 12), months.get(1).getMonth());
-		assertEquals(5, months.get(1).getKills());
-		assertEquals(3_000, months.get(1).supplyPerKill());
-		assertEquals((250_000 - 15_000) / 5, months.get(1).netPerKill());
-	}
-
 	private static InsightsView.Record record(List<InsightsView.Record> records, InsightsView.RecordKind kind)
 	{
 		return records.stream().filter(r -> r.getKind() == kind).findFirst().orElse(null);

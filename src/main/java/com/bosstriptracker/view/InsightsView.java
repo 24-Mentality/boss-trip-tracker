@@ -11,7 +11,7 @@ import lombok.*;
 @Value
 public class InsightsView
 {
-	public static final InsightsView EMPTY = new InsightsView(Collections.emptyList(), null, Collections.emptyList());
+	public static final InsightsView EMPTY = new InsightsView(Collections.emptyList(), null);
 
 	@Getter
 	@RequiredArgsConstructor
@@ -65,28 +65,6 @@ public class InsightsView
 	}
 
 	/**
-	 * One calendar month of finished trips.
-	 */
-	@Value
-	public static class Month
-	{
-		YearMonth month;
-		int kills;
-		long supplyCost;
-		long netProfit;
-
-		public long supplyPerKill()
-		{
-			return kills == 0 ? 0 : supplyCost / kills;
-		}
-
-		public long netPerKill()
-		{
-			return kills == 0 ? 0 : netProfit / kills;
-		}
-	}
-
-	/**
 	 * Empty until there are {@link Insights#MIN_RECORD_TRIPS} trips with a kill.
 	 */
 	List<Record> records;
@@ -94,8 +72,4 @@ public class InsightsView
 	 * Null without deaths.
 	 */
 	DeathCosts deaths;
-	/**
-	 * Months with a kill, oldest first.
-	 */
-	List<Month> months;
 }

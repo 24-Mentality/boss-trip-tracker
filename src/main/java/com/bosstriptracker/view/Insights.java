@@ -25,9 +25,9 @@ public final class Insights
 	/**
 	 * @param trips finished trips, oldest first
 	 */
-	public static InsightsView of(List<Trip> trips, ZoneId zone)
+	public static InsightsView of(List<Trip> trips)
 	{
-		return new InsightsView(records(trips), deathCosts(trips), months(trips, zone));
+		return new InsightsView(records(trips), deathCosts(trips));
 	}
 
 	static List<InsightsView.Record> records(List<Trip> trips)
@@ -174,28 +174,5 @@ public final class Insights
 			total += attemptSupplyCost(trip, i);
 		}
 		return total;
-	}
-
-	static List<InsightsView.Month> months(List<Trip> trips, ZoneId zone)
-	{
-		// month -> [kills, supplies, net]
-		Map<YearMonth, long[]> byMonth = new TreeMap<>();
-		for (Trip trip : trips)
-		{
-			long at = trip.getEndedAt() != null ? trip.getEndedAt() : trip.getStartedAt();
-			long[] sums = byMonth.computeIfAbsent(YearMonth.from(Instant.ofEpochMilli(at).atZone(zone)), m -> new long[3]);
-			sums[0] += trip.getKills().size();
-			sums[1] += TripMath.supplyCost(trip);
-			sums[2] += TripMath.netProfit(trip);
-		}
-		List<InsightsView.Month> months = new ArrayList<>();
-		byMonth.forEach((month, sums) ->
-		{
-			if (sums[0] > 0)
-			{
-				months.add(new InsightsView.Month(month, (int) sums[0], sums[1], sums[2]));
-			}
-		});
-		return months;
 	}
 }
