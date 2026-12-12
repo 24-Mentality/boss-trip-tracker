@@ -341,7 +341,8 @@ class CardCustomizer extends JDialog
 				}
 				catch (InterruptedException e)
 				{
-					Thread.currentThread().interrupt();
+					// get() in done() never waits: the work has finished
+					log.debug("Card preview interrupted");
 				}
 				catch (ExecutionException e)
 				{
