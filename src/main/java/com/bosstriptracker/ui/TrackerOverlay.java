@@ -60,7 +60,6 @@ public class TrackerOverlay extends OverlayPanel
 	static final String PB = "Trip best:";
 	static final String NET_PROFIT = "Net profit:";
 	static final String NET_GP_PER_HOUR = "Net GP/hr:";
-	static final String PROFIT_GOAL = "Profit goal:";
 	static final String LUCK = "Luck:";
 
 	static String killsPerHour(Words words)
@@ -337,13 +336,6 @@ public class TrackerOverlay extends OverlayPanel
 					rows.add(line(NET_GP_PER_HOUR, UiFormat.gp(rate), UiFormat.profitColor(rate)));
 				}
 				break;
-			case PROFIT_GOAL:
-				ProfitGoalView profitGoal = s.getProfitGoal();
-				if (profitGoal != null)
-				{
-					rows.add(line(PROFIT_GOAL, profitGoal(profitGoal), profitGoal.isReached() ? UiFormat.PROFIT : Color.WHITE));
-				}
-				break;
 			case LUCK:
 				// The Luck card's tier, from the same numbers
 				LuckTier tier = luckTier(s.getLifetime().getDryness());
@@ -362,14 +354,6 @@ public class TrackerOverlay extends OverlayPanel
 			default:
 				break;
 		}
-	}
-
-	/**
-	 * "412M / 1B · 41.2%": what the trips since the goal was set have made, the target, and how far along that is.
-	 */
-	static String profitGoal(ProfitGoalView goal)
-	{
-		return UiFormat.gp(goal.getEarned()) + " / " + UiFormat.gp(goal.getTarget()) + " · " + UiFormat.percent(goal.getProgress());
 	}
 
 	/**

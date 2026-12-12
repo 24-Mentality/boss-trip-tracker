@@ -474,18 +474,6 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
-		public void setProfitGoal(long targetGp, int itemId)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.setProfitGoal(targetGp, itemId));
-		}
-
-		@Override
 		public void showMoreHistory()
 		{
 			TripTracker tracker = tripTracker;
@@ -775,68 +763,9 @@ public class BossTripTrackerPlugin extends Plugin
 				TripTracker::exportCsv);
 		}
 
-		@Override
-		public void exportJson()
-		{
-			// Every boss on this account
-			export("Export history", "boss-trip-tracker-history-" + fileStamp() + ".json", "JSON files", "json",
-				TripTracker::exportJson);
-		}
-
 		private String fileStamp()
 		{
 			return EXPORT_STAMP.format(LocalDateTime.now());
-		}
-
-		@Override
-		public void importJson()
-		{
-			List<Filepath> chosen = new Filepath.Chooser()
-				.setIsOpen()
-				.setAcceptsFiles()
-				.setDialogTitle("Import history")
-				.addExtensionFilter("JSON files", "json")
-				.showDialog(panel);
-			// Null when the dialog is cancelled
-			if (chosen == null || chosen.isEmpty())
-			{
-				return;
-			}
-
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			TrackerPanel trackerPanel = panel;
-			store.readHistoryFile(chosen.get(0), tracker.knownBossIds(), (decoded, leftOut, error) ->
-			{
-				if (error != null)
-				{
-					SwingUtilities.invokeLater(() -> trackerPanel.showMessage("Import history", error, true));
-					return;
-				}
-				AccountHistory imported = decoded.getHistory();
-				clientThread.invokeLater(() ->
-				{
-					String described = tracker.describeImport(imported);
-					String description = described.startsWith("!") || leftOut == 0 ? described
-						: described + " " + leftOut + (leftOut == 1 ? " entry" : " entries")
-						+ " in the file couldn't be read and will be left out.";
-					SwingUtilities.invokeLater(() ->
-					{
-						if (description.startsWith("!"))
-						{
-							trackerPanel.showMessage("Import history", description.substring(1), true);
-						}
-						else if (trackerPanel.confirm("Import history", description))
-						{
-							clientThread.invokeLater(() -> tracker.importHistory(imported, decoded.getSourceVersion()));
-						}
-					});
-				});
-			});
 		}
 
 		private void export(String title, String fileName, String filterName, String extension,

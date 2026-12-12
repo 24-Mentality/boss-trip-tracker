@@ -92,7 +92,7 @@ public class TrackerPanel extends PluginPanel
 		this.itemManager = itemManager;
 		this.actions = actions;
 		ItemIcons icons = ItemIcons.of(itemManager, spriteManager);
-		homeTab = new HomePanel(icons, actions, () -> promptProfitGoal(actions),
+		homeTab = new HomePanel(icons, actions,
 			(bossId, tripId) -> showTrip(bossId, tripId, actions),
 			bossId ->
 			{
@@ -437,70 +437,6 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * The latest state shown, for the share card; null before the first update.
-	 */
-	/**
-	 * Asks for the profit goal: a GP amount or an item's name; empty removes it.
-	 */
-	private void promptProfitGoal(PanelActions actions)
-	{
-		ProfitGoalView goal = state == null ? null : state.getProfitGoal();
-		String current = goal == null ? "" : goal.getItemName() != null ? goal.getItemName() : String.valueOf(goal.getTarget());
-		Object answer = JOptionPane.showInputDialog(this, Texts.get("TrackerPanel.7"),
-			"Profit goal", JOptionPane.PLAIN_MESSAGE, null, null, current);
-		if (answer == null)
-		{
-			return;
-		}
-		String text = answer.toString().trim();
-		if (text.isEmpty())
-		{
-			actions.setProfitGoal(0, 0);
-			return;
-		}
-		Long gp = GpInput.parse(text);
-		if (gp != null)
-		{
-			actions.setProfitGoal(gp, 0);
-			return;
-		}
-		List<ItemPrice> found = itemManager == null ? java.util.Collections.emptyList() : itemManager.search(text);
-		ItemPrice item = pickItem(found, text);
-		if (item == null && found.size() > 1)
-		{
-			List<ItemPrice> offered = found.subList(0, Math.min(found.size(), 15));
-			Object picked = JOptionPane.showInputDialog(this, "Which item?", "Profit goal", JOptionPane.QUESTION_MESSAGE, null,
-				offered.stream().map(ItemPrice::getName).toArray(), offered.get(0).getName());
-			item = picked == null ? null : offered.stream().filter(i -> i.getName().equals(picked)).findFirst().orElse(null);
-			if (picked == null)
-			{
-				return;
-			}
-		}
-		if (item == null || item.getPrice() <= 0)
-		{
-			showMessage("Profit goal", Texts.get("TrackerPanel.8"), true);
-			return;
-		}
-		actions.setProfitGoal(0, item.getId());
-	}
-
-	/**
-	 * @return the item named exactly (any case), or the only one found; null when the name is ambiguous or unknown
-	 */
-	static ItemPrice pickItem(List<ItemPrice> found, String name)
-	{
-		for (ItemPrice item : found)
-		{
-			if (item.getName().equalsIgnoreCase(name.trim()))
-			{
-				return item;
-			}
-		}
-		return found.size() == 1 ? found.get(0) : null;
-	}
-
-	/**
 	 * Opens the History tab on a finished trip, expanded; older trips are paged in first if it isn't listed yet.
 	 */
 	private void showTrip(String tripId, PanelActions actions)
@@ -583,12 +519,6 @@ public class TrackerPanel extends PluginPanel
 	{
 		JOptionPane.showMessageDialog(this, message, title,
 			error ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
-	}
-
-	public boolean confirm(String title, String message)
-	{
-		return JOptionPane.showConfirmDialog(this, message, title, JOptionPane.YES_NO_OPTION,
-			JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
 	}
 
 	private void confirmDelete(TripView trip, Consumer<String> onDeleteTrip)

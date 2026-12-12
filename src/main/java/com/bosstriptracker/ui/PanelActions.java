@@ -49,12 +49,6 @@ public interface PanelActions
 	void deleteTrip(String tripId);
 
 	/**
-	 * Sets the account's profit goal, counted from now: a GP amount, or an item (its price today is the target).
-	 * Both 0 removes the goal.
-	 */
-	void setProfitGoal(long targetGp, int itemId);
-
-	/**
 	 * Shows the next page of older trips in History.
 	 */
 	void showMoreHistory();
@@ -108,10 +102,6 @@ public interface PanelActions
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.
 	 */
 	void showTrip(String tripId);
-
-	void exportJson();
-
-	void importJson();
 
 	/**
 	 * @param target kills; 0 removes the goal

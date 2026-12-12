@@ -165,13 +165,6 @@ public class TripTracker
 	private boolean homeReadable;
 	private List<TripView> historyViews = Collections.emptyList();
 	/**
-	 * What the finished trips since the profit goal was set have made, and what that was worked out from.
-	 */
-	private long profitGoalClosed;
-	private long profitGoalVersion = -1;
-	private long profitGoalSince;
-	private Trip profitGoalOpen;
-	/**
 	 * The shown boss's newest finished trip, whatever tag History is filtered by.
 	 */
 	private TripView lastFinishedView;
@@ -330,15 +323,6 @@ public class TripTracker
 	}
 
 	/**
-	 * @return this account's full history (every boss) as JSON, made when called (on the IO thread), or null if none
-	 * is loaded. Client thread.
-	 */
-	public Supplier<String> exportJson()
-	{
-		return keeper.exportJson();
-	}
-
-	/**
 	 * @return the shown boss's completed trips as CSV, or null if no history is loaded. Client thread.
 	 */
 	public Supplier<String> exportCsv()
@@ -353,14 +337,6 @@ public class TripTracker
 	public Set<String> knownBossIds()
 	{
 		return keeper.knownBossIds();
-	}
-
-	/**
-	 * Describes what importing would do, or returns an error message starting with "!". Client thread.
-	 */
-	public String describeImport(AccountHistory imported)
-	{
-		return keeper.describeImport(imported);
 	}
 
 	// ---- Panel actions (call on the client thread) ----
@@ -394,42 +370,6 @@ public class TripTracker
 		pushState();
 	}
 
-	/**
-	 * Sets the account's profit goal, counted from now. An item's target is its price whenever it's shown; the
-	 * price now is kept for when the price list isn't loaded.
-	 *
-	 * @param targetGp the GP to earn; ignored with an item
-	 * @param itemId   the item to save for, or 0; both 0 removes the goal
-	 */
-	public void setProfitGoal(long targetGp, int itemId)
-	{
-		if (s.history == null || s.readOnly)
-		{
-			return;
-		}
-		long target = itemId > 0 ? prices.price(itemId) : targetGp;
-		if (target <= 0)
-		{
-			s.history.setProfitGoal(null);
-		}
-		else
-		{
-			ProfitGoal goal = new ProfitGoal();
-			goal.setTargetGp(Math.min(target, ImportSanitizer.MAX_GOAL));
-			goal.setItemId(Math.max(0, itemId));
-			goal.setStartedAt(System.currentTimeMillis());
-			s.history.setProfitGoal(goal);
-		}
-		profitGoalVersion = -1;
-		s.viewDirty = true;
-		keeper.requestSave();
-		pushState();
-	}
-
-	/**
-	 * The profit goal as shown: what the trips since it was set have made, and how far that is at the shown boss.
-	 */
-	private Valuation profitGoalValuation;
 	private Valuation shownValuation;
 	/**
 	 * The account type varbit (VarbitID.IRONMAN) as last read while logged in; 0 (not an ironman) until then.
@@ -456,44 +396,6 @@ public class TripTracker
 	}
 
 	private final Map<String, Map<Integer, String>> uniqueNames = new HashMap<>();
-
-	/**
-	 * A trip's net profit as the panel shows it: at the chosen prices, with its split.
-	 */
-	private long shownNet(String bossId, Trip trip)
-	{
-		BossDefinition boss = bossId == null ? null : registry.byId(bossId);
-		return TripMath.netProfit(boss == null ? trip : viewBuilder.shown(boss, trip));
-	}
-
-	private ProfitGoalView profitGoal(BossDefinition boss, LifetimeView lifetime)
-	{
-		ProfitGoal goal = s.history == null ? null : s.history.getProfitGoal();
-		if (goal == null)
-		{
-			return null;
-		}
-		Valuation valuation = viewBuilder.getValuation();
-		if (profitGoalVersion != s.historyVersion || profitGoalSince != goal.getStartedAt() || profitGoalOpen != s.currentTrip
-			|| profitGoalValuation != valuation)
-		{
-			profitGoalValuation = valuation;
-			// Finished trips only change with the history; the trip in progress is added as it stands
-			profitGoalVersion = s.historyVersion;
-			profitGoalSince = goal.getStartedAt();
-			profitGoalOpen = s.currentTrip;
-			profitGoalClosed = ProfitGoalView.earned(s.history, goal.getStartedAt(), s.currentTrip, this::shownNet);
-		}
-		long earned = profitGoalClosed + (s.currentTrip != null && s.currentTrip.getStartedAt() >= goal.getStartedAt()
-			? shownNet(s.tripBoss == null ? null : s.tripBoss.getId(), s.currentTrip) : 0);
-		long price = goal.getItemId() > 0 ? prices.price(goal.getItemId()) : 0;
-		long perHour = lifetime == null ? 0 : TripMath.gpPerHour(lifetime.getNetProfit(), lifetime.getActiveMs());
-		int finished = lifetime == null ? 0 : lifetime.getNetPerTrip().size();
-		long perTrip = finished == 0 ? 0 : lifetime.getNetPerTrip().stream().mapToLong(Long::longValue).sum() / finished;
-		return new ProfitGoalView(price > 0 ? price : goal.getTargetGp(), goal.getItemId(),
-			goal.getItemId() > 0 ? prices.name(goal.getItemId()) : null, earned, goal.getStartedAt(),
-			Math.max(0, perHour), Math.max(0, perTrip), boss.getDisplayName());
-	}
 
 	/**
 	 * Shows the next page of older trips in History.
@@ -825,71 +727,6 @@ public class TripTracker
 		s.suspendedOutside = false;
 		s.inLairPause = null;
 		loot.forgetKill();
-	}
-
-	/**
-	 * Adds trips, egg pops and polish outcomes from an export that aren't already here, boss by boss. Client thread.
-	 */
-	public void importHistory(AccountHistory imported, int sourceVersion)
-	{
-		if (keeper.describeImport(imported).startsWith("!"))
-		{
-			return;
-		}
-		if (sourceVersion < SupplyCorrections.SCYTHE_FIXED_IN_SCHEMA)
-		{
-			SupplyCorrections.repriceScythe(imported, prices.price(ItemID.BLOODRUNE));
-		}
-
-		imported.getBosses().forEach((bossId, theirs) ->
-		{
-			BossHistory mine = s.history.boss(bossId);
-			for (Trip trip : theirs.getTrips())
-			{
-				if (HistoryKeeper.isImportable(trip, mine))
-				{
-					mine.getTrips().add(trip);
-					keeper.monthChanged(bossId, trip);
-				}
-			}
-			mine.getTrips().sort(Comparator.comparingLong(Trip::getStartedAt));
-
-			for (EggPop pop : theirs.getEggPops())
-			{
-				boolean known = mine.getEggPops().stream()
-					.anyMatch(p -> p.getAt() == pop.getAt() && p.getEggItemId() == pop.getEggItemId());
-				if (!known)
-				{
-					mine.getEggPops().add(pop);
-				}
-			}
-			mine.getEggPops().sort(Comparator.comparingLong(EggPop::getAt));
-
-			// The game's own dry streak counts: keep the most recent
-			if (theirs.getGameDryStreakKc() != null
-				&& (mine.getGameDryStreakKc() == null || theirs.getGameDryStreakKc() > mine.getGameDryStreakKc()))
-			{
-				mine.setGameDryStreak(theirs.getGameDryStreak());
-				mine.setGameDryStreakKc(theirs.getGameDryStreakKc());
-			}
-			if (theirs.getGameTeamDryStreakAt() != null
-				&& (mine.getGameTeamDryStreakAt() == null || theirs.getGameTeamDryStreakAt() > mine.getGameTeamDryStreakAt()))
-			{
-				mine.setGameTeamDryStreak(theirs.getGameTeamDryStreak());
-				mine.setGameTeamDryStreakAt(theirs.getGameTeamDryStreakAt());
-			}
-
-			// Tallies can't be told apart, so keep the larger count rather than adding (re-importing is safe)
-			theirs.getPolishOutcomes().forEach((tarnished, outcomes) ->
-			{
-				Map<Integer, Integer> tally = mine.getPolishOutcomes().computeIfAbsent(tarnished, k -> new LinkedHashMap<>());
-				outcomes.forEach((result, count) -> tally.merge(result, count, Math::max));
-			});
-		});
-
-		historyChanged();
-		keeper.saveNow();
-		pushState();
 	}
 
 	/**
@@ -2566,7 +2403,6 @@ public class TripTracker
 			.history(historyViews)
 			.historyTotal(historyTotal)
 			.lifetime(lifetime)
-			.profitGoal(profitGoal(boss, lifetime))
 			.home(home(valuation))
 			.valueNote(s.history == null ? null : s.priceBasis.note())
 			.lootCaption(s.priceBasis.lootCaption())

@@ -69,7 +69,6 @@ public class PanelState
 	/**
 	 * The account's profit goal; null when none is set.
 	 */
-	ProfitGoalView profitGoal;
 	/**
 	 * The Home page: the account across every boss; null while no history is loaded.
 	 */

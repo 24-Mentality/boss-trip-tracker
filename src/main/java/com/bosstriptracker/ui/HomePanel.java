@@ -21,8 +21,8 @@ import net.runelite.client.util.*;
  * The Home page: the account across every boss, laid out like the all-time card. The share card buttons and the
  * account's totals, then two tabs. All-time (shown first): the all-time card's own lists from RuneLite's records
  * (bosses by loot and by kills, the most valuable drops, the highlights with the drop of all-time and the luckiest and
- * driest boss, pets) and every boss's icon, ticked when it opens the panel on entry. Recent, from now outward: the
- * profit goal, this week and month, the newest trips, this year and its best drops. Figures that only cover what this
+ * driest boss, pets) and every boss's icon, ticked when it opens the panel on entry. Recent, from now outward: this
+ * week and month, the newest trips and the best drops. Figures that only cover what this
  * plugin tracked are marked with an asterisk.
  */
 class HomePanel extends JPanel
@@ -69,7 +69,6 @@ class HomePanel extends JPanel
 	private final StatCell allLoot = figure("All loot");
 	private final StatCell combatTasks = figure("Combat tasks");
 	private final StatCell logSlots = figure("Log slots");
-	private final ProfitGoalCard profitGoalCard;
 	private final StatCell yearKills = figure("Kills");
 	private final StatCell yearLoot = figure("All loot");
 	private final StatCell yearTime = figure("PvM time" + TRACKED);
@@ -122,7 +121,7 @@ class HomePanel extends JPanel
 	 * @param onShowTrip shows a finished trip (boss id, trip id) in its boss's History tab
 	 * @param onShowBoss shows a boss (id) on its Lifetime tab
 	 */
-	HomePanel(ItemIcons icons, PanelActions actions, Runnable onSetProfitGoal,
+	HomePanel(ItemIcons icons, PanelActions actions,
 		BiConsumer<String, String> onShowTrip, Consumer<String> onShowBoss)
 	{
 		this.icons = icons;
@@ -130,7 +129,6 @@ class HomePanel extends JPanel
 		this.onShowTrip = onShowTrip;
 		this.onShowBoss = onShowBoss;
 		// The keys are saved with the choice: never rename one
-		this.profitGoalCard = new ProfitGoalCard(icons, onSetProfitGoal);
 		this.lootCard = new Section("Top bosses by loot");
 		this.killedCard = new Section("Most killed");
 		this.bestCard = new Section("Best drops");
@@ -190,10 +188,7 @@ class HomePanel extends JPanel
 		allTimePage.add(spacer());
 		allTimePage.add(bossesCard());
 
-		// Recent, from now outward: the goal, this week and month, the newest trips, this year and its best drops
-		recentPage.add(spacer());
-		profitGoalCard.setAlignmentX(LEFT_ALIGNMENT);
-		recentPage.add(profitGoalCard);
+		// Recent, from now outward: this week and month, the newest trips and the best drops
 		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
 		{
 			@Override
@@ -537,7 +532,6 @@ class HomePanel extends JPanel
 			: "Tracked since " + UiFormat.date(home.getTrackedSince()));
 		UiFormat.setText(trackedFoot, trackedFoot(home.getTrackedSince()));
 
-		profitGoalCard.setGoal(state.getProfitGoal());
 		week.set(home.getWeek(), "since Monday");
 		month.setTitle(today.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + TRACKED);
 		month.set(home.getMonth(), "this calendar month");

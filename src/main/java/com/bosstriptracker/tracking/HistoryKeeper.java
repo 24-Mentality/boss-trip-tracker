@@ -278,30 +278,6 @@ class HistoryKeeper
 	}
 
 	/**
-	 * @return this account's full history (every boss) as JSON, made when called (on the IO thread), or null if none
-	 * is loaded. Client thread.
-	 */
-	public Supplier<String> exportJson()
-	{
-		if (s.history == null)
-		{
-			return null;
-		}
-		// Finished trips never change in place, so they're shared; the rest is copied now
-		AccountHistory export = HistoryLayout.accountWithoutTrips(s.history);
-		s.history.getBosses().forEach((bossId, boss) ->
-		{
-			List<Trip> trips = new ArrayList<>();
-			for (Trip trip : boss.getTrips())
-			{
-				trips.add(trip == s.currentTrip ? trip.copy() : trip);
-			}
-			export.getBosses().get(bossId).setTrips(trips);
-		});
-		return () -> gson.toJson(export);
-	}
-
-	/**
 	 * @return the shown boss's completed trips as CSV (oldest first), or null if no history is loaded. Client thread.
 	 */
 	public Supplier<String> exportCsv()
@@ -371,50 +347,6 @@ class HistoryKeeper
 				.append('\n');
 		}
 		return csv.toString();
-	}
-
-	static boolean isImportable(Trip trip, BossHistory mine)
-	{
-		return trip.getId() != null && !trip.isOpen() && (mine == null || findTrip(mine, trip.getId()) == null);
-	}
-
-	/**
-	 * Describes what importing would do, or returns an error message starting with "!". Client thread.
-	 */
-	public String describeImport(AccountHistory imported)
-	{
-		if (s.history == null)
-		{
-			return "!Log in first so the history can be imported into your account.";
-		}
-		if (s.readOnly)
-		{
-			return "!This account's history is read-only.";
-		}
-		if (imported.getSchemaVersion() > AccountHistory.CURRENT_SCHEMA_VERSION)
-		{
-			return "!This file is from a newer version of the plugin.";
-		}
-
-		int added = 0;
-		int total = 0;
-		for (Map.Entry<String, BossHistory> e : imported.getBosses().entrySet())
-		{
-			BossHistory mine = s.history.getBosses().get(e.getKey());
-			for (Trip trip : e.getValue().getTrips())
-			{
-				total++;
-				if (isImportable(trip, mine))
-				{
-					added++;
-				}
-			}
-		}
-		String account = imported.getAccountHash() != 0 && imported.getAccountHash() != s.accountHash
-			? " The file is from a different account" + (imported.getLastDisplayName() != null
-			? " (" + imported.getLastDisplayName() + ")" : "") + "."
-			: "";
-		return "Add " + added + " of " + total + Texts.get("HistoryKeeper.2") + account;
 	}
 
 	static Trip findTrip(BossHistory boss, String id)

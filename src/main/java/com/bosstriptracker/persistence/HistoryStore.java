@@ -122,51 +122,6 @@ public class HistoryStore
 	}
 
 	/**
-	 * Reads a user-chosen history export, checked and cleaned by {@link ImportSanitizer}.
-	 *
-	 * @param knownBossIds bosses this version tracks; others in the file are left out
-	 */
-	public void readHistoryFile(Filepath file, Set<String> knownBossIds, ImportCallback callback)
-	{
-		submit(() ->
-		{
-			try
-			{
-				if (file.size() > ImportSanitizer.MAX_FILE_BYTES)
-				{
-					callback.done(null, 0, "That file is over 50 MB, too large to be a Boss Trip Tracker export.");
-					return;
-				}
-				// Parsed once: an export can be tens of megabytes
-				JsonObject root = gson.fromJson(readString(file), JsonObject.class);
-				HistoryCodec.Decoded decoded = ImportSanitizer.isHistory(root) ? HistoryCodec.decode(gson, root) : null;
-				if (decoded == null)
-				{
-					callback.done(null, 0, "That file isn't a Boss Trip Tracker export.");
-					return;
-				}
-				int leftOut = ImportSanitizer.sanitize(decoded.getHistory(), knownBossIds);
-				callback.done(decoded, leftOut, null);
-			}
-			catch (Exception e)
-			{
-				log.warn("Unable to read import", e);
-				callback.done(null, 0, "That file couldn't be read as a Boss Trip Tracker export.");
-			}
-		});
-	}
-
-	public interface ImportCallback
-	{
-		/**
-		 * @param decoded the cleaned history, or null if the file was rejected
-		 * @param leftOut invalid or unknown entries left out of it
-		 * @param error   why the file was rejected, for the panel; null if it was read
-		 */
-		void done(HistoryCodec.Decoded decoded, int leftOut, String error);
-	}
-
-	/**
 	 * @return whether the task was queued (false while the plugin shuts down)
 	 */
 	private boolean submit(Runnable task)

@@ -27,7 +27,6 @@ import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.StatView;
 import com.bosstriptracker.view.SupplyCategory;
-import com.bosstriptracker.view.ProfitGoalView;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.Words;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
@@ -102,17 +101,13 @@ public class PanelFitTest
 				"Drop of the month", "Drop of the year"};
 			inOrder(panel, allTime);
 			// Nothing of the Recent tab until it is chosen
-			assertNull(find(panel, ProfitGoalCard.class, c -> shown(c, panel)));
 			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Recent trips*".equals(l.getText())));
 			HomePanel home = find(panel, HomePanel.class);
 			home.selectTab(HomePanel.RECENT_TAB);
 			check(panel, "home, recent", problems);
 			preview(panel, "build/panel-home-recent-preview.png", 1600);
 			inOrder(panel, recent);
-			assertNotNull(find(panel, ProfitGoalCard.class, c -> shown(c, panel)));
 			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Top bosses by loot".equals(l.getText())));
-			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().profitGoal(null).build());
-			check(panel, "home, recent, no goal", problems);
 			home.selectTab(HomePanel.ALL_TIME_TAB);
 			// Home starts with the most valuable drops as tiles; as a list, the link offers the tiles back
 			actions.setHomeDropsAsTiles(false);
@@ -421,9 +416,8 @@ public class PanelFitTest
 			assertTrue(selector.getItemAt(0).isHome());
 			MaterialTabGroup tabs = find(panel, MaterialTabGroup.class);
 			assertTrue(!tabs.isVisible());
-			// The profit goal and the Wrapped buttons are the account's: on Home only
+			// The Wrapped buttons are the account's: on Home only
 			find(panel, HomePanel.class).selectTab(HomePanel.RECENT_TAB);
-			assertNotNull(find(panel, ProfitGoalCard.class));
 			assertNotNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
 			find(panel, HomePanel.class).selectTab(HomePanel.ALL_TIME_TAB);
 
@@ -433,7 +427,6 @@ public class PanelFitTest
 			assertNotNull(find(panel, TripSummaryCard.class));
 			assertTrue(tabs.isVisible());
 			assertEquals(BOSS.getId(), ((BossOption) selector.getSelectedItem()).getId());
-			assertNull(find(panel, ProfitGoalCard.class));
 			panel.selectTab(TrackerPanel.LIFETIME);
 			assertNull(find(panel, JButton.class, b -> "Customize".equals(b.getText())));
 			// Lifetime says what RuneLite's records have for the boss beside the tracked totals
@@ -836,9 +829,6 @@ public class PanelFitTest
 			.status(status)
 			.currentTrip(trip)
 			.history(Collections.singletonList(trip))
-			// Far behind a huge target, at a boss that makes little: the longest lines
-			.profitGoal(new ProfitGoalView(999_999_999_999L, 22486, "Scythe of vitur (uncharged)", -12_400_000_000L,
-				1_790_000_000_000L, 1_234, 1_234, "Phantom Muspah"))
 			.home(worstCaseHome())
 			// "Show 50 more (12,344 older)"
 			.historyTotal(12_345)

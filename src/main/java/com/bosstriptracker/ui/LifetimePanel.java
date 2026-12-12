@@ -54,8 +54,6 @@ class LifetimePanel extends JPanel
 	private final Consumer<String> onShowTrip;
 	private InsightsView shownInsights;
 	private final JButton exportCsvButton = new JButton("Export CSV...");
-	private final JButton exportJsonButton = new JButton("Export JSON...");
-	private final JButton importJsonButton = new JButton("Import JSON...");
 	private final JButton clearButton = new JButton("Clear all...");
 
 	private LifetimeView view;
@@ -136,11 +134,9 @@ class LifetimePanel extends JPanel
 		buttons.setOpaque(false);
 		buttons.setAlignmentX(LEFT_ALIGNMENT);
 		exportCsvButton.addActionListener(e -> actions.exportCsv());
-		exportJsonButton.addActionListener(e -> actions.exportJson());
-		importJsonButton.addActionListener(e -> actions.importJson());
 		clearButton.setForeground(UiFormat.LOSS);
 		clearButton.addActionListener(e -> onClear.run());
-		for (JButton button : new JButton[]{exportCsvButton, exportJsonButton, importJsonButton, clearButton})
+		for (JButton button : new JButton[]{exportCsvButton, clearButton})
 		{
 			button.setFocusPainted(false);
 			button.setFont(FontManager.getRunescapeSmallFont());
@@ -269,8 +265,6 @@ class LifetimePanel extends JPanel
 		updateInsights(view, words);
 
 		exportCsvButton.setEnabled(view.getTrips() > 0);
-		exportJsonButton.setEnabled(view.getTrips() > 0);
-		importJsonButton.setEnabled(!readOnly);
 		clearButton.setEnabled(!readOnly && view.getTrips() > 0);
 		revalidate();
 		repaint();
