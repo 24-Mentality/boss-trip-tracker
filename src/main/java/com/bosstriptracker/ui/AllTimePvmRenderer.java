@@ -12,7 +12,7 @@ import java.util.function.*;
 import net.runelite.client.ui.*;
 
 /**
- * Draws an {@link AllTimePvm} card in the side panel's style, tall or wide like the Wrapped card: its sections 300
+ * Draws an {@link AllTimePvm} card in the side panel's style, two columns like the Wrapped card: its sections 300
  * wide, drawn at twice the size. Sections with nothing to say are left out.
  */
 final class AllTimePvmRenderer

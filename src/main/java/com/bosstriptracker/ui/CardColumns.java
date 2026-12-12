@@ -1,8 +1,7 @@
 package com.bosstriptracker.ui;
 
 /**
- * Which column each block of a card goes in. A tall card has one column. A wide card always has two, whatever is on
- * it, so every wide card is the same width and only its length differs: the blocks go where the taller column comes
+ * Which column each block of a card goes in. A card always has two, whatever is on it, so every card is the same width and only its length differs: the blocks go where the taller column comes
  * out shortest.
  */
 final class CardColumns

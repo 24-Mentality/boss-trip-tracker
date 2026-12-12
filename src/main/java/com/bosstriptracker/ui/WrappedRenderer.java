@@ -13,8 +13,7 @@ import net.runelite.client.ui.*;
 
 /**
  * Draws a {@link Wrapped} card in the side panel's style, its sections 300 wide and drawn at twice the size so the
- * pixel fonts stay sharp: one under the other on a tall card (600 px wide), side by side on a wide one. Sections with
- * nothing to say are left out.
+ * pixel fonts stay sharp, side by side in two columns. Sections with nothing to say are left out.
  */
 final class WrappedRenderer
 {
@@ -345,8 +344,8 @@ final class WrappedRenderer
 		content.captions = captions.toArray(new String[0]);
 		content.values = values.toArray(new String[0]);
 		content.colors = colors.toArray(new Color[0]);
-		// A tall card can't fit five to a row: PvM time, All kills, Trips, Combat tasks / All loot, Tracked loot, Costs /
-		// Deaths, Pets, Net profit
+		// When the totals have to go under a very long name and five to a row don't fit: PvM time, All kills, Trips,
+		// Combat tasks / All loot, Tracked loot, Costs / Deaths, Pets, Net profit
 		content.narrowRows = new int[]{4, 7};
 		return content;
 	}
