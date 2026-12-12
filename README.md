@@ -83,9 +83,9 @@ of Blood (Entry, Normal and Hard Mode) and the Fractured Archive (trips, deaths,
 supplies; luck once Jagex publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
-**Beta:** the raids (the Theatre of Blood and the Fractured Archive) are marked **beta** in the
-dropdown. They were built from game logs and the OSRS Wiki and haven't been checked through a
-whole completed raid in game yet, so their tracking and numbers may be off.
+**Beta:** the Theatre of Blood is marked **beta** in the dropdown. It was built from game logs
+and the OSRS Wiki and hasn't been checked through a whole completed raid in game yet, so its
+tracking and numbers may be off.
 If something looks wrong at any boss, please open an issue.
 
 ## Requirements
@@ -452,7 +452,7 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
   teammate's purple resets it, and Entry Mode raids count.
 - The clock doesn't pause while idle during a raid; the time between rooms is part of it.
 
-For the Fractured Archive (beta until its drop rates are published): a trip is one raid, from stepping through the Archive Door into
+For the Fractured Archive (no luck figures until its drop rates are published): a trip is one raid, from stepping through the Archive Door into
 the Nexus until you're back in the lobby (a completed raid, a wipe, abandoning the raid, or
 logging out). Spectating a raid from the Strategy board isn't a trip.
 

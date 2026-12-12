@@ -31,7 +31,6 @@ public final class FracturedArchiveBoss extends BossDefinition
 	static final BossData DATA = BossData.builder()
 		.id(ID)
 		.displayName("Fractured Archive")
-		.beta(true)
 		.nameNpcId(NpcID.TFA_OCELLUS_P1)
 		// Each challenge boss's first form (hitsplat targets in the logs; the three unseen bosses are their gameval ids)
 		.bossNpcIds(ImmutableSet.of(NpcID.TFA_GUARDIAN, NpcID.TFA_BORK, NpcID.TFA_JELLY_BOSS, NpcID.TFA_XARTH,

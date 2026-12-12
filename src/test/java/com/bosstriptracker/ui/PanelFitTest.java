@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.DropKind;
+import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
@@ -260,7 +261,7 @@ public class PanelFitTest
 			check(panel, "verified boss", problems);
 			assertNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("Beta:")));
 
-			BossDefinition beta = new FracturedArchiveBoss();
+			BossDefinition beta = new TheatreOfBloodBoss();
 			assertTrue(beta.isBeta());
 			panel.update(state.toBuilder()
 				.boss(beta)
