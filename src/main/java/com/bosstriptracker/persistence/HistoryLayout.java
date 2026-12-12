@@ -154,12 +154,7 @@ public final class HistoryLayout
 					continue;
 				}
 				bossFolder.createDirectories();
-				StringBuilder lines = new StringBuilder();
-				for (Trip trip : month.getValue())
-				{
-					lines.append(gson.toJson(trip)).append('\n');
-				}
-				writeAtomically(file, lines.toString());
+				writeTrips(gson, file, month.getValue());
 			}
 		}
 		writeAtomically(folder.joinSegment(OPEN_TRIPS_FILE), gson.toJson(new OpenTrips(snapshot.getOpenTrips())));
@@ -193,11 +188,7 @@ public final class HistoryLayout
 		{
 			history = new AccountHistory();
 		}
-		if (history.getBosses() == null)
-		{
-			history.setBosses(new LinkedHashMap<>());
-		}
-		history.getBosses().values().removeIf(b -> b == null);
+		HistoryCodec.fillBosses(history);
 		history.getBosses().values().forEach(boss ->
 		{
 			boss.setTrips(null);
@@ -240,15 +231,10 @@ public final class HistoryLayout
 				if (damaged)
 				{
 					log.warn("Unreadable lines in {}; the readable trips are kept", file.getFileName());
-					String aside = file.getFileName() + ".corrupt-" + STAMP.format(Instant.now());
+					String aside = corruptName(file);
 					file.copyTo(bossFolder.joinSegment(aside), StandardCopyOption.REPLACE_EXISTING);
 					unreadable.add(bossFolder.getFileName() + "/" + aside);
-					StringBuilder lines = new StringBuilder();
-					for (Trip trip : trips)
-					{
-						lines.append(gson.toJson(trip)).append('\n');
-					}
-					writeAtomically(file, lines.toString());
+					writeTrips(gson, file, trips);
 				}
 				boss.getTrips().addAll(trips);
 			}
@@ -349,9 +335,30 @@ public final class HistoryLayout
 
 	private static String moveAside(Filepath file) throws IOException
 	{
-		String aside = file.getFileName() + ".corrupt-" + STAMP.format(Instant.now());
+		String aside = corruptName(file);
 		file.moveTo(file.getParent().joinSegment(aside), StandardCopyOption.REPLACE_EXISTING);
 		return aside;
+	}
+
+	/**
+	 * The name a file that can't be read is kept under, beside it.
+	 */
+	private static String corruptName(Filepath file)
+	{
+		return file.getFileName() + ".corrupt-" + STAMP.format(Instant.now());
+	}
+
+	/**
+	 * Writes a month file: one trip per line.
+	 */
+	private static void writeTrips(Gson gson, Filepath file, List<Trip> trips) throws IOException
+	{
+		StringBuilder lines = new StringBuilder();
+		for (Trip trip : trips)
+		{
+			lines.append(gson.toJson(trip)).append('\n');
+		}
+		writeAtomically(file, lines.toString());
 	}
 
 	static String readString(Filepath file) throws IOException

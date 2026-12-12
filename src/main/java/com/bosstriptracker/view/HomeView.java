@@ -147,31 +147,17 @@ public class HomeView
 	Luck driest;
 
 	/**
-	 * @param sources every boss's trips, as they are shown (prices chosen, splits applied)
-	 * @param records the all-time card read from RuneLite's records; null when it can't be
-	 * @param now     epoch milliseconds: the week (from Monday) and month are the ones it falls in
-	 */
-	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, ZoneId zone, long now)
-	{
-		return of(sources, records, null, zone, now);
-	}
-
-	/**
-	 * @param yearCard this calendar year's Wrapped card, for the year's kills and loot with RuneLite's records added;
-	 *                 null when there is none
-	 */
-	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, ZoneId zone, long now)
-	{
-		return of(sources, records, yearCard, null, zone, now);
-	}
-
-	/**
+	 * @param sources   every boss's trips, as they are shown (prices chosen, splits applied)
+	 * @param records   the all-time card read from RuneLite's records; null when it can't be
+	 * @param yearCard  this calendar year's Wrapped card, for the year's kills and loot with RuneLite's records added;
+	 *                  null when there is none
 	 * @param monthCard this calendar month's Wrapped card, for the drop of the month; null when there is none
+	 * @param now       epoch milliseconds: the week (from Monday) and month are the ones it falls in
 	 */
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
 		long now)
 	{
-		LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+		LocalDate today = Wrapped.day(now, zone);
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
 
@@ -275,7 +261,7 @@ public class HomeView
 			.lootSince(records == null ? null : records.getSince())
 			.week(new Period((int) week[0], (int) week[1], week[2], week[3]))
 			.month(new Period((int) month[0], (int) month[1], month[2], month[3]))
-			.recentTrips(Collections.unmodifiableList(new ArrayList<>(recent.subList(0, Math.min(RECENT_TRIPS, recent.size())))))
+			.recentTrips(Collections.unmodifiableList(AllTimePvm.first(recent, RECENT_TRIPS)))
 			.trackedBosses(Collections.unmodifiableMap(bosses))
 			.bossIds(Collections.unmodifiableMap(bossIds))
 			.allTime(records)

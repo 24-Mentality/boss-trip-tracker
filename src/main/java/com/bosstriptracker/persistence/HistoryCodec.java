@@ -30,14 +30,6 @@ public final class HistoryCodec
 		{
 			return sourceVersion > AccountHistory.CURRENT_SCHEMA_VERSION;
 		}
-
-		/**
-		 * From an older version: the file on disk should be backed up before it is rewritten.
-		 */
-		public boolean isMigrated()
-		{
-			return sourceVersion < AccountHistory.CURRENT_SCHEMA_VERSION;
-		}
 	}
 
 	/**
@@ -62,19 +54,21 @@ public final class HistoryCodec
 		}
 		int from = HistoryMigrator.migrate(root);
 		AccountHistory history = gson.fromJson(root, AccountHistory.class);
+		fillBosses(history);
+		history.getBosses().values().forEach(BossHistory::fillMissing);
+		return new Decoded(history, from);
+	}
+
+	/**
+	 * Gives a history read from JSON a boss map, without empty entries. A file without one can only be from a newer
+	 * format (read-only anyway) or a damaged account file.
+	 */
+	static void fillBosses(AccountHistory history)
+	{
 		if (history.getBosses() == null)
 		{
-			// Only possible for a newer format, which is read-only anyway
 			history.setBosses(new LinkedHashMap<>());
 		}
-		for (BossHistory boss : history.getBosses().values())
-		{
-			if (boss != null)
-			{
-				boss.fillMissing();
-			}
-		}
-		history.getBosses().values().removeIf(b -> b == null);
-		return new Decoded(history, from);
+		history.getBosses().values().removeIf(Objects::isNull);
 	}
 }

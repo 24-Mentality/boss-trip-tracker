@@ -1,6 +1,5 @@
 package com.bosstriptracker;
 
-import com.bosstriptracker.pricing.*;
 import net.runelite.client.config.*;
 
 @ConfigGroup(BossTripTrackerConfig.GROUP)
@@ -302,10 +301,13 @@ public interface BossTripTrackerConfig extends Config
 		return true;
 	}
 
+	/**
+	 * The boss shown in the side panel.
+	 */
 	@ConfigItem(
 		keyName = "selectedBoss",
 		name = "",
-		description = "The boss shown in the side panel",
+		description = "",
 		hidden = true
 	)
 	default String selectedBoss()
@@ -321,10 +323,13 @@ public interface BossTripTrackerConfig extends Config
 	)
 	void setSelectedBoss(String bossId);
 
+	/**
+	 * Which item boxes in the side panel are open, e.g. trip.loot=open,history.supplies=closed.
+	 */
 	@ConfigItem(
 		keyName = "sectionStates",
 		name = "",
-		description = "Which item boxes in the side panel are open, e.g. trip.loot=open,history.supplies=closed",
+		description = "",
 		hidden = true
 	)
 	default String sectionStates()

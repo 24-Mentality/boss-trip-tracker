@@ -372,19 +372,8 @@ public class AllTimePvm
 	 * @param supportedIcons the icon of each boss this plugin tracks, by its Loot Tracker key; these always count
 	 * @param pets           pet item ids
 	 * @param prices         an item's price today; 0 for one that can't be traded
+	 * @param luck           each tracked boss's all-time luck on uniques, for the luckiest and the driest
 	 * @return the card, or null when RuneLite has no boss kill or loot for the account
-	 */
-	public static AllTimePvm of(Map<String, Integer> killCounts, Map<String, Double> personalBests, List<Record> records,
-		Map<String, String> hiscoreBosses, Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons,
-		List<Integer> pets, IntToLongFunction prices,
-		IntFunction<String> names, String playerName, long now)
-	{
-		return of(killCounts, personalBests, records, hiscoreBosses, hiscoreSprites, supportedIcons, pets, prices, names, playerName, now,
-			Collections.emptyList());
-	}
-
-	/**
-	 * @param luck each tracked boss's all-time luck on uniques, for the luckiest and the driest; the others as above
 	 */
 	public static AllTimePvm of(Map<String, Integer> killCounts, Map<String, Double> personalBests, List<Record> records,
 		Map<String, String> hiscoreBosses, Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons,
@@ -436,17 +425,10 @@ public class AllTimePvm
 					bestPrice = price;
 				}
 				DropLine seen = drops.get(drop.getKey());
-				if (seen == null || drop.getValue() > seen.getCount())
-				{
-					// The same item from two bosses: counted together, named for the boss that gave more
-					drops.put(drop.getKey(), new DropLine(drop.getKey(), names.apply(drop.getKey()),
-						drop.getValue() + (seen == null ? 0 : seen.getCount()), price, tally.name));
-				}
-				else
-				{
-					drops.put(drop.getKey(), new DropLine(seen.getItemId(), seen.getItemName(), seen.getCount() + drop.getValue(),
-						price, seen.getBossName()));
-				}
+				// The same item from two bosses: counted together, named for the boss that gave more
+				boolean more = seen == null || drop.getValue() > seen.getCount();
+				drops.put(drop.getKey(), new DropLine(drop.getKey(), more ? names.apply(drop.getKey()) : seen.getItemName(),
+					drop.getValue() + (seen == null ? 0 : seen.getCount()), price, more ? tally.name : seen.getBossName()));
 			}
 			Boss boss = new Boss(tally.name, best, tally.iconItemId > 0 ? 0 : tally.iconSpriteId, counts.get(e.getKey()), tally.lootKills,
 				bossLoot, personalBests.get(e.getKey()));
@@ -578,21 +560,16 @@ public class AllTimePvm
 	 */
 	private static String hiscoreName(Map<String, String> hiscoreBosses, String key)
 	{
-		String name = hiscoreBosses.get(key);
-		return name != null ? name : hiscoreBosses.get(key + "s");
+		return hiscoreBosses.getOrDefault(key, hiscoreBosses.get(key + "s"));
 	}
 
 	private static int hiscoreSprite(Map<String, Integer> hiscoreSprites, String key)
 	{
-		Integer sprite = hiscoreSprites.get(key);
-		if (sprite == null)
-		{
-			sprite = hiscoreSprites.get(key + "s");
-		}
+		Integer sprite = hiscoreSprites.getOrDefault(key, hiscoreSprites.get(key + "s"));
 		return sprite == null ? 0 : Math.max(0, sprite);
 	}
 
-	private static <T> List<T> first(List<T> list, int n)
+	static <T> List<T> first(List<T> list, int n)
 	{
 		return new ArrayList<>(list.subList(0, Math.min(n, list.size())));
 	}

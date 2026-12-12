@@ -9,7 +9,7 @@ import java.util.*;
  * Running totals over trips for the Lifetime tab. The totals of finished trips are kept and the trip in progress is
  * added on top of a copy, so the whole history isn't added up again on every update.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 final class LifetimeTotals
 {
 	int trips;
@@ -65,7 +65,7 @@ final class LifetimeTotals
 			{
 				choices.merge(kill.getChoice(), 1, Integer::sum);
 			}
-			killsByDay.merge(Instant.ofEpochMilli(kill.getEndedAt()).atZone(zone).toLocalDate(), 1, Integer::sum);
+			killsByDay.merge(Wrapped.day(kill.getEndedAt(), zone), 1, Integer::sum);
 			if (kill.getDurationMs() != null)
 			{
 				killMsTotal += kill.getDurationMs();
@@ -74,9 +74,7 @@ final class LifetimeTotals
 		}
 		if (!trip.isOpen())
 		{
-			long net = TripMath.netProfit(trip);
-			netPerTrip.add(net);
-			long endedAt = trip.getEndedAt() != null ? trip.getEndedAt() : trip.getStartedAt();
+			netPerTrip.add(TripMath.netProfit(trip));
 		}
 	}
 

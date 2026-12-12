@@ -22,17 +22,6 @@ public final class VariantFilter
 	 */
 	public static boolean matches(Trip trip, String variant)
 	{
-		if (variant == null)
-		{
-			return true;
-		}
-		for (Kill kill : trip.getKills())
-		{
-			if (matches(kill, variant))
-			{
-				return true;
-			}
-		}
-		return false;
+		return variant == null || trip.getKills().stream().anyMatch(kill -> matches(kill, variant));
 	}
 }

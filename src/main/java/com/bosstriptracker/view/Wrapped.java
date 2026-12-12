@@ -87,10 +87,6 @@ public class Wrapped
 		int iconSpriteId;
 		long loot;
 		int kills;
-		/**
-		 * How many of the kills were on tracked trips.
-		 */
-		int trackedKills;
 		Words words;
 		/**
 		 * Time fighting and net profit on tracked trips; 0 for a boss with none.
@@ -101,14 +97,6 @@ public class Wrapped
 		public long gpPerHour()
 		{
 			return TripMath.gpPerHour(net, activeMs);
-		}
-
-		/**
-		 * Some of it is from RuneLite's Loot Tracker and not from tracked trips.
-		 */
-		public boolean hasRecordLoot()
-		{
-			return trackedKills < kills;
 		}
 	}
 
@@ -148,23 +136,6 @@ public class Wrapped
 	{
 		BossDefinition boss;
 		List<Trip> trips;
-		/**
-		 * How many of each followed drop the account has ever had, from RuneLite's Loot Tracker and the boss's
-		 * Collection Log page; null when neither is known.
-		 */
-		Map<Integer, Integer> everReceived;
-
-		public Source(BossDefinition boss, List<Trip> trips)
-		{
-			this(boss, trips, null);
-		}
-
-		public Source(BossDefinition boss, List<Trip> trips, Map<Integer, Integer> everReceived)
-		{
-			this.boss = boss;
-			this.trips = trips;
-			this.everReceived = everReceived;
-		}
 	}
 
 	@Value
@@ -344,14 +315,6 @@ public class Wrapped
 		return pets.stream().mapToInt(Drop::getCount).sum();
 	}
 
-	/**
-	 * @return this card saying what its tracked loot is valued at
-	 */
-	public Wrapped withValuedAt(String valuedAt)
-	{
-		return toBuilder().valuedAt(valuedAt).build();
-	}
-
 	private Fact fact(WrappedSection section)
 	{
 		for (Fact fact : facts)
@@ -382,27 +345,12 @@ public class Wrapped
 
 	/**
 	 * @param sources   every boss with its trips
+	 * @param records   RuneLite's Loot Tracker records; those wholly inside the period add their loot, kills and uniques
 	 * @param itemNames an item's name, for the biggest drop; may return null
 	 * @return the card, or null when the period has fewer finished trips than it needs
 	 */
-	public static Wrapped of(List<Source> sources, WrappedPeriod period, ZoneId zone, String playerName, long now,
-		IntFunction<String> itemNames)
-	{
-		return of(sources, Records.NONE, period, zone, playerName, now, itemNames, id -> false);
-	}
-
 	public static Wrapped of(List<Source> sources, Records records, WrappedPeriod period, ZoneId zone, String playerName, long now,
 		IntFunction<String> itemNames)
-	{
-		return of(sources, records, period, zone, playerName, now, itemNames, id -> false);
-	}
-
-	/**
-	 * @param records RuneLite's Loot Tracker records; those wholly inside the period add their loot, kills and uniques
-	 * @param food    whether an item is food, for the most used food or potion
-	 */
-	public static Wrapped of(List<Source> sources, Records records, WrappedPeriod period, ZoneId zone, String playerName, long now,
-		IntFunction<String> itemNames, IntPredicate food)
 	{
 		Map<BossDefinition, Tracked> tracked = new LinkedHashMap<>();
 		long firstEver = Long.MAX_VALUE;
@@ -522,7 +470,6 @@ public class Wrapped
 				line.words = Words.of(boss);
 				line.loot = mine.loot;
 				line.kills = mine.kills;
-				line.trackedKills = mine.kills;
 				line.activeMs = mine.activeMs;
 				line.net = mine.net;
 			}
@@ -604,13 +551,12 @@ public class Wrapped
 		{
 			if (line.loot > 0 || line.activeMs > 0)
 			{
-				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.trackedKills,
-					line.words, line.activeMs, line.net));
+				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.words, line.activeMs, line.net));
 			}
 		}
 		lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed()
 			.thenComparing(Comparator.comparingLong(LootLine::getActiveMs).reversed()).thenComparing(LootLine::getName));
-		lootByBoss = new ArrayList<>(lootByBoss.subList(0, Math.min(TOP_BOSSES, lootByBoss.size())));
+		lootByBoss = AllTimePvm.first(lootByBoss, TOP_BOSSES);
 
 		BossLine bestBoss = null;
 		for (BossLine boss : bosses)
@@ -662,7 +608,7 @@ public class Wrapped
 			.biggestDrop(biggestDrop)
 			.mostDeaths(mostDeaths)
 			.driest(driest)
-			.topDrops(new ArrayList<>(topDrops.subList(0, Math.min(TOP_DROPS, topDrops.size()))))
+			.topDrops(AllTimePvm.first(topDrops, TOP_DROPS))
 			.pets(petDrops)
 			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId())
 			.createdAt(now)
@@ -672,7 +618,7 @@ public class Wrapped
 	/**
 	 * A boss's tracked trips in the period, and what of them a Loot Tracker record already holds.
 	 */
-	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	@RequiredArgsConstructor
 	private static final class Tracked
 	{
 		final List<Trip> trips;
@@ -717,7 +663,7 @@ public class Wrapped
 	/**
 	 * One unique's count and worth in the period, from whichever bosses gave it.
 	 */
-	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	@RequiredArgsConstructor
 	private static final class UniqueTally
 	{
 		final int itemId;
@@ -736,7 +682,7 @@ public class Wrapped
 		}
 	}
 
-	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	@RequiredArgsConstructor
 	private static final class LootTally
 	{
 		final String name;
@@ -749,10 +695,8 @@ public class Wrapped
 		Words words = Words.KILLS;
 		long loot;
 		int kills;
-		int trackedKills;
 		long activeMs;
 		long net;
-
 	}
 
 	/**
@@ -773,7 +717,10 @@ public class Wrapped
 		return null;
 	}
 
-	private static LocalDate day(long at, ZoneId zone)
+	/**
+	 * The calendar day a time falls on.
+	 */
+	static LocalDate day(long at, ZoneId zone)
 	{
 		return Instant.ofEpochMilli(at).atZone(zone).toLocalDate();
 	}

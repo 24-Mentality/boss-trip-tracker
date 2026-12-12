@@ -151,17 +151,24 @@ public class HistoryStore
 			}
 			// A folder is read even without its account file (moved aside as unreadable, or never written): its trips
 			// are the history, and a save would otherwise write over their months
-			if (folder.isDirectory())
-			{
-				return readFolder(accountHash, folder, null);
-			}
-			return new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, null);
+			return readFolderOrEmpty(accountHash, folder, null);
 		}
 		catch (Exception e)
 		{
 			log.warn("Unable to load trip history", e);
 			return new LoadResult(emptyHistory(accountHash), true, AccountHistory.CURRENT_SCHEMA_VERSION, null);
 		}
+	}
+
+	/**
+	 * The folder's history, or an empty one when there is no folder.
+	 *
+	 * @param alsoUnreadable a file moved aside as unreadable, or null
+	 */
+	private LoadResult readFolderOrEmpty(long accountHash, Filepath folder, String alsoUnreadable) throws IOException
+	{
+		return folder.isDirectory() ? readFolder(accountHash, folder, alsoUnreadable)
+			: new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, alsoUnreadable);
 	}
 
 	private LoadResult readFolder(long accountHash, Filepath folder, String alsoUnreadable) throws IOException
@@ -212,15 +219,13 @@ public class HistoryStore
 			Filepath backup = directory().joinSegment(fileName(accountHash) + ".corrupt-" + System.currentTimeMillis());
 			log.warn("Trip history for this account is unreadable; moving it to {}", backup.getFileName(), e);
 			oldFile.moveTo(backup);
-			return folder.isDirectory() ? readFolder(accountHash, folder, backup.getFileName())
-				: new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, backup.getFileName());
+			return readFolderOrEmpty(accountHash, folder, backup.getFileName());
 		}
 		if (decoded == null)
 		{
 			// An empty file
 			oldFile.delete();
-			return folder.isDirectory() ? readFolder(accountHash, folder, null)
-				: new LoadResult(emptyHistory(accountHash), false, AccountHistory.CURRENT_SCHEMA_VERSION, null);
+			return readFolderOrEmpty(accountHash, folder, null);
 		}
 
 		AccountHistory history = decoded.getHistory();
@@ -384,12 +389,7 @@ public class HistoryStore
 
 	private static int tripCount(AccountHistory history)
 	{
-		int count = 0;
-		for (BossHistory boss : history.getBosses().values())
-		{
-			count += boss.getTrips().size();
-		}
-		return count;
+		return history.getBosses().values().stream().mapToInt(boss -> boss.getTrips().size()).sum();
 	}
 
 	/**
@@ -398,14 +398,13 @@ public class HistoryStore
 	 */
 	private void pruneBackups(long accountHash) throws Exception
 	{
-		List<Filepath> backups;
+		List<String> names;
 		try (Stream<Filepath> files = directory().walk(1))
 		{
-			backups = files.filter(f -> isMigrationBackup(fileName(accountHash), f.getFileName()))
-				.collect(Collectors.toList());
+			names = files.map(Filepath::getFileName).collect(Collectors.toList());
 		}
-		for (String name : backupsToDelete(fileName(accountHash), backups.stream().map(Filepath::getFileName)
-			.collect(Collectors.toList())))
+		// Only the migration backups among them are ever deleted
+		for (String name : backupsToDelete(fileName(accountHash), names))
 		{
 			directory().joinSegment(name).deleteIfExists();
 			log.debug("Deleted old history backup {}", name);

@@ -27,7 +27,7 @@ public class HistoryCodecTest
 		HistoryCodec.Decoded decoded = HistoryCodec.decode(gson, Fixtures.historyV1());
 
 		assertEquals(1, decoded.getSourceVersion());
-		assertTrue(decoded.isMigrated());
+		assertTrue(decoded.getSourceVersion() < AccountHistory.CURRENT_SCHEMA_VERSION);
 		assertFalse(decoded.isNewer());
 
 		AccountHistory history = decoded.getHistory();
@@ -97,7 +97,7 @@ public class HistoryCodecTest
 
 		HistoryCodec.Decoded again = HistoryCodec.decode(gson, v2);
 		assertEquals(AccountHistory.CURRENT_SCHEMA_VERSION, again.getSourceVersion());
-		assertFalse(again.isMigrated());
+		assertFalse(again.getSourceVersion() < AccountHistory.CURRENT_SCHEMA_VERSION);
 		assertEquals(v2, gson.toJson(again.getHistory()));
 	}
 
@@ -119,7 +119,7 @@ public class HistoryCodecTest
 		HistoryCodec.Decoded decoded = HistoryCodec.decode(gson,
 			"{\"schemaVersion\":99,\"bosses\":{\"maggot_king\":{\"trips\":[]}},\"somethingNew\":1}");
 		assertTrue(decoded.isNewer());
-		assertFalse(decoded.isMigrated());
+		assertFalse(decoded.getSourceVersion() < AccountHistory.CURRENT_SCHEMA_VERSION);
 		assertEquals(99, decoded.getHistory().getSchemaVersion());
 	}
 
@@ -143,7 +143,7 @@ public class HistoryCodecTest
 			+ "[{\"id\":\"t\",\"startedAt\":1,\"supplies\":[{\"itemId\":22325,\"quantity\":100,\"priceEach\":110400,"
 			+ "\"chargeItemId\":22446,\"chargesPerItem\":100}]}]}}}");
 		assertEquals(2, decoded.getSourceVersion());
-		assertTrue(decoded.isMigrated());
+		assertTrue(decoded.getSourceVersion() < AccountHistory.CURRENT_SCHEMA_VERSION);
 		assertEquals(AccountHistory.CURRENT_SCHEMA_VERSION, decoded.getHistory().getSchemaVersion());
 		assertEquals(110_400, decoded.getHistory().getBosses().get("nightmare").getTrips().get(0).getSupplies().get(0)
 			.getPriceEach());
@@ -158,7 +158,7 @@ public class HistoryCodecTest
 			+ "\"kills\":[{\"killCount\":129,\"variant\":\"phosani\",\"loot\":[{\"itemId\":24422,\"quantity\":1,"
 			+ "\"priceEach\":1}]}]}]}}}");
 		assertEquals(3, decoded.getSourceVersion());
-		assertTrue(decoded.isMigrated());
+		assertTrue(decoded.getSourceVersion() < AccountHistory.CURRENT_SCHEMA_VERSION);
 		assertEquals(AccountHistory.CURRENT_SCHEMA_VERSION, decoded.getHistory().getSchemaVersion());
 
 		BossHistory nightmare = decoded.getHistory().getBosses().get("nightmare");
@@ -179,7 +179,7 @@ public class HistoryCodecTest
 			+ "\"endReason\":\"COMPLETED\",\"kills\":[{\"killCount\":6,\"variant\":\"normal\",\"partySize\":4,"
 			+ "\"teamUniques\":[22486]}]}]}}}");
 		assertEquals(4, decoded.getSourceVersion());
-		assertTrue(decoded.isMigrated());
+		assertTrue(decoded.getSourceVersion() < AccountHistory.CURRENT_SCHEMA_VERSION);
 		BossHistory tob = decoded.getHistory().getBosses().get("theatre_of_blood");
 		assertEquals(Integer.valueOf(7), tob.getGameDryStreak());
 		assertNull(tob.getGameTeamDryStreak());

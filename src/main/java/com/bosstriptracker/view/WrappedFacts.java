@@ -3,9 +3,7 @@ package com.bosstriptracker.view;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import java.time.*;
-import java.time.format.*;
 import java.util.*;
-import java.util.function.*;
 
 /**
  * The optional highlights of a {@link Wrapped} card that come from the tracked trips: one {@link Wrapped.Fact} per
@@ -17,7 +15,6 @@ final class WrappedFacts
 	 * The detail of a {@link WrappedSection#BEST_MONTH} fact that is a month card's most profitable day.
 	 */
 	static final String DAY_OF_MONTH = "day";
-;
 
 	private WrappedFacts()
 	{
@@ -35,7 +32,7 @@ final class WrappedFacts
 			BossDefinition boss = source.getBoss();
 			for (Trip trip : source.getTrips())
 			{
-				LocalDate day = day(trip.getStartedAt(), zone);
+				LocalDate day = Wrapped.day(trip.getStartedAt(), zone);
 				if (trip.isOpen() || !period.contains(day))
 				{
 					continue;
@@ -113,14 +110,6 @@ final class WrappedFacts
 		return kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId()));
 	}
 
-	private static void add(List<Wrapped.Fact> facts, Wrapped.Fact fact)
-	{
-		if (fact != null)
-		{
-			facts.add(fact);
-		}
-	}
-
 	private static <K> Map.Entry<K, Long> max(Map<K, Long> values)
 	{
 		Map.Entry<K, Long> best = null;
@@ -132,10 +121,5 @@ final class WrappedFacts
 			}
 		}
 		return best;
-	}
-
-	private static LocalDate day(long at, ZoneId zone)
-	{
-		return Instant.ofEpochMilli(at).atZone(zone).toLocalDate();
 	}
 }

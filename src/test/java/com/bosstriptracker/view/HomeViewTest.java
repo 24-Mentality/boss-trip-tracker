@@ -49,7 +49,7 @@ public class HomeViewTest
 		HomeView home = HomeView.of(Arrays.asList(
 			new Wrapped.Source(maggotKing, Arrays.asList(old, monday, open)),
 			new Wrapped.Source(vorkath, Collections.singletonList(early)),
-			new Wrapped.Source(theatre, Collections.singletonList(raid))), null, ZoneOffset.UTC, NOW);
+			new Wrapped.Source(theatre, Collections.singletonList(raid))), null, null, null, ZoneOffset.UTC, NOW);
 
 		assertEquals(4, home.getTrips());
 		assertEquals(36, home.getKills());
@@ -102,7 +102,7 @@ public class HomeViewTest
 		{
 			trips.add(InsightsTest.trip("t" + i, DEC_1 + i * HOUR, HOUR / 2, 1, 1_000, 0, null));
 		}
-		HomeView home = HomeView.of(Collections.singletonList(new Wrapped.Source(maggotKing, trips)), null, ZoneOffset.UTC, NOW);
+		HomeView home = HomeView.of(Collections.singletonList(new Wrapped.Source(maggotKing, trips)), null, null, null, ZoneOffset.UTC, NOW);
 		assertEquals(Arrays.asList("t7", "t6", "t5", "t4", "t3"),
 			home.getRecentTrips().stream().map(HomeView.TripLine::getTripId).collect(Collectors.toList()));
 		assertEquals(8, home.getTrips());
@@ -150,7 +150,7 @@ public class HomeViewTest
 		// Another month's card, or none, leaves the month without a drop; the year likewise
 		Wrapped november = month.toBuilder().from(LocalDate.of(2026, 11, 1)).until(LocalDate.of(2026, 12, 1)).build();
 		assertNull(HomeView.of(sources, null, year, november, ZoneOffset.UTC, NOW).getDropOfMonth());
-		assertNull(HomeView.of(sources, null, year, ZoneOffset.UTC, NOW).getDropOfMonth());
+		assertNull(HomeView.of(sources, null, year, null, ZoneOffset.UTC, NOW).getDropOfMonth());
 		assertNull(HomeView.of(sources, null, null, month, ZoneOffset.UTC, NOW).getDropOfYear());
 		assertEquals(ofMonth, HomeView.of(sources, null, null, month, ZoneOffset.UTC, NOW).getDropOfMonth());
 	}
@@ -162,7 +162,7 @@ public class HomeViewTest
 		Trip open = InsightsTest.trip("open", NOW - HOUR, HOUR, 3, 5_000, 0, null);
 		open.setEndedAt(null);
 		HomeView home = HomeView.of(Arrays.asList(new Wrapped.Source(maggotKing, Collections.emptyList()),
-			new Wrapped.Source(vorkath, Collections.singletonList(open))), null, ZoneOffset.UTC, NOW);
+			new Wrapped.Source(vorkath, Collections.singletonList(open))), null, null, null, ZoneOffset.UTC, NOW);
 		assertEquals(0, home.getTrips());
 		assertNull(home.getTrackedSince());
 		assertEquals(Collections.emptyList(), home.getRecentTrips());
@@ -189,7 +189,7 @@ public class HomeViewTest
 			Collections.emptyList(), id -> 1_000_000L, id -> "Item " + id, null, NOW, luck);
 
 		// Vorkath is tracked here, with no trip yet; the Maggot King isn't among the bosses given
-		HomeView home = HomeView.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.emptyList())), records,
+		HomeView home = HomeView.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.emptyList())), records, null, null,
 			ZoneOffset.UTC, NOW);
 		assertEquals(0, home.getTrips());
 		assertEquals(Integer.valueOf(42), home.getBossKills());

@@ -48,7 +48,7 @@ public class AllTimePvmTest
 	{
 		return AllTimePvm.of(killCounts, ImmutableMap.of("vorkath", 79.2, "theatre of blood 4 players", 963.0), records, HISCORES, SPRITES,
 			ImmutableMap.of("drops_NPC_Maggot King", 555), Collections.singletonList(PET),
-			id -> PRICES.getOrDefault(id, 0L), id -> "Item " + id, "Name", NOW);
+			id -> PRICES.getOrDefault(id, 0L), id -> "Item " + id, "Name", NOW, Collections.emptyList());
 	}
 
 	private static AllTimePvm.Record npc(String name, int kills, long first, Object... drops)
@@ -201,7 +201,7 @@ public class AllTimePvmTest
 		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("maggot king", 10), Collections.emptyMap(),
 			Collections.singletonList(npc("Maggot King", 10, 1, FANG, 7, BONES, 10)), HISCORES, SPRITES,
 			ImmutableMap.of("drops_NPC_Maggot King", 555), Collections.emptyList(),
-			id -> id == FANG ? 91_000_000L : 0L, id -> null, null, NOW);
+			id -> id == FANG ? 91_000_000L : 0L, id -> null, null, NOW, Collections.emptyList());
 		assertEquals(7 * 91_000_000L, card.getLoot());
 		assertEquals("Maggot King", card.getTopLoot().get(0).getName());
 		assertEquals(7 * 91_000_000L, card.getTopLoot().get(0).getLoot());
@@ -216,7 +216,7 @@ public class AllTimePvmTest
 	{
 		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("vorkath", 10), Collections.emptyMap(),
 			Collections.singletonList(npc("Vorkath", 10, 1, HILT, 1, FANG, 1, BONES, 1)), HISCORES, SPRITES, Collections.emptyMap(),
-			Collections.emptyList(), id -> 1_000L, id -> null, null, NOW);
+			Collections.emptyList(), id -> 1_000L, id -> null, null, NOW, Collections.emptyList());
 		assertEquals(Arrays.asList(FANG, BONES, HILT),
 			card.getBiggestDrops().stream().map(AllTimePvm.DropLine::getItemId).collect(Collectors.toList()));
 	}

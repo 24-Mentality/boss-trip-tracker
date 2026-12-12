@@ -543,9 +543,7 @@ public class TripTracker
 				{
 					shown.add(viewBuilder.shown(boss, trip));
 				}
-				// What the account has ever had of the boss's drops says which of the period's were firsts
-				AllTimeCounts ever = loggedIn ? everything(boss, bossHistory) : null;
-				sources.add(new Wrapped.Source(boss, shown, ever == null ? null : ever.getDrops()));
+				sources.add(new Wrapped.Source(boss, shown));
 			}
 		}
 		String name = showName ? s.history.getLastDisplayName() : null;
@@ -554,9 +552,9 @@ public class TripTracker
 		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
 			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
 			: Wrapped.Records.NONE;
-		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
+		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name);
 		// The card travels without the settings beside it, so it says what its tracked loot is valued at
-		return card == null ? null : card.withValuedAt("Tracked loot at today's GE prices").toBuilder()
+		return card == null ? null : card.toBuilder().valuedAt("Tracked loot at today's GE prices")
 			.combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
 

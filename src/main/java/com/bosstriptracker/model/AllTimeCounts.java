@@ -8,6 +8,7 @@ import lombok.*;
  * saved by Chat Commands.
  */
 @Value
+@AllArgsConstructor
 public class AllTimeCounts
 {
 	/**
@@ -44,18 +45,6 @@ public class AllTimeCounts
 		Map<String, Integer> variantKillCounts)
 	{
 		this(lootKills, killCount, firstRecordedAt, lastRecordedAt, drops, variantKillCounts, 0);
-	}
-
-	public AllTimeCounts(int lootKills, Integer killCount, long firstRecordedAt, long lastRecordedAt, Map<Integer, Integer> drops,
-		Map<String, Integer> variantKillCounts, long collectionLogReadAt)
-	{
-		this.lootKills = lootKills;
-		this.killCount = killCount;
-		this.firstRecordedAt = firstRecordedAt;
-		this.lastRecordedAt = lastRecordedAt;
-		this.drops = drops;
-		this.variantKillCounts = variantKillCounts;
-		this.collectionLogReadAt = collectionLogReadAt;
 	}
 
 	public int dropped(int itemId)

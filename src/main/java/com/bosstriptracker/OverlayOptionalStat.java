@@ -32,11 +32,6 @@ public enum OverlayOptionalStat
 	 */
 	private final OverlayStat stat;
 
-	public static OverlayOptionalStat of(OverlayStat stat)
-	{
-		return stat == null ? NOTHING : valueOf(stat.name());
-	}
-
 	@Override
 	public String toString()
 	{
