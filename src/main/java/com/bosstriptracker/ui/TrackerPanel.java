@@ -91,7 +91,7 @@ public class TrackerPanel extends PluginPanel
 		this.itemManager = itemManager;
 		this.actions = actions;
 		ItemIcons icons = ItemIcons.of(itemManager, spriteManager);
-		homeTab = new HomePanel(icons, actions, sectionStates, () -> promptProfitGoal(actions),
+		homeTab = new HomePanel(icons, actions, () -> promptProfitGoal(actions),
 			(bossId, tripId) -> showTrip(bossId, tripId, actions),
 			bossId ->
 			{

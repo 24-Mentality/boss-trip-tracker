@@ -68,10 +68,7 @@ class HomePanel extends JPanel
 	private final StatCell allLoot = figure("All loot");
 	private final StatCell combatTasks = figure("Combat tasks");
 	private final StatCell logSlots = figure("Log slots");
-	private final SectionStates states;
 	private final ProfitGoalCard profitGoalCard;
-	private final Section yearCard;
-	private final StatCell yearNet = figure("Net profit" + TRACKED);
 	private final StatCell yearKills = figure("Kills");
 	private final StatCell yearLoot = figure("All loot");
 	private final StatCell yearTime = figure("PvM time" + TRACKED);
@@ -121,28 +118,25 @@ class HomePanel extends JPanel
 
 	/**
 	 * @param icons      where icons come from; null to draw none
-	 * @param states     which of the page's sections are folded away, kept between sessions; null to keep none
 	 * @param onShowTrip shows a finished trip (boss id, trip id) in its boss's History tab
 	 * @param onShowBoss shows a boss (id) on its Lifetime tab
 	 */
-	HomePanel(ItemIcons icons, PanelActions actions, SectionStates states, Runnable onSetProfitGoal,
+	HomePanel(ItemIcons icons, PanelActions actions, Runnable onSetProfitGoal,
 		BiConsumer<String, String> onShowTrip, Consumer<String> onShowBoss)
 	{
 		this.icons = icons;
 		this.actions = actions;
-		this.states = states != null ? states : new SectionStates(null, saved -> { });
 		this.onShowTrip = onShowTrip;
 		this.onShowBoss = onShowBoss;
 		// The keys are saved with the choice: never rename one
 		this.profitGoalCard = new ProfitGoalCard(icons, onSetProfitGoal);
-		this.yearCard = new Section("home.year", "This year");
-		this.lootCard = new Section("home.loot", "Top bosses by loot");
-		this.killedCard = new Section("home.killed", "Most killed");
-		this.bestCard = new Section("home.best", "Best drops");
-		this.dropsCard = new Section("home.drops", "Most valuable drops");
-		this.highlightsCard = new Section("home.highlights", "Highlights");
-		this.petsCard = new Section("home.pets", "Pets");
-		this.recentCard = new Section("home.recent", "Recent trips" + TRACKED);
+		this.lootCard = new Section("Top bosses by loot");
+		this.killedCard = new Section("Most killed");
+		this.bestCard = new Section("Best drops");
+		this.dropsCard = new Section("Most valuable drops");
+		this.highlightsCard = new Section("Highlights");
+		this.petsCard = new Section("Pets");
+		this.recentCard = new Section("Recent trips" + TRACKED);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -198,7 +192,6 @@ class HomePanel extends JPanel
 		// Recent, from now outward: the goal, this week and month, the newest trips, this year and its best drops
 		recentPage.add(spacer());
 		profitGoalCard.setAlignmentX(LEFT_ALIGNMENT);
-		profitGoalCard.setFold(fold("home.goal", profitGoalCard::setFolded));
 		recentPage.add(profitGoalCard);
 		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
 		{
@@ -212,10 +205,8 @@ class HomePanel extends JPanel
 		periods.setAlignmentX(LEFT_ALIGNMENT);
 		periods.add(week);
 		periods.add(month);
-		addSection(recentPage, new Section("home.periods", "This week and month"), periods);
+		addSection(recentPage, new Section("This week and month"), periods);
 		addSection(recentPage, recentCard, recentRows);
-		recentPage.add(spacer());
-		recentPage.add(yearCard());
 		addSection(recentPage, bestCard, bestRows);
 
 		for (JLabel foot : new JLabel[]{trackedFoot, recordsFoot})
@@ -252,53 +243,14 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * The eye at the end of a section's heading: a click folds the section away, or brings it back, and the choice
-	 * is kept.
-	 *
-	 * @param key   what the choice is saved under
-	 * @param apply shows or hides the section's contents; called now with the saved choice, and on every click
-	 */
-	private JLabel fold(String key, Consumer<Boolean> apply)
-	{
-		JLabel eye = new JLabel();
-		eye.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		Runnable show = () ->
-		{
-			boolean open = states.isOpen(key, true);
-			eye.setIcon(new EyeIcon(!open));
-			eye.setToolTipText(open ? HIDE_SECTION : SHOW_SECTION);
-			apply.accept(open);
-			revalidate();
-			repaint();
-		};
-		eye.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1)
-				{
-					states.setOpen(key, !states.isOpen(key, true));
-					show.run();
-				}
-			}
-		});
-		show.run();
-		return eye;
-	}
-
-	static final String HIDE_SECTION = "Hide this section";
-	static final String SHOW_SECTION = "Show this section";
-
-	/**
-	 * One of the page's cards: its heading with the eye that folds it away, and its contents under it.
+	 * One of the page's cards: its heading, and its contents under it.
 	 */
 	private final class Section extends JPanel
 	{
 		private final JLabel title;
 		private final JPanel body = column();
 
-		Section(String key, String text)
+		Section(String text)
 		{
 			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 			setBackground(CARD);
@@ -316,11 +268,7 @@ class HomePanel extends JPanel
 			top.setOpaque(false);
 			top.setAlignmentX(LEFT_ALIGNMENT);
 			top.add(title, BorderLayout.CENTER);
-			top.add(fold(key, open ->
-			{
-				body.setVisible(open);
-				top.setBorder(BorderFactory.createEmptyBorder(0, 0, open ? 3 : 0, 0));
-			}), BorderLayout.EAST);
+			top.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
 			add(top);
 			add(body);
 		}
@@ -508,34 +456,11 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * This calendar year: what the tracked trips made, and the kills and loot with RuneLite's records added.
-	 */
-	private JPanel yearCard()
-	{
-		JPanel grid = new JPanel(new GridLayout(2, 3, 4, 4))
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
-		grid.setOpaque(false);
-		grid.setAlignmentX(LEFT_ALIGNMENT);
-		for (StatCell cell : new StatCell[]{yearNet, yearKills, yearLoot, yearTime, yearTrips, yearDeaths})
-		{
-			grid.add(cell);
-		}
-		yearCard.body.add(grid);
-		return yearCard;
-	}
-
-	/**
 	 * Every boss's icon, ticked when it opens the panel on entry: a click switches that.
 	 */
 	private JPanel bossesCard()
 	{
-		Section card = new Section("home.bosses", "Bosses");
+		Section card = new Section("Bosses");
 		bossGrid.setOpaque(false);
 		bossGrid.setAlignmentX(LEFT_ALIGNMENT);
 		card.body.add(bossGrid);
@@ -625,7 +550,6 @@ class HomePanel extends JPanel
 		UiFormat.setText(trackedFoot, trackedFoot(home.getTrackedSince()));
 
 		profitGoalCard.setGoal(state.getProfitGoal());
-		updateYear(home.getYear());
 		week.set(home.getWeek(), "since Monday");
 		month.setTitle(today.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + TRACKED);
 		month.set(home.getMonth(), "this calendar month");
@@ -678,37 +602,6 @@ class HomePanel extends JPanel
 	static String trackedFoot(Long trackedSince)
 	{
 		return TRACKED + " Tracked trips only" + (trackedSince == null ? "" : " (since " + UiFormat.date(trackedSince) + ")");
-	}
-
-	private void updateYear(HomeView.Year year)
-	{
-		HomeView.Period tracked = year.getTracked();
-		boolean records = year.getAllLoot() != null && year.getAllKills() != null;
-		UiFormat.setText(yearCard.title, "This year · " + year.getYear());
-		yearNet.setValue(UiFormat.gp(tracked.getNet()), UiFormat.profitColor(tracked.getNet()), UiFormat.fullGp(tracked.getNet()));
-		yearNet.help("Net profit of the trips tracked this year, any boss: " + UiFormat.gp(tracked.gpPerHour()) + " an hour of fighting.");
-		// With RuneLite's records placed in the year, the kills and loot take them in; without, tracked trips alone
-		yearKills.setCaption(records ? "Kills" : "Kills" + TRACKED);
-		yearKills.setValue(number(records ? year.getAllKills() : tracked.getKills()));
-		yearKills.help(records ? "Kills, raids and waves this year: " + number(tracked.getKills()) + " on tracked trips, and those of"
-			+ " RuneLite's Loot Tracker records that began and ended inside the year (as on the year's Wrapped card)."
-			: "Kills, raids and waves on the trips tracked this year.");
-		yearLoot.setCaption(records ? "All loot" : "Net GP/hr" + TRACKED);
-		if (records)
-		{
-			yearLoot.setValue(UiFormat.gp(year.getAllLoot()), UiFormat.profitColor(year.getAllLoot()), UiFormat.fullGp(year.getAllLoot()));
-			yearLoot.help("Loot this year before costs: tracked trips, and RuneLite's Loot Tracker records that began and ended inside"
-				+ " the year at today's prices (as on the year's Wrapped card). A record that began earlier adds nothing.");
-		}
-		else
-		{
-			yearLoot.setValue(UiFormat.gp(tracked.gpPerHour()), UiFormat.profitColor(tracked.gpPerHour()), UiFormat.fullGp(tracked.gpPerHour()));
-			yearLoot.help("Net profit per hour of fighting on the trips tracked this year. The year's loot with RuneLite's records"
-				+ " added shows here once the year has ten tracked trips and you're logged in.");
-		}
-		yearTime.setValue(hoursShort(tracked.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR, UiFormat.duration(tracked.getActiveMs()));
-		yearTrips.setValue(number(tracked.getTrips()));
-		yearDeaths.setValue(number(year.getDeaths()));
 	}
 
 	private static String statusText(PanelState state)

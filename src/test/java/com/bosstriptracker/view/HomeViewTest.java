@@ -84,12 +84,6 @@ public class HomeViewTest
 		assertEquals(oldNet + mondayNet, second.getNet());
 		assertEquals((oldNet + mondayNet) / 2, second.gpPerHour());
 
-		// This year: every finished trip here began in 2026. No Wrapped card was given, so no kills or loot beyond them
-		assertEquals(2026, home.getYear().getYear());
-		assertEquals(new HomeView.Period(4, 36, oldNet + earlyNet + mondayNet + raidNet, 4 * HOUR + HOUR / 2), home.getYear().getTracked());
-		assertEquals(1, home.getYear().getDeaths());
-		assertNull(home.getYear().getAllKills());
-		assertNull(home.getYear().getAllLoot());
 		assertEquals(vorkath.getId(), home.getBossIds().get(vorkath.getDisplayName()));
 
 		// RuneLite's records couldn't be read
@@ -113,33 +107,6 @@ public class HomeViewTest
 			home.getRecentTrips().stream().map(HomeView.TripLine::getTripId).collect(Collectors.toList()));
 		assertEquals(8, home.getTrips());
 		assertEquals(1, home.getTrackedBosses().size());
-	}
-
-	/**
-	 * This year's kills and loot take in RuneLite's records as the year's Wrapped card counts them; a trip from last
-	 * year isn't in the year, and last year's card (what January still offers to share) isn't used.
-	 */
-	@Test
-	public void thisYearTakesTheYearsWrappedCardForKillsAndLoot()
-	{
-		Trip lastYear = InsightsTest.trip("last", DEC_1 - 400 * DAY, HOUR, 10, 100_000, 200_000, null);
-		InsightsTest.death(lastYear, lastYear.getStartedAt() + 1_000, 100_000);
-		Trip thisYear = InsightsTest.trip("this", DEC_1 + DAY, HOUR, 5, 100_000, 50_000, null);
-		List<Wrapped.Source> sources = Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(lastYear, thisYear)));
-		Wrapped card = Wrapped.builder().year(true).from(LocalDate.of(2026, 1, 1)).until(LocalDate.of(2027, 1, 1))
-			.loot(500_000).recordLoot(2_000_000).recordKills(40).units(ImmutableMap.of("kills", 5)).build();
-
-		HomeView home = HomeView.of(sources, null, card, ZoneOffset.UTC, NOW);
-		assertEquals(2, home.getTrips());
-		assertEquals(new HomeView.Period(1, 5, 500_000 - 50_000, HOUR), home.getYear().getTracked());
-		assertEquals(0, home.getYear().getDeaths());
-		assertEquals(Integer.valueOf(45), home.getYear().getAllKills());
-		assertEquals(Long.valueOf(2_500_000), home.getYear().getAllLoot());
-
-		Wrapped before = card.toBuilder().from(LocalDate.of(2025, 1, 1)).until(LocalDate.of(2026, 1, 1)).build();
-		assertNull(HomeView.of(sources, null, before, ZoneOffset.UTC, NOW).getYear().getAllLoot());
-		Wrapped aMonth = card.toBuilder().year(false).from(LocalDate.of(2026, 12, 1)).build();
-		assertNull(HomeView.of(sources, null, aMonth, ZoneOffset.UTC, NOW).getYear().getAllKills());
 	}
 
 	/**
@@ -200,7 +167,6 @@ public class HomeViewTest
 		assertNull(home.getTrackedSince());
 		assertEquals(Collections.emptyList(), home.getRecentTrips());
 		assertEquals(Collections.emptyMap(), home.getTrackedBosses());
-		assertEquals(new HomeView.Period(0, 0, 0, 0), home.getYear().getTracked());
 		assertEquals(new HomeView.Period(0, 0, 0, 0), home.getWeek());
 		assertEquals(0, home.getMonth().gpPerHour());
 	}

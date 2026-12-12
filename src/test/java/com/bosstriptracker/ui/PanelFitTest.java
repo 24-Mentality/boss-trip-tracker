@@ -98,7 +98,7 @@ public class PanelFitTest
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
 			String[] allTime = {"Share PvM Wrapped cards", "Top bosses by loot", "Most killed", "Most valuable drops", "View as list",
 				"Highlights", "Drop of all-time", "Luckiest boss", "Driest boss", "Pets: 62", "Bosses"};
-			String[] recent = {"Share PvM Wrapped cards", "This week and month", "Recent trips*", "This year · 2026", "Best drops",
+			String[] recent = {"Share PvM Wrapped cards", "This week and month", "Recent trips*", "Best drops",
 				"Drop of the month", "Drop of the year"};
 			inOrder(panel, allTime);
 			// Nothing of the Recent tab until it is chosen
@@ -384,36 +384,6 @@ public class PanelFitTest
 				<= showMore.getParent().getWidth());
 			panel.onDeactivate();
 		});
-	}
-
-	/**
-	 * Every section of Home folded away: only the headings are left, each with its eye, and they still fit.
-	 */
-	@Test
-	public void homeWithEverySectionFolded() throws Exception
-	{
-		List<String> problems = new ArrayList<>();
-		SwingUtilities.invokeAndWait(() ->
-		{
-			String folded = "home.goal=closed,home.year=closed,home.periods=closed,home.loot=closed,home.killed=closed,"
-				+ "home.best=closed,home.drops=closed,home.highlights=closed,home.pets=closed,home.recent=closed,"
-				+ "home.bosses=closed";
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(folded, saved -> { }), new NoActions(), BOSS);
-			panel.onActivate();
-			panel.update(worstCaseState(PanelState.Status.IDLE, false));
-			panel.showHome();
-			check(panel, "home, folded", problems);
-			preview(panel, "build/panel-home-folded-preview.png", 1200);
-			for (String title : new String[]{"Top bosses by loot", "Most killed", "Most valuable drops", "Highlights", "Bosses"})
-			{
-				assertNotNull(title, find(panel, JLabel.class, l -> shown(l, panel) && title.equals(l.getText())));
-			}
-			// What the folded sections hold isn't shown
-			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "View as list".equals(l.getText())));
-			assertNull(find(panel, HomePanel.DropTile.class, t -> shown(t, panel)));
-			panel.onDeactivate();
-		});
-		assertTrue(String.join("\n", problems), problems.isEmpty());
 	}
 
 	/**
@@ -736,8 +706,6 @@ public class PanelFitTest
 			.lootSince(1_785_447_588_633L)
 			.week(period)
 			.month(period)
-			.year(new HomeView.Year(2026, new HomeView.Period(99_999, 999_999, -12_400_000_000L, 9_999L * 3_600_000), 99_999,
-				records ? Integer.valueOf(999_999) : null, records ? Long.valueOf(123_456_789_000L) : null))
 			.dropOfMonth(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", longest, 1_234_500_000L,
 				1_790_000_000_000L, 999_999))
 			.dropOfYear(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)",

@@ -53,24 +53,6 @@ public class HomeView
 	}
 
 	/**
-	 * This calendar year: the trips tracked in it and, when RuneLite's records could be placed in the year, the
-	 * kills and loot with those added.
-	 */
-	@Value
-	public static class Year
-	{
-		int year;
-		Period tracked;
-		int deaths;
-		/**
-		 * Tracked kills and loot with the Loot Tracker's records that fall wholly inside the year added, as the year's
-		 * Wrapped card counts them; null when there is no such card (too few trips, or the records can't be read).
-		 */
-		Integer allKills;
-		Long allLoot;
-	}
-
-	/**
 	 * A boss's tracked trips together.
 	 */
 	@Value
@@ -135,7 +117,6 @@ public class HomeView
 	 * The newest finished trips at any boss, newest first.
 	 */
 	List<TripLine> recentTrips;
-	Year year;
 	/**
 	 * Every boss with a finished tracked trip, by its display name: what the tracked trips came to.
 	 */
@@ -191,7 +172,6 @@ public class HomeView
 		long now)
 	{
 		LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
-		long yearFrom = today.withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli();
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
 
@@ -203,8 +183,6 @@ public class HomeView
 		long since = Long.MAX_VALUE;
 		long[] week = new long[4];
 		long[] month = new long[4];
-		long[] year = new long[4];
-		int yearDeaths = 0;
 		List<TripLine> recent = new ArrayList<>();
 		Map<YearMonth, Integer> tripsByMonth = new TreeMap<>(Comparator.reverseOrder());
 		Map<String, BossLine> bosses = new LinkedHashMap<>();
@@ -235,9 +213,7 @@ public class HomeView
 				deaths += trip.getDeaths().size();
 				since = Math.min(since, trip.getStartedAt());
 				tripsByMonth.merge(YearMonth.from(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), 1, Integer::sum);
-				yearDeaths += trip.getStartedAt() >= yearFrom ? trip.getDeaths().size() : 0;
-				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null,
-					trip.getStartedAt() >= yearFrom ? year : null})
+				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null})
 				{
 					if (period != null)
 					{
@@ -300,9 +276,6 @@ public class HomeView
 			.week(new Period((int) week[0], (int) week[1], week[2], week[3]))
 			.month(new Period((int) month[0], (int) month[1], month[2], month[3]))
 			.recentTrips(Collections.unmodifiableList(new ArrayList<>(recent.subList(0, Math.min(RECENT_TRIPS, recent.size())))))
-			.year(new Year(today.getYear(), new Period((int) year[0], (int) year[1], year[2], year[3]), yearDeaths,
-				inYear(yearCard, today) ? Integer.valueOf(yearCard.allKills()) : null,
-				inYear(yearCard, today) ? Long.valueOf(yearCard.allLoot()) : null))
 			.trackedBosses(Collections.unmodifiableMap(bosses))
 			.bossIds(Collections.unmodifiableMap(bossIds))
 			.allTime(records)

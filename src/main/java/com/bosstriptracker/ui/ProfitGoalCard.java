@@ -35,7 +35,6 @@ class ProfitGoalCard extends JPanel
 	private final JLabel setLink = link("Set a goal");
 	private final JPanel links = new JPanel(new BorderLayout(5, 0));
 	private boolean hasGoal;
-	private boolean folded;
 
 	ProfitGoalCard(ItemIcons icons, Runnable onSet)
 	{
@@ -85,29 +84,12 @@ class ProfitGoalCard extends JPanel
 		setGoal(null);
 	}
 
-	/**
-	 * @param eye what folds the card away, put at the end of its heading as the page's other sections have theirs
-	 */
-	void setFold(JComponent eye)
-	{
-		links.add(eye, BorderLayout.EAST);
-	}
-
-	/**
-	 * Folded away, the card is its heading alone.
-	 */
-	void setFolded(boolean open)
-	{
-		folded = !open;
-		details.setVisible(hasGoal && !folded);
-	}
-
 	void setGoal(ProfitGoalView goal)
 	{
 		hasGoal = goal != null;
 		setLink.setVisible(goal == null);
 		change.setVisible(goal != null);
-		details.setVisible(goal != null && !folded);
+		details.setVisible(goal != null);
 		icon.set(icons, goal == null || goal.getItemId() <= 0 ? ItemID.COINS : goal.getItemId(), 0,
 			goal == null || goal.getItemId() <= 0 ? COIN_PILE : 1);
 		UiFormat.setText(heading, heading(goal));
