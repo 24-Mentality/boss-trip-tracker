@@ -105,7 +105,10 @@ final class WrappedFacts
 		return rate > 0 && rate < 1 ? rate : 0;
 	}
 
-	private static boolean hasUnique(BossDefinition boss, Kill kill)
+	/**
+	 * Whether the kill's loot holds one of the boss's uniques.
+	 */
+	static boolean hasUnique(BossDefinition boss, Kill kill)
 	{
 		return kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId()));
 	}

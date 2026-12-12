@@ -372,27 +372,6 @@ public class TripTracker
 	private Valuation shownValuation;
 
 	/**
-	 * The boss's uniques by name, for picking a teammate's drop.
-	 */
-	private Map<Integer, String> uniqueNames(BossDefinition boss)
-	{
-		return uniqueNames.computeIfAbsent(boss.getId(), id ->
-		{
-			Map<Integer, String> names = new LinkedHashMap<>();
-			for (ExpectedDrop drop : boss.getDrops())
-			{
-				if (drop.getKind() == DropKind.UNIQUE)
-				{
-					names.put(drop.getItemId(), prices.name(drop.getItemId()));
-				}
-			}
-			return Collections.unmodifiableMap(names);
-		});
-	}
-
-	private final Map<String, Map<Integer, String>> uniqueNames = new HashMap<>();
-
-	/**
 	 * Makes sure a finished trip of the shown boss is among the History cards, which show the newest
 	 * {@link PanelState#HISTORY_PAGE}: an older one is shown with the trips down to it.
 	 */
@@ -2369,7 +2348,6 @@ public class TripTracker
 			.historyTotal(historyTotal)
 			.lifetime(lifetime)
 			.home(home(valuation))
-			.uniqueNames(uniqueNames(boss))
 			.goal(bossHistory == null ? null : viewBuilder.goal(bossHistory, live ? s.currentTrip : null, now, s.historyVersion))
 			.pauseText(live ? pauseText() : null)
 			.pausedInLair(live && s.inLairPause != null)

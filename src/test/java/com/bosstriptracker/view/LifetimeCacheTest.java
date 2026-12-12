@@ -118,11 +118,11 @@ public class LifetimeCacheTest
 	public void goalCountMatchesARecount()
 	{
 		history.setGoal(KillGoal.startingAt(100, 0, history.getTrips()));
-		assertEquals(builder.goal(history, open, NOW), builder.goal(history, open, NOW, version));
+		assertEquals(builder.goal(history, open, NOW, -1), builder.goal(history, open, NOW, version));
 		Kill kill = new Kill();
 		kill.setEndedAt(NOW);
 		open.getKills().add(kill);
-		assertEquals(builder.goal(history, open, NOW), builder.goal(history, open, NOW, version));
+		assertEquals(builder.goal(history, open, NOW, -1), builder.goal(history, open, NOW, version));
 	}
 
 	private void assertSame()

@@ -325,7 +325,7 @@ class HistoryKeeper
 			// Valued as the panel shows it (the Value items at setting)
 			Trip trip = shown.apply(boss, saved);
 			long net = TripMath.netProfit(trip);
-			Long averageKill = TripMath.averageKillMs(Collections.singletonList(trip));
+			Long averageKill = TripMath.averageKillMs(trip);
 			csv.append(format.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()))).append(',')
 				.append(format.format(Instant.ofEpochMilli(trip.getEndedAt()).atZone(ZoneId.systemDefault()))).append(',')
 				.append(String.format(Locale.ROOT, "%.1f", trip.getActiveMs() / 60_000.0)).append(',')

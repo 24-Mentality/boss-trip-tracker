@@ -115,7 +115,6 @@ public class ValuationsTest
 		trip.getSupplies().add(ItemEntry.charges(ItemID.SCYTHE_OF_VITUR, 37, ChargeType.SCYTHE_OF_VITUR.getChargeItemId(), 120_000, 100));
 
 		assertSame(trip, Valuations.reprice(trip, Valuation.RECORDED));
-		assertSame(Collections.singletonList(trip).get(0), Valuations.reprice(Collections.singletonList(trip), Valuation.RECORDED).get(0));
 
 		Valuation today = Valuations.today(prices);
 		Trip valued = Valuations.reprice(trip, today);

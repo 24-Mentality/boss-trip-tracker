@@ -7,6 +7,7 @@ import com.bosstriptracker.pricing.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
+import java.util.stream.*;
 import net.runelite.api.gameval.*;
 import net.runelite.client.util.*;
 
@@ -43,7 +44,6 @@ public class ViewBuilder
 	 * Bosses with a typical team size of their own ("Typical team size for past Nex kills"), by boss id.
 	 */
 	private final Map<String, Integer> bossPastTeamSizes = new HashMap<>();
-	private final Map<String, Set<Integer>> uniqueIds = new HashMap<>();
 	private long priceEpoch = -1;
 	private Valuation valuation;
 
@@ -105,14 +105,7 @@ public class ViewBuilder
 	}
 
 	/**
-	 * @param currentTrip this boss's open trip, whose running segment keeps the goal clock going; null if none
-	 */
-	public GoalView goal(BossHistory history, Trip currentTrip, long now)
-	{
-		return goal(history, currentTrip, now, -1);
-	}
-
-	/**
+	 * @param currentTrip    this boss's open trip, whose running segment keeps the goal clock going; null if none
 	 * @param historyVersion as for the cached lifetime: kills of other trips are only counted again when it changes;
 	 *                       -1 counts every time
 	 */
@@ -151,15 +144,7 @@ public class ViewBuilder
 
 	private static int killsSince(Trip trip, long startedAt)
 	{
-		int done = 0;
-		for (Kill kill : trip.getKills())
-		{
-			if (kill.getEndedAt() >= startedAt)
-			{
-				done++;
-			}
-		}
-		return done;
+		return (int) trip.getKills().stream().filter(kill -> kill.getEndedAt() >= startedAt).count();
 	}
 
 	/**
@@ -169,25 +154,6 @@ public class ViewBuilder
 	public Trip shown(BossDefinition boss, Trip saved)
 	{
 		return Valuations.reprice(saved, getValuation());
-	}
-
-	/**
-	 * The boss's uniques: what a split divides.
-	 */
-	private Set<Integer> uniques(BossDefinition boss)
-	{
-		return uniqueIds.computeIfAbsent(boss.getId(), id ->
-		{
-			Set<Integer> ids = new HashSet<>();
-			for (ExpectedDrop drop : boss.getDrops())
-			{
-				if (drop.getKind() == DropKind.UNIQUE)
-				{
-					ids.add(drop.getItemId());
-				}
-			}
-			return ids;
-		});
 	}
 
 	public TripView trip(BossDefinition boss, Trip saved)
@@ -222,8 +188,8 @@ public class ViewBuilder
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.deathAttemptEstimated(Insights.attemptEstimated(trip))
 			.netProfit(TripMath.netProfit(trip))
-			.averageKillMs(TripMath.averageKillMs(Collections.singletonList(trip)))
-			.fastestKillMs(TripMath.fastestKillMs(Collections.singletonList(trip)))
+			.averageKillMs(TripMath.averageKillMs(trip))
+			.fastestKillMs(TripMath.fastestKillMs(trip))
 			.lastKillMs(lastKillMs(trip))
 			.loot(items(boss, loot))
 			.lootCategories(lootCategories(boss, loot))
@@ -234,9 +200,9 @@ public class ViewBuilder
 	}
 
 	/**
-	 * The Loot Tracker's record as item lines at today's prices (it keeps quantities, not prices).
+	 * The Loot Tracker's record as lines at today's prices (it keeps quantities, not prices); null without one.
 	 */
-	private List<ItemView> allTimeLoot(BossDefinition boss, AllTimeCounts allTime)
+	private List<ItemEntry> allTimeLoot(AllTimeCounts allTime)
 	{
 		if (allTime == null)
 		{
@@ -244,28 +210,7 @@ public class ViewBuilder
 		}
 		List<ItemEntry> entries = new ArrayList<>();
 		allTime.getDrops().forEach((itemId, quantity) -> entries.add(new ItemEntry(itemId, quantity, lootPriceNow(itemId))));
-		return items(boss, entries);
-	}
-
-	private List<LootCategory> allTimeLootCategories(BossDefinition boss, AllTimeCounts allTime)
-	{
-		if (allTime == null)
-		{
-			return Collections.emptyList();
-		}
-		List<ItemEntry> entries = new ArrayList<>();
-		allTime.getDrops().forEach((itemId, quantity) -> entries.add(new ItemEntry(itemId, quantity, lootPriceNow(itemId))));
-		return lootCategories(boss, entries);
-	}
-
-	private long allTimeLootValue(AllTimeCounts allTime)
-	{
-		long value = 0;
-		for (Map.Entry<Integer, Integer> e : allTime.getDrops().entrySet())
-		{
-			value += e.getValue() * lootPriceNow(e.getKey());
-		}
-		return value;
+		return entries;
 	}
 
 	private static Long lastKillMs(Trip trip)
@@ -282,7 +227,7 @@ public class ViewBuilder
 	}
 
 	/**
-	 * Adds up every trip; see {@link #lifetime(BossDefinition, BossHistory, String, AllTimeCounts, boolean, long, Trip, long)}
+	 * Adds up every trip; see {@link #lifetime(BossDefinition, BossHistory, String, AllTimeCounts, long, Trip, long)}
 	 * for the cached version used on every update.
 	 *
 	 * @param variant variant chip selected, or null for All
@@ -293,19 +238,9 @@ public class ViewBuilder
 		long now)
 	{
 		List<Trip> trips = filtered(history, variant);
-		LifetimeTotals totals = new LifetimeTotals(zone);
 		List<Trip> finished = new ArrayList<>();
-		// For the drop-rate figures a split changes nothing: your share of the team's chance is already in the rates
-		// Every trip: the Lifetime tab has no tag filter; History's month chart alone follows History's tag
-		for (Trip saved : trips)
-		{
-			Trip trip = shown(boss, saved);
-			totals.add(trip, now);
-			if (!trip.isOpen())
-			{
-				finished.add(trip);
-			}
-		}
+		// Every trip: the Lifetime tab has no tag filter
+		LifetimeTotals totals = totals(boss, trips, null, now, finished);
 		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime)
 			.toBuilder()
@@ -314,7 +249,31 @@ public class ViewBuilder
 	}
 
 	/**
-	 * The same as {@link #lifetime(BossDefinition, BossHistory, String, AllTimeCounts, boolean, long)}, without adding
+	 * Adds up the trips as shown, all but one.
+	 *
+	 * @param except   a trip left out, or null
+	 * @param finished gets the finished trips added, as shown
+	 */
+	private LifetimeTotals totals(BossDefinition boss, List<Trip> trips, Trip except, long now, List<Trip> finished)
+	{
+		LifetimeTotals totals = new LifetimeTotals(zone);
+		for (Trip saved : trips)
+		{
+			if (saved != except)
+			{
+				Trip trip = shown(boss, saved);
+				totals.add(trip, now);
+				if (!trip.isOpen())
+				{
+					finished.add(trip);
+				}
+			}
+		}
+		return totals;
+	}
+
+	/**
+	 * The same as {@link #lifetime(BossDefinition, BossHistory, String, AllTimeCounts, long)}, without adding
 	 * up the history again on every update: the totals of finished trips are kept until the history changes, and the
 	 * trip in progress is added on top. Luck is worked out again only when a kill or its loot changed.
 	 *
@@ -337,22 +296,9 @@ public class ViewBuilder
 			cache.historyVersion = historyVersion;
 			cache.pastTeamSize = pastTeamSize(boss);
 			cache.openTrip = openTrip;
-			cache.closed = new LifetimeTotals(zone);
 			List<Trip> finished = new ArrayList<>();
-			for (Trip trip : filtered(history, variant))
-			{
-				if (trip != openTrip)
-				{
-					Trip valued = shown(boss, trip);
-					cache.closed.add(valued, now);
-					if (!valued.isOpen())
-					{
-						finished.add(valued);
-					}
-				}
-			}
+			cache.closed = totals(boss, filtered(history, variant), openTrip, now, finished);
 			cache.insights = Insights.of(finished);
-			cache.finished = finished;
 			cache.dryness = null;
 		}
 
@@ -410,13 +356,13 @@ public class ViewBuilder
 	private LifetimeView lifetime(BossDefinition boss, BossHistory history, LifetimeTotals totals, DrynessView dryness,
 		AllTimeCounts allTime)
 	{
-
 		List<String> choices = new ArrayList<>();
 		for (LootChoice choice : boss.getLootChoices())
 		{
 			choices.add(choice.getLabel() + " " + totals.choices.getOrDefault(choice.getKey(), 0));
 		}
 
+		List<ItemEntry> allTimeLoot = allTimeLoot(allTime);
 		return LifetimeView.builder()
 			.trips(totals.trips)
 			.trackedSince(totals.trackedSince())
@@ -440,9 +386,9 @@ public class ViewBuilder
 			.supplies(perUnit(items(boss, totals.supplyItems), totals.kills, Words.of(boss)))
 			.supplyCategories(supplyCategories(totals.supplyItems))
 			.dropped(items(boss, totals.droppedItems))
-			.allTimeLoot(allTimeLoot(boss, allTime))
-			.allTimeLootValue(allTime == null ? 0 : allTimeLootValue(allTime))
-			.allTimeLootCategories(allTimeLootCategories(boss, allTime))
+			.allTimeLoot(allTimeLoot == null ? null : items(boss, allTimeLoot))
+			.allTimeLootValue(allTimeLoot == null ? 0 : allTimeLoot.stream().mapToLong(ItemEntry::totalValue).sum())
+			.allTimeLootCategories(allTimeLoot == null ? Collections.emptyList() : lootCategories(boss, allTimeLoot))
 			.allTimeSince(allTime == null ? 0 : allTime.getFirstRecordedAt())
 			.build();
 	}
@@ -578,12 +524,10 @@ public class ViewBuilder
 			ExpectedDrop drop = uniqueDrops.get(i);
 			List<Integer> kcs = received.get(drop.getItemId());
 			uniquesReceived += kcs.size();
-			uniques.add(new DrynessView.Drop(drop.getItemId(), prices.name(drop.getItemId()),
-				averageRate(expected[i], luckKills, drop.chance(KillContext.DEFAULT)), expected[i], kcs.size(), kcs));
+			uniques.add(dropView(drop, expected[i], luckKills, kcs.size(), kcs));
 		}
-		DrynessView.Drop pet = petDrop == null ? null : new DrynessView.Drop(petDrop.getItemId(),
-			prices.name(petDrop.getItemId()), averageRate(expectedPet, luckKills, petDrop.chance(KillContext.DEFAULT)),
-			expectedPet, petsFromKills, Collections.emptyList());
+		DrynessView.Drop pet = petDrop == null ? null
+			: dropView(petDrop, expectedPet, luckKills, petsFromKills, Collections.emptyList());
 
 		Map<Integer, int[]> eggCounts = new LinkedHashMap<>();
 		for (int eggId : boss.getEggPetRates().keySet())
@@ -613,17 +557,8 @@ public class ViewBuilder
 			petsFromEggs += e.getValue()[1];
 		}
 
-		List<Integer> uniqueKcs = new ArrayList<>();
-		for (List<Integer> kcs : received.values())
-		{
-			for (Integer kc : kcs)
-			{
-				if (kc != null)
-				{
-					uniqueKcs.add(kc);
-				}
-			}
-		}
+		List<Integer> uniqueKcs = received.values().stream().flatMap(List::stream).filter(Objects::nonNull)
+			.collect(Collectors.toList());
 
 		double anyRate = averageRate(expectedAny, luckKills, boss.anyUniqueChance(KillContext.DEFAULT));
 		// Without an entered kill count, the game's own dry streak (Theatre of Blood) places your last unique
@@ -638,7 +573,7 @@ public class ViewBuilder
 		boolean oneScale = variant != null || boss.getAllTimeSources().stream().allMatch(source -> source.getVariant() == null)
 			|| boss.getAllTimeSources().size() == 1;
 		DryStreak.Result streak = DryStreak.compute(kills, boss::countsForLuck,
-			kill -> kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId())),
+			kill -> WrappedFacts.hasUnique(boss, kill),
 			lastUniqueKc, allTime == null || !oneScale ? null : allTime.getKillCount());
 		// Lost uniques are never in RuneLite's records or the Collection Log: add the tracked ones and those entered for
 		// runs before tracking
@@ -734,7 +669,7 @@ public class ViewBuilder
 				continue;
 			}
 			boolean unique = (raid.getTeamUniques() != null && !raid.getTeamUniques().isEmpty())
-				|| raid.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId()));
+				|| WrappedFacts.hasUnique(boss, raid);
 			count = unique ? 0 : count + 1;
 		}
 		return count;
@@ -825,8 +760,7 @@ public class ViewBuilder
 			int got = counts.dropped(drop.getItemId()) + unsaved.getOrDefault(drop.getItemId(), 0)
 				+ lost.getOrDefault(drop.getItemId(), 0);
 			received += got;
-			uniques.add(new DrynessView.Drop(drop.getItemId(), prices.name(drop.getItemId()),
-				averageRate(expected, kills, drop.chance(KillContext.DEFAULT)), expected, got, Collections.emptyList()));
+			uniques.add(dropView(drop, expected, kills, got, Collections.emptyList()));
 		}
 
 		ExpectedDrop petDrop = boss.getPet();
@@ -870,6 +804,18 @@ public class ViewBuilder
 			expected += chance.applyAsDouble(KillContext.of(kill));
 		}
 		return expected;
+	}
+
+	/**
+	 * A followed drop's line on the Expected / Received card.
+	 *
+	 * @param expected how many were expected over the kills
+	 */
+	private DrynessView.Drop dropView(ExpectedDrop drop, double expected, int kills, int received,
+		List<Integer> killCounts)
+	{
+		return new DrynessView.Drop(drop.getItemId(), prices.name(drop.getItemId()),
+			averageRate(expected, kills, drop.chance(KillContext.DEFAULT)), expected, received, killCounts);
 	}
 
 	/**
@@ -1018,52 +964,32 @@ public class ViewBuilder
 
 	private List<SupplyCategory> supplyCategories(ItemTotals supplies)
 	{
-		long charges = 0;
-		long runes = 0;
-		long potions = 0;
-		long food = 0;
-		long other = 0;
+		// In the order shown
+		Map<String, Long> values = new LinkedHashMap<>();
+		for (String name : Arrays.asList("Charges", "Runes", "Potions", "Food", "Other"))
+		{
+			values.put(name, 0L);
+		}
 		for (ItemTotals.Line line : supplies.lines())
 		{
 			ItemEntry entry = line.first;
-			long value = line.value;
-			if (entry.isCharges())
-			{
-				charges += value;
-			}
-			else if (runeIds.contains(entry.getItemId()))
-			{
-				runes += value;
-			}
-			else if (entry.isPerDose())
-			{
-				potions += value;
-			}
-			else if (prices.isFood(entry.getItemId()))
-			{
-				food += value;
-			}
-			else
-			{
-				other += value;
-			}
+			String name = entry.isCharges() ? "Charges"
+				: runeIds.contains(entry.getItemId()) ? "Runes"
+				: entry.isPerDose() ? "Potions"
+				: prices.isFood(entry.getItemId()) ? "Food"
+				: "Other";
+			values.merge(name, line.value, Long::sum);
 		}
 
 		List<SupplyCategory> categories = new ArrayList<>();
-		addCategory(categories, "Charges", charges);
-		addCategory(categories, "Runes", runes);
-		addCategory(categories, "Potions", potions);
-		addCategory(categories, "Food", food);
-		addCategory(categories, "Other", other);
-		return categories;
-	}
-
-	private static void addCategory(List<SupplyCategory> categories, String name, long value)
-	{
-		if (value > 0)
+		values.forEach((name, value) ->
 		{
-			categories.add(new SupplyCategory(name, value));
-		}
+			if (value > 0)
+			{
+				categories.add(new SupplyCategory(name, value));
+			}
+		});
+		return categories;
 	}
 
 	private static String chargeNote(BossDefinition boss, ItemEntry entry)
@@ -1148,7 +1074,7 @@ public class ViewBuilder
 	}
 
 	/**
-	 * What {@link #lifetime(BossDefinition, BossHistory, String, AllTimeCounts, boolean, long, Trip, long)} keeps
+	 * What {@link #lifetime(BossDefinition, BossHistory, String, AllTimeCounts, long, Trip, long)} keeps
 	 * between updates.
 	 */
 	private static final class Cache
@@ -1162,7 +1088,6 @@ public class ViewBuilder
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
 		Valuation valuation;
-		List<Trip> finished = Collections.emptyList();
 		DrynessView dryness;
 		AllTimeCounts allTime;
 		int openKills;

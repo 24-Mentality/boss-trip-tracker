@@ -1,9 +1,6 @@
 package com.bosstriptracker.pricing;
 
 import com.bosstriptracker.model.*;
-import java.util.*;
-import java.util.function.*;
-import net.runelite.api.gameval.*;
 
 /**
  * The ways a saved line can be valued other than at its recorded price.
@@ -20,20 +17,7 @@ public final class Valuations
 	 */
 	public static Valuation today(ItemInfo items)
 	{
-		return new Valuation()
-		{
-			@Override
-			public long loot(ItemEntry entry)
-			{
-				return todayValue(items, entry);
-			}
-
-			@Override
-			public long cost(ItemEntry entry)
-			{
-				return todayValue(items, entry);
-			}
-		};
+		return entry -> todayValue(items, entry);
 	}
 
 	/**
@@ -69,20 +53,6 @@ public final class Valuations
 			setValue(entry, valuation.cost(entry));
 		}
 		return copy;
-	}
-
-	public static List<Trip> reprice(List<Trip> trips, Valuation valuation)
-	{
-		if (valuation == Valuation.RECORDED)
-		{
-			return trips;
-		}
-		List<Trip> copies = new ArrayList<>(trips.size());
-		for (Trip trip : trips)
-		{
-			copies.add(reprice(trip, valuation));
-		}
-		return copies;
 	}
 
 	/**

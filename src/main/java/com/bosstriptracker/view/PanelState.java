@@ -67,23 +67,9 @@ public class PanelState
 	 */
 	GoalView goal;
 	/**
-	 * The account's profit goal; null when none is set.
-	 */
-	/**
 	 * The Home page: the account across every boss; null while no history is loaded.
 	 */
 	HomeView home;
-	/**
-	 * How items are valued when not at the recorded price, for a note under the boss dropdown; else null.
-	 */
-	/**
-	 * The shown boss's uniques, item id to name: what a teammate's drop is picked from.
-	 */
-	@Builder.Default
-	Map<Integer, String> uniqueNames = Collections.emptyMap();
-	/**
-	 * The caption for loot on a share card: it says so when loot isn't at the recorded price.
-	 */
 	/**
 	 * Why the open trip's clock is stopped, e.g. "Trip paused (idle)"; null while it runs.
 	 */

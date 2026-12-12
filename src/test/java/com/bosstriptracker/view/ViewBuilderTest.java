@@ -226,7 +226,7 @@ public class ViewBuilderTest
 	@Test
 	public void goalCountsKillsSinceItWasSet()
 	{
-		GoalView goal = builder.goal(history, null, 0);
+		GoalView goal = builder.goal(history, null, 0, -1);
 		assertEquals(150, goal.getTarget());
 		assertEquals(5, goal.getDone());
 		assertFalse(goal.isRunning());

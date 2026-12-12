@@ -801,7 +801,7 @@ public class Wrapped
 				{
 					continue;
 				}
-				if (kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId())))
+				if (WrappedFacts.hasUnique(boss, kill))
 				{
 					run = 0;
 					chance = 1;

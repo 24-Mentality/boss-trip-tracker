@@ -9,20 +9,7 @@ public interface Valuation
 	/**
 	 * The prices recorded on the lines themselves, when the loot dropped or the supply was used.
 	 */
-	Valuation RECORDED = new Valuation()
-	{
-		@Override
-		public long loot(ItemEntry entry)
-		{
-			return entry.totalValue();
-		}
-
-		@Override
-		public long cost(ItemEntry entry)
-		{
-			return entry.totalValue();
-		}
-	};
+	Valuation RECORDED = ItemEntry::totalValue;
 
 	/**
 	 * @return the value of a line of loot
@@ -30,7 +17,10 @@ public interface Valuation
 	long loot(ItemEntry entry);
 
 	/**
-	 * @return the value of a line of supplies used or left behind
+	 * @return the value of a line of supplies used or left behind; by default, as for loot
 	 */
-	long cost(ItemEntry entry);
+	default long cost(ItemEntry entry)
+	{
+		return loot(entry);
+	}
 }
