@@ -1,13 +1,7 @@
 package com.bosstriptracker;
 
-import com.bosstriptracker.pricing.PriceBasis;
-import net.runelite.client.config.Config;
-import net.runelite.client.config.ConfigGroup;
-import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.ConfigSection;
-import net.runelite.client.config.Notification;
-import net.runelite.client.config.Range;
-import net.runelite.client.config.Units;
+import com.bosstriptracker.pricing.*;
+import net.runelite.client.config.*;
 
 @ConfigGroup(BossTripTrackerConfig.GROUP)
 public interface BossTripTrackerConfig extends Config

@@ -1,8 +1,8 @@
 package com.bosstriptracker.boss;
 
-import com.google.common.collect.ImmutableSet;
-import java.util.Set;
-import net.runelite.api.gameval.NpcID;
+import com.google.common.collect.*;
+import java.util.*;
+import net.runelite.api.gameval.*;
 
 /**
  * The grave NPCs a death's items wait in, every design: "Check" on one, then Unlock, takes the fee from the bank.

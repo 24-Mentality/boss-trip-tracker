@@ -1,21 +1,10 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.DropKind;
-import com.bosstriptracker.boss.ExpectedDrop;
-import com.bosstriptracker.boss.KillContext;
-import com.bosstriptracker.boss.TripModel;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.model.Valuation;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.function.IntToLongFunction;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * What a boss pays per hour with average luck, from your own trips: your common loot per kill as it has been, the

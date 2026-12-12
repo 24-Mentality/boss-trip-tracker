@@ -1,15 +1,9 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.BossVariant;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * A trip's tags: the ones you gave it, and the ones that follow from the trip itself (its mode and team size).

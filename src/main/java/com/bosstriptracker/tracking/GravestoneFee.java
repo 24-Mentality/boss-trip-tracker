@@ -1,9 +1,7 @@
 package com.bosstriptracker.tracking;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import lombok.Value;
+import java.util.*;
+import lombok.*;
 
 /**
  * What a gravestone charges to give items back (OSRS Wiki, Gravestone): per stack by its Grand Exchange value, under

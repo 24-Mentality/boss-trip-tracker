@@ -1,45 +1,19 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.persistence.ImportSanitizer;
-import com.bosstriptracker.view.BossOption;
-import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.Splits;
-import com.bosstriptracker.view.TripView;
-import com.bosstriptracker.view.DrynessView;
-import java.awt.BorderLayout;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.awt.Rectangle;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
-import javax.swing.JTextField;
-import javax.swing.Scrollable;
-import javax.swing.SwingConstants;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.SpinnerNumberModel;
 import javax.swing.Timer;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SpriteManager;
-import net.runelite.http.api.item.ItemPrice;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.PluginPanel;
-import net.runelite.client.ui.components.materialtabs.MaterialTab;
-import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.persistence.*;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+import java.util.function.*;
+import javax.swing.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.ui.components.materialtabs.*;
+import net.runelite.http.api.item.*;
 
 /**
  * Side panel with the boss dropdown pinned at the top and the boss's Trip, History and Lifetime tabs scrolling

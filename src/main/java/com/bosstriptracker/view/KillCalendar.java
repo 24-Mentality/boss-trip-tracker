@@ -1,16 +1,10 @@
 package com.bosstriptracker.view;
 
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
-import java.time.format.TextStyle;
-import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import lombok.Value;
+import java.time.*;
+import java.time.format.*;
+import java.time.temporal.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * Tracked kills by calendar day, for the History tab's charts: a week or a month as a bar per day, a year as a bar per

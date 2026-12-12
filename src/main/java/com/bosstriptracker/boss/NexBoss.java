@@ -1,16 +1,10 @@
 package com.bosstriptracker.boss;
 
-import com.bosstriptracker.model.Kill;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.NpcID;
+import com.bosstriptracker.model.*;
+import com.google.common.collect.*;
+import java.util.*;
+import java.util.regex.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Nex, in the Ancient Prison. Rates and the drop table are from the OSRS Wiki; the area, messages, fight clock and

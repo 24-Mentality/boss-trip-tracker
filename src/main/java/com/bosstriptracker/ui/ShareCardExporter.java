@@ -1,38 +1,22 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.PanelState;
-import java.awt.Image;
-import java.awt.Toolkit;
-import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.Transferable;
-import java.awt.datatransfer.UnsupportedFlavorException;
-import java.awt.image.BufferedImage;
-import java.time.ZoneId;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.ChatMessageType;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.client.chat.ChatColorType;
-import net.runelite.client.chat.ChatMessageBuilder;
-import net.runelite.client.chat.ChatMessageManager;
-import net.runelite.client.chat.QueuedMessage;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SpriteManager;
-import net.runelite.client.ui.DrawManager;
-import net.runelite.client.util.AsyncBufferedImage;
-import net.runelite.client.util.ImageCapture;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.datatransfer.*;
+import java.awt.image.*;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import javax.swing.*;
+import lombok.extern.slf4j.*;
+import net.runelite.api.*;
+import net.runelite.client.chat.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.util.*;
 
 /**
  * Makes a share card: renders it, copies it to the clipboard and saves it with RuneLite's screenshot utility, then

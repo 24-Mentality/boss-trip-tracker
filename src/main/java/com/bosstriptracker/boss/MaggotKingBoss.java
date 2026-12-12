@@ -1,14 +1,9 @@
 package com.bosstriptracker.boss;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
-import com.bosstriptracker.model.TripMath;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.NpcID;
+import com.bosstriptracker.model.*;
+import com.google.common.collect.*;
+import java.util.*;
+import net.runelite.api.gameval.*;
 
 /**
  * The Maggot King in Vampyrium: a solo instanced boss with several kills per trip. Ids and messages are from the

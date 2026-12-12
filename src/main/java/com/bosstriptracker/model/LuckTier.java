@@ -1,7 +1,6 @@
 package com.bosstriptracker.model;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 /**
  * Luck tiers from the tail you're in: on the dry side, the chance of this many uniques or fewer; on the lucky side,

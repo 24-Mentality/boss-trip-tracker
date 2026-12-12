@@ -1,10 +1,9 @@
 package com.bosstriptracker.tracking;
 
-import com.google.common.collect.ImmutableMap;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import net.runelite.api.gameval.ItemID;
+import com.google.common.collect.*;
+import java.util.*;
+import java.util.regex.*;
+import net.runelite.api.gameval.*;
 
 /**
  * The chugging barrel (item MM_PREPOT_DEVICE): it holds up to five potions, filled at a bank, and one "Drink" takes a

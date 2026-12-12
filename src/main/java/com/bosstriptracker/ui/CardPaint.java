@@ -1,13 +1,10 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Font;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntFunction;
-import net.runelite.client.ui.ColorScheme;
+import java.awt.*;
+import java.util.*;
+import java.util.function.*;
+import net.runelite.client.ui.*;
 
 /**
  * Drawing helpers shared by the images the plugin makes (the share card, the Wrapped card).

@@ -1,12 +1,8 @@
 package com.bosstriptracker.view;
 
-import java.time.LocalDate;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import lombok.Builder;
-import lombok.Value;
+import java.time.*;
+import java.util.*;
+import lombok.*;
 
 @Value
 @Builder(toBuilder = true)

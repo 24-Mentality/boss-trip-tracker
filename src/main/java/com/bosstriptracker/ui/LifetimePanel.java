@@ -1,40 +1,16 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.view.DrynessView;
-import com.bosstriptracker.view.GreenLogView;
-import com.bosstriptracker.view.InsightsView;
-import com.bosstriptracker.view.ItemView;
-import com.bosstriptracker.view.LifetimeView;
-import com.bosstriptracker.view.LootCategory;
-import com.bosstriptracker.view.OnRateView;
-import com.bosstriptracker.view.Setups;
-import com.bosstriptracker.view.PolishView;
-import com.bosstriptracker.view.SupplyCategory;
-import com.bosstriptracker.view.Words;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.GridLayout;
-import java.awt.Insets;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
-import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+import java.util.function.*;
+import javax.swing.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
 
 /**
  * The Lifetime tab: totals, then what they're made of (all loot and supplies), then drop chances, the boss's own

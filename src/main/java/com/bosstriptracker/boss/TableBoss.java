@@ -1,11 +1,7 @@
 package com.bosstriptracker.boss;
 
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import com.bosstriptracker.model.*;
+import java.util.*;
 
 /**
  * A boss defined by a {@link BossData} entry. A boss without mechanics of its own needs nothing more; others extend

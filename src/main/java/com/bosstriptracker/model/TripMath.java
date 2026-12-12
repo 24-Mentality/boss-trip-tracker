@@ -1,6 +1,6 @@
 package com.bosstriptracker.model;
 
-import java.util.Collection;
+import java.util.*;
 
 /**
  * Totals derived from stored trips. Nothing derived is stored, so the file stays the single source of truth.

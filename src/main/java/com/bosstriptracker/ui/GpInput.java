@@ -1,9 +1,8 @@
 package com.bosstriptracker.ui;
 
-import java.math.BigDecimal;
-import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.math.*;
+import java.util.*;
+import java.util.regex.*;
 
 /**
  * GP amounts as players type them: "250m", "1.5b", "300k", "12,000,000", "12000000 gp".

@@ -1,12 +1,8 @@
 package com.bosstriptracker.ui;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Font;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import java.awt.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * A small caption above a value, sized to fit three across the sidebar.

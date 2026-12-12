@@ -1,7 +1,6 @@
 package com.bosstriptracker.view;
 
-import lombok.Value;
-import lombok.With;
+import lombok.*;
 
 @Value
 public class ItemView

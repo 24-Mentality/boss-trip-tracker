@@ -1,8 +1,6 @@
 package com.bosstriptracker.tracking;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Where one kill's loot came from, so the same items aren't counted twice:

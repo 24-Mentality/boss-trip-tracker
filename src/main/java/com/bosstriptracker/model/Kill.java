@@ -1,9 +1,7 @@
 package com.bosstriptracker.model;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import lombok.Data;
+import java.util.*;
+import lombok.*;
 
 @Data
 public class Kill

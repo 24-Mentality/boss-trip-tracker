@@ -1,15 +1,9 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.model.AllTimeCounts;
-import com.bosstriptracker.model.CollectionLogSnapshot;
-import com.bosstriptracker.model.Kill;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import net.runelite.client.util.Text;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import net.runelite.client.util.*;
 
 /**
  * A boss's lobby scoreboard (the Doom of Mokhaiotl's: your completions of each level) as all-time kills by variant.

@@ -1,8 +1,6 @@
 package com.bosstriptracker.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 /**
  * A profit target for the account: an amount of coins, or an item whose price today is the amount. Progress is the

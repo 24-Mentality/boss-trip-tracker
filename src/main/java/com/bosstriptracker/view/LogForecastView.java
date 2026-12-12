@@ -1,21 +1,10 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.DropKind;
-import com.bosstriptracker.boss.ExpectedDrop;
-import com.bosstriptracker.boss.KillContext;
-import com.bosstriptracker.model.CollectionLogSnapshot;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.function.IntFunction;
-import java.util.function.IntPredicate;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * How many more kills finishing a boss's log is likely to take: for the drops still missing, the number of kills by

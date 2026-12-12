@@ -1,7 +1,7 @@
 package com.bosstriptracker.boss;
 
-import java.util.function.ToDoubleFunction;
-import lombok.Value;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * A drop the Expected / Received card and the luck numbers follow, with the player's chance per kill.

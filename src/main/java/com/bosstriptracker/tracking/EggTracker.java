@@ -1,11 +1,9 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.BossRegistry;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.EggPop;
-import com.bosstriptracker.pricing.PriceService;
-import java.util.Map;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.pricing.*;
+import java.util.*;
 
 /**
  * Egg pops, anywhere, for bosses that drop pet eggs (the Maggot King). An egg leaving the inventory right after

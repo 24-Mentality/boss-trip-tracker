@@ -1,17 +1,11 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.model.TripEndReason;
-import com.bosstriptracker.view.Words;
-import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.TripView;
-import java.awt.BorderLayout;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import javax.swing.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
 
 class CurrentTripPanel extends JPanel
 {

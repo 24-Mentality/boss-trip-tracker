@@ -1,10 +1,6 @@
 package com.bosstriptracker.tracking;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Items dropped inside a boss's area while no trip is open, in the minute before one starts there: at the Fortis

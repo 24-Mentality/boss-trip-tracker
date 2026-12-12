@@ -1,33 +1,14 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.InsightsView;
-import com.bosstriptracker.view.LifetimeView;
-import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.Words;
-import com.bosstriptracker.view.TripTags;
-import com.bosstriptracker.view.TripView;
-import java.awt.Component;
-import java.awt.Insets;
-import java.awt.Rectangle;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.time.*;
+import java.util.*;
+import java.util.function.*;
+import javax.swing.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
 
 /**
  * The History tab: the profit per trip chart and the trip count and net for the selected chip, then one card per

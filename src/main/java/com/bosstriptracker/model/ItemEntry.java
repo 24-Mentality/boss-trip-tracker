@@ -1,8 +1,6 @@
 package com.bosstriptracker.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 /**
  * An item and quantity with the GE price recorded when it was gained or used.

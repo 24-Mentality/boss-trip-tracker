@@ -1,17 +1,14 @@
 package com.bosstriptracker.pricing;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.IntFunction;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import lombok.Value;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemEquipmentStats;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.ItemVariationMapping;
 import net.runelite.client.game.ItemStats;
-import net.runelite.http.api.item.ItemPrice;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import lombok.*;
+import net.runelite.api.gameval.*;
+import net.runelite.client.game.*;
+import net.runelite.http.api.item.*;
 
 /**
  * GE prices and potion dose handling. Item names always come from ItemManager at runtime.

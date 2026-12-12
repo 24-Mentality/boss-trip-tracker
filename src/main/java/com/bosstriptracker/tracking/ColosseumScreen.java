@@ -1,14 +1,11 @@
 package com.bosstriptracker.tracking;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.Widget;
+import java.util.*;
+import java.util.regex.*;
+import net.runelite.api.*;
+import net.runelite.api.gameval.*;
+import net.runelite.api.widgets.*;
 
 /**
  * The Fortis Colosseum's between-waves screen (interface 865), which opens before every wave, wave 1 included: what

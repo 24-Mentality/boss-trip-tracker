@@ -1,10 +1,6 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.Dimension;
-import java.awt.Insets;
-import java.awt.LayoutManager;
+import java.awt.*;
 
 /**
  * One row where each cell gets its preferred width and the space left over is shared equally, so a narrow value

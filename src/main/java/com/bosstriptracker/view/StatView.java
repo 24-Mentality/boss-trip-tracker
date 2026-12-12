@@ -1,6 +1,6 @@
 package com.bosstriptracker.view;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * A labelled value with its explanation, e.g. the boss-specific cell of the profit card.

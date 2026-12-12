@@ -1,10 +1,7 @@
 package com.bosstriptracker.model;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import lombok.Data;
+import java.util.*;
+import lombok.*;
 
 /**
  * Everything stored for one boss on one account.

@@ -1,12 +1,9 @@
 package com.bosstriptracker.persistence;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.bosstriptracker.model.AccountHistory;
-import com.bosstriptracker.model.BossHistory;
-import java.util.LinkedHashMap;
-import lombok.Value;
+import com.bosstriptracker.model.*;
+import com.google.gson.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * Turns saved history JSON (any schema version) into an {@link AccountHistory}. No IO, so it can be tested.

@@ -1,11 +1,7 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.Dimension;
-import java.awt.Insets;
-import java.awt.LayoutManager;
-import javax.swing.SwingUtilities;
+import java.awt.*;
+import javax.swing.*;
 
 /**
  * Two equal columns, like a two-column GridLayout, unless the widest cell wouldn't fit in half the width (a long

@@ -1,18 +1,10 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.BossVariant;
-import com.bosstriptracker.model.LuckTier;
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.view.DrynessView;
-import com.bosstriptracker.view.Words;
-import com.bosstriptracker.view.LifetimeView;
-import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.TripView;
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Builder;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.view.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * What goes on a share card, taken from the panel's state for the shown boss and variant.

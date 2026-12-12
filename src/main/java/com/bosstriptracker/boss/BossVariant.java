@@ -1,6 +1,6 @@
 package com.bosstriptracker.boss;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * A mode of a boss that is tracked separately in the variant chips (e.g. Theatre of Blood Hard).

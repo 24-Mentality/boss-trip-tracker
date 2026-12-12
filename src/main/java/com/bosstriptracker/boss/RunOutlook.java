@@ -1,6 +1,6 @@
 package com.bosstriptracker.boss;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * What a run at stake holds and what going on would bring, for the Trip tab's "Estimated loot" card (the Fortis

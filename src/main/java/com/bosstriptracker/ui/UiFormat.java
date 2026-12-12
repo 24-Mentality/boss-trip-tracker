@@ -1,19 +1,13 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.model.LuckTier;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Container;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-import java.util.Objects;
-import javax.swing.AbstractButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.util.QuantityFormatter;
+import com.bosstriptracker.model.*;
+import java.awt.*;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.util.*;
 
 final class UiFormat
 {

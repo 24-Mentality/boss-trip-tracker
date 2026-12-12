@@ -1,24 +1,13 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.BossRegistry;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.pricing.PriceService;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.client.game.ItemStack;
-import net.runelite.client.plugins.loottracker.LootReceived;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.pricing.*;
+import java.util.*;
+import lombok.extern.slf4j.*;
+import net.runelite.api.gameval.*;
+import net.runelite.client.game.*;
+import net.runelite.client.plugins.loottracker.*;
 
 /**
  * Drops worth what's inside them: tarnished items (Maggot King), resolved when one is polished, and opened items

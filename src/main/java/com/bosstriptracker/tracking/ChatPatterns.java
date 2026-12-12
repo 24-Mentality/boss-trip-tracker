@@ -1,9 +1,8 @@
 package com.bosstriptracker.tracking;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import lombok.Value;
-import net.runelite.client.util.Text;
+import java.util.regex.*;
+import lombok.*;
+import net.runelite.client.util.*;
 
 /**
  * Parsers for the game messages the tracker relies on. Input is the raw chat message, including color tags.

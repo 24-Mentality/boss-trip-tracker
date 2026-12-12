@@ -1,7 +1,6 @@
 package com.bosstriptracker;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 /**
  * Everything an overlay row can show. Goal stats are hidden while no goal is set (the kill goal's, and the account's

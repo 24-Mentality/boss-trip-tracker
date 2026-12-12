@@ -1,13 +1,7 @@
 package com.bosstriptracker.persistence;
 
-import com.bosstriptracker.model.AccountHistory;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.Trip;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import com.bosstriptracker.model.*;
+import java.util.*;
 
 /**
  * Adds one history's trips to another without losing any of either. No IO, so it can be tested.

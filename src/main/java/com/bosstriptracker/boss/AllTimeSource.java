@@ -1,8 +1,8 @@
 package com.bosstriptracker.boss;
 
-import com.google.common.collect.ImmutableMap;
-import java.util.Map;
-import lombok.Value;
+import com.google.common.collect.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * Where RuneLite's core plugins keep all-time records for a boss in the RS profile config.

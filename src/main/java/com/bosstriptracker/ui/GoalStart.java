@@ -1,10 +1,8 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.PanelState;
-import com.bosstriptracker.view.TripView;
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Value;
+import com.bosstriptracker.view.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * Where a kill goal's count starts, as offered in the Set goal and Reset dialogs: now, the start of the trip in

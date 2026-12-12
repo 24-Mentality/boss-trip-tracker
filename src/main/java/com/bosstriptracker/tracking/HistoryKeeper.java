@@ -1,34 +1,16 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.BossRegistry;
-import com.bosstriptracker.boss.TripStat;
-import com.bosstriptracker.model.AccountHistory;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.persistence.HistoryLayout;
-import com.bosstriptracker.persistence.HistoryStore;
-import com.google.gson.Gson;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
-import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.callback.ClientThread;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.persistence.*;
+import com.google.gson.*;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.*;
+import lombok.extern.slf4j.*;
+import net.runelite.client.callback.*;
 
 /**
  * Saving and the history's shape on disk: what changed since the last save (months of finished trips, the trip in

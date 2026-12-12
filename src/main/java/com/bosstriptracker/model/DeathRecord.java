@@ -1,6 +1,6 @@
 package com.bosstriptracker.model;
 
-import lombok.Data;
+import lombok.*;
 
 @Data
 public class DeathRecord

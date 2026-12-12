@@ -1,8 +1,7 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.Trip;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
 
 /**
  * What the boss feature trackers (eggs, polishing) need from the trip tracker. Client thread only.

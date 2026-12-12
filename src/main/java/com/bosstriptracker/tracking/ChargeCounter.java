@@ -1,19 +1,14 @@
 package com.bosstriptracker.tracking;
 
-import com.google.common.collect.ImmutableSet;
-import com.bosstriptracker.model.ChargeType;
-import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.function.IntConsumer;
-import java.util.function.IntPredicate;
-import lombok.Value;
-import net.runelite.api.HitsplatID;
-import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.SpotanimID;
+import net.runelite.api.gameval.AnimationID;
+import com.bosstriptracker.model.*;
+import com.google.common.collect.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Counts charges used from the local player's attacks, since the game does not update its charge varbits live.

@@ -1,6 +1,6 @@
 package com.bosstriptracker.tracking;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * What a run's between-units screen showed: the Fortis Colosseum's between-waves screen or the Doom of Mokhaiotl's

@@ -1,10 +1,8 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.DrynessView;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import lombok.Value;
+import com.bosstriptracker.view.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * The drop chances numbers: any unique, each unique, then the pet, from RuneLite's all-time record when there is

@@ -1,7 +1,7 @@
 package com.bosstriptracker.boss;
 
-import com.bosstriptracker.model.Kill;
-import lombok.Value;
+import com.bosstriptracker.model.*;
+import lombok.*;
 
 /**
  * What a drop chance can depend on: the boss variant (e.g. ToB Hard), the party size and your share of the team's

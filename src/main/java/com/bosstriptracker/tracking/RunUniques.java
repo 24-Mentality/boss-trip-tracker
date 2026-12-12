@@ -1,11 +1,8 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.model.Kill;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.IntPredicate;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import java.util.function.*;
 
 /**
  * Uniques a run's reward screen shows before they're claimed (the Fortis Colosseum's between-waves screen, the Doom of

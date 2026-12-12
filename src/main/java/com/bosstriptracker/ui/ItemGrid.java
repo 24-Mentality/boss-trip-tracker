@@ -1,21 +1,14 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.ItemView;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import javax.swing.border.Border;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.util.AsyncBufferedImage;
-import net.runelite.client.util.QuantityFormatter;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.util.*;
+import javax.swing.*;
+import javax.swing.border.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.util.*;
 
 /**
  * Item icons in rows of five with quantity and value tooltips, like the core Loot Tracker.

@@ -1,16 +1,8 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import com.bosstriptracker.model.*;
+import java.time.*;
+import java.util.*;
 
 /**
  * Running totals over trips for the Lifetime tab. The totals of finished trips are kept and the trip in progress is

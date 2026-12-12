@@ -1,9 +1,8 @@
 package com.bosstriptracker.tracking;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.function.Predicate;
-import lombok.AllArgsConstructor;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * Menu clicks from the last few ticks, to explain the container changes and ground spawns they cause.

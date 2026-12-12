@@ -1,15 +1,9 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeSet;
-import java.util.function.IntFunction;
-import java.util.function.IntUnaryOperator;
-import lombok.Value;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * A trip's setup, worked out from the weapons its hits landed with (recorded since schema 8), and how the setups

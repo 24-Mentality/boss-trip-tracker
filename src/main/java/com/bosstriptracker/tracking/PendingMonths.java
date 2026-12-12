@@ -1,8 +1,6 @@
 package com.bosstriptracker.tracking;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 
 /**
  * The months of finished trips that still have to be written, and whether a write has failed since everything was
