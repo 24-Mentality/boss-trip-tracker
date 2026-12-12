@@ -13,19 +13,15 @@ final class PendingMonths
 	/**
 	 * What one save writes.
 	 */
-	@AllArgsConstructor(access = AccessLevel.PRIVATE)
+	@AllArgsConstructor
 	static final class Batch
 	{
 		private final long number;
-		private final Set<String> months;
-
 		/**
 		 * The months to write, as "boss/2026-09".
 		 */
-		Set<String> getMonths()
-		{
-			return months;
-		}
+		@Getter
+		private final Set<String> months;
 	}
 
 	private final Set<String> waiting = new HashSet<>();
@@ -35,6 +31,10 @@ final class PendingMonths
 	 * hold the months that failure put back.
 	 */
 	private long cleanFrom;
+	/**
+	 * Whether a save has failed and its months haven't been written since.
+	 */
+	@Getter
 	private boolean unsaved;
 
 	void add(String bossId, String month)
@@ -71,14 +71,6 @@ final class PendingMonths
 		waiting.addAll(batch.months);
 		unsaved = true;
 		cleanFrom = saves + 1;
-	}
-
-	/**
-	 * @return whether a save has failed and its months haven't been written since
-	 */
-	boolean isUnsaved()
-	{
-		return unsaved;
 	}
 
 	/**

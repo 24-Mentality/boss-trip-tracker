@@ -10,7 +10,7 @@ import java.util.*;
  * Egg pops, anywhere, for bosses that drop pet eggs (the Maggot King). An egg leaving the inventory right after
  * its Pop option is a pop; a pet message shortly after belongs to that egg. Client thread only.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class EggTracker
 {
 	/**
@@ -23,7 +23,6 @@ class EggTracker
 	private final TrackerHost host;
 
 	private EggPop lastEggPop;
-	private BossDefinition lastEggBoss;
 	private int lastEggPopTick = -100;
 	private int lastEggClickTick = -100;
 	private int unclaimedPetMessageTick = -100;
@@ -34,7 +33,6 @@ class EggTracker
 	void reset()
 	{
 		lastEggPop = null;
-		lastEggBoss = null;
 		lastEggPopTick = -100;
 		lastEggClickTick = -100;
 		unclaimedPetMessageTick = -100;
@@ -63,7 +61,7 @@ class EggTracker
 	{
 		if (lastEggPop != null && tick - lastEggPopTick <= EGG_WINDOW_TICKS)
 		{
-			eggPet(lastEggBoss, lastEggPop);
+			eggPet(lastEggPop);
 		}
 		else
 		{
@@ -100,19 +98,18 @@ class EggTracker
 				EggPop pop = new EggPop(eggId, now, false);
 				history.getEggPops().add(pop);
 				lastEggPop = pop;
-				lastEggBoss = boss;
 				lastEggPopTick = tick;
 			}
 			if (tick - unclaimedPetMessageTick <= EGG_WINDOW_TICKS)
 			{
 				unclaimedPetMessageTick = -100;
-				eggPet(boss, lastEggPop);
+				eggPet(lastEggPop);
 			}
 			host.historyChanged();
 		}
 	}
 
-	private void eggPet(BossDefinition boss, EggPop pop)
+	private void eggPet(EggPop pop)
 	{
 		if (pop.isPet())
 		{

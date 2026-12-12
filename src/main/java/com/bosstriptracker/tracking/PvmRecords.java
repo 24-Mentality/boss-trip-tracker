@@ -16,7 +16,7 @@ import net.runelite.client.hiscore.*;
  * records. Read only; records of players and pickpockets are never looked at.
  */
 @Slf4j
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@AllArgsConstructor
 class PvmRecords
 {
 	private static final String PERSONAL_BEST_GROUP = "personalbest";

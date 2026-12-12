@@ -92,32 +92,15 @@ class FreeSupplies
 		paid.clear();
 	}
 
-	@AllArgsConstructor(access = AccessLevel.PACKAGE)
-	private static final class Key
+	@Value
+	private static class Key
 	{
-		final int itemId;
-		final boolean perDose;
+		int itemId;
+		boolean perDose;
 
 		static Key of(ItemEntry entry)
 		{
 			return new Key(entry.getItemId(), entry.isPerDose());
-		}
-
-		@Override
-		public boolean equals(Object o)
-		{
-			if (!(o instanceof Key))
-			{
-				return false;
-			}
-			Key other = (Key) o;
-			return itemId == other.itemId && perDose == other.perDose;
-		}
-
-		@Override
-		public int hashCode()
-		{
-			return Objects.hash(itemId, perDose);
 		}
 	}
 }

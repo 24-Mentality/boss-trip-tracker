@@ -13,7 +13,7 @@ import net.runelite.client.config.*;
  * the kill count saved by Chat Commands and the loot saved by the Loot Tracker.
  */
 @Slf4j
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class AllTimeRecords
 {
 	static final String LOOT_TRACKER_GROUP = "loottracker";

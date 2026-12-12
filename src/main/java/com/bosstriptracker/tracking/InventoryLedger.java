@@ -13,7 +13,7 @@ import net.runelite.api.gameval.*;
  * out to zero, and ammo fired from the quiver is counted.
  * Must be used on the client thread.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class InventoryLedger
 {
 	private static final List<int[]> RUNE_POUCH_SLOTS = ImmutableList.of(

@@ -29,7 +29,7 @@ import net.runelite.api.gameval.*;
  * switches in the same tick can arrive after the attack. Validated against the game's Check messages.
  * Contains no client calls, so it can be tested by replaying a diagnostic log.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class ChargeCounter
 {
 	static final Set<Integer> FIRE_CAST_SPOTANIMS = ImmutableSet.of(
@@ -117,6 +117,7 @@ class ChargeCounter
 	}
 
 	@Value
+	@AllArgsConstructor
 	static class Gear
 	{
 		static final Gear NONE = new Gear(-1, -1, -1, -1);
@@ -129,14 +130,6 @@ class ChargeCounter
 		Gear(int weapon, int shield, int amulet)
 		{
 			this(weapon, shield, amulet, -1);
-		}
-
-		Gear(int weapon, int shield, int amulet, int cape)
-		{
-			this.weapon = weapon;
-			this.shield = shield;
-			this.amulet = amulet;
-			this.cape = cape;
 		}
 	}
 

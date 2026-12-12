@@ -116,6 +116,35 @@ class TripSession
 	}
 
 	/**
+	 * Clears a death: you're alive, and no death ends the trip.
+	 *
+	 * @param ignoreDeltasUntil container changes up to this tick are still the death's, not use; -1 for none
+	 */
+	void alive(int ignoreDeltasUntil)
+	{
+		dead = false;
+		deathTick = -1;
+		deathEndsTripAt = null;
+		ignoreDeltasUntilTick = ignoreDeltasUntil;
+	}
+
+	/**
+	 * Whether a trip is open and you're in its boss's area.
+	 */
+	boolean tripInArea()
+	{
+		return inArea && currentTrip != null;
+	}
+
+	/**
+	 * @return this boss's saved data, or null when no history is loaded or the boss has none
+	 */
+	BossHistory bossHistory(BossDefinition boss)
+	{
+		return history == null ? null : history.getBosses().get(boss.getId());
+	}
+
+	/**
 	 * @return this boss's saved data, or null when no history is loaded or it is read-only
 	 */
 	BossHistory writableHistory(BossDefinition boss)

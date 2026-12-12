@@ -12,7 +12,7 @@ import net.runelite.api.gameval.*;
  * Turns one tick's change to everything the player carries into supply lines: what was used up, dropped, converted
  * into something else or obtained. Holds no trip state, so it can be tested by replaying diagnostic logs.
  */
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@AllArgsConstructor
 class SupplyAccounting
 {
 	/**
@@ -21,8 +21,6 @@ class SupplyAccounting
 	static final long JUNK_PRICE = 100;
 
 	static final String OPTION_DROP = "Drop";
-	static final String OPTION_POLISH = PolishTracker.OPTION_POLISH;
-	static final String OPTION_OPEN = PolishTracker.OPTION_OPEN;
 	static final String OPTION_CAST = "Cast";
 	static final String OPTION_EAT = "Eat";
 	static final String OPTION_DRINK = "Drink";
@@ -177,7 +175,7 @@ class SupplyAccounting
 			{
 				continue;
 			}
-			if (OPTION_POLISH.equals(click.option) || OPTION_OPEN.equals(click.option) || OPTION_CAST.equals(click.option))
+			if (PolishTracker.OPTION_POLISH.equals(click.option) || PolishTracker.OPTION_OPEN.equals(click.option) || OPTION_CAST.equals(click.option))
 			{
 				change.removed.remove(click.itemId);
 			}
@@ -481,8 +479,8 @@ class SupplyAccounting
 	 */
 	Map<Integer, Long> carried(Map<Integer, Long> everything)
 	{
-		Map<Integer, Long> carried = new java.util.LinkedHashMap<>();
-		for (Map.Entry<Integer, Long> e : new java.util.TreeMap<>(everything).entrySet())
+		Map<Integer, Long> carried = new LinkedHashMap<>();
+		for (Map.Entry<Integer, Long> e : new TreeMap<>(everything).entrySet())
 		{
 			int itemId = e.getKey();
 			if (itemId <= 0 || e.getValue() <= 0)

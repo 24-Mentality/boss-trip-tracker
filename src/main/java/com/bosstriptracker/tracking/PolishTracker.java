@@ -16,7 +16,7 @@ import net.runelite.client.plugins.loottracker.*;
  * happens. Client thread only.
  */
 @Slf4j
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class PolishTracker
 {
 	static final String OPTION_POLISH = "Polish";
@@ -246,7 +246,7 @@ class PolishTracker
 			&& prices.doseInfo(itemId) == null;
 	}
 
-	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	@RequiredArgsConstructor
 	private static class PendingPolish
 	{
 		final int tarnishedId;

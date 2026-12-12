@@ -15,10 +15,9 @@ import net.runelite.client.plugins.loottracker.*;
  * purples (the item only, never who got it), the reward claimed in the raid or later from the chest outside, the pet,
  * and what was obtained inside (free). Client thread.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class RaidSession
 {
-	private static final int CLICK_MATCH_TICKS = RecentClicks.MATCH_TICKS;
 
 	/**
 	 * What a raid needs from the rest of the tracker.
@@ -123,7 +122,7 @@ class RaidSession
 	 */
 	void entered(int tick)
 	{
-		raid.start(tick - enteredRaidModeTick <= CLICK_MATCH_TICKS ? enteredRaidMode : null);
+		raid.start(tick - enteredRaidModeTick <= RecentClicks.MATCH_TICKS ? enteredRaidMode : null);
 		enteredRaidMode = null;
 		freeSupplies.clear();
 		// A new raid: an earlier one's reward can't be claimed any more
@@ -198,7 +197,7 @@ class RaidSession
 	 */
 	void friendsChat(String text)
 	{
-		if (s.inArea && s.currentTrip != null && isRaid(s.tripBoss))
+		if (s.tripInArea() && isRaid(s.tripBoss))
 		{
 			String uniqueName = s.tripBoss.teamUniqueName(text);
 			if (uniqueName != null)
@@ -240,14 +239,14 @@ class RaidSession
 		String mode = boss.raidMode(text);
 		if (mode != null)
 		{
-			raid.modeSeen(mode);
+			raid.setMode(mode);
 		}
 		// The Fractured Archive's challenge messages carry the raid's running total, so a completed raid has a time
 		// even if the total-time message is missed
 		Long raidTime = boss.raidTimeMs(text);
 		if (raidTime != null)
 		{
-			raid.raidTime(raidTime);
+			raid.setRaidTimeMs(raidTime);
 		}
 		if (boss.isRaidRoomComplete(text))
 		{
@@ -265,13 +264,13 @@ class RaidSession
 		}
 		if (boss.isRaidFailed(text))
 		{
-			raid.wiped();
+			raid.setWiped(true);
 			host.wiped(now);
 			return true;
 		}
 		if (boss.isRaidAbandoned(text))
 		{
-			raid.abandoned();
+			raid.setAbandoned(true);
 			return true;
 		}
 		RaidCompletion completion = boss.raidCompletion(text);
@@ -291,8 +290,7 @@ class RaidSession
 				{
 					recorded.setVariant(completion.getVariant());
 				}
-				s.viewDirty = true;
-				keeper.requestSave();
+				keeper.viewChanged();
 			}
 			return true;
 		}
@@ -311,8 +309,7 @@ class RaidSession
 			{
 				bossHistory.setGameDryStreak(dryStreak);
 				bossHistory.setGameDryStreakKc(killCount);
-				s.historyChanged();
-				keeper.requestSave();
+				keeper.historyChanged();
 			}
 			return true;
 		}
@@ -324,8 +321,7 @@ class RaidSession
 			{
 				bossHistory.setGameTeamDryStreak(teamDryStreak);
 				bossHistory.setGameTeamDryStreakAt(host.lootKill().getEndedAt());
-				s.historyChanged();
-				keeper.requestSave();
+				keeper.historyChanged();
 			}
 			return true;
 		}
@@ -340,10 +336,10 @@ class RaidSession
 		host.recordKill(killCount, variant, tick, now);
 		Kill kill = host.lootKill();
 		completed(kill);
-		raid.completed();
+		raid.setCompleted(true);
 		if (pet.takeWaiting())
 		{
-			markPet(kill, s.tripBoss);
+			LootRecorder.markPet(kill, s.tripBoss);
 		}
 	}
 
@@ -388,14 +384,13 @@ class RaidSession
 	 */
 	boolean petMessage(int tick)
 	{
-		if (s.inArea && s.currentTrip != null && isRaid(s.tripBoss))
+		if (s.tripInArea() && isRaid(s.tripBoss))
 		{
 			Kill kill = raid.isCompleted() ? host.lootKill() : null;
 			if (pet.inRaid(kill != null))
 			{
-				markPet(kill, s.tripBoss);
-				s.viewDirty = true;
-				keeper.requestSave();
+				LootRecorder.markPet(kill, s.tripBoss);
+				keeper.viewChanged();
 			}
 			return true;
 		}
@@ -406,21 +401,10 @@ class RaidSession
 		Kill kill = leftRaidKill(false, 0);
 		if (kill != null)
 		{
-			markPet(kill, leftRaidBoss);
-			s.historyChanged();
-			keeper.requestSave();
+			LootRecorder.markPet(kill, leftRaidBoss);
+			keeper.historyChanged();
 		}
 		return true;
-	}
-
-	private void markPet(Kill kill, BossDefinition boss)
-	{
-		kill.setPet(true);
-		ExpectedDrop petDrop = boss.getPet();
-		if (petDrop != null && kill.getLoot().stream().noneMatch(e -> e.getItemId() == petDrop.getItemId()))
-		{
-			kill.getLoot().add(new ItemEntry(petDrop.getItemId(), 1, 0));
-		}
 	}
 
 	/**
@@ -436,8 +420,7 @@ class RaidSession
 		if (raid.isCompleted() && host.lootKill() != null)
 		{
 			teamDrop(host.lootKill(), itemId);
-			s.viewDirty = true;
-			keeper.requestSave();
+			keeper.viewChanged();
 		}
 		else
 		{
@@ -517,10 +500,9 @@ class RaidSession
 		}
 		if (petListed || petBefore)
 		{
-			markPet(kill, boss);
+			LootRecorder.markPet(kill, boss);
 		}
-		s.historyChanged();
-		keeper.requestSave();
+		keeper.historyChanged();
 		return true;
 	}
 
