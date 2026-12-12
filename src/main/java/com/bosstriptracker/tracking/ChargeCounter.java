@@ -29,7 +29,7 @@ import net.runelite.api.gameval.*;
  * switches in the same tick can arrive after the attack. Validated against the game's Check messages.
  * Contains no client calls, so it can be tested by replaying a diagnostic log.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class ChargeCounter
 {
 	static final Set<Integer> FIRE_CAST_SPOTANIMS = ImmutableSet.of(
@@ -125,19 +125,6 @@ class ChargeCounter
 		int shield;
 		int amulet;
 		int cape;
-
-		Gear(int weapon, int shield, int amulet)
-		{
-			this(weapon, shield, amulet, -1);
-		}
-
-		Gear(int weapon, int shield, int amulet, int cape)
-		{
-			this.weapon = weapon;
-			this.shield = shield;
-			this.amulet = amulet;
-			this.cape = cape;
-		}
 	}
 
 	private static class TickEvents
@@ -267,13 +254,7 @@ class ChargeCounter
 
 	/**
 	 * Evaluates every tick up to and including {@code lastCompleteTick}.
-	 */
-	void process(int lastCompleteTick, Listener listener)
-	{
-		process(lastCompleteTick, listener, null);
-	}
-
-	/**
+	 *
 	 * @param weaponHit gets a weapon's item id (as worn) once for each tick in which the player's hits landed with
 	 *                  it: the weapon worn at their last animation before that tick, else the one worn in it. A
 	 *                  thrall's hits look like the player's own and count for the weapon in use. May be null.

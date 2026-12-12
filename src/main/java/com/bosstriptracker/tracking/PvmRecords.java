@@ -16,7 +16,7 @@ import net.runelite.client.hiscore.*;
  * records. Read only; records of players and pickpockets are never looked at.
  */
 @Slf4j
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@AllArgsConstructor
 class PvmRecords
 {
 	private static final String PERSONAL_BEST_GROUP = "personalbest";
@@ -115,17 +115,9 @@ class PvmRecords
 			{
 				continue;
 			}
-			Map<Integer, Integer> drops = new HashMap<>();
-			if (saved.drops != null)
-			{
-				for (int i = 0; i + 1 < saved.drops.length; i += 2)
-				{
-					// A noted drop is the item itself
-					drops.merge(prices.canonicalize(saved.drops[i]), saved.drops[i + 1], Integer::sum);
-				}
-			}
+			// A noted drop is the item itself
 			out.records.add(new AllTimePvm.Record(event, key.substring((event ? EVENT_PREFIX : NPC_PREFIX).length()), saved.kills,
-				saved.first, saved.last, drops));
+				saved.first, saved.last, saved.dropMap(prices::canonicalize)));
 		}
 
 		for (HiscoreSkill skill : HiscoreSkill.values())

@@ -40,9 +40,10 @@ public class YamaBossTest
 		ChatPatterns.KillCount kc = ChatPatterns.killCount("Your Yama success count is: <col=ff0000>177</col>.");
 		assertEquals("Yama", kc.getName());
 		assertEquals(177, kc.getCount());
-		assertEquals(Integer.valueOf(1_234), ChatPatterns.killCount("Your Yama success count is: 1,234.", "Yama"));
+		assertEquals(new ChatPatterns.KillCount("Yama", 1_234), ChatPatterns.killCount("Your Yama success count is: 1,234."));
 		// Everyone else's still reads
-		assertEquals(Integer.valueOf(4_342), ChatPatterns.killCount("Your Vorkath kill count is: <col=ff0000>4,342</col>.", "Vorkath"));
+		assertEquals(new ChatPatterns.KillCount("Vorkath", 4_342),
+			ChatPatterns.killCount("Your Vorkath kill count is: <col=ff0000>4,342</col>."));
 		assertNull(ChatPatterns.killCount("Your Yama failure count is: 3."));
 	}
 

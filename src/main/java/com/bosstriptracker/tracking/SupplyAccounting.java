@@ -6,13 +6,14 @@ import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
 import com.google.common.collect.*;
 import java.util.*;
+import java.util.stream.*;
 import net.runelite.api.gameval.*;
 
 /**
  * Turns one tick's change to everything the player carries into supply lines: what was used up, dropped, converted
  * into something else or obtained. Holds no trip state, so it can be tested by replaying diagnostic logs.
  */
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@AllArgsConstructor
 class SupplyAccounting
 {
 	/**
@@ -21,8 +22,6 @@ class SupplyAccounting
 	static final long JUNK_PRICE = 100;
 
 	static final String OPTION_DROP = "Drop";
-	static final String OPTION_POLISH = PolishTracker.OPTION_POLISH;
-	static final String OPTION_OPEN = PolishTracker.OPTION_OPEN;
 	static final String OPTION_CAST = "Cast";
 	static final String OPTION_EAT = "Eat";
 	static final String OPTION_DRINK = "Drink";
@@ -177,7 +176,7 @@ class SupplyAccounting
 			{
 				continue;
 			}
-			if (OPTION_POLISH.equals(click.option) || OPTION_OPEN.equals(click.option) || OPTION_CAST.equals(click.option))
+			if (PolishTracker.OPTION_POLISH.equals(click.option) || PolishTracker.OPTION_OPEN.equals(click.option) || OPTION_CAST.equals(click.option))
 			{
 				change.removed.remove(click.itemId);
 			}
@@ -350,22 +349,9 @@ class SupplyAccounting
 	 */
 	static boolean sharesWord(String a, String b)
 	{
-		Set<String> words = new HashSet<>();
-		for (String word : a.toLowerCase(Locale.ROOT).split("[^a-z]+"))
-		{
-			if (word.length() >= 3)
-			{
-				words.add(word);
-			}
-		}
-		for (String word : b.toLowerCase(Locale.ROOT).split("[^a-z]+"))
-		{
-			if (words.contains(word))
-			{
-				return true;
-			}
-		}
-		return false;
+		Set<String> words = Arrays.stream(a.toLowerCase(Locale.ROOT).split("[^a-z]+")).filter(word -> word.length() >= 3)
+			.collect(Collectors.toSet());
+		return Arrays.stream(b.toLowerCase(Locale.ROOT).split("[^a-z]+")).anyMatch(words::contains);
 	}
 
 	/**
@@ -481,8 +467,8 @@ class SupplyAccounting
 	 */
 	Map<Integer, Long> carried(Map<Integer, Long> everything)
 	{
-		Map<Integer, Long> carried = new java.util.LinkedHashMap<>();
-		for (Map.Entry<Integer, Long> e : new java.util.TreeMap<>(everything).entrySet())
+		Map<Integer, Long> carried = new LinkedHashMap<>();
+		for (Map.Entry<Integer, Long> e : new TreeMap<>(everything).entrySet())
 		{
 			int itemId = e.getKey();
 			if (itemId <= 0 || e.getValue() <= 0)

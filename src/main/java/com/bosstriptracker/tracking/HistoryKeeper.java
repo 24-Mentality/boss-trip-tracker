@@ -20,7 +20,7 @@ import net.runelite.client.callback.*;
  * couldn't be written is tried again, with the same months, until it is. Client thread.
  */
 @Slf4j
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class HistoryKeeper
 {
 	private static final long SAVE_DELAY_MS = 1_000;
@@ -53,6 +53,24 @@ class HistoryKeeper
 	void requestSave()
 	{
 		scheduleSave(SAVE_DELAY_MS);
+	}
+
+	/**
+	 * Something shown changed: the views are worked out again, and a save is requested.
+	 */
+	void viewChanged()
+	{
+		s.viewDirty = true;
+		requestSave();
+	}
+
+	/**
+	 * The saved history changed: the views and cached totals are worked out again, and a save is requested.
+	 */
+	void historyChanged()
+	{
+		s.historyChanged();
+		requestSave();
 	}
 
 	private void scheduleSave(long delayMs)
@@ -150,11 +168,6 @@ class HistoryKeeper
 			saveFuture.cancel(false);
 			saveFuture = null;
 		}
-		if (s.history == null || s.readOnly)
-		{
-			written.run();
-			return;
-		}
 		saveNow(written);
 	}
 
@@ -219,18 +232,6 @@ class HistoryKeeper
 		});
 	}
 
-	String bossIdOf(BossHistory boss)
-	{
-		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet())
-		{
-			if (e.getValue() == boss)
-			{
-				return e.getKey();
-			}
-		}
-		return null;
-	}
-
 	/**
 	 * The trip to change. The trip in progress is changed as it is; a finished trip is replaced in the history by a
 	 * copy, which is changed instead (the saver may be writing the original from another thread), and its month is
@@ -278,17 +279,10 @@ class HistoryKeeper
 	}
 
 	/**
+	 * @param shown a saved trip as the panel shows it: at the prices chosen, with its split
 	 * @return the shown boss's completed trips as CSV (oldest first), or null if no history is loaded. Client thread.
 	 */
-	public Supplier<String> exportCsv()
-	{
-		return exportCsv((boss, trip) -> trip);
-	}
-
-	/**
-	 * @param shown a saved trip as the panel shows it: at the prices chosen, with its split
-	 */
-	public Supplier<String> exportCsv(BinaryOperatorOfTrip shown)
+	public Supplier<String> exportCsv(BiFunction<BossDefinition, Trip, Trip> shown)
 	{
 		if (s.history == null)
 		{
@@ -298,15 +292,7 @@ class HistoryKeeper
 		return () -> csv;
 	}
 
-	/**
-	 * Gives the trip to put in an export for a saved one.
-	 */
-	public interface BinaryOperatorOfTrip
-	{
-		Trip apply(BossDefinition boss, Trip saved);
-	}
-
-	private String csv(BinaryOperatorOfTrip shown)
+	private String csv(BiFunction<BossDefinition, Trip, Trip> shown)
 	{
 		BossDefinition boss = s.selectedBoss;
 		StringBuilder csv = new StringBuilder("start,end,active_minutes,end_reason,kills,");

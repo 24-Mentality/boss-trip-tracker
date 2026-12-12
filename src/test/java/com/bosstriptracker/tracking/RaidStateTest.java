@@ -25,7 +25,7 @@ public class RaidStateTest
 		// The same death, reported again by the message
 		assertFalse(raid.died(920));
 		raid.roomCleared();
-		raid.completed();
+		raid.setCompleted(true);
 
 		assertEquals(Integer.valueOf(4), raid.getTeamSize());
 		assertEquals(TripEndReason.COMPLETED, raid.endReason());
@@ -66,14 +66,14 @@ public class RaidStateTest
 		assertTrue(raid.died(28_772));
 		raid.roomCleared();
 		assertNull(raid.endReason());
-		raid.wiped();
+		raid.setWiped(true);
 		assertEquals(TripEndReason.WIPED, raid.endReason());
 		assertTrue(raid.isWiped());
 
 		// Abandoning after a death in the room isn't a wipe: you walked out (2026-12-11, the abandon was saved as a teleport)
 		raid.start(null);
 		assertTrue(raid.died(100));
-		raid.abandoned();
+		raid.setAbandoned(true);
 		assertEquals(TripEndReason.WALKED_OUT, raid.endReason());
 		assertTrue(raid.isAbandoned());
 
@@ -99,15 +99,15 @@ public class RaidStateTest
 		assertTrue(raid.rewardCompletes());
 
 		// Already recorded from its message: the reward is just its loot
-		raid.completed();
+		raid.setCompleted(true);
 		assertFalse(raid.rewardCompletes());
 
 		raid.start(null);
-		raid.wiped();
+		raid.setWiped(true);
 		assertFalse(raid.rewardCompletes());
 
 		raid.start(null);
-		raid.abandoned();
+		raid.setAbandoned(true);
 		assertFalse(raid.rewardCompletes());
 	}
 }

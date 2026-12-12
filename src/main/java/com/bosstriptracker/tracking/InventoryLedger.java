@@ -13,7 +13,7 @@ import net.runelite.api.gameval.*;
  * out to zero, and ammo fired from the quiver is counted.
  * Must be used on the client thread.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class InventoryLedger
 {
 	private static final List<int[]> RUNE_POUCH_SLOTS = ImmutableList.of(
@@ -73,7 +73,7 @@ class InventoryLedger
 		}
 		dirty = false;
 
-		Map<Integer, Long> current = snapshot();
+		Map<Integer, Long> current = current();
 		Map<Integer, Long> before = previous;
 		previous = current;
 		if (before == null)
@@ -104,11 +104,6 @@ class InventoryLedger
 	 * @return everything carried right now, by item id
 	 */
 	Map<Integer, Long> current()
-	{
-		return snapshot();
-	}
-
-	private Map<Integer, Long> snapshot()
 	{
 		Map<Integer, Long> counts = new HashMap<>();
 		addContainer(counts, client.getItemContainer(InventoryID.INV));

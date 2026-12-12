@@ -39,14 +39,8 @@ class RecentClicks
 	 */
 	boolean has(int itemId, int tick, Predicate<String> option)
 	{
-		for (Click click : clicks)
-		{
-			if (tick - click.tick <= MATCH_TICKS && (itemId < 0 || click.itemId == itemId) && option.test(click.option))
-			{
-				return true;
-			}
-		}
-		return false;
+		return clicks.stream().anyMatch(click -> tick - click.tick <= MATCH_TICKS && (itemId < 0 || click.itemId == itemId)
+			&& option.test(click.option));
 	}
 
 	/**
@@ -55,15 +49,8 @@ class RecentClicks
 	 */
 	boolean hasWithin(String option, int itemId, int tick, int ticks)
 	{
-		for (Click click : clicks)
-		{
-			if (tick - click.tick <= Math.min(ticks, MATCH_TICKS) && tick >= click.tick && click.itemId == itemId
-				&& option.equals(click.option))
-			{
-				return true;
-			}
-		}
-		return false;
+		return clicks.stream().anyMatch(click -> tick - click.tick <= Math.min(ticks, MATCH_TICKS) && tick >= click.tick
+			&& click.itemId == itemId && option.equals(click.option));
 	}
 
 	void prune(int tick)

@@ -17,14 +17,11 @@ import net.runelite.api.*;
  * Client thread.
  */
 @Slf4j
+@RequiredArgsConstructor
 class SupplyRecorder
 {
-	private static final int CLICK_MATCH_TICKS = RecentClicks.MATCH_TICKS;
 	private static final long PRE_ENTRY_WINDOW_MS = 60_000;
-	private static final long JUNK_PRICE = SupplyAccounting.JUNK_PRICE;
 	private static final Set<String> CONSUME_OPTIONS = ImmutableSet.of("Eat", "Drink", "Cast");
-	private static final String OPTION_POLISH = SupplyAccounting.OPTION_POLISH;
-	private static final String OPTION_OPEN = SupplyAccounting.OPTION_OPEN;
 
 	@AllArgsConstructor
 	private static class PreEntryUse
@@ -48,7 +45,6 @@ class SupplyRecorder
 	 */
 	private final ObjIntConsumer<Map<Integer, Long>> gravePayments;
 	private final SupplyAccounting accounting;
-;
 	private final Map<Integer, Long> pendingDrops = new HashMap<>();
 	/**
 	 * Dropped in the area before a run there opened; the run that starts within the minute takes them on.
@@ -68,24 +64,6 @@ class SupplyRecorder
 	 * Lines saved at 0 gp have been repriced since the price list last loaded.
 	 */
 	private boolean zeroPricesChecked;
-
-	SupplyRecorder(TripSession s, HistoryKeeper keeper, BossTripTrackerConfig config, PriceService prices,
-		RecentClicks recentClicks, EggTracker eggTracker, PolishTracker polishTracker, LootRecorder loot, RaidSession raids,
-		Set<Integer> convertedItems, ObjIntConsumer<Map<Integer, Long>> gravePayments)
-	{
-		this.s = s;
-		this.keeper = keeper;
-		this.config = config;
-		this.prices = prices;
-		this.recentClicks = recentClicks;
-		this.eggTracker = eggTracker;
-		this.polishTracker = polishTracker;
-		this.loot = loot;
-		this.raids = raids;
-		this.convertedItems = convertedItems;
-		this.gravePayments = gravePayments;
-		this.accounting = new SupplyAccounting(prices);
-	}
 
 	/**
 	 * Forgets drops and pre-entry use, e.g. on logout.
@@ -150,10 +128,7 @@ class SupplyRecorder
 			{
 				if (now - use.at <= PRE_ENTRY_WINDOW_MS)
 				{
-					for (ItemEntry entry : use.items)
-					{
-						ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-					}
+					use.items.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 				}
 			}
 		}
@@ -198,7 +173,7 @@ class SupplyRecorder
 	 */
 	void chargesUsed(ChargeType type, int used, int tick)
 	{
-		if (!s.inArea || s.currentTrip == null || !DeathRules.countsSupplies(s.dead, s.deathTick, tick))
+		if (!trackingTrip(tick))
 		{
 			return;
 		}
@@ -213,8 +188,7 @@ class SupplyRecorder
 			: type.getChargeItemId();
 		ItemEntries.merge(s.currentTrip.getSupplies(), ItemEntry.charges(type.getSourceItemId(), used,
 			chargeItemId, rechargePrice(type, chargeItemId), type.getChargesPerRecharge()));
-		s.viewDirty = true;
-		keeper.requestSave();
+		keeper.viewChanged();
 	}
 
 	/**
@@ -262,12 +236,11 @@ class SupplyRecorder
 				return dose == null ? prices.price(entry.getItemId())
 					: Math.round((double) prices.price(entry.getItemId()) / dose.getDoses());
 			}
-		}, JUNK_PRICE);
+		}, SupplyAccounting.JUNK_PRICE);
 		if (repriced > 0)
 		{
 			log.debug("Repriced {} lines saved while prices weren't loaded", repriced);
-			s.historyChanged();
-			keeper.requestSave();
+			keeper.historyChanged();
 		}
 	}
 
@@ -306,7 +279,7 @@ class SupplyRecorder
 
 		// The tick you die in still counts: the death comes before that tick's changes
 		boolean diedThisTick = s.dead && tick == s.deathTick;
-		boolean trackingTrip = s.inArea && s.currentTrip != null && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
+		boolean trackingTrip = trackingTrip(tick);
 		Map<Integer, Long> dropped = accounting.takeDrops(change, recentClicks, tick, convertedItems);
 		// The barrel holds doses filled at the bank; they're counted from its drink messages, and the barrel itself
 		// is never used up (Drink clicked and deposited two ticks later at the Colosseum lobby's chest, 2026-12-09)
@@ -376,14 +349,14 @@ class SupplyRecorder
 				{
 					// Makes up for use already charged this raid (e.g. arrows picked back up)
 					ItemEntries.reduce(s.currentTrip.getSupplies(), entry.getItemId(), entry.isPerDose(), refund);
-					s.viewDirty = true;
-					keeper.requestSave();
+					keeper.viewChanged();
 				}
 			}
 			used = raids.freeSupplies().paidFor(used);
 		}
 
-		if (trackingTrip && !nearBank && !recentClicks.has(OPTION_POLISH, -1, tick) && !recentClicks.has(OPTION_OPEN, -1, tick))
+		if (trackingTrip && !nearBank && !recentClicks.has(PolishTracker.OPTION_POLISH, -1, tick)
+			&& !recentClicks.has(PolishTracker.OPTION_OPEN, -1, tick))
 		{
 			loot.inventoryGained(gained, tick);
 		}
@@ -411,14 +384,11 @@ class SupplyRecorder
 			entry = new ItemEntry(potionItemId, 1, Math.round(prices.price(potionItemId) / 4.0));
 		}
 		entry.setPerDose(true);
-		boolean trackingTrip = s.inArea && s.currentTrip != null && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
+		boolean trackingTrip = trackingTrip(tick);
 		List<ItemEntry> used = Collections.singletonList(entry);
-		if (trackingTrip)
+		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
 		{
-			if (s.tripBoss.isAcquiredInsideFree())
-			{
-				used = raids.freeSupplies().paidFor(used);
-			}
+			used = raids.freeSupplies().paidFor(used);
 		}
 		record(used, trackingTrip, tick, now, true);
 	}
@@ -436,24 +406,11 @@ class SupplyRecorder
 			return;
 		}
 
-		if (trackingTrip)
+		// On the trip, or waiting just outside the lair, where the trip is still open
+		if (trackingTrip || (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside && consumeClicked))
 		{
-			for (ItemEntry entry : used)
-			{
-				ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-			}
-			s.viewDirty = true;
-			keeper.requestSave();
-		}
-		else if (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside && consumeClicked)
-		{
-			// Waiting just outside the lair: the trip is still open
-			for (ItemEntry entry : used)
-			{
-				ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-			}
-			s.viewDirty = true;
-			keeper.requestSave();
+			used.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
+			keeper.viewChanged();
 		}
 		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies() && consumeClicked)
 		{
@@ -462,11 +419,19 @@ class SupplyRecorder
 	}
 
 	/**
+	 * Whether supplies used in this tick go on the open trip: you're in its area, and alive or in the tick you died in.
+	 */
+	private boolean trackingTrip(int tick)
+	{
+		return s.tripInArea() && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
+	}
+
+	/**
 	 * Whether a change in this tick may be a deposit or a withdrawal: the bank changed in the last few ticks.
 	 */
 	static boolean isNearBank(int tick, int lastBankTick)
 	{
-		return tick - lastBankTick <= CLICK_MATCH_TICKS;
+		return tick - lastBankTick <= RecentClicks.MATCH_TICKS;
 	}
 
 	/**
@@ -501,7 +466,7 @@ class SupplyRecorder
 		{
 			long price = prices.price(e.getKey());
 			// Without prices nothing can be told to be junk: it's repriced, or removed as junk, later (ZeroPrices)
-			if ((price >= JUNK_PRICE || !prices.pricesLoaded()) && e.getValue() > 0)
+			if ((price >= SupplyAccounting.JUNK_PRICE || !prices.pricesLoaded()) && e.getValue() > 0)
 			{
 				ItemEntries.merge(s.currentTrip.getDropped(), e.getKey(), e.getValue(), price, false);
 			}
@@ -519,9 +484,6 @@ class SupplyRecorder
 		{
 			used = raids.freeSupplies().paidFor(used);
 		}
-		for (ItemEntry entry : used)
-		{
-			ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-		}
+		used.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 	}
 }

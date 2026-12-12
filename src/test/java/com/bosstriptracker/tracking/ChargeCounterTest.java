@@ -152,14 +152,14 @@ public class ChargeCounterTest
 
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(MELEE::contains);
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1, -1));
 		counter.spotAnimsChanged(5, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
 		counter.spotAnimsChanged(6, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING, 2446));
 		counter.spotAnimsChanged(7, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING, 2446));
 		counter.spotAnimsChanged(10, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
 		// The fastest of these weapons attacks every third tick
 		counter.spotAnimsChanged(13, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
-		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum), null);
 		assertEquals(Integer.valueOf(3), used.get(ChargeType.TUMEKENS_SHADOW));
 	}
 
@@ -183,23 +183,23 @@ public class ChargeCounterTest
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(id -> true);
 
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, -1));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, -1, -1));
 		counter.animation(2, AnimationID.SCYTHE_OF_VITUR_ATTACK);
 		counter.hitsplat(3, HitsplatID.DAMAGE_ME_CYAN, 12);
 		counter.animation(3, AnimationID.HUMAN_SCYTHE_BLOCK);
 		// Switched to the scythe in the same tick as the attack
-		counter.gearChanged(5, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1));
+		counter.gearChanged(5, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1, -1));
 		counter.animation(6, AnimationID.SCYTHE_OF_VITUR_ATTACK);
-		counter.gearChanged(6, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, -1));
+		counter.gearChanged(6, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, -1, -1));
 		counter.hitsplat(7, HitsplatID.DAMAGE_ME, 30);
 		// Every hit missed
 		counter.animation(10, AnimationID.SCYTHE_OF_VITUR_ATTACK);
 		counter.hitsplat(11, HitsplatID.BLOCK_ME, 0);
 		counter.hitsplat(11, HitsplatID.BLOCK_ME, 0);
-		counter.gearChanged(13, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR_UNCHARGED, -1, -1));
+		counter.gearChanged(13, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR_UNCHARGED, -1, -1, -1));
 		counter.animation(14, AnimationID.SCYTHE_OF_VITUR_ATTACK);
 		counter.hitsplat(15, HitsplatID.DAMAGE_ME, 5);
-		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum), null);
 
 		assertEquals(Integer.valueOf(2), used.get(ChargeType.SCYTHE_OF_VITUR));
 	}
@@ -210,13 +210,13 @@ public class ChargeCounterTest
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(id -> false);
 
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1, -1));
 		counter.spotAnimsChanged(2, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
 		// The graphic re-applied in the same tick is still one cast
 		counter.spotAnimsChanged(2, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
-		counter.gearChanged(3, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW_UNCHARGED, -1, -1));
+		counter.gearChanged(3, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW_UNCHARGED, -1, -1, -1));
 		counter.spotAnimsChanged(5, ImmutableSet.of(SpotanimID.TUMEKENS_SHADOW_CASTING));
-		counter.process(10, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(10, (type, n) -> used.merge(type, n, Integer::sum), null);
 
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.TUMEKENS_SHADOW));
 	}
@@ -227,20 +227,20 @@ public class ChargeCounterTest
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(id -> false);
 
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.SANGUINESTI_STAFF, -1, -1));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.SANGUINESTI_STAFF, -1, -1, -1));
 		counter.spotAnimsChanged(2, ImmutableSet.of(SpotanimID.SANGUINESTI_STAFF_CASTING));
-		counter.gearChanged(3, new ChargeCounter.Gear(ItemID.TOXIC_TOTS_CHARGED, -1, -1));
+		counter.gearChanged(3, new ChargeCounter.Gear(ItemID.TOXIC_TOTS_CHARGED, -1, -1, -1));
 		counter.spotAnimsChanged(4, ImmutableSet.of(SpotanimID.TOXIC_TOTS_CASTING));
-		counter.gearChanged(5, new ChargeCounter.Gear(ItemID.TOTS_CHARGED, -1, -1));
+		counter.gearChanged(5, new ChargeCounter.Gear(ItemID.TOTS_CHARGED, -1, -1, -1));
 		counter.spotAnimsChanged(6, ImmutableSet.of(SpotanimID.SLAYER_TOTS_CASTING));
-		counter.gearChanged(7, new ChargeCounter.Gear(ItemID.EYE_OF_AYAK, -1, -1));
+		counter.gearChanged(7, new ChargeCounter.Gear(ItemID.EYE_OF_AYAK, -1, -1, -1));
 		counter.spotAnimsChanged(8, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_NORMAL_SPOTANIM));
 		counter.specialEnergy(1, 1_000);
 		counter.specialEnergy(11, 500);
 		counter.spotAnimsChanged(11, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM));
 		// A sanguinesti graphic with the eye worn isn't a sanguinesti cast
 		counter.spotAnimsChanged(14, ImmutableSet.of(SpotanimID.SANGUINESTI_STAFF_CASTING));
-		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum), null);
 
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.SANGUINESTI_STAFF));
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.TRIDENT_OF_THE_SWAMP));
@@ -270,15 +270,15 @@ public class ChargeCounterTest
 		// The special's graphic again 4 ticks later, with no energy spent, isn't another special
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(id -> false);
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.EYE_OF_AYAK, -1, -1));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.EYE_OF_AYAK, -1, -1, -1));
 		counter.specialEnergy(1, 850);
 		counter.specialEnergy(10, 350);
 		counter.spotAnimsChanged(10, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM));
 		counter.spotAnimsChanged(14, ImmutableSet.of(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM));
 		// Energy spent with another weapon's special isn't the eye's
-		counter.gearChanged(20, new ChargeCounter.Gear(ItemID.DRAGON_CLAWS, -1, -1));
+		counter.gearChanged(20, new ChargeCounter.Gear(ItemID.DRAGON_CLAWS, -1, -1, -1));
 		counter.specialEnergy(25, 100);
-		counter.process(30, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(30, (type, n) -> used.merge(type, n, Integer::sum), null);
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.EYE_OF_AYAK));
 	}
 
@@ -302,7 +302,7 @@ public class ChargeCounterTest
 		counter.animation(10, AnimationID.SNAKEBOSS_BLOWPIPE_ATTACK);
 		counter.gearChanged(10, new ChargeCounter.Gear(ItemID.EYE_OF_AYAK, -1, -1, ItemID.INFERNAL_CAPE));
 		counter.animation(12, AnimationID.SNAKEBOSS_BLOWPIPE_ATTACK);
-		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum), null);
 
 		assertEquals(Integer.valueOf(5), used.get(ChargeType.TOXIC_BLOWPIPE_SCALES));
 		assertEquals(Integer.valueOf(2), used.get(ChargeType.TOXIC_BLOWPIPE_DARTS_80));
@@ -316,7 +316,7 @@ public class ChargeCounterTest
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(id -> id == ItemID.SCYTHE_OF_VITUR);
 
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, ItemID.BLOOD_AMULET));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, ItemID.BLOOD_AMULET, -1));
 		counter.thrallChanged(1, true);
 		counter.animation(2, AnimationID.SCYTHE_OF_VITUR_ATTACK);
 		// The scythe's hits land the next tick, small ones included
@@ -332,7 +332,7 @@ public class ChargeCounterTest
 		counter.thrallChanged(10, true);
 		counter.hitsplat(11, HitsplatID.DAMAGE_ME, 3);
 		counter.hitsplat(10 + ChargeCounter.THRALL_MAX_TICKS + 1, HitsplatID.DAMAGE_ME, 3);
-		counter.process(500, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(500, (type, n) -> used.merge(type, n, Integer::sum), null);
 
 		assertEquals(Integer.valueOf(5), used.get(ChargeType.BLOOD_FURY));
 	}
@@ -343,15 +343,15 @@ public class ChargeCounterTest
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(id -> id == ItemID.ELDER_MAUL);
 
-		counter.gearChanged(10, new ChargeCounter.Gear(ItemID.WILD_CAVE_WEBWEAVER_CHARGED, -1, ItemID.BLOOD_AMULET));
+		counter.gearChanged(10, new ChargeCounter.Gear(ItemID.WILD_CAVE_WEBWEAVER_CHARGED, -1, ItemID.BLOOD_AMULET, -1));
 		counter.animation(10, 0);
 		counter.spotAnimsChanged(10, ImmutableSet.of(SpotanimID.WILD_CAVE_BOW_ARROW_LAUNCH02));
-		counter.gearChanged(11, new ChargeCounter.Gear(ItemID.ELDER_MAUL, -1, ItemID.BLOOD_AMULET));
+		counter.gearChanged(11, new ChargeCounter.Gear(ItemID.ELDER_MAUL, -1, ItemID.BLOOD_AMULET, -1));
 		counter.hitsplat(13, HitsplatID.DAMAGE_ME, 30);
 		counter.animation(14, 0);
 		counter.hitsplat(15, HitsplatID.DAMAGE_MAX_ME, 75);
 		counter.hitsplat(16, HitsplatID.BLOCK_ME, 0);
-		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.process(20, (type, n) -> used.merge(type, n, Integer::sum), null);
 
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.WILDERNESS_WEAPON));
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.BLOOD_FURY));
@@ -363,12 +363,12 @@ public class ChargeCounterTest
 		Map<ChargeType, Integer> used = new EnumMap<>(ChargeType.class);
 		ChargeCounter counter = new ChargeCounter(id -> false);
 
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.NIGHTMARE_STAFF_HARMONISED, -1, -1));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.NIGHTMARE_STAFF_HARMONISED, -1, -1, -1));
 		counter.spotAnimsChanged(2, ImmutableSet.of(SpotanimID.FIRESURGE_CASTING));
 		// Tome equipped in the same tick as the cast still counts
 		counter.spotAnimsChanged(6, ImmutableSet.of(SpotanimID.FIRESURGE_CASTING));
-		counter.gearChanged(6, new ChargeCounter.Gear(ItemID.NIGHTMARE_STAFF_HARMONISED, ItemID.TOME_OF_FIRE, -1));
-		counter.process(10, (type, n) -> used.merge(type, n, Integer::sum));
+		counter.gearChanged(6, new ChargeCounter.Gear(ItemID.NIGHTMARE_STAFF_HARMONISED, ItemID.TOME_OF_FIRE, -1, -1));
+		counter.process(10, (type, n) -> used.merge(type, n, Integer::sum), null);
 
 		assertEquals(Integer.valueOf(1), used.get(ChargeType.TOME_OF_FIRE));
 	}
@@ -383,10 +383,10 @@ public class ChargeCounterTest
 		Map<Integer, Integer> hits = new java.util.HashMap<>();
 		ChargeCounter counter = new ChargeCounter(MELEE::contains);
 		// Before any animation is seen, the weapon worn counts
-		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1));
+		counter.gearChanged(1, new ChargeCounter.Gear(ItemID.TUMEKENS_SHADOW, -1, -1, -1));
 		counter.hitsplat(2, HitsplatID.DAMAGE_ME, 30);
 		counter.animation(5, 9493);
-		counter.gearChanged(6, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, -1));
+		counter.gearChanged(6, new ChargeCounter.Gear(ItemID.SCYTHE_OF_VITUR, -1, -1, -1));
 		counter.hitsplat(7, HitsplatID.DAMAGE_ME, 40);
 		counter.animation(8, AnimationID.SCYTHE_OF_VITUR_ATTACK);
 		counter.hitsplat(9, HitsplatID.DAMAGE_ME, 20);

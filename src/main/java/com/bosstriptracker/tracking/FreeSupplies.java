@@ -63,17 +63,7 @@ class FreeSupplies
 			Key key = Key.of(entry);
 			long free = allowance.getOrDefault(key, 0L);
 			long covered = Math.min(free, entry.getQuantity());
-			if (covered > 0)
-			{
-				if (free - covered > 0)
-				{
-					allowance.put(key, free - covered);
-				}
-				else
-				{
-					allowance.remove(key);
-				}
-			}
+			allowance.computeIfPresent(key, (k, left) -> left - covered > 0 ? left - covered : null);
 			long rest = entry.getQuantity() - covered;
 			if (rest > 0)
 			{
@@ -92,32 +82,15 @@ class FreeSupplies
 		paid.clear();
 	}
 
-	@AllArgsConstructor(access = AccessLevel.PACKAGE)
-	private static final class Key
+	@Value
+	private static class Key
 	{
-		final int itemId;
-		final boolean perDose;
+		int itemId;
+		boolean perDose;
 
 		static Key of(ItemEntry entry)
 		{
 			return new Key(entry.getItemId(), entry.isPerDose());
-		}
-
-		@Override
-		public boolean equals(Object o)
-		{
-			if (!(o instanceof Key))
-			{
-				return false;
-			}
-			Key other = (Key) o;
-			return itemId == other.itemId && perDose == other.perDose;
-		}
-
-		@Override
-		public int hashCode()
-		{
-			return Objects.hash(itemId, perDose);
 		}
 	}
 }

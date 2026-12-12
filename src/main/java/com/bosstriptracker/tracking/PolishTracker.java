@@ -16,7 +16,7 @@ import net.runelite.client.plugins.loottracker.*;
  * happens. Client thread only.
  */
 @Slf4j
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class PolishTracker
 {
 	static final String OPTION_POLISH = "Polish";
@@ -36,11 +36,6 @@ class PolishTracker
 	{
 		BossDefinition boss = registry.forPendingDrop(itemId);
 		return boss != null && boss.getOpenedItems().contains(itemId);
-	}
-
-	private boolean isPendingDrop(int itemId)
-	{
-		return registry.forPendingDrop(itemId) != null;
 	}
 
 	/**
@@ -71,15 +66,8 @@ class PolishTracker
 			return;
 		}
 
-		PendingPolish polish = null;
-		for (PendingPolish pending : pendingPolishes)
-		{
-			if (pending.tarnishedId == tarnishedId && pending.eventItems.isEmpty())
-			{
-				polish = pending;
-				break;
-			}
-		}
+		PendingPolish polish = pendingPolishes.stream()
+			.filter(pending -> pending.tarnishedId == tarnishedId && pending.eventItems.isEmpty()).findFirst().orElse(null);
 		if (polish == null)
 		{
 			polish = new PendingPolish(tarnishedId, tick);
@@ -149,12 +137,10 @@ class PolishTracker
 	 */
 	static Integer choosePolishResult(Set<Integer> eventItems, Set<Integer> netGains)
 	{
-		for (int itemId : eventItems)
+		Integer reported = eventItems.stream().filter(netGains::contains).findFirst().orElse(null);
+		if (reported != null)
 		{
-			if (netGains.contains(itemId))
-			{
-				return itemId;
-			}
+			return reported;
 		}
 		if (netGains.size() == 1)
 		{
@@ -242,11 +228,11 @@ class PolishTracker
 
 	private boolean isResultCandidate(int itemId)
 	{
-		return itemId != ItemID.VIAL_EMPTY && itemId != ItemID.COINS && !isPendingDrop(itemId)
+		return itemId != ItemID.VIAL_EMPTY && itemId != ItemID.COINS && registry.forPendingDrop(itemId) == null
 			&& prices.doseInfo(itemId) == null;
 	}
 
-	@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+	@RequiredArgsConstructor
 	private static class PendingPolish
 	{
 		final int tarnishedId;

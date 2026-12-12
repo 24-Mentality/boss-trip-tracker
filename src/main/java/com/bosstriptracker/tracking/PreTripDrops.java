@@ -13,7 +13,7 @@ final class PreTripDrops
 {
 	static final long WINDOW_MS = 60_000;
 
-	@AllArgsConstructor(access = AccessLevel.PACKAGE)
+	@AllArgsConstructor
 	private static final class Drop
 	{
 		final long at;
@@ -86,10 +86,5 @@ final class PreTripDrops
 	void clear()
 	{
 		drops.clear();
-	}
-
-	boolean isEmpty()
-	{
-		return drops.isEmpty();
 	}
 }

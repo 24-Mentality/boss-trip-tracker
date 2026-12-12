@@ -2,7 +2,6 @@ package com.bosstriptracker.tracking;
 
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
-import com.bosstriptracker.pricing.*;
 
 /**
  * The state the tracker's parts share, all on the client thread: the boss shown, the loaded history, the trip in
@@ -113,6 +112,35 @@ class TripSession
 		historyVersion++;
 		historyDirty = true;
 		viewDirty = true;
+	}
+
+	/**
+	 * Clears a death: you're alive, and no death ends the trip.
+	 *
+	 * @param ignoreDeltasUntil container changes up to this tick are still the death's, not use; -1 for none
+	 */
+	void alive(int ignoreDeltasUntil)
+	{
+		dead = false;
+		deathTick = -1;
+		deathEndsTripAt = null;
+		ignoreDeltasUntilTick = ignoreDeltasUntil;
+	}
+
+	/**
+	 * Whether a trip is open and you're in its boss's area.
+	 */
+	boolean tripInArea()
+	{
+		return inArea && currentTrip != null;
+	}
+
+	/**
+	 * @return this boss's saved data, or null when no history is loaded or the boss has none
+	 */
+	BossHistory bossHistory(BossDefinition boss)
+	{
+		return history == null ? null : history.getBosses().get(boss.getId());
 	}
 
 	/**

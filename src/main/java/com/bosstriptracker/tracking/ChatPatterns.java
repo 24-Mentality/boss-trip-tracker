@@ -14,10 +14,14 @@ public final class ChatPatterns
 	 */
 	private static final Pattern KILL_COUNT = Pattern.compile("^Your (.+) (?:kill|success) count is: ([\\d,]+)\\.?$");
 	/**
+	 * "h:mm:ss.cc" or "m:ss.cc", in the groups {@link #ms} reads.
+	 */
+	private static final String CLOCK = "(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)";
+	private static final Pattern TIME = Pattern.compile("^" + CLOCK + "$");
+	/**
 	 * Anywhere in the message: Phosani's Nightmare puts the team size first ("Team size: Solo Fight duration: ...").
 	 */
-	private static final Pattern TIME = Pattern.compile("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$");
-	private static final Pattern FIGHT_DURATION = Pattern.compile("Fight duration: (?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)");
+	private static final Pattern FIGHT_DURATION = Pattern.compile("Fight duration: " + CLOCK);
 
 	/**
 	 * Arceuus thralls. Only the greater ghost's messages are from a diagnostic log (2026-09-28); they start with a
@@ -40,15 +44,6 @@ public final class ChatPatterns
 
 	private ChatPatterns()
 	{
-	}
-
-	/**
-	 * @return the kill count if this is the kill-count message for the given boss, otherwise null
-	 */
-	public static Integer killCount(String message, String bossName)
-	{
-		KillCount kc = killCount(message);
-		return kc == null || !kc.getName().equalsIgnoreCase(bossName) ? null : kc.getCount();
 	}
 
 	/**

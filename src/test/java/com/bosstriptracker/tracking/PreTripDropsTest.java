@@ -21,7 +21,8 @@ public class PreTripDropsTest
 		drops.dropped(0, ImmutableMap.of(RESTORE, 1L));
 		Map<Integer, Long> taken = drops.take(8_000);
 		assertEquals(ImmutableMap.of(RESTORE, 1L), taken);
-		assertTrue(drops.isEmpty());
+		// Taken once: still in the window, but gone
+		assertTrue(drops.take(8_000).isEmpty());
 	}
 
 	@Test
@@ -34,7 +35,8 @@ public class PreTripDropsTest
 
 		drops.dropped(0, ImmutableMap.of(RESTORE, 1L));
 		drops.prune(PreTripDrops.WINDOW_MS + 1);
-		assertTrue(drops.isEmpty());
+		// Pruned: taking it at its own time finds nothing
+		assertTrue(drops.take(0).isEmpty());
 	}
 
 	@Test
@@ -54,7 +56,8 @@ public class PreTripDropsTest
 	{
 		PreTripDrops drops = new PreTripDrops();
 		drops.dropped(0, ImmutableMap.of(RESTORE, 0L));
-		assertTrue(drops.isEmpty());
+		assertTrue(drops.take(0).isEmpty());
+		drops.dropped(0, ImmutableMap.of(RESTORE, 1L));
 		drops.clear();
 		assertTrue(drops.take(0).isEmpty());
 	}

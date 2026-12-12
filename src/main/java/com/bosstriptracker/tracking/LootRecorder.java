@@ -9,7 +9,6 @@ import lombok.*;
 import lombok.extern.slf4j.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
-import net.runelite.api.gameval.*;
 
 /**
  * Kills and their loot: a kill from the kill-count message (or a loot event when that was missed), the corpse choice,
@@ -17,10 +16,9 @@ import net.runelite.api.gameval.*;
  * kill took. Client thread.
  */
 @Slf4j
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 class LootRecorder
 {
-	private static final int CLICK_MATCH_TICKS = RecentClicks.MATCH_TICKS;
 	/**
 	 * After a corpse click, ground spawns count as loot overflow and pet messages count for this kill.
 	 */
@@ -72,7 +70,15 @@ class LootRecorder
 	private final PriceService prices;
 	private final EggTracker eggTracker;
 	private final Host host;
+	/**
+	 * The kill loot goes to; null between trips.
+	 */
+	@Getter
 	private Kill lootKill;
+	/**
+	 * The tick of the last kill-count message.
+	 */
+	@Getter
 	private int lastKillTick = -100;
 	private int lastCorpseClickTick = -100;
 	private boolean lootReceived;
@@ -91,34 +97,11 @@ class LootRecorder
 	 * When the boss you're fighting spawned, for the live kill timer; null between kills. The game's Fight
 	 * duration is the time from the spawn to the kill-count message (checked against the diagnostic logs).
 	 */
+	@Getter
 	private Long fightStartedAt;
 
 	private final List<GroundEntry> groundItems = new ArrayList<>();
 	private final List<GroundEntry> recentDespawns = new ArrayList<>();
-
-	/**
-	 * The kill loot goes to; null between trips.
-	 */
-	Kill getLootKill()
-	{
-		return lootKill;
-	}
-
-	/**
-	 * The tick of the last kill-count message.
-	 */
-	int getLastKillTick()
-	{
-		return lastKillTick;
-	}
-
-	/**
-	 * When the fight in progress started, for the live kill timer; null between kills.
-	 */
-	Long getFightStartedAt()
-	{
-		return fightStartedAt;
-	}
 
 	void fightEnded()
 	{
@@ -217,15 +200,11 @@ class LootRecorder
 		// Arrived after the inventory fallback recorded this kill's loot: the event replaces it
 		Map<Integer, Long> replaced = lootSources.eventReceived(items);
 		replaced.forEach((itemId, quantity) -> ItemEntries.removeLoot(kill.getLoot(), itemId, quantity));
-		for (Map.Entry<Integer, Long> e : items.entrySet())
-		{
-			addLoot(kill, e.getKey(), e.getValue());
-		}
+		items.forEach((itemId, quantity) -> addLoot(kill, itemId, quantity));
 		lootReceived = true;
 		fallbackEndTick = -1;
 		fallbackGains.clear();
-		s.viewDirty = true;
-		keeper.requestSave();
+		keeper.viewChanged();
 	}
 
 	/**
@@ -303,7 +282,7 @@ class LootRecorder
 
 	void prune(int tick)
 	{
-		recentDespawns.removeIf(d -> tick - d.tick > CLICK_MATCH_TICKS);
+		recentDespawns.removeIf(d -> tick - d.tick > RecentClicks.MATCH_TICKS);
 	}
 
 	/**
@@ -321,15 +300,10 @@ class LootRecorder
 			kill.setDurationMs(Math.max(0, end - bossSpawnedAt));
 		}
 		s.currentTrip.getKills().add(kill);
-		lootKill = kill;
+		startLoot(kill);
 		lastKillTick = tick;
 		fightStartedAt = null;
-		lootReceived = false;
-		fallbackEndTick = -1;
-		fallbackGains.clear();
-		lootSources.clear();
-		s.viewDirty = true;
-		keeper.requestSave();
+		keeper.viewChanged();
 	}
 
 	/**
@@ -353,12 +327,20 @@ class LootRecorder
 		}
 		pendingChoice = null;
 		s.currentTrip.getKills().add(kill);
+		startLoot(kill);
+		return kill;
+	}
+
+	/**
+	 * Loot goes to this kill from now on (none for null), with nothing received for it yet.
+	 */
+	private void startLoot(Kill kill)
+	{
 		lootKill = kill;
 		lootReceived = false;
 		fallbackEndTick = -1;
 		fallbackGains.clear();
 		lootSources.clear();
-		return kill;
 	}
 
 	/**
@@ -406,14 +388,10 @@ class LootRecorder
 		if (!lootReceived && lootKill != null && s.currentTrip != null && !fallbackGains.isEmpty())
 		{
 			log.debug("No Loot Tracker event for this kill; using inventory changes");
-			for (Map.Entry<Integer, Long> e : fallbackGains.entrySet())
-			{
-				addLoot(lootKill, e.getKey(), e.getValue());
-			}
+			fallbackGains.forEach((itemId, quantity) -> addLoot(lootKill, itemId, quantity));
 			lootSources.fallbackUsed(fallbackGains);
 			lootReceived = true;
-			s.viewDirty = true;
-			keeper.requestSave();
+			keeper.viewChanged();
 		}
 		fallbackEndTick = -1;
 		fallbackGains.clear();
@@ -421,11 +399,7 @@ class LootRecorder
 
 	void resetKillState()
 	{
-		lootKill = null;
-		lootReceived = false;
-		fallbackEndTick = -1;
-		fallbackGains.clear();
-		lootSources.clear();
+		startLoot(null);
 		pendingChoice = null;
 		lastCorpseClickTick = -100;
 		groundItems.clear();
@@ -439,21 +413,27 @@ class LootRecorder
 	{
 		// Right after the corpse click, or for bosses without a corpse, right after the kill
 		int lootTick = s.currentTrip != null && s.tripBoss.getLootTriggerNpcs().isEmpty() ? lastKillTick : lastCorpseClickTick;
-		if (s.inArea && s.currentTrip != null && lootKill != null && tick - lootTick <= CORPSE_WINDOW_TICKS)
+		if (s.tripInArea() && lootKill != null && tick - lootTick <= CORPSE_WINDOW_TICKS)
 		{
-			lootKill.setPet(true);
-			int petItem = s.tripBoss.getPet() == null ? -1 : s.tripBoss.getPet().getItemId();
-			boolean listed = lootKill.getLoot().stream().anyMatch(e -> e.getItemId() == petItem);
-			if (!listed && petItem > 0)
-			{
-				lootKill.getLoot().add(new ItemEntry(petItem, 1, 0));
-			}
-			s.viewDirty = true;
-			keeper.requestSave();
+			markPet(lootKill, s.tripBoss);
+			keeper.viewChanged();
 		}
 		else if (eggTracker.recentlyClicked(tick))
 		{
 			eggTracker.petMessage(tick);
+		}
+	}
+
+	/**
+	 * The kill gave the boss's pet: it goes in the kill's loot too, unless already listed there.
+	 */
+	static void markPet(Kill kill, BossDefinition boss)
+	{
+		kill.setPet(true);
+		ExpectedDrop petDrop = boss.getPet();
+		if (petDrop != null && kill.getLoot().stream().noneMatch(e -> e.getItemId() == petDrop.getItemId()))
+		{
+			kill.getLoot().add(new ItemEntry(petDrop.getItemId(), 1, 0));
 		}
 	}
 
@@ -468,7 +448,7 @@ class LootRecorder
 		{
 			GroundEntry entry = it.next();
 			Long available = gained.get(entry.itemId);
-			if (available == null || tick - entry.tick > CLICK_MATCH_TICKS)
+			if (available == null || tick - entry.tick > RecentClicks.MATCH_TICKS)
 			{
 				continue;
 			}
@@ -479,8 +459,7 @@ class LootRecorder
 				// Not what this kill's loot event already listed
 				long added = entry.kill == lootKill ? lootSources.overflowPickedUp(entry.itemId, taken) : taken;
 				addLoot(entry.kill, entry.itemId, added);
-				s.viewDirty = true;
-				keeper.requestSave();
+				keeper.viewChanged();
 			}
 			else if (entry.kind == GroundKind.OWN_AMMO)
 			{
@@ -491,14 +470,7 @@ class LootRecorder
 				host.ownDropPickedUp(entry.itemId, taken);
 			}
 
-			if (available - taken > 0)
-			{
-				gained.put(entry.itemId, available - taken);
-			}
-			else
-			{
-				gained.remove(entry.itemId);
-			}
+			gained.computeIfPresent(entry.itemId, (id, left) -> left - taken > 0 ? left - taken : null);
 			entry.quantity -= taken;
 			if (entry.quantity <= 0)
 			{

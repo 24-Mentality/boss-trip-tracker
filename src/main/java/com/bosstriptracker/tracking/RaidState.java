@@ -8,6 +8,7 @@ import lombok.*;
  * The raid in progress (Theatre of Blood, Fractured Archive): its mode, team size, your deaths and how it ended. No
  * client calls, so it can be tested.
  */
+@Getter
 class RaidState
 {
 	/**
@@ -18,34 +19,32 @@ class RaidState
 	/**
 	 * Variant id of the mode, or null until a message names it.
 	 */
-	@Getter
+	@Setter
 	private String mode;
 	/**
 	 * Players in the team at the start: the most seen before the first room was cleared. Null if never seen.
 	 */
-	@Getter
 	private Integer teamSize;
-	@Getter
+	@Setter
 	private boolean completed;
 	/**
 	 * The game said the whole team died (the Fractured Archive's "You failed to survive").
 	 */
-	@Getter
+	@Setter
 	private boolean wiped;
 	/**
 	 * You gave the raid up (the Fractured Archive's abandon option).
 	 */
-	@Getter
+	@Setter
 	private boolean abandoned;
 	/**
 	 * The game's total time for the raid, from the message just before the completion count.
 	 */
-	@Getter
+	@Setter
 	private Long raidTimeMs;
 	/**
 	 * Purples broadcast before the completion was recorded.
 	 */
-	@Getter
 	private final List<Integer> teamUniques = new ArrayList<>();
 	private boolean firstRoomCleared;
 	private boolean diedInCurrentRoom;
@@ -68,11 +67,6 @@ class RaidState
 		firstRoomCleared = false;
 		diedInCurrentRoom = false;
 		lastDeathTick = -SAME_DEATH_TICKS - 1;
-	}
-
-	void modeSeen(String mode)
-	{
-		this.mode = mode;
 	}
 
 	/**
@@ -104,26 +98,6 @@ class RaidState
 		lastDeathTick = tick;
 		diedInCurrentRoom = true;
 		return true;
-	}
-
-	void raidTime(long ms)
-	{
-		raidTimeMs = ms;
-	}
-
-	void completed()
-	{
-		completed = true;
-	}
-
-	void wiped()
-	{
-		wiped = true;
-	}
-
-	void abandoned()
-	{
-		abandoned = true;
 	}
 
 	/**
