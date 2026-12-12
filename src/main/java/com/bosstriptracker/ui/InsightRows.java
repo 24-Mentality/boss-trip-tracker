@@ -76,15 +76,4 @@ final class InsightRows
 				+ (deaths.isAttemptEstimated() ? Texts.get("InsightRows.3") : "")});
 		return rows;
 	}
-
-	/**
-	 * Width a setup's name may take on its card.
-	 */
-	static final int SETUP_NAME_WIDTH = 190;
-
-	/**
-	 * The text of the row that switches the forecast between the uniques and every slot with a rate.
-	 */
-	static final String FORECAST_WHOLE = "Count the pet and extras";
-	static final String FORECAST_UNIQUES = "Count uniques only";
 }

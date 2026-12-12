@@ -1,8 +1,8 @@
 package com.bosstriptracker.model;
 
 /**
- * What a saved line is worth. Every total is worked out through one of these, so the same trip can be shown at the
- * prices recorded when it happened, at today's prices or at high alchemy values.
+ * What a saved line is worth. Every total is worked out through one of these: the views use today's GE prices, and
+ * the saved prices (recorded when the loot dropped or the supply was used) stay for when an item has no price today.
  */
 public interface Valuation
 {

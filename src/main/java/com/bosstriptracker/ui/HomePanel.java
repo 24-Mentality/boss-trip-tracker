@@ -563,7 +563,7 @@ class HomePanel extends JPanel
 		addHighlight(bestRows, caption, UiFormat.gp(drop.getValue()), UiFormat.profitColor(drop.getValue()), itemIcon(drop.getItemId()),
 			name, bestDetail(drop),
 			name + ": your most valuable single drop " + when + ", " + UiFormat.fullGp(drop.getValue())
-				+ (drop.getAt() != null ? " at the GE price when it dropped, on a tracked trip."
+				+ (drop.getAt() != null ? " at today's GE price, on a tracked trip."
 				: Texts.get("HomePanel.14")),
 			drop.getBossName() == null ? null : bossClick(home, drop.getBossName()));
 	}

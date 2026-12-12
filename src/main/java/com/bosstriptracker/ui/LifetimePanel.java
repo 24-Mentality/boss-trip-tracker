@@ -227,7 +227,7 @@ class LifetimePanel extends JPanel
 
 	/**
 	 * All loot: RuneLite's Loot Tracker record at today's prices, or the loot of every tracked trip at the prices
-	 * recorded then. Net profit stays on tracked trips (the totals above), as costs are only known for those.
+	 * today's. Net profit stays on tracked trips (the totals above), as costs are only known for those.
 	 */
 	private void updateLoot()
 	{
@@ -239,7 +239,7 @@ class LifetimePanel extends JPanel
 		allTimeSwitch.setToolTipText(UiFormat.tooltip("Everything RuneLite's Loot Tracker has recorded for this boss"
 			+ (view.getAllTimeSince() > 0 ? " since " + UiFormat.date(view.getAllTimeSince()) : "")
 			+ ", at today's prices (it doesn't keep prices)."));
-		trackedSwitch.setToolTipText(UiFormat.tooltip("Loot of every trip this plugin tracked, at the prices recorded then."));
+		trackedSwitch.setToolTipText(UiFormat.tooltip("Loot of every trip this plugin tracked, at today's GE prices."));
 
 		List<ItemView> items = allTime ? view.getAllTimeLoot() : view.getLoot();
 		List<LootCategory> categories = allTime ? view.getAllTimeLootCategories() : view.getLootCategories();
@@ -275,7 +275,7 @@ class LifetimePanel extends JPanel
 		{
 			long value = view.getLootValue();
 			stats.add(SectionStat.of("Loot", UiFormat.gp(value),
-				UiFormat.fullGp(value) + " at the prices recorded when each drop came in."));
+				UiFormat.fullGp(value) + " at today's GE prices."));
 			stats.add(SectionStat.of("GP/" + Words.of(boss).getUnit(), UiFormat.gp(view.getKills() > 0 ? value / view.getKills() : 0),
 				"Loot divided by the " + Words.of(boss).count(view.getKills()) + " tracked."));
 		}

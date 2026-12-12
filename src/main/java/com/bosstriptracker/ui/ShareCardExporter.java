@@ -22,7 +22,7 @@ import net.runelite.client.util.*;
 /**
  * Makes a share card: renders it, copies it to the clipboard and saves it with RuneLite's screenshot utility, then
  * confirms in the game chat. Each kind has its own folder in the screenshots folder, under "Boss Trip Tracker": one per
- * boss for its share cards, death recaps and drop screenshots, and "Wrapped" for the year, month and all-time cards.
+ * boss for its share cards, and "Wrapped" for the year, month and all-time cards.
  * Nothing is uploaded.
  */
 @Slf4j

@@ -105,7 +105,7 @@ final class WrappedRenderer extends CardRenderer
 	}
 
 	/**
-	 * "Tracked since 30 Sep 2026. Tracked loot at the GE price when it dropped."; empty when the card has neither to say.
+	 * "Tracked since 30 Sep 2026. Tracked loot at today's GE prices."; empty when the card has neither to say.
 	 */
 	String basis(Wrapped card)
 	{

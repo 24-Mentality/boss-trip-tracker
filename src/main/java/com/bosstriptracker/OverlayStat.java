@@ -3,8 +3,8 @@ package com.bosstriptracker;
 import lombok.*;
 
 /**
- * Everything an overlay row can show. Goal stats are hidden while no goal is set (the kill goal's, and the account's
- * profit goal), trip stats while no trip is shown. The names are also the saved config values, so don't rename them.
+ * Everything an overlay row can show. Goal stats are hidden while no kill goal is set, trip stats
+ * while no trip is shown. The names are also the saved config values, so don't rename them.
  */
 @Getter
 @RequiredArgsConstructor

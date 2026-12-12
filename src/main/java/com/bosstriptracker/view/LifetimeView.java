@@ -43,7 +43,7 @@ public class LifetimeView
 	Map<LocalDate, Long> netByDay = Collections.emptyMap();
 	DrynessView dryness;
 	/**
-	 * Every tracked trip's loot, supplies and items left behind added together, at the prices recorded then.
+	 * Every tracked trip's loot, supplies and items left behind added together, at today's GE prices.
 	 */
 	@Builder.Default
 	List<ItemView> loot = Collections.emptyList();
