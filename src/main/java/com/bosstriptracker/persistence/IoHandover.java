@@ -41,7 +41,8 @@ public final class IoHandover
 			}
 			catch (InterruptedException e)
 			{
-				Thread.currentThread().interrupt();
+				// Only the plugin stopping again interrupts this wait; the new executor is being shut down then
+				log.debug("Stopped waiting for the last session's saves");
 			}
 		});
 	}

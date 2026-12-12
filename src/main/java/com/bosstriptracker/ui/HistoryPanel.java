@@ -40,7 +40,6 @@ class HistoryPanel extends JPanel
 	private final Consumer<TripView> onDelete;
 	private final Consumer<TripView> onEditTags;
 	private final TripCard.SplitMenu splitMenu;
-	private final DeathRecapPanel.Actions recapActions;
 	private final TagFilter tagFilter;
 	private final Set<String> expandedTrips = new HashSet<>();
 	private final KillChartsPanel killCharts = new KillChartsPanel(LocalDate::now);
@@ -63,10 +62,8 @@ class HistoryPanel extends JPanel
 	 * @param splitMenu asks for a trip's split and teammates' drops
 	 */
 	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete, Runnable onShowMore,
-		Consumer<TripView> onEditTags, Consumer<String> onSelectTag, TripCard.SplitMenu splitMenu,
-		DeathRecapPanel.Actions recapActions)
+		Consumer<TripView> onEditTags, Consumer<String> onSelectTag, TripCard.SplitMenu splitMenu)
 	{
-		this.recapActions = recapActions;
 		this.splitMenu = splitMenu;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
@@ -169,8 +166,7 @@ class HistoryPanel extends JPanel
 			for (TripView trip : trips)
 			{
 				TripCard card = new TripCard(itemManager, sectionStates, trip, expandedTrips.contains(trip.getId()),
-					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()), onEditTags, splitMenu,
-					recapActions);
+					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()), onEditTags, splitMenu);
 				card.setAlignmentX(LEFT_ALIGNMENT);
 				cards.add(card);
 			}

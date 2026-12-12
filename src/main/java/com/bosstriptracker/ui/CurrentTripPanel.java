@@ -34,13 +34,9 @@ class CurrentTripPanel extends JPanel
 	private TripView shownDetails;
 	private TripDetails details;
 
-	private final DeathRecapPanel.Actions recapActions;
-
 	CurrentTripPanel(ItemManager itemManager, SectionStates sectionStates, Runnable onSetGoal,
-		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, Runnable onLostUniques,
-		DeathRecapPanel.Actions recapActions)
+		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, Runnable onLostUniques)
 	{
-		this.recapActions = recapActions;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.goalCard = new GoalCard(itemManager, onSetGoal, onPause,
@@ -122,7 +118,7 @@ class CurrentTripPanel extends JPanel
 			if (!updated)
 			{
 				detailsHolder.removeAll();
-				details = trip == null ? null : new TripDetails(itemManager, sectionStates, "trip", trip, recapActions);
+				details = trip == null ? null : new TripDetails(itemManager, sectionStates, "trip", trip);
 				if (details != null)
 				{
 					detailsHolder.add(details);
@@ -149,8 +145,7 @@ class CurrentTripPanel extends JPanel
 		return a.getKills() == b.getKills()
 			&& a.getLoot().equals(b.getLoot())
 			&& a.getSupplies().equals(b.getSupplies())
-			&& a.getDropped().equals(b.getDropped())
-			&& a.getRecaps().equals(b.getRecaps());
+			&& a.getDropped().equals(b.getDropped());
 	}
 
 	private static String statusText(PanelState state)

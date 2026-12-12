@@ -1,6 +1,5 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.AllTimePvm;
 import com.bosstriptracker.view.CardShape;
@@ -11,7 +10,6 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.time.ZoneId;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -67,7 +65,6 @@ public class ShareCardExporter
 	private final ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.systemDefault());
 	private final WrappedRenderer wrappedRenderer = new WrappedRenderer(ZoneId.systemDefault());
 	private final AllTimePvmRenderer allTimeRenderer = new AllTimePvmRenderer(ZoneId.systemDefault());
-	private final DeathRecapRenderer recapRenderer = new DeathRecapRenderer(ZoneId.systemDefault());
 
 	public ShareCardExporter(Client client, ItemManager itemManager, SpriteManager spriteManager, ImageCapture imageCapture,
 		ChatMessageManager chatMessageManager, ExecutorService executor)
@@ -135,14 +132,6 @@ public class ShareCardExporter
 	}
 
 	/**
-	 * Copies and saves a death recap card. Call on the Swing thread.
-	 */
-	public void share(DeathRecapView recap, Consumer<String> onMessage, Consumer<String> onNotice)
-	{
-		export(recapRenderer.render(recap), recap.getBossName() + " death recap", recap.getBossName(), 0, onMessage, onNotice);
-	}
-
-	/**
 	 * After a unique or pet: saves the share card to the screenshots folder (not the clipboard). Call on the Swing
 	 * thread.
 	 */
@@ -176,15 +165,7 @@ public class ShareCardExporter
 		// Nothing a file system refuses in a folder's name, and no way out of the folder
 		String safe = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").replaceAll("\\s+", " ")
 			.replaceAll("^[. ]+|[. ]+$", "");
-		return safe.isEmpty() ? SCREENSHOT_FOLDER : SCREENSHOT_FOLDER + File.separator + safe;
-	}
-
-	/**
-	 * A folder as a message names it, whatever the system's separator is.
-	 */
-	private static String shown(String folder)
-	{
-		return folder.replace(File.separatorChar, '/');
+		return safe.isEmpty() ? SCREENSHOT_FOLDER : SCREENSHOT_FOLDER + "/" + safe;
 	}
 
 	private void save(BufferedImage image, String fileName, String folderName, String what, String done)
@@ -205,7 +186,7 @@ public class ShareCardExporter
 						.append(ChatColorType.HIGHLIGHT)
 						.append(what)
 						.append(ChatColorType.NORMAL)
-						.append(" " + done + " (" + shown(folder) + ").")
+						.append(" " + done + " (" + folder + ").")
 						.build())
 					.build());
 			});
@@ -340,7 +321,7 @@ public class ShareCardExporter
 						.append(ChatColorType.HIGHLIGHT)
 						.append(what)
 						.append(ChatColorType.NORMAL)
-						.append(" copied to the clipboard and saved in your screenshots folder (" + shown(folder) + ").")
+						.append(" copied to the clipboard and saved in your screenshots folder (" + folder + ").")
 						.build())
 					.build());
 			});

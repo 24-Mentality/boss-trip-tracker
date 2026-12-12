@@ -13,7 +13,6 @@ import com.bosstriptracker.model.ChargeType;
 import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.DryStreak;
 import com.bosstriptracker.model.EggPop;
-import com.bosstriptracker.model.DeathRecap;
 import com.bosstriptracker.model.DeathRecord;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
@@ -80,7 +79,6 @@ public class ViewBuilder
 	private String tagFilter;
 
 	private final Setups setups;
-	private Map<String, List<DeathRecap>> recapsByTrip = Collections.emptyMap();
 	private Map<Long, String> replays = Collections.emptyMap();
 	private final Map<String, Set<Integer>> uniqueIds = new HashMap<>();
 	private PriceBasis priceBasis = PriceBasis.RECORDED;
@@ -310,7 +308,6 @@ public class ViewBuilder
 			.splitGiven(share == null ? 0 : share.getGiven())
 			.teamDrops(teamDrops)
 			.teamSize(Splits.teamSize(saved))
-			.recaps(recaps(boss, saved))
 			.averageKillMs(TripMath.averageKillMs(Collections.singletonList(trip)))
 			.fastestKillMs(TripMath.fastestKillMs(Collections.singletonList(trip)))
 			.lastKillMs(lastKillMs(trip))
@@ -320,43 +317,6 @@ public class ViewBuilder
 			.dropped(items(boss, trip.getDropped()))
 			.supplyCategories(supplyCategories(trip.getSupplies()))
 			.build();
-	}
-
-	/**
-	 * The death recaps kept for the account, and where their replays are; shown on their trips once those have ended.
-	 */
-	public void setRecaps(List<DeathRecap> recaps, Map<Long, String> replays)
-	{
-		Map<String, List<DeathRecap>> byTrip = new HashMap<>();
-		for (DeathRecap recap : recaps)
-		{
-			byTrip.computeIfAbsent(recap.getTripId(), id -> new ArrayList<>()).add(recap);
-		}
-		this.recapsByTrip = byTrip;
-		this.replays = new HashMap<>(replays);
-	}
-
-	private List<DeathRecapView> recaps(BossDefinition boss, Trip trip)
-	{
-		List<DeathRecap> kept = trip.isOpen() ? null : recapsByTrip.get(trip.getId());
-		if (kept == null)
-		{
-			return Collections.emptyList();
-		}
-		List<DeathRecapView> views = new ArrayList<>();
-		for (DeathRecap recap : kept)
-		{
-			DeathRecord death = null;
-			for (DeathRecord record : trip.getDeaths())
-			{
-				if (record.getAt() == recap.getDiedAt())
-				{
-					death = record;
-				}
-			}
-			views.add(DeathRecapView.of(recap, boss.getDisplayName(), death, prices, replays.get(recap.getDiedAt())));
-		}
-		return views;
 	}
 
 	/**
