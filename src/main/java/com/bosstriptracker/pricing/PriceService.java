@@ -48,14 +48,6 @@ public class PriceService implements ItemInfo
 	}
 
 	/**
-	 * A weapon's base item: the charged, uncharged and ornamented versions of one weapon are the same item here.
-	 */
-	public int baseWeapon(int itemId)
-	{
-		return ItemVariationMapping.map(itemId);
-	}
-
-	/**
 	 * What High Level Alchemy gives for an item; 0 for one it can't be cast on. Client thread only.
 	 */
 	public long alchPrice(int itemId)

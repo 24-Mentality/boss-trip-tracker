@@ -48,20 +48,12 @@ class LifetimePanel extends JPanel
 	private final InfoCard eggCard = new InfoCard("Eggs popped");
 	private final InfoCard polishCard = new InfoCard("Polish results");
 	private final InfoCard onRateCard = new InfoCard("Net GP/hr on rate");
-	private final InfoCard setupsCard = new InfoCard("Setups");
-	private List<Setups.Row> shownSetups;
 	private final InfoCard recordsCard = new InfoCard("Records");
 	private final InfoCard deathsCard = new InfoCard("Cost of dying");
-	private final InfoCard greenLogCard = new InfoCard("Cost of the log");
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
 	private InsightsView shownInsights;
 	private OnRateView shownOnRate;
-	private List<Object> shownLog;
-	/**
-	 * Saved with the collapsed sections: whether the log forecast counts the pet and the page's other slots.
-	 */
-	private static final String FORECAST_WHOLE_LOG = "lifetime.logForecastWhole";
 	private final JButton exportCsvButton = new JButton("Export CSV...");
 	private final JButton exportJsonButton = new JButton("Export JSON...");
 	private final JButton importJsonButton = new JButton("Import JSON...");
@@ -134,7 +126,7 @@ class LifetimePanel extends JPanel
 			add(infoCard);
 		}
 
-		for (InfoCard infoCard : new InfoCard[]{onRateCard, setupsCard, recordsCard, deathsCard, greenLogCard})
+		for (InfoCard infoCard : new InfoCard[]{onRateCard, recordsCard, deathsCard})
 		{
 			add(spacer());
 			add(infoCard);
@@ -451,38 +443,6 @@ class LifetimePanel extends JPanel
 	private void updateInsights(LifetimeView view, Words words)
 	{
 		InsightsView insights = view.getInsights();
-		GreenLogView greenLog = GreenLogView.of(view);
-		greenLogCard.setVisible(greenLog != null && view.getTrips() > 0);
-		boolean wholeLog = sectionStates.isOpen(FORECAST_WHOLE_LOG, false);
-		List<Object> logShown = Arrays.asList(greenLog, view.getLogForecast(), wholeLog, words);
-		if (greenLog != null && !logShown.equals(shownLog))
-		{
-			shownLog = logShown;
-			List<String[]> logRows = InsightRows.greenLog(greenLog, words);
-			List<Runnable> logClicks = new ArrayList<>();
-			if (view.getLogForecast() != null)
-			{
-				logRows.addAll(InsightRows.logForecast(view.getLogForecast(), wholeLog, words));
-				for (int i = 0; i < logRows.size() - 1; i++)
-				{
-					logClicks.add(null);
-				}
-				// The last row switches between the uniques and the whole log; the panel is drawn again with the choice
-				logClicks.add(() ->
-				{
-					sectionStates.setOpen(FORECAST_WHOLE_LOG, !wholeLog);
-					updateInsights(view, words);
-				});
-			}
-			greenLogCard.setRows(logRows, logClicks);
-		}
-		setupsCard.setVisible(!view.getSetups().isEmpty());
-		if (!view.getSetups().equals(shownSetups))
-		{
-			shownSetups = view.getSetups();
-			setupsCard.setRows(InsightRows.setups(shownSetups, words,
-				getFontMetrics(FontManager.getRunescapeSmallFont())::stringWidth));
-		}
 		onRateCard.setVisible(view.getOnRate() != null && view.getTrips() > 0);
 		if (view.getOnRate() != null && !view.getOnRate().equals(shownOnRate))
 		{

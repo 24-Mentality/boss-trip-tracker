@@ -41,8 +41,6 @@ public class ViewBuilder
 	 * Bosses with a typical team size of their own ("Typical team size for past Nex kills"), by boss id.
 	 */
 	private final Map<String, Integer> bossPastTeamSizes = new HashMap<>();
-
-	private final Setups setups;
 	private Map<Long, String> replays = Collections.emptyMap();
 	private final Map<String, Set<Integer>> uniqueIds = new HashMap<>();
 	private PriceBasis priceBasis = PriceBasis.RECORDED;
@@ -51,7 +49,6 @@ public class ViewBuilder
 
 	public ViewBuilder(PriceService prices)
 	{
-		this.setups = new Setups(prices::baseWeapon, prices::name);
 		this.prices = prices;
 	}
 
@@ -76,14 +73,6 @@ public class ViewBuilder
 		this.priceEpoch = priceEpoch;
 		valuation = basis == PriceBasis.TODAY ? Valuations.today(prices)
 			: basis == PriceBasis.HIGH_ALCH ? Valuations.highAlch(prices::alchPrice) : Valuation.RECORDED;
-	}
-
-	/**
-	 * Works out trips' setups from their weapons.
-	 */
-	public Setups getSetups()
-	{
-		return setups;
 	}
 
 	/**
@@ -344,9 +333,6 @@ public class ViewBuilder
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
 			.onRate(onRate(boss, rated))
-			.setups(setups.compare(finished))
-			.logForecast(logForecast(boss, history, finished, dryness))
-			.logSlots(logSlots(history))
 			.build();
 	}
 
@@ -392,7 +378,6 @@ public class ViewBuilder
 			}
 			cache.insights = Insights.of(finished, zone);
 			cache.onRate = onRate(boss, rated);
-			cache.setups = setups.compare(finished);
 			cache.finished = finished;
 			cache.dryness = null;
 		}
@@ -409,16 +394,12 @@ public class ViewBuilder
 		if (cache.dryness == null || cache.allTime != allTime || cache.openKills != openKills)
 		{
 			cache.dryness = dryness(boss, history, filtered(history, variant), variant, allTime);
-			cache.logForecast = logForecast(boss, history, cache.finished, cache.dryness);
 			cache.allTime = allTime;
 			cache.openKills = openKills;
 		}
 		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
 			.insights(cache.insights)
 			.onRate(cache.onRate)
-			.setups(cache.setups)
-			.logForecast(cache.logForecast)
-			.logSlots(logSlots(history))
 			.build();
 	}
 
@@ -431,54 +412,6 @@ public class ViewBuilder
 		boolean alch = priceBasis == PriceBasis.HIGH_ALCH;
 		return OnRateView.of(boss, finished, alch ? Valuation.RECORDED : Valuations.today(prices),
 			alch ? this::lootPriceNow : prices::price, alch);
-	}
-
-	/**
-	 * The items the boss's Collection Log page showed as obtained when last read; empty if it never was.
-	 */
-	private static Set<Integer> logSlots(BossHistory history)
-	{
-		CollectionLogSnapshot page = history == null ? null : history.getCollectionLog();
-		return page == null || page.getItems() == null ? Collections.emptySet()
-			: Collections.unmodifiableSet(new HashSet<>(page.getItems().keySet()));
-	}
-
-	/**
-	 * What finishing the log is likely to take, with a drop counted as had when any record has it: tracked trips,
-	 * RuneLite's Loot Tracker or the Collection Log page.
-	 */
-	private LogForecastView logForecast(BossDefinition boss, BossHistory history, List<Trip> finished, DrynessView dryness)
-	{
-		if (dryness == null)
-		{
-			return null;
-		}
-		Set<Integer> have = new HashSet<>();
-		List<DrynessView.Drop> drops = new ArrayList<>();
-		if (dryness.getUniques() != null)
-		{
-			drops.addAll(dryness.getUniques());
-		}
-		drops.add(dryness.getPet());
-		if (dryness.getAllTime() != null)
-		{
-			if (dryness.getAllTime().getUniques() != null)
-			{
-				drops.addAll(dryness.getAllTime().getUniques());
-			}
-			drops.add(dryness.getAllTime().getPet());
-		}
-		for (DrynessView.Drop drop : drops)
-		{
-			if (drop != null && drop.getReceived() > 0)
-			{
-				have.add(drop.getItemId());
-			}
-		}
-		// A slot the page has filled is had, whichever boss the drop came from (some are on several bosses' pages)
-		have.addAll(logSlots(history));
-		return LogForecastView.of(boss, finished, have::contains, history == null ? null : history.getCollectionLog(),
-			prices::name);
 	}
 
 	/**
@@ -1282,10 +1215,8 @@ public class ViewBuilder
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
 		Valuation valuation;
-		List<Setups.Row> setups = Collections.emptyList();
 		OnRateView onRate;
 		List<Trip> finished = Collections.emptyList();
-		LogForecastView logForecast;
 		DrynessView dryness;
 		AllTimeCounts allTime;
 		int openKills;

@@ -92,21 +92,6 @@ public class LifetimeView
 	 * GP per hour with average luck, from the finished trips; null before it has been worked out.
 	 */
 	OnRateView onRate;
-	/**
-	 * The setups side by side; empty when there is nothing to compare.
-	 */
-	@Builder.Default
-	List<Setups.Row> setups = Collections.emptyList();
-	/**
-	 * What finishing the log is likely to take; null without rates or followed uniques.
-	 */
-	LogForecastView logForecast;
-	/**
-	 * The items the boss's Collection Log page showed as obtained when last read; empty if never read. A slot the log
-	 * has filled counts as had for the log's progress even where its count is shared with other bosses' pages.
-	 */
-	@Builder.Default
-	Set<Integer> logSlots = Collections.emptySet();
 
 	/**
 	 * One completed trip on the profit chart.
