@@ -69,11 +69,6 @@ class HomePanel extends JPanel
 	private final StatCell allLoot = figure("All loot");
 	private final StatCell combatTasks = figure("Combat tasks");
 	private final StatCell logSlots = figure("Log slots");
-	private final StatCell yearKills = figure("Kills");
-	private final StatCell yearLoot = figure("All loot");
-	private final StatCell yearTime = figure("PvM time" + TRACKED);
-	private final StatCell yearTrips = figure("Trips" + TRACKED);
-	private final StatCell yearDeaths = figure("Deaths" + TRACKED);
 	private final PeriodTile week = new PeriodTile("Since Monday" + TRACKED);
 	private final PeriodTile month = new PeriodTile("This month" + TRACKED);
 	private final Section lootCard;

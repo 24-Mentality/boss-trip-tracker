@@ -27,7 +27,7 @@ public final class DoomScreen
 	 */
 	public static StakeReading parse(List<String> titleTexts, String valueText)
 	{
-		Long value = number(VALUE, valueText);
+		Long value = ColosseumScreen.number(VALUE, valueText);
 		if (value == null)
 		{
 			return null;
@@ -35,7 +35,7 @@ public final class DoomScreen
 		int levelsDone = -1;
 		for (String text : titleTexts)
 		{
-			Long level = number(TITLE, text);
+			Long level = ColosseumScreen.number(TITLE, text);
 			if (level != null)
 			{
 				levelsDone = level.intValue();
@@ -43,27 +43,6 @@ public final class DoomScreen
 			}
 		}
 		return new StakeReading(levelsDone, value, null);
-	}
-
-	private static Long number(Pattern pattern, String text)
-	{
-		if (text == null)
-		{
-			return null;
-		}
-		Matcher m = pattern.matcher(text.trim());
-		if (!m.matches())
-		{
-			return null;
-		}
-		try
-		{
-			return Long.parseLong(m.group(1).replace(",", ""));
-		}
-		catch (NumberFormatException e)
-		{
-			return null;
-		}
 	}
 
 	/**

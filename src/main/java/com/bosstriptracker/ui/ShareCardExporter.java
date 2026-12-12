@@ -102,35 +102,6 @@ public class ShareCardExporter
 		return safe.isEmpty() ? SCREENSHOT_FOLDER : SCREENSHOT_FOLDER + "/" + safe;
 	}
 
-	private void save(BufferedImage image, String fileName, String folderName, String what, String done)
-	{
-		String folder = folder(folderName);
-		try
-		{
-			executor.execute(() ->
-			{
-				if (client.getGameState() != GameState.LOGGED_IN)
-				{
-					return;
-				}
-				imageCapture.saveScreenshot(image, fileName, folder, false, false);
-				chatMessageManager.queue(QueuedMessage.builder()
-					.type(ChatMessageType.GAMEMESSAGE)
-					.runeLiteFormattedMessage(new ChatMessageBuilder()
-						.append(ChatColorType.HIGHLIGHT)
-						.append(what)
-						.append(ChatColorType.NORMAL)
-						.append(" " + done + " (" + folder + ").")
-						.build())
-					.build());
-			});
-		}
-		catch (RejectedExecutionException e)
-		{
-			// Plugin is shutting down
-		}
-	}
-
 	private static Set<Integer> iconIds(ShareCard card)
 	{
 		Set<Integer> ids = new LinkedHashSet<>();

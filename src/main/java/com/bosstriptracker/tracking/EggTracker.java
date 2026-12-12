@@ -19,7 +19,6 @@ class EggTracker
 	private static final int EGG_WINDOW_TICKS = 10;
 
 	private final BossRegistry registry;
-	private final PriceService prices;
 	private final RecentClicks clicks;
 	private final TrackerHost host;
 

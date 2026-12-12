@@ -74,7 +74,10 @@ public final class ColosseumScreen
 		return new StakeReading(wavesDone, total, number(VALUE, nextValueText));
 	}
 
-	private static Long number(Pattern pattern, String text)
+	/**
+	 * The number in a match's group 1, commas allowed; null for no match.
+	 */
+	static Long number(Pattern pattern, String text)
 	{
 		if (text == null)
 		{

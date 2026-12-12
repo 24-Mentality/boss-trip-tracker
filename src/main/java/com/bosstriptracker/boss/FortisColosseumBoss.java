@@ -225,9 +225,6 @@ public final class FortisColosseumBoss extends TableBoss
 	 */
 	private static final double PET_RATE = 1 / 200.0;
 
-	private static final List<Integer> FANATIC_PIECES = ImmutableList.of(ItemID.SUNFIRE_HELM, ItemID.SUNFIRE_BODY,
-		ItemID.SUNFIRE_LEGS);
-
 	private static final List<BossVariant> VARIANTS = waves();
 
 	private static final List<ExpectedDrop> DROPS = ImmutableList.of(

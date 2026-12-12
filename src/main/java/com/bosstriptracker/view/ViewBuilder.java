@@ -43,7 +43,6 @@ public class ViewBuilder
 	 * Bosses with a typical team size of their own ("Typical team size for past Nex kills"), by boss id.
 	 */
 	private final Map<String, Integer> bossPastTeamSizes = new HashMap<>();
-	private Map<Long, String> replays = Collections.emptyMap();
 	private final Map<String, Set<Integer>> uniqueIds = new HashMap<>();
 	private PriceBasis priceBasis = PriceBasis.RECORDED;
 	private long priceEpoch;

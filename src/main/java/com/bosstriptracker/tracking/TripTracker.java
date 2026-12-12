@@ -38,7 +38,6 @@ import net.runelite.http.api.loottracker.*;
 @Slf4j
 public class TripTracker
 {
-	private static final int CLICK_MATCH_TICKS = RecentClicks.MATCH_TICKS;
 	/**
 	 * Paying the aranei scout goes through dialogue, so allow about a minute after clicking it.
 	 */
@@ -192,7 +191,7 @@ public class TripTracker
 		this.keeper = new HistoryKeeper(s, store, gson, executor, clientThread, registry);
 		this.ledger = new InventoryLedger(client);
 		TrackerHost host = new Host();
-		this.eggTracker = new EggTracker(registry, prices, recentClicks, host);
+		this.eggTracker = new EggTracker(registry, recentClicks, host);
 		this.loot = new LootRecorder(s, keeper, client, prices, eggTracker, new LootRecorder.Host()
 		{
 
@@ -1586,20 +1585,7 @@ public class TripTracker
 			entryEvidence.seen(boss.getId(), client.getTickCount());
 		}
 	}
-
-	/**
-	 * Where other people's names and messages are drawn besides the chatbox, when open: split private chat and the
-	 * friends, ignore, chat-channel and clan side panels.
-	 */
-	private static final int[] NAME_AREAS = {
-		InterfaceID.PmChat.CONTAINER,
-		InterfaceID.Friends.UNIVERSE,
-		InterfaceID.Ignore.UNIVERSE,
-		InterfaceID.SideChannels.UNIVERSE,
-		InterfaceID.ChatchannelCurrent.UNIVERSE,
-		InterfaceID.ClansSidepanel.UNIVERSE,
-		InterfaceID.ClansGuestSidepanel.UNIVERSE,
-	};
+;
 
 	@Subscribe
 	public void onNpcSpawned(NpcSpawned event)
