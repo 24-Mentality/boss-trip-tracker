@@ -16,95 +16,20 @@ import net.runelite.client.ui.*;
  * Draws a {@link Wrapped} card in the side panel's style, its sections 300 wide and drawn at twice the size so the
  * pixel fonts stay sharp, side by side in two columns. Sections with nothing to say are left out.
  */
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-final class WrappedRenderer
+final class WrappedRenderer extends CardRenderer
 {
-	static final int SCALE = 2;
-	static final int WIDTH = 300;
-	private static final int PAD = 8;
-	private static final int GAP = 6;
-	private static final int INNER = 8;
-	private static final int LEFT = PAD + INNER;
-	private static final int RIGHT = WIDTH - PAD - INNER;
-	private static final int NOTE_LINE = 11;
 	/**
 	 * The same on every card, whether or not the Loot Tracker adds anything to it, so a year's card and a month's read alike.
 	 */
 	static final String RECORDS_NOTE = Texts.get("WrappedRenderer.1");
-	private static final int BOSS_ROW = 30;
-	private static final int HIGHLIGHT_ROW = 36;
-	/**
-	 * What a highlight is, above who or what it was: coloured so the two lines read as one entry.
-	 */
-	private static final Color CAPTION = ColorScheme.BRAND_ORANGE;
-	private static final int PET_CELL = 34;
-	private static final int PET_ROW = 28;
-	private static final int PETS_PER_ROW = (RIGHT - LEFT) / PET_CELL;
-
-	private static final Color BACKGROUND = ColorScheme.DARK_GRAY_COLOR;
-	private static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
-	private static final Color TEXT = ColorScheme.LIGHT_GRAY_COLOR;
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 	private static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
 	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH);
-	private static final DateTimeFormatter CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+	private static final int PET_ROW = 28;
 
-	private final Font regular = FontManager.getRunescapeFont();
-	private final Font bold = FontManager.getRunescapeBoldFont();
-	private final Font small = FontManager.getRunescapeSmallFont();
-	private final CardHeader header = new CardHeader(regular, bold, small);
-	private final ZoneId zone;
-	/**
-	 * Texts cut short to fit in the last render; a card that fits has none.
-	 */
-	private int truncations;
-
-	int getTruncations()
+	WrappedRenderer(ZoneId zone)
 	{
-		return truncations;
-	}
-
-	/**
-	 * One line of the highlights: a small caption, then what it was and its figure.
-	 */
-	@AllArgsConstructor(access = AccessLevel.PACKAGE)
-	private static final class Highlight
-	{
-		final String caption;
-		final String what;
-		final String value;
-		final Color color;
-
-	}
-
-	/**
-	 * One section of the card: how tall it is and how to draw it at a height.
-	 */
-	private static final class Block
-	{
-		final int height;
-		final Painter painter;
-		/**
-		 * The column it is held to on a wide card, or {@link CardColumns#ANY}.
-		 */
-		final int side;
-
-		Block(int height, Painter painter)
-		{
-			this(height, painter, CardColumns.ANY);
-		}
-
-		Block(int height, Painter painter, int side)
-		{
-			this.height = height;
-			this.painter = painter;
-			this.side = side;
-		}
-	}
-
-	private interface Painter
-	{
-		void paint(Graphics2D g, int y);
+		super(zone);
 	}
 
 	/**
@@ -155,74 +80,49 @@ final class WrappedRenderer
 	BufferedImage render(Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites)
 	{
 		truncations = 0;
-		BufferedImage measure = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
-		Graphics2D measuring = measure.createGraphics();
-		try
+		Wrapped.DropLine drop = card.getBiggestDrop();
+		List<String> notes = new ArrayList<>(List.of(RECORDS_NOTE));
+		if (!basis(card).isEmpty())
 		{
-			List<Highlight> highlights = highlights(measuring, card);
-			CardHeader.Content top = header(card, icons);
+			notes.add(basis(card));
+		}
+		return draw(header(card, icons), measuring ->
+		{
 			List<Block> blocks = new ArrayList<>();
 			if (!card.getLootByBoss().isEmpty())
 			{
-				blocks.add(new Block(24 + card.getLootByBoss().size() * BOSS_ROW, (g, y) -> drawLoot(g, card, icons, sprites, y)));
+				List<BossRow> rows = new ArrayList<>();
+				for (Wrapped.LootLine boss : card.getLootByBoss())
+				{
+					rows.add(new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)));
+				}
+				blocks.add(bossRows(LOOT_TITLE, rows, icons, sprites));
 			}
 			// The same sections on the same side of every card, the all-time card's too: the drops on the left,
 			// the highlights and pets on the right
 			if (!card.getTopDrops().isEmpty())
 			{
-				blocks.add(new Block(dropsHeight(measuring, card), (g, y) -> drawDrops(g, card, icons, y), CardColumns.LEFT));
+				List<DropTiles.Tile> tiles = new ArrayList<>();
+				for (Wrapped.Drop top : card.getTopDrops())
+				{
+					tiles.add(new DropTiles.Tile(top.getItemId(), top.getCount(), top.getValue(), top.getItemName(), top.getBossName()));
+				}
+				blocks.add(drops(measuring, tiles, icons));
 			}
+			List<Highlight> highlights = highlights(measuring, card);
 			if (!highlights.isEmpty())
 			{
-				blocks.add(new Block(22 + highlights.size() * HIGHLIGHT_ROW, (g, y) -> drawHighlights(g, highlights, y), CardColumns.RIGHT));
+				blocks.add(highlights(highlights));
 			}
 			if (!card.getPets().isEmpty())
 			{
-				blocks.add(new Block(petsHeight(card), (g, y) -> drawPets(g, card, icons, y), CardColumns.RIGHT));
+				List<Integer> pets = new ArrayList<>();
+				card.getPets().forEach(pet -> pets.add(pet.getItemId()));
+				blocks.add(pets("Pets: " + card.petCount(), pets, PET_ROW, icons));
 			}
-			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
-			int[] sides = blocks.stream().mapToInt(block -> block.side).toArray();
-			int strip = card.getBiggestDrop() == null ? 0 : DropTiles.STRIP_HEIGHT + GAP;
-			CardColumns layout = CardColumns.wide(heights, GAP, sides);
-			int width = width(layout.getColumns());
-			List<String> notes = notes(measuring, card, width);
-			int headerHeight = header.height(measuring, top, width);
-			return draw(top, card, blocks, layout, width, headerHeight, layout.getHeight() + strip + around(notes.size(), headerHeight),
-				notes, icons);
-		}
-		finally
-		{
-			measuring.dispose();
-		}
-	}
-
-	private static int width(int columns)
-	{
-		return columns * (WIDTH - PAD) + PAD;
-	}
-
-	/**
-	 * What a card is taller than its sections: the header above them, the footnote and the last line below.
-	 */
-	private static int around(int noteLines, int headerHeight)
-	{
-		return PAD + headerHeight + GAP + GAP + noteLines * NOTE_LINE + 3 + CardPaint.BRAND_LINE + PAD;
-	}
-
-	/**
-	 * The footnote's lines: what the All figures count, then when tracking began (if the card covers
-	 * less than its whole period) and what the tracked loot is valued at.
-	 */
-	private List<String> notes(Graphics2D g, Wrapped card, int width)
-	{
-		List<String> lines = new ArrayList<>(
-			CardPaint.wrap(g, small, RECORDS_NOTE, width - 2 * PAD - 4));
-		String basis = basis(card);
-		if (!basis.isEmpty())
-		{
-			lines.addAll(CardPaint.wrap(g, small, basis, width - 2 * PAD - 4));
-		}
-		return lines;
+			return blocks;
+		}, drop == null ? null : new Strip(drop.getItemId(), dropCaption(card), drop.getItemName(), dropDetail(drop), drop.getValue()),
+			notes, card.getCreatedAt(), icons);
 	}
 
 	/**
@@ -233,72 +133,13 @@ final class WrappedRenderer
 		StringBuilder line = new StringBuilder();
 		if (card.getTrackedSince() != null)
 		{
-			line.append("Tracked since ").append(CARD_DATE.format(Instant.ofEpochMilli(card.getTrackedSince()).atZone(zone))).append('.');
+			line.append("Tracked since ").append(date(card.getTrackedSince())).append('.');
 		}
 		if (card.getValuedAt() != null)
 		{
 			line.append(line.length() > 0 ? " " : "").append(card.getValuedAt()).append('.');
 		}
 		return line.toString();
-	}
-
-	private BufferedImage draw(CardHeader.Content header, Wrapped card, List<Block> blocks, CardColumns layout, int width,
-		int headerHeight, int height, List<String> notes, IntFunction<Image> icons)
-	{
-		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = image.createGraphics();
-		try
-		{
-			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-			g.scale(SCALE, SCALE);
-			g.setColor(BACKGROUND);
-			g.fillRect(0, 0, width, height);
-
-			truncations += this.header.draw(g, header, PAD, width);
-			int top = PAD + headerHeight + GAP;
-			int[] y = new int[layout.getColumns()];
-			for (int i = 0; i < blocks.size(); i++)
-			{
-				int column = layout.columnOf(i);
-				Graphics2D inColumn = (Graphics2D) g.create();
-				try
-				{
-					inColumn.translate(column * (WIDTH - PAD), 0);
-					blocks.get(i).painter.paint(inColumn, top + y[column]);
-				}
-				finally
-				{
-					inColumn.dispose();
-				}
-				y[column] += blocks.get(i).height + GAP;
-			}
-			CardPaint.levelColumns(g, layout, CARD, PAD, WIDTH - PAD, WIDTH - 2 * PAD, top);
-
-			int foot = top + layout.getHeight() + GAP;
-			Wrapped.DropLine drop = card.getBiggestDrop();
-			if (drop != null)
-			{
-				// The drop of the period closes the card, across all its columns
-				truncations += DropTiles.strip(g, regular, bold, small, CARD, icons.apply(drop.getItemId()), dropCaption(card),
-					drop.getItemName() == null ? "Item" : drop.getItemName(), dropDetail(drop), drop.getValue(), PAD, width - PAD, INNER, foot);
-				foot += DropTiles.STRIP_HEIGHT + GAP;
-			}
-			for (String note : notes)
-			{
-				CardPaint.text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
-				foot += NOTE_LINE;
-			}
-			foot += 3;
-			CardPaint.brand(g, bold, small, PAD + 2, foot + 13);
-			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT,
-				CARD_DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)), width - PAD - 2, foot + 13);
-		}
-		finally
-		{
-			g.dispose();
-		}
-		return image;
 	}
 
 	/**
@@ -367,24 +208,6 @@ final class WrappedRenderer
 			return null;
 		}
 		return words[0].substring(0, 3) + " " + words[1] + " " + words[2];
-	}
-
-	private void drawLoot(Graphics2D g, Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites, int y)
-	{
-		card(g, y, 24 + card.getLootByBoss().size() * BOSS_ROW);
-		CardPaint.text(g, bold, TEXT, LOOT_TITLE, LEFT, y + 17);
-		int row = y + 22;
-		for (Wrapped.LootLine boss : card.getLootByBoss())
-		{
-			CardPaint.icon(g, CardPaint.bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId()), LEFT, row + 3, 25, 22);
-			int x = LEFT + 30;
-			String loot = UiFormat.gp(boss.getLoot());
-			int lootWidth = CardPaint.width(g, bold, loot) + 6;
-			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.getName(), RIGHT - x - lootWidth), x, row + 13);
-			CardPaint.textRight(g, bold, UiFormat.profitColor(boss.getLoot()), loot, RIGHT, row + 13);
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail(boss), RIGHT - x), x, row + 26);
-			row += BOSS_ROW;
-		}
 	}
 
 	/**
@@ -530,24 +353,6 @@ final class WrappedRenderer
 		return text;
 	}
 
-	private void drawHighlights(Graphics2D g, List<Highlight> lines, int y)
-	{
-		card(g, y, 22 + lines.size() * HIGHLIGHT_ROW);
-		CardPaint.text(g, bold, TEXT, "Highlights", LEFT, y + 17);
-		int row = y + 22;
-		for (Highlight line : lines)
-		{
-			// Each entry is boxed off by a rule above it, its caption in colour over the name and the figure
-			g.setColor(BACKGROUND);
-			g.fillRect(LEFT, row, RIGHT - LEFT, 1);
-			CardPaint.text(g, small, CAPTION, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 14);
-			int valueWidth = line.value.isEmpty() ? 0 : CardPaint.width(g, bold, line.value) + 6;
-			CardPaint.text(g, regular, Color.WHITE, fit(g, regular, line.what, RIGHT - LEFT - valueWidth), LEFT, row + 29);
-			CardPaint.textRight(g, bold, line.color, line.value, RIGHT, row + 29);
-			row += HIGHLIGHT_ROW;
-		}
-	}
-
 	/**
 	 * "Drop of the year*" or "Drop of the month*": it may be one only RuneLite's Loot Tracker has, so it is marked as the
 	 * other such figures are.
@@ -574,51 +379,6 @@ final class WrappedRenderer
 		return detail.length() == 0 ? null : detail.toString();
 	}
 
-	static final String DROPS_TITLE = "Most valuable drops";
-
-	private static int petsHeight(Wrapped card)
-	{
-		return 24 + ((card.getPets().size() + PETS_PER_ROW - 1) / PETS_PER_ROW) * PET_ROW;
-	}
-
-	private static List<DropTiles.Tile> tiles(Wrapped card)
-	{
-		List<DropTiles.Tile> tiles = new ArrayList<>();
-		for (Wrapped.Drop drop : card.getTopDrops())
-		{
-			tiles.add(new DropTiles.Tile(drop.getItemId(), drop.getCount(), drop.getValue(), drop.getItemName(), drop.getBossName()));
-		}
-		return tiles;
-	}
-
-	private int dropsHeight(Graphics2D g, Wrapped card)
-	{
-		return 24 + DropTiles.height(g, small, tiles(card), LEFT, RIGHT) + 6;
-	}
-
-	private void drawDrops(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
-	{
-		card(g, y, dropsHeight(g, card));
-		CardPaint.text(g, bold, TEXT, DROPS_TITLE, LEFT, y + 17);
-		int row = y + 22;
-		truncations += DropTiles.draw(g, bold, small, tiles(card), icons, LEFT, RIGHT, row + 2);
-	}
-
-	/**
-	 * The pets received in the period, as the all-time card draws its own.
-	 */
-	private void drawPets(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
-	{
-		card(g, y, petsHeight(card));
-		CardPaint.text(g, bold, TEXT, "Pets: " + card.petCount(), LEFT, y + 17);
-		for (int i = 0; i < card.getPets().size(); i++)
-		{
-			int x = LEFT + (i % PETS_PER_ROW) * PET_CELL;
-			int petY = y + 22 + (i / PETS_PER_ROW) * PET_ROW;
-			CardPaint.icon(g, icons.apply(card.getPets().get(i).getItemId()), x, petY, 27, 24);
-		}
-	}
-
 	private String day(long at)
 	{
 		return DAY.format(Instant.ofEpochMilli(at).atZone(zone));
@@ -630,22 +390,6 @@ final class WrappedRenderer
 	static String hours(long ms)
 	{
 		return UiFormat.hours(ms);
-	}
-
-	private String fit(Graphics2D g, Font font, String text, int maxWidth)
-	{
-		String fitted = CardPaint.fit(g, font, text, maxWidth);
-		if (!fitted.equals(text))
-		{
-			truncations++;
-		}
-		return fitted;
-	}
-
-	private static void card(Graphics2D g, int y, int h)
-	{
-		g.setColor(CARD);
-		g.fillRect(PAD, y, WIDTH - 2 * PAD, h);
 	}
 
 	static String odds(double chance)
