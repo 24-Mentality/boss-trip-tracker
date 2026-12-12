@@ -62,11 +62,6 @@ public class HomeViewTest
 		assertEquals(oldNet + earlyNet + mondayNet + raidNet, home.getNet());
 		assertEquals(Long.valueOf(old.getStartedAt()), home.getTrackedSince());
 
-		// The week is from Monday, the month from the 1st
-		assertEquals(new HomeView.Period(2, 6, mondayNet + raidNet, HOUR + HOUR / 2), home.getWeek());
-		assertEquals(new HomeView.Period(3, 26, earlyNet + mondayNet + raidNet, 3 * HOUR + HOUR / 2), home.getMonth());
-		assertEquals((mondayNet + raidNet) * 2 / 3, home.getWeek().gpPerHour());
-
 		// Newest first, each with its boss and that boss's word for a kill
 		assertEquals(Arrays.asList("raid", "monday", "early", "old"),
 			home.getRecentTrips().stream().map(HomeView.TripLine::getTripId).collect(Collectors.toList()));
@@ -167,8 +162,6 @@ public class HomeViewTest
 		assertNull(home.getTrackedSince());
 		assertEquals(Collections.emptyList(), home.getRecentTrips());
 		assertEquals(Collections.emptyMap(), home.getTrackedBosses());
-		assertEquals(new HomeView.Period(0, 0, 0, 0), home.getWeek());
-		assertEquals(0, home.getMonth().gpPerHour());
 	}
 
 	/**

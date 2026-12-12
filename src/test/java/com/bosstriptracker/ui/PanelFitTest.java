@@ -97,7 +97,7 @@ public class PanelFitTest
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
 			String[] allTime = {"Share PvM Wrapped cards", "Top bosses by loot", "Most killed", "Most valuable drops",
 				"Highlights", "Drop of all-time", "Luckiest boss", "Driest boss", "Pets: 62"};
-			String[] recent = {"Share PvM Wrapped cards", "This week and month", "Recent trips*", "Best drops",
+			String[] recent = {"Share PvM Wrapped cards", "Recent trips*", "Best drops",
 				"Drop of the month", "Drop of the year"};
 			inOrder(panel, allTime);
 			// Nothing of the Recent tab until it is chosen
@@ -628,7 +628,6 @@ public class PanelFitTest
 			.logSlots(1_699)
 			.logSlotsMax(1_699)
 			.build();
-		HomeView.Period period = new HomeView.Period(9_999, 99_999, -12_400_000_000L, 12_600_000L);
 		return HomeView.builder()
 			.trips(99_999)
 			.kills(999_999)
@@ -640,8 +639,6 @@ public class PanelFitTest
 			.bosses(99)
 			.allLoot(123_456_789_000L)
 			.lootSince(1_785_447_588_633L)
-			.week(period)
-			.month(period)
 			.dropOfMonth(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)", longest, 1_234_500_000L,
 				1_790_000_000_000L, 999_999))
 			.dropOfYear(new Wrapped.DropLine(ItemID.TUMEKENS_SHADOW_UNCHARGED, "Tumeken's shadow (uncharged)",
