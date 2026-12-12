@@ -5,6 +5,7 @@ import com.bosstriptracker.model.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
+import java.util.stream.*;
 import lombok.*;
 
 /**
@@ -30,6 +31,19 @@ public class Wrapped
 	 * A dry streak is a highlight when at most this share of players go as long without a unique.
 	 */
 	public static final double NOTABLE_DRY = 1 / 3.0;
+	/**
+	 * The most highlights a card lists: the first this many, in {@link WrappedSection}'s order, that are ticked and have
+	 * something to say. More would make the image too tall to read once shared.
+	 */
+	public static final int MAX_HIGHLIGHTS = 8;
+	/**
+	 * Doses in a full potion: what doses are counted in to say how many potions were drunk.
+	 */
+	public static final int DOSES = 4;
+	/**
+	 * A record's kills can run this far short of the kill count and the boss still be new in the period.
+	 */
+	private static final double NEW_BOSS_SLACK = 0.1;
 	/**
 	 * The drops a card lists among the most valuable: an even number, so they also sit as rows of tiles.
 	 */
@@ -109,19 +123,32 @@ public class Wrapped
 	{
 		WrappedSection section;
 		/**
-		 * {@link WrappedFacts#DAY_OF_MONTH} when a month card's best month is its most profitable day.
+		 * The boss, item or other thing it is about.
+		 */
+		String name;
+		/**
+		 * A second name, such as the boss an item came from, or a unit ("doses"); {@link WrappedFacts#DAY_OF_MONTH} when
+		 * a month card's best month is its most profitable day.
 		 */
 		String detail;
+		int itemId;
+		Long at;
 		LocalDate day;
 		/**
 		 * Its figure: coins, a count or milliseconds.
 		 */
 		long amount;
+		Words words;
 		/**
 		 * A chance, a share or an expected count.
 		 */
 		double chance;
 		LuckTier tier;
+		List<String> names;
+		/**
+		 * A second figure, such as the loot a cost is set against.
+		 */
+		long other;
 		/**
 		 * For luck: the share of players this lucky or luckier, negative for the share this dry or drier; 0 in between.
 		 */
@@ -132,10 +159,21 @@ public class Wrapped
 	 * One boss's history, for {@link #of}.
 	 */
 	@Value
+	@AllArgsConstructor
 	public static class Source
 	{
 		BossDefinition boss;
 		List<Trip> trips;
+		/**
+		 * How many of each followed drop the account has ever had, from RuneLite's Loot Tracker and the boss's
+		 * Collection Log page; null when neither is known.
+		 */
+		Map<Integer, Integer> everReceived;
+
+		public Source(BossDefinition boss, List<Trip> trips)
+		{
+			this(boss, trips, null);
+		}
 	}
 
 	@Value
@@ -321,29 +359,120 @@ public class Wrapped
 	}
 
 	/**
-	 * The highlights a card lists, in {@link WrappedSection}'s order.
+	 * What a highlight is about, as keys: two highlights that share one tell the same story (the trip that was the
+	 * best is also the day that was the best; the supply most was spent on is also the one with most charges used).
+	 */
+	Set<String> stories(WrappedSection section)
+	{
+		Set<String> keys = new HashSet<>();
+		Fact fact = fact(section);
+		switch (section)
+		{
+			case BEST_TRIP:
+				if (bestTrip != null)
+				{
+					keys.add("trip:" + bestTrip.getStartedAt());
+					keys.add("day:" + bestTrip.getDay());
+				}
+				break;
+			case BIGGEST_DROP:
+				if (biggestDrop != null)
+				{
+					keys.add("unique:" + biggestDrop.getItemId());
+				}
+				break;
+			case BEST_MONTH:
+				if (fact != null && WrappedFacts.DAY_OF_MONTH.equals(fact.getDetail()))
+				{
+					keys.add("day:" + fact.getDay());
+				}
+				break;
+			case BEST_DAY:
+				if (fact != null)
+				{
+					keys.add("day:" + fact.getDay());
+				}
+				break;
+			case BEST_TRIP_RATE:
+			case BIGGEST_TRIP:
+				if (fact != null)
+				{
+					keys.add("trip:" + fact.getAt());
+				}
+				break;
+			case MOST_USED_SUPPLY:
+			case SUPPLY_BILL:
+			case CHARGES_USED:
+				if (fact != null)
+				{
+					keys.add("item:" + fact.getItemId());
+				}
+				break;
+			case MOST_OF_ONE_UNIQUE:
+				if (fact != null)
+				{
+					keys.add("unique:" + fact.getItemId());
+				}
+				break;
+			default:
+				break;
+		}
+		return keys;
+	}
+
+	/**
+	 * The highlights a card lists: of those with something to say, in {@link WrappedSection}'s order, the first
+	 * {@link #MAX_HIGHLIGHTS} that don't tell a story an earlier one told. One that repeats gives its place to the next.
+	 *
+	 * @param available the highlights with something to say
 	 */
 	public List<WrappedSection> listed(Collection<WrappedSection> available)
 	{
-		List<WrappedSection> listed = new ArrayList<>(available);
-		Collections.sort(listed);
-		// A month's most profitable day is often the best trip's: it isn't told twice
-		Fact day = fact(WrappedSection.BEST_MONTH);
-		if (bestTrip != null && day != null && WrappedFacts.DAY_OF_MONTH.equals(day.getDetail()) && day.getDay().equals(bestTrip.getDay()))
+		List<WrappedSection> ordered = new ArrayList<>(available);
+		Collections.sort(ordered);
+		List<WrappedSection> listed = new ArrayList<>();
+		// The drop of the period has its own place on the card: no highlight tells its story again
+		Set<String> told = stories(WrappedSection.BIGGEST_DROP);
+		for (WrappedSection section : ordered)
 		{
-			listed.remove(WrappedSection.BEST_MONTH);
+			Set<String> stories = stories(section);
+			if (listed.size() < MAX_HIGHLIGHTS && Collections.disjoint(told, stories))
+			{
+				told.addAll(stories);
+				listed.add(section);
+			}
 		}
 		return listed;
 	}
 
 	/**
+	 * @return this card without the sections left off; the totals stay
+	 */
+	public Wrapped without(Set<WrappedSection> hidden)
+	{
+		boolean uniques = hidden.contains(WrappedSection.UNIQUES);
+		return toBuilder()
+			.facts(facts.stream().filter(fact -> !hidden.contains(fact.getSection())).collect(Collectors.toList()))
+			.lootByBoss(hidden.contains(WrappedSection.LOOT_BY_BOSS) ? Collections.emptyList() : lootByBoss)
+			.bestBoss(hidden.contains(WrappedSection.BEST_BOSS) ? null : bestBoss)
+			.bestTrip(hidden.contains(WrappedSection.BEST_TRIP) ? null : bestTrip)
+			.biggestDrop(hidden.contains(WrappedSection.BIGGEST_DROP) ? null : biggestDrop)
+			.mostDeaths(hidden.contains(WrappedSection.MOST_DEATHS) ? null : mostDeaths)
+			.driest(hidden.contains(WrappedSection.DRIEST_STREAK) ? null : driest)
+			.topDrops(uniques ? Collections.emptyList() : topDrops)
+			.pets(uniques ? Collections.emptyList() : pets)
+			.build();
+	}
+
+	/**
 	 * @param sources   every boss with its trips
 	 * @param records   RuneLite's Loot Tracker records; those wholly inside the period add their loot, kills and uniques
-	 * @param itemNames an item's name, for the biggest drop; may return null
+	 * @param itemNames an item's name, for the biggest drop and the highlights; may return null
+	 * @param food      whether an item is food, for the most used food or potion
 	 * @return the card, or null when the period has fewer finished trips than it needs
 	 */
 	public static Wrapped of(List<Source> sources, Records records, WrappedPeriod period, ZoneId zone, String playerName, long now,
-		IntFunction<String> itemNames)
+		IntFunction<String> itemNames, IntPredicate food)
 	{
 		Map<BossDefinition, Tracked> tracked = new LinkedHashMap<>();
 		long firstEver = Long.MAX_VALUE;
@@ -358,6 +487,7 @@ public class Wrapped
 		DropLine biggestDrop = null;
 		BossDeaths mostDeaths = null;
 		Streak driest = null;
+		Map<Integer, UniqueTally> uniques = new LinkedHashMap<>();
 		Map<Integer, UniqueTally> drops = new LinkedHashMap<>();
 		Map<Integer, Integer> pets = new LinkedHashMap<>();
 
@@ -419,6 +549,11 @@ public class Wrapped
 						}
 						drops.computeIfAbsent(records.getCanonical().applyAsInt(entry.getItemId()), UniqueTally::new)
 							.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
+						if (boss.isUnique(entry.getItemId()))
+						{
+							uniques.computeIfAbsent(entry.getItemId(), UniqueTally::new)
+								.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
+						}
 					}
 					ExpectedDrop pet = boss.getPet();
 					if (kill.isPet() && pet != null)
@@ -514,6 +649,10 @@ public class Wrapped
 				}
 				long price = records.getPrices().applyAsLong(itemId);
 				extraLoot += extra * price;
+				if (boss != null && boss.isUnique(itemId))
+				{
+					uniques.computeIfAbsent(itemId, UniqueTally::new).add(name, (int) extra, extra * price);
+				}
 				if (price > dearest)
 				{
 					dearest = price;
@@ -537,7 +676,28 @@ public class Wrapped
 			recordLoot += extraLoot;
 			recordKills += extraKills;
 		}
-		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone));
+		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone, itemNames, food));
+		// Bosses whose record began in the period, and holds about every kill the game has counted: first killed in it
+		List<String> fresh = records.getBosses().stream()
+			.filter(record -> record.getFirst() > 0 && period.contains(day(record.getFirst(), zone)) && (record.getKillCount() == null
+				|| record.getKillCount() <= record.getKills() * recordUnits(record, tracked.keySet()) * (1 + NEW_BOSS_SLACK)))
+			.sorted(Comparator.comparingInt(AllTimePvm.BossRecord::getKills).reversed().thenComparing(AllTimePvm.BossRecord::getName))
+			// Under the Loot Tracker's own name: Phosani's Nightmare and The Nightmare are two records of one boss here
+			.map(AllTimePvm.BossRecord::getName)
+			.collect(Collectors.toList());
+		if (!fresh.isEmpty())
+		{
+			facts.add(Fact.builder().section(WrappedSection.NEW_BOSSES).names(fresh).amount(fresh.size()).build());
+		}
+		if (costs > 0 && loot > 0)
+		{
+			facts.add(Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(costs).other(loot).chance((double) loot / costs)
+				.build());
+		}
+		uniques.values().stream().filter(unique -> unique.count > 1)
+			.max(Comparator.<UniqueTally>comparingInt(unique -> unique.count).thenComparingLong(unique -> unique.value))
+			.ifPresent(most -> facts.add(Fact.builder().section(WrappedSection.MOST_OF_ONE_UNIQUE).itemId(most.itemId)
+				.name(itemNames.apply(most.itemId)).detail(most.bossName).amount(most.count).build()));
 		facts.sort(Comparator.comparing(Fact::getSection));
 
 		// One list of the bosses: what each gave, and for those on tracked trips how long it took
@@ -711,6 +871,15 @@ public class Wrapped
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * How many kills, raids or delves each kill in a Loot Tracker record stands for.
+	 */
+	private static int recordUnits(AllTimePvm.BossRecord record, Set<BossDefinition> bosses)
+	{
+		BossDefinition boss = bossOf(record, bosses);
+		return boss == null ? 1 : boss.recordKillUnits();
 	}
 
 	/**

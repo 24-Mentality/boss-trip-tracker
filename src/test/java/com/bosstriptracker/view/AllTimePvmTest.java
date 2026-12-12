@@ -189,6 +189,7 @@ public class AllTimePvmTest
 		assertEquals(6, AllTimePvm.DROPS);
 		// The drop of all-time is the one worth most apiece, however few of it there were
 		assertEquals(HILT, card.getTopDrop().getItemId());
+		assertNull(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)).getTopDrop());
 	}
 
 	/**
@@ -288,19 +289,77 @@ public class AllTimePvmTest
 		assertEquals("Vorkath", lines.get(3).getDetail());
 		assertEquals(3, lines.get(3).getAmount());
 
-		// With nothing to go on, there are none
+		// Left off, or with nothing to go on, there are none
+		assertTrue(card.without(EnumSet.of(WrappedSection.ALL_TIME_HIGHLIGHTS)).getHighlights().isEmpty());
 		assertTrue(card(ImmutableMap.of("kraken", 10), Collections.singletonList(npc("Kraken", 10, 1, RUNE, 5))).getHighlights()
 			.isEmpty());
 	}
 
+	@Test
+	public void sectionsCanBeLeftOff()
+	{
+		AllTimePvm card = card(ImmutableMap.of("vorkath", 10), Collections.singletonList(npc("Vorkath", 10, 1, FANG, 1)));
+		AllTimePvm bare = card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
+			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS));
+		assertTrue(bare.getTopLoot().isEmpty());
+		assertTrue(bare.getMostKilled().isEmpty());
+		assertTrue(bare.getBiggestDrops().isEmpty());
+		assertTrue(bare.getPets().isEmpty());
+		// The totals stay
+		assertEquals(10, bare.getKills());
+		assertEquals(90_000_000L, bare.getLoot());
+		assertEquals(1, card.without(EnumSet.of(WrappedSection.BEST_TRIP)).getTopLoot().size());
+	}
+
+	@Test
+	public void theChoiceOfSectionsIsSavedByName()
+	{
+		// With no choice made, the highlights that are off until ticked are left off and nothing else
+		Set<WrappedSection> defaults = WrappedSection.defaults();
+		assertTrue(defaults.contains(WrappedSection.FAVOURITE_WEAPON) && defaults.contains(WrappedSection.DEATHLESS_RUN));
+		assertTrue(!defaults.contains(WrappedSection.LUCK) && !defaults.contains(WrappedSection.SUPPLY_BILL)
+			&& !defaults.contains(WrappedSection.DRIEST_STREAK) && !defaults.contains(WrappedSection.BEST_TRIP)
+			&& !defaults.contains(WrappedSection.ALL_TIME_PETS) && !defaults.contains(WrappedSection.ALL_TIME_HIGHLIGHTS));
+		assertEquals(defaults, WrappedSection.parse(null));
+		assertEquals(defaults, WrappedSection.parse(""));
+		assertEquals("", WrappedSection.save(defaults));
+
+		// Unticked ones by name, ticked off-by-default ones with a "+"
+		Set<WrappedSection> chosen = WrappedSection.defaults();
+		chosen.add(WrappedSection.BEST_TRIP);
+		chosen.add(WrappedSection.ALL_TIME_PETS);
+		chosen.remove(WrappedSection.FAVOURITE_WEAPON);
+		assertEquals("BEST_TRIP,+FAVOURITE_WEAPON,ALL_TIME_PETS", WrappedSection.save(chosen));
+		assertEquals(chosen, WrappedSection.parse("BEST_TRIP, +FAVOURITE_WEAPON,ALL_TIME_PETS,SOMETHING_NEWER,+ALSO_NEWER"));
+
+		// A choice saved before the off-by-default highlights existed still reads
+		Set<WrappedSection> older = WrappedSection.defaults();
+		older.add(WrappedSection.BEST_TRIP);
+		older.add(WrappedSection.ALL_TIME_PETS);
+		assertEquals(older, WrappedSection.parse("BEST_TRIP,ALL_TIME_PETS"));
+		// A highlight this version no longer has is passed over, and a tick for the driest streak (off by default once)
+		// changes nothing now that it is on
+		assertEquals(defaults, WrappedSection.parse("BUSIEST_DAY,+FASTEST_KILL,WORST_DEATH,MOST_PLAYED,+DRIEST_STREAK"));
+	}
+
 	/**
-	 * The highlights in the order a card lists them; the drop of the period is no highlight, it closes the card.
+	 * More highlights are on to start with than a card lists: those past the first eight are in reserve, for a card
+	 * where one of the first has nothing to say or would repeat another.
 	 */
 	@Test
-	public void theHighlightsInTheirOrder()
+	public void theHighlightsOnToStartWithFillACardWithSomeInReserve()
 	{
-		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BEST_MONTH, WrappedSection.LUCK,
-			WrappedSection.MOST_DEATHS, WrappedSection.DRIEST_STREAK), Arrays.asList(WrappedSection.values()));
+		List<WrappedSection> on = Arrays.stream(WrappedSection.values())
+			.filter(section -> section.getKind() == WrappedSection.Kind.HIGHLIGHT && section.isDefaultOn())
+			.collect(Collectors.toList());
+		// The most valuable drop is no highlight: it closes the card as the drop of the month or year
+		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP,
+			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
+			WrappedSection.LUCK, WrappedSection.MOST_DEATHS), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
+		assertEquals(8, Wrapped.MAX_HIGHLIGHTS);
+		assertEquals(WrappedSection.Kind.SECTION, WrappedSection.BIGGEST_DROP.getKind());
+		assertEquals(Arrays.asList(WrappedSection.DRIEST_STREAK, WrappedSection.NEW_LOG_SLOTS,
+			WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.KC_MILESTONE), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}
 
 	/**

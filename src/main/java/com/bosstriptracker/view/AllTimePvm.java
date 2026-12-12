@@ -246,6 +246,21 @@ public class AllTimePvm
 	int logSlotsMax;
 
 	/**
+	 * @return this card without the sections left off; the totals stay
+	 */
+	public AllTimePvm without(Set<WrappedSection> hidden)
+	{
+		return toBuilder()
+			.topLoot(hidden.contains(WrappedSection.ALL_TIME_TOP_LOOT) ? Collections.emptyList() : topLoot)
+			.mostKilled(hidden.contains(WrappedSection.ALL_TIME_MOST_KILLED) ? Collections.emptyList() : mostKilled)
+			.biggestDrops(hidden.contains(WrappedSection.ALL_TIME_BIGGEST_DROPS) ? Collections.emptyList() : biggestDrops)
+			.topDrop(hidden.contains(WrappedSection.ALL_TIME_TOP_DROP) ? null : topDrop)
+			.highlights(hidden.contains(WrappedSection.ALL_TIME_HIGHLIGHTS) ? Collections.emptyList() : highlights)
+			.pets(hidden.contains(WrappedSection.ALL_TIME_PETS) ? Collections.emptyList() : pets)
+			.build();
+	}
+
+	/**
 	 * The name a boss's kill count is saved under, from its name on the hiscores or in the Loot Tracker.
 	 */
 	public static String key(String name)
