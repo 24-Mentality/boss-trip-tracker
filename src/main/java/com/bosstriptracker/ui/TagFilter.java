@@ -1,19 +1,12 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.TripTags;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import net.runelite.client.ui.FontManager;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.util.*;
+import java.util.function.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * "Trips: [All trips v]": limits History and Lifetime to the trips with one tag. Hidden while the boss's trips have

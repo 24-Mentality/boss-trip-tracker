@@ -1,8 +1,8 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import java.util.Locale;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * How a boss's numbers are worded: "kill" or "raid", and where the fight is ("lair", "dream", "Theatre").

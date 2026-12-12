@@ -1,9 +1,7 @@
 package com.bosstriptracker.model;
 
-import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.util.*;
+import lombok.*;
 
 /**
  * A target number of kills, counted from when the goal was set or last reset. The start can be backdated to the

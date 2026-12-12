@@ -1,23 +1,13 @@
 package com.bosstriptracker.boss;
 
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.tracking.ChatPatterns;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.IntToLongFunction;
-import java.util.function.IntUnaryOperator;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.NpcID;
-import net.runelite.http.api.loottracker.LootRecordType;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.tracking.*;
+import com.google.common.collect.*;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import net.runelite.api.gameval.*;
+import net.runelite.http.api.loottracker.*;
 
 /**
  * The Fortis Colosseum. A trip is one run: it starts when you walk into the lobby (or at "Wave: 1" if you're already

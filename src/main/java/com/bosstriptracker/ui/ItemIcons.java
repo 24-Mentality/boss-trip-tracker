@@ -1,11 +1,10 @@
 package com.bosstriptracker.ui;
 
-import java.awt.image.BufferedImage;
-import java.util.function.Consumer;
-import javax.swing.SwingUtilities;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SpriteManager;
-import net.runelite.client.util.AsyncBufferedImage;
+import java.awt.image.*;
+import java.util.function.*;
+import javax.swing.*;
+import net.runelite.client.game.*;
+import net.runelite.client.util.*;
 
 /**
  * Where the panel's icons come from: RuneLite's item and sprite managers in the client.

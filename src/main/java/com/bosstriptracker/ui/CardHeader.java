@@ -1,10 +1,7 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import net.runelite.client.ui.ColorScheme;
+import java.awt.*;
+import net.runelite.client.ui.*;
 
 /**
  * The top of a Wrapped or all-time card, one block: the boss's icon, the card's name and whose it is, and the card's

@@ -1,14 +1,10 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.function.IntToLongFunction;
-import lombok.Value;
-import net.runelite.api.gameval.ItemID;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.api.gameval.*;
 
 /**
  * A trip whose uniques are split with the team: your own uniques count for your share of their value, and so does

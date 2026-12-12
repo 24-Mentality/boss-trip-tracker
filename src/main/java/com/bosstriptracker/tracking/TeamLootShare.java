@@ -1,7 +1,6 @@
 package com.bosstriptracker.tracking;
 
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Your share of a loot pile the game splits between the team by contribution (Nex). Each stack in the pile is split

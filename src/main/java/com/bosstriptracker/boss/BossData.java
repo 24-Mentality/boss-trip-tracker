@@ -1,13 +1,8 @@
 package com.bosstriptracker.boss;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import lombok.Builder;
-import lombok.Value;
+import com.google.common.collect.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * One boss as data: everything that isn't a mechanic of its own. A boss made only of this is a {@link TableBoss};

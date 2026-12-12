@@ -1,43 +1,16 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.CardShape;
-import com.bosstriptracker.view.Wrapped;
-import com.bosstriptracker.view.WrappedSection;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import java.awt.image.BufferedImage;
-import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ExecutionException;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JRadioButton;
-import javax.swing.JScrollPane;
-import javax.swing.JTabbedPane;
-import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
 import javax.swing.Timer;
-import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.image.*;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.swing.*;
+import lombok.extern.slf4j.*;
+import net.runelite.client.ui.*;
 
 /**
  * Customize: what goes on the Wrapped and all-time cards, with the year's, the month's and the all-time card drawn

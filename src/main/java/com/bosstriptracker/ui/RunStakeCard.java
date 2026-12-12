@@ -1,8 +1,7 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.boss.RunOutlook;
-import java.util.ArrayList;
-import java.util.List;
+import com.bosstriptracker.boss.*;
+import java.util.*;
 
 /**
  * The Trip tab's card for a run whose rewards are lost on a death until claimed (the Fortis Colosseum's waves, the

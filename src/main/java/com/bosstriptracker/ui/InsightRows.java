@@ -1,16 +1,10 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.GreenLogView;
-import com.bosstriptracker.view.InsightsView;
-import com.bosstriptracker.view.LogForecastView;
-import com.bosstriptracker.view.OnRateView;
-import com.bosstriptracker.view.Setups;
-import com.bosstriptracker.view.Words;
-import java.awt.Color;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.function.ToIntFunction;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.util.*;
+import java.util.function.*;
 
 /**
  * The text of the Lifetime tab's Records, Deaths and Log cost cards: one line and its hover explanation per row.

@@ -1,10 +1,8 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.TripEndReason;
-import java.util.Collections;
-import java.util.List;
-import lombok.Builder;
-import lombok.Value;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import lombok.*;
 
 @Value
 @Builder(toBuilder = true)

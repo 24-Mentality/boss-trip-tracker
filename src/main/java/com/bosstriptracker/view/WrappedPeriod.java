@@ -1,10 +1,9 @@
 package com.bosstriptracker.view;
 
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.format.TextStyle;
-import java.util.Locale;
-import lombok.Value;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * The year or month a {@link Wrapped} card covers. A trip belongs to the period it started in.

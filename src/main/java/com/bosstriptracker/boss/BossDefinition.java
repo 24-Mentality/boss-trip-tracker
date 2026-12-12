@@ -1,17 +1,10 @@
 package com.bosstriptracker.boss;
 
-import com.bosstriptracker.model.ChargeType;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.function.IntUnaryOperator;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import net.runelite.http.api.loottracker.LootRecordType;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import java.util.function.*;
+import java.util.stream.*;
+import net.runelite.http.api.loottracker.*;
 
 /**
  * Everything the tracker needs to know about one boss. Defaults cover a boss without special features, so a new

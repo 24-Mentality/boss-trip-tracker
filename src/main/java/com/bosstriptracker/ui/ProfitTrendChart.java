@@ -1,18 +1,12 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.KillCalendar;
-import com.bosstriptracker.view.LifetimeView;
-import com.bosstriptracker.view.Words;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.event.MouseEvent;
-import java.util.Collections;
 import java.util.List;
-import javax.swing.JPanel;
-import javax.swing.ToolTipManager;
-import net.runelite.client.ui.ColorScheme;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * Net profit per trip as green/red bars around a zero line, newest on the right; hovering a bar shows the trip's day,

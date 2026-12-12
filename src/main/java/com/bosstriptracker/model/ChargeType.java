@@ -1,10 +1,9 @@
 package com.bosstriptracker.model;
 
-import com.google.common.collect.ImmutableList;
-import java.util.List;
-import lombok.Getter;
-import lombok.Value;
-import net.runelite.api.gameval.ItemID;
+import com.google.common.collect.*;
+import java.util.*;
+import lombok.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Charged items whose use is counted from attacks. The game's charge varbits are not updated live. Each is priced

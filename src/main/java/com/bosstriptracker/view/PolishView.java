@@ -1,7 +1,7 @@
 package com.bosstriptracker.view;
 
-import java.util.List;
-import lombok.Value;
+import java.util.*;
+import lombok.*;
 
 /**
  * What one type of tarnished item has polished into.

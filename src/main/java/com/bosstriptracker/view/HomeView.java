@@ -1,24 +1,11 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import java.time.DayOfWeek;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.YearMonth;
-import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import lombok.Builder;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.time.*;
+import java.time.temporal.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * The Home page: the account across every boss. Time, trips, profit and deaths come from the trips this plugin tracked

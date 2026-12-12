@@ -1,8 +1,7 @@
 package com.bosstriptracker;
 
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Value;
+import java.util.*;
+import lombok.*;
 
 /**
  * The overlay's settings as one value: on or off, and what its three rows show. The first row always shows

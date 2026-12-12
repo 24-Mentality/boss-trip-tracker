@@ -1,12 +1,8 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.AccountHistory;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.model.Valuation;
-import java.util.Map;
-import lombok.Value;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * The account's profit goal: a GP target, or an item to save for, against the net profit of every boss's trips

@@ -1,22 +1,13 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.BossVariant;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.GridLayout;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import com.bosstriptracker.boss.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+import java.util.function.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * A row of chips under the boss dropdown for bosses with variants, e.g. Theatre of Blood [All | Normal | Hard].

@@ -1,6 +1,6 @@
 package com.bosstriptracker.boss;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * A kill a boss reports in its own words rather than with "Your &lt;boss&gt; kill count is" (the Doom of Mokhaiotl's

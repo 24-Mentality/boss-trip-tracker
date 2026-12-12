@@ -1,8 +1,7 @@
 package com.bosstriptracker.view;
 
-import lombok.Value;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.SpriteID;
+import lombok.*;
+import net.runelite.api.gameval.*;
 
 /**
  * One entry in the boss dropdown: the Home page, a boss, or a section header.

@@ -1,6 +1,6 @@
 package com.bosstriptracker.boss;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * A raid's completion-count message: the mode completed and the game's count for that mode.

@@ -1,7 +1,7 @@
 package com.bosstriptracker.boss;
 
-import java.util.List;
-import java.util.function.ToDoubleFunction;
+import java.util.*;
+import java.util.function.*;
 
 /**
  * How a boss gives out uniques: your chance of any unique on one kill, given the boss's uniques and the kill's

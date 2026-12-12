@@ -1,8 +1,7 @@
 package com.bosstriptracker.boss;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import lombok.Value;
+import java.util.regex.*;
+import lombok.*;
 
 /**
  * Parsers for the Fractured Archive's game messages. Input is a message without colour tags. The challenge, death,

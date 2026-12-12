@@ -1,19 +1,8 @@
 package com.bosstriptracker.persistence;
 
-import com.bosstriptracker.model.AccountHistory;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.CollectionLogSnapshot;
-import com.bosstriptracker.model.DeathRecord;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.ProfitGoal;
-import com.bosstriptracker.model.Trip;
-import com.google.gson.JsonObject;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import com.bosstriptracker.model.*;
+import com.google.gson.*;
+import java.util.*;
 
 /**
  * Checks a history file chosen for import, so a damaged or foreign file can't break the panel or fill the saved

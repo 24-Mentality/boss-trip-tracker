@@ -1,12 +1,8 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.RunOutlook;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import lombok.Builder;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import java.util.*;
+import lombok.*;
 
 @Value
 @Builder(toBuilder = true)

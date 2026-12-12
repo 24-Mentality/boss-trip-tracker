@@ -1,14 +1,9 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.model.LuckOdds;
-import com.bosstriptracker.model.LuckTier;
-import com.bosstriptracker.view.DrynessView;
-import com.bosstriptracker.view.Words;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import lombok.Value;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.view.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * Uniques received vs expected and the luck tier, from RuneLite's all-time records when there are some, otherwise

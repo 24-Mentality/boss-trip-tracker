@@ -1,13 +1,9 @@
 package com.bosstriptracker.boss;
 
-import com.bosstriptracker.tracking.ChatPatterns;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.NpcID;
+import com.bosstriptracker.tracking.*;
+import com.google.common.collect.*;
+import java.util.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Yama, in his instanced domain at the bottom of the Chasm of Fire. Regions, messages and the fight clock are from the

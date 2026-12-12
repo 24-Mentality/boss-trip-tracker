@@ -1,11 +1,8 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.TripModel;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.function.Predicate;
+import com.bosstriptracker.boss.*;
+import java.util.*;
+import java.util.function.*;
 
 /**
  * The boss dropdown's entries: bosses first, then raids, each group in alphabetical order.

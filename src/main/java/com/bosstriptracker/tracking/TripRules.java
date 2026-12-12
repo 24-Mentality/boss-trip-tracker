@@ -1,7 +1,7 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.model.Trip;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
 
 /**
  * Small rules about when an open trip is over.

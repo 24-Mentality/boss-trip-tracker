@@ -1,26 +1,14 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.view.GoalView;
-import com.bosstriptracker.view.Words;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.awt.Insets;
-import java.util.Locale;
-import javax.swing.BorderFactory;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.components.ProgressBar;
-import net.runelite.client.util.AsyncBufferedImage;
-import net.runelite.client.util.ImageUtil;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.util.*;
+import javax.swing.*;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.ui.components.*;
+import net.runelite.client.util.*;
 
 /**
  * Kill goal progress in the style of RuneLite's XP tracker: the boss icon, KPH / Kills done / TTG /

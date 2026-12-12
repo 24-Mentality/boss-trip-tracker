@@ -1,8 +1,6 @@
 package com.bosstriptracker.view;
 
-import java.util.Collections;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 /**
  * Which bosses open the side panel when their area is entered. Every boss does unless it was switched off on the

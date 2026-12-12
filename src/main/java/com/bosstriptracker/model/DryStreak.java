@@ -1,10 +1,8 @@
 package com.bosstriptracker.model;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Predicate;
-import lombok.Value;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * Kills since the last unique, by kill count: from the last tracked unique, or the kill count you entered for a unique

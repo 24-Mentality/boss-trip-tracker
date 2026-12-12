@@ -1,6 +1,6 @@
 package com.bosstriptracker.view;
 
-import lombok.Value;
+import lombok.*;
 
 /**
  * What finishing a boss's log has cost so far: the followed uniques obtained, what the tracked trips spent and the

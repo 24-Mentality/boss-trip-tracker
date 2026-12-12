@@ -1,9 +1,7 @@
 package com.bosstriptracker.view;
 
-import java.util.EnumSet;
-import java.util.Set;
-import java.util.StringJoiner;
-import lombok.Getter;
+import java.util.*;
+import lombok.*;
 
 /**
  * The parts of a Wrapped card that can be left off it. The names are saved with the choice: never rename one.

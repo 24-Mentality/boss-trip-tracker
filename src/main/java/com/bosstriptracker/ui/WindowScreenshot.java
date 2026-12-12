@@ -1,16 +1,10 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Component;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.Point;
-import java.awt.Window;
-import java.awt.image.BufferedImage;
-import java.util.function.Consumer;
-import javax.swing.JRootPane;
-import javax.swing.RootPaneContainer;
-import javax.swing.SwingUtilities;
-import net.runelite.client.ui.DrawManager;
+import java.awt.*;
+import java.awt.image.*;
+import java.util.function.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * An image of the whole RuneLite window: the game as last drawn, with the sidebar (and whatever panel is open in it)

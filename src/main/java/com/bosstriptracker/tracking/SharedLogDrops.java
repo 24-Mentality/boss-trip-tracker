@@ -1,18 +1,9 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.ExpectedDrop;
-import com.bosstriptracker.boss.KillContext;
-import com.bosstriptracker.model.AllTimeCounts;
-import com.bosstriptracker.model.CollectionLogSnapshot;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * Drops that several bosses' Collection Log pages list (the Virtus pieces and the chromium ingot of the Forgotten

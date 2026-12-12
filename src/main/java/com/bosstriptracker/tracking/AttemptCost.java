@@ -1,8 +1,6 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.model.DeathRecord;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
+import com.bosstriptracker.model.*;
 
 /**
  * What each death cost in supplies: the value used between the kill (or death, or start of the trip) before it and

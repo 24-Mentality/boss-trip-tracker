@@ -1,6 +1,6 @@
 package com.bosstriptracker.view;
 
-import lombok.Value;
+import lombok.*;
 
 @Value
 public class SupplyCategory

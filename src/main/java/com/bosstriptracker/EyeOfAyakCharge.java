@@ -1,7 +1,6 @@
 package com.bosstriptracker;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 /**
  * What the Eye of Ayak is charged with, for pricing its charges. The plugin can't see it.

@@ -1,12 +1,11 @@
 package com.bosstriptracker.tracking;
 
-import java.util.List;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.Widget;
+import java.util.*;
+import java.util.regex.*;
+import net.runelite.api.*;
+import net.runelite.api.gameval.*;
+import net.runelite.api.widgets.*;
 
 /**
  * The Doom of Mokhaiotl's end-of-level screen (interface 919, DomEndLevelUi), which opens at the burrow hole after

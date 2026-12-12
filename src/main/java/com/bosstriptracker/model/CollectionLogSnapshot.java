@@ -1,11 +1,7 @@
 package com.bosstriptracker.model;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import lombok.Data;
+import java.util.*;
+import lombok.*;
 
 /**
  * A boss's Collection Log page as it was last read: every obtained item's count and the page's counts (its kill

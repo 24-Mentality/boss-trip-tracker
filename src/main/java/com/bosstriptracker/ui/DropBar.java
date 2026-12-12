@@ -1,15 +1,9 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.util.Locale;
-import javax.swing.JComponent;
-import net.runelite.client.ui.FontManager;
+import java.awt.*;
+import java.util.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * A bar in the drop chances card. Expected mode fills left to right with a red-to-green colour and a percentage;

@@ -1,8 +1,7 @@
 package com.bosstriptracker.model;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import lombok.Data;
+import java.util.*;
+import lombok.*;
 
 /**
  * Everything stored for one account. Serialized with Gson to one JSON file per account.

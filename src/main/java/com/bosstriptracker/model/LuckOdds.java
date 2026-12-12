@@ -1,6 +1,6 @@
 package com.bosstriptracker.model;
 
-import java.util.Map;
+import java.util.*;
 
 /**
  * Exact odds for the number of uniques over kills that each have their own chance (a Poisson-binomial distribution):

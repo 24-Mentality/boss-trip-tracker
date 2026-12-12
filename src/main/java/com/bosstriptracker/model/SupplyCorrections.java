@@ -1,6 +1,6 @@
 package com.bosstriptracker.model;
 
-import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.*;
 
 /**
  * One-off fixes to supplies saved with a wrong price, applied when loading history from an older schema.

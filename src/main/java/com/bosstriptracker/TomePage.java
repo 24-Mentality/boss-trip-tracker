@@ -1,8 +1,7 @@
 package com.bosstriptracker;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import net.runelite.api.gameval.ItemID;
+import lombok.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Which page is used to price Tome of fire charges.

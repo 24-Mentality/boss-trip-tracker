@@ -1,8 +1,7 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.model.ItemEntry;
-import java.util.Iterator;
-import java.util.List;
+import com.bosstriptracker.model.*;
+import java.util.*;
 
 final class ItemEntries
 {

@@ -1,7 +1,6 @@
 package com.bosstriptracker;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 /**
  * The second and third overlay rows: any {@link OverlayStat}, or nothing. Same names as OverlayStat, so a stat can

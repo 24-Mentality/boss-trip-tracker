@@ -1,24 +1,12 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.BossRegistry;
-import com.bosstriptracker.boss.DropKind;
-import com.bosstriptracker.boss.ExpectedDrop;
-import com.bosstriptracker.boss.RaidCompletion;
-import com.bosstriptracker.boss.TripModel;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.DeathRecord;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripEndReason;
-import com.bosstriptracker.pricing.PriceService;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.function.IntUnaryOperator;
-import net.runelite.client.game.ItemStack;
-import net.runelite.client.plugins.loottracker.LootReceived;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.pricing.*;
+import java.util.*;
+import java.util.function.*;
+import net.runelite.client.game.*;
+import net.runelite.client.plugins.loottracker.*;
 
 /**
  * Raids (one raid per trip: the Theatre of Blood, the Fractured Archive): the mode, rooms, deaths, wipes and

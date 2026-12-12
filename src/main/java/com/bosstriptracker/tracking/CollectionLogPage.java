@@ -1,13 +1,9 @@
 package com.bosstriptracker.tracking;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import lombok.Value;
-import net.runelite.client.util.Text;
+import java.util.*;
+import java.util.regex.*;
+import lombok.*;
+import net.runelite.client.util.*;
 
 /**
  * One page of the Collection Log as the game draws it: the header's lines (the page's name first, then "Obtained:

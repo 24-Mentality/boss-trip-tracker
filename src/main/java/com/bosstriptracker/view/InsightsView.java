@@ -1,11 +1,8 @@
 package com.bosstriptracker.view;
 
-import java.time.YearMonth;
-import java.util.Collections;
-import java.util.List;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Value;
+import java.time.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * What the finished trips of one boss add up to beyond the totals: the record trips, what dying has cost, and supply

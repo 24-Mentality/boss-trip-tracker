@@ -1,19 +1,11 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.view.TripView;
-import com.bosstriptracker.view.Words;
-import java.awt.BorderLayout;
-import java.awt.Cursor;
-import java.awt.GridLayout;
-import java.awt.LayoutManager;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import net.runelite.client.ui.ColorScheme;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.event.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * Headline numbers for one trip: a time card (time, kills and the current kill; average and fastest kill) and a profit card

@@ -1,48 +1,13 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.DropKind;
-import com.bosstriptracker.boss.ExpectedDrop;
-import com.bosstriptracker.boss.KillContext;
-import com.bosstriptracker.boss.LootCategories;
-import com.bosstriptracker.boss.LootChoice;
-import com.bosstriptracker.boss.TripStat;
-import com.bosstriptracker.model.CollectionLogSnapshot;
-import com.bosstriptracker.model.AllTimeCounts;
-import com.bosstriptracker.model.ChargeType;
-import com.bosstriptracker.model.BossHistory;
-import com.bosstriptracker.model.DryStreak;
-import com.bosstriptracker.model.EggPop;
-import com.bosstriptracker.model.DeathRecord;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.LuckOdds;
-import com.bosstriptracker.model.KillGoal;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripClock;
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.model.Valuation;
-import com.bosstriptracker.model.VariantFilter;
-import com.bosstriptracker.pricing.PriceService;
-import com.bosstriptracker.pricing.PriceBasis;
-import com.bosstriptracker.pricing.Valuations;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.function.ToDoubleFunction;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.client.util.QuantityFormatter;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.pricing.*;
+import java.time.*;
+import java.util.*;
+import java.util.function.*;
+import net.runelite.api.gameval.*;
+import net.runelite.client.util.*;
 
 /**
  * Turns stored trips into immutable view objects for the panel. Runs on the client thread,

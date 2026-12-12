@@ -1,7 +1,7 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Color;
-import lombok.Value;
+import java.awt.*;
+import lombok.*;
 
 /**
  * One "Label: value" stat in a section header, with a hover explanation of how it's calculated.

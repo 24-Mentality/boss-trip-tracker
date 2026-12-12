@@ -1,15 +1,9 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.ItemView;
-import com.bosstriptracker.view.LootCategory;
-import com.bosstriptracker.view.SupplyCategory;
-import com.bosstriptracker.view.TripView;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import javax.swing.BoxLayout;
-import javax.swing.JPanel;
-import net.runelite.client.game.ItemManager;
+import com.bosstriptracker.view.*;
+import java.util.*;
+import javax.swing.*;
+import net.runelite.client.game.*;
 
 /**
  * Loot, supplies and dropped items for one trip, each as a loot-tracker style box.

@@ -1,21 +1,9 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.LuckTier;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.IntFunction;
-import java.util.function.IntToLongFunction;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Value;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * Every boss on one card from what RuneLite itself has kept, so it works on the day the plugin is installed: the kill

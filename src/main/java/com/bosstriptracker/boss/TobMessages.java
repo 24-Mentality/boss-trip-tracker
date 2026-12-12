@@ -1,8 +1,7 @@
 package com.bosstriptracker.boss;
 
-import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.regex.*;
 
 /**
  * Parsers for the Theatre of Blood's game messages. Input is a message without colour tags. Normal Mode texts are

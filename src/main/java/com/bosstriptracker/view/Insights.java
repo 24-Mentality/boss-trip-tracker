@@ -1,16 +1,8 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.DeathRecord;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import java.time.Instant;
-import java.time.YearMonth;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import com.bosstriptracker.model.*;
+import java.time.*;
+import java.util.*;
 
 /**
  * Records, death costs and monthly figures over one boss's finished trips. Pure: reads trips, keeps nothing.

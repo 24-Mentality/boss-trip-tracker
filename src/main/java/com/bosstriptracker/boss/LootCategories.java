@@ -1,7 +1,7 @@
 package com.bosstriptracker.boss;
 
-import com.google.common.collect.ImmutableMap;
-import java.util.Map;
+import com.google.common.collect.*;
+import java.util.*;
 
 /**
  * Names of the loot box categories, and a builder for a boss's item-to-category map. Categories are worked out

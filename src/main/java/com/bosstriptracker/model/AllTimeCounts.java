@@ -1,8 +1,7 @@
 package com.bosstriptracker.model;
 
-import java.util.Collections;
-import java.util.Map;
-import lombok.Value;
+import java.util.*;
+import lombok.*;
 
 /**
  * A boss's all-time records from RuneLite's core plugins: the Loot Tracker's kills and drops, and the kill count

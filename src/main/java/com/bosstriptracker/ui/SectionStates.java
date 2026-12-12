@@ -1,10 +1,7 @@
 package com.bosstriptracker.ui;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Consumer;
+import java.util.*;
+import java.util.function.*;
 
 /**
  * Which item boxes are open, by key (e.g. "trip.loot", "history.supplies"), saved in one hidden config value as

@@ -1,18 +1,13 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.InsightsView;
-import com.bosstriptracker.view.Words;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.event.MouseEvent;
-import java.time.format.DateTimeFormatter;
-import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
-import javax.swing.JPanel;
-import javax.swing.ToolTipManager;
-import net.runelite.client.ui.ColorScheme;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.time.format.*;
+import java.util.*;
+import javax.swing.*;
+import net.runelite.client.ui.*;
 
 /**
  * Net profit per kill (above) and supply cost per kill (below) for each of the last months, newest on the right;

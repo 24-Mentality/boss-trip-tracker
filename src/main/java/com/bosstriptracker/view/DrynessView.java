@@ -1,10 +1,7 @@
 package com.bosstriptracker.view;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import lombok.Builder;
-import lombok.Value;
+import java.util.*;
+import lombok.*;
 
 /**
  * Luck and dryness for one boss, from the kills this plugin tracked and, when available, RuneLite's all-time

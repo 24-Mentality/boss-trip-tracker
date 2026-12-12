@@ -1,15 +1,11 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.Image;
 import java.util.List;
-import java.util.Locale;
-import java.util.function.IntFunction;
-import lombok.Value;
-import net.runelite.client.ui.ColorScheme;
+import java.awt.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
+import net.runelite.client.ui.*;
 
 /**
  * Drops drawn on a share image two other ways than as a list: as a grid of small tiles (the icon with how many on it,

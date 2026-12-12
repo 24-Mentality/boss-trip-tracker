@@ -1,18 +1,12 @@
 package com.bosstriptracker.ui;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-import java.util.function.IntFunction;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import java.awt.*;
+import java.awt.image.*;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import java.util.function.*;
+import net.runelite.client.ui.*;
 
 /**
  * Draws a {@link ShareCard} in the side panel's style. It is laid out at sidebar-like sizes and drawn at twice the

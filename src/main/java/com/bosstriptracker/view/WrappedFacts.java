@@ -1,31 +1,11 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.KillContext;
-import com.bosstriptracker.model.DeathRecord;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.LuckOdds;
-import com.bosstriptracker.model.LuckTier;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import java.time.DayOfWeek;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.ZoneId;
-import java.time.format.TextStyle;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.function.IntFunction;
-import java.util.function.IntPredicate;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import java.util.function.*;
 
 /**
  * The optional highlights of a {@link Wrapped} card that come from the tracked trips: one {@link Wrapped.Fact} per

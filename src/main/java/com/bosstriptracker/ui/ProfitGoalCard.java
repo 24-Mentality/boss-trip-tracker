@@ -1,22 +1,12 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.view.ProfitGoalView;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.Locale;
-import javax.swing.BorderFactory;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import com.bosstriptracker.view.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+import javax.swing.*;
+import net.runelite.api.gameval.*;
+import net.runelite.client.ui.*;
 
 /**
  * The account's profit goal on the Home page, kept small: a pile of coins or the item saved for beside its heading,

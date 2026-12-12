@@ -1,34 +1,11 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.boss.AllTimeSource;
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.ExpectedDrop;
-import com.bosstriptracker.boss.KillContext;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.LuckTier;
-import com.bosstriptracker.model.Trip;
-import com.bosstriptracker.model.TripMath;
-import com.bosstriptracker.model.Valuation;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.IntFunction;
-import java.util.function.IntPredicate;
-import java.util.function.IntToLongFunction;
-import java.util.function.IntUnaryOperator;
-import lombok.Builder;
-import lombok.Value;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.time.*;
+import java.util.*;
+import java.util.function.*;
+import lombok.*;
 
 /**
  * A year or month of every boss's tracked trips on one card: time, profit, the best and worst of it. Time, costs,

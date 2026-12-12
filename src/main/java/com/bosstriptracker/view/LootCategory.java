@@ -1,7 +1,7 @@
 package com.bosstriptracker.view;
 
-import java.util.List;
-import lombok.Value;
+import java.util.*;
+import lombok.*;
 
 /**
  * One group of a loot box (e.g. Uniques or Resources), with its items for the tooltip.

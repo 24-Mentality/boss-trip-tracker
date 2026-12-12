@@ -1,9 +1,7 @@
 package com.bosstriptracker.boss;
 
-import com.google.common.collect.ImmutableList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import com.google.common.collect.*;
+import java.util.*;
 
 /**
  * The bosses shown and tracked. Only finished bosses are listed.

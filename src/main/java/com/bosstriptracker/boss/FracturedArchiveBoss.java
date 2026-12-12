@@ -1,17 +1,11 @@
 package com.bosstriptracker.boss;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
-import com.bosstriptracker.model.Kill;
-import com.bosstriptracker.model.Trip;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.IntUnaryOperator;
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.NpcID;
-import net.runelite.api.gameval.VarbitID;
-import net.runelite.http.api.loottracker.LootRecordType;
+import com.bosstriptracker.model.*;
+import com.google.common.collect.*;
+import java.util.*;
+import java.util.function.*;
+import net.runelite.api.gameval.*;
+import net.runelite.http.api.loottracker.*;
 
 /**
  * The Fractured Archive (released 2026-10-20): one raid per trip, for teams of 1 to 8. Regions, NPCs and messages

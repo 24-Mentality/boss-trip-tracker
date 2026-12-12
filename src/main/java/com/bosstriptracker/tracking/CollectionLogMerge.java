@@ -1,12 +1,8 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.ExpectedDrop;
-import com.bosstriptracker.model.AllTimeCounts;
-import com.bosstriptracker.model.CollectionLogSnapshot;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import java.util.*;
 
 /**
  * Adds a boss's Collection Log page to RuneLite's all-time records. The log is the game's own count of every unique,

@@ -1,22 +1,11 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.BlowpipeDart;
-import com.bosstriptracker.TomePage;
-import com.bosstriptracker.model.ChargeType;
-import com.bosstriptracker.model.ItemEntry;
-import com.bosstriptracker.pricing.ItemInfo;
-import com.bosstriptracker.pricing.PriceService;
-import com.google.common.collect.ImmutableSet;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.gameval.ItemID;
+import com.bosstriptracker.*;
+import com.bosstriptracker.model.*;
+import com.bosstriptracker.pricing.*;
+import com.google.common.collect.*;
+import java.util.*;
+import net.runelite.api.gameval.*;
 
 /**
  * Turns one tick's change to everything the player carries into supply lines: what was used up, dropped, converted

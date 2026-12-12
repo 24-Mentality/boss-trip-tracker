@@ -1,9 +1,8 @@
 package com.bosstriptracker.tracking;
 
-import com.bosstriptracker.model.TripEndReason;
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Getter;
+import com.bosstriptracker.model.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * The raid in progress (Theatre of Blood, Fractured Archive): its mode, team size, your deaths and how it ended. No

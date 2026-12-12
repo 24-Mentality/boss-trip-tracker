@@ -1,10 +1,8 @@
 package com.bosstriptracker.persistence;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
-import com.bosstriptracker.boss.MaggotKingBoss;
-import com.bosstriptracker.model.AccountHistory;
+import com.bosstriptracker.boss.*;
+import com.bosstriptracker.model.*;
+import com.google.gson.*;
 
 /**
  * Upgrades saved history JSON to the current schema, one version at a time. Works on the JSON tree so fields

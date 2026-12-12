@@ -1,19 +1,10 @@
 package com.bosstriptracker.tracking;
 
-import com.google.common.collect.ImmutableList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import net.runelite.api.Client;
-import net.runelite.api.EnumComposition;
-import net.runelite.api.EnumID;
-import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.VarPlayerID;
-import net.runelite.api.gameval.VarbitID;
+import com.google.common.collect.*;
+import java.util.*;
+import net.runelite.api.*;
+import net.runelite.api.gameval.*;
 
 /**
  * One combined count of everything the player carries: inventory, worn equipment, rune pouch and the ammo in a

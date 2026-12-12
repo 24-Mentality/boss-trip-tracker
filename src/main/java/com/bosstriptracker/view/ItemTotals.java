@@ -1,9 +1,7 @@
 package com.bosstriptracker.view;
 
-import com.bosstriptracker.model.ItemEntry;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.bosstriptracker.model.*;
+import java.util.*;
 
 /**
  * Item lines combined per item, as the panel shows them: quantities and values added up, with pending tarnished drops,
