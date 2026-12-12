@@ -106,6 +106,7 @@ public class WrappedTest
 		assertNull(bare.getBestTrip());
 		assertNull(bare.getBiggestDrop());
 		assertNull(bare.getMostDeaths());
+		assertNull(bare.getDriest());
 		assertTrue(bare.getLootByBoss().isEmpty());
 		// The header keeps the boss fought longest
 		assertEquals(vorkath.getIconItemId(), bare.getIconItemId());
@@ -162,6 +163,40 @@ public class WrappedTest
 	}
 
 	@Test
+	public void theDriestStreakIsTheLeastLikelyOne()
+	{
+		// 16 Maggot King kills after a fang at 1/205.6 against 60 Vorkath kills with nothing
+		Trip mk = stomach(InsightsTest.trip("mk", DEC_1, HOUR, 20, 1, 1, null));
+		mk.getKills().get(3).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 1));
+		Trip v = InsightsTest.trip("v", DEC_1 + DAY, HOUR, 60, 1, 1, null);
+		Trip mk2 = stomach(InsightsTest.trip("mk2", DEC_1 + 2 * DAY, HOUR, 1, 1, 1, null));
+
+		Wrapped.Streak maggot = Wrapped.driest(maggotKing, Arrays.asList(mk, mk2));
+		assertEquals(17, maggot.getKills());
+		assertEquals(Math.pow(1 - maggotKing.anyUniqueChance(KillContext.DEFAULT), 17), maggot.getChance(), 1e-12);
+
+		Wrapped card = Wrapped.of(Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(mk, mk2)),
+			new Wrapped.Source(vorkath, Collections.singletonList(v))), WrappedPeriod.month(YearMonth.of(2026, 12)),
+			ZoneOffset.UTC, null, NOW, id -> "Item " + id);
+		double vorkathChance = Math.pow(1 - vorkath.anyUniqueChance(KillContext.DEFAULT), 60);
+		assertEquals(vorkathChance < maggot.getChance() ? "Vorkath" : "Maggot King", card.getDriest().getBossName());
+		// Tracking began on 1 December, inside the month
+		assertEquals(Long.valueOf(DEC_1), card.getTrackedSince());
+	}
+
+	@Test
+	public void takeEggsKillsAndBossesWithoutRatesHaveNoStreak()
+	{
+		Trip eggs = InsightsTest.trip("eggs", DEC_1, HOUR, 5, 1, 1, null);
+		for (Kill kill : eggs.getKills())
+		{
+			kill.setChoice("EGGS");
+		}
+		assertNull(Wrapped.driest(maggotKing, Collections.singletonList(eggs)));
+		assertNull(Wrapped.driest(new FracturedArchiveBoss(), Collections.singletonList(InsightsTest.trip("r", DEC_1, HOUR, 1, 1, 1, null))));
+	}
+
+	@Test
 	public void tooFewTripsMakeNoCard()
 	{
 		List<Trip> two = Arrays.asList(InsightsTest.trip("a", DEC_1, HOUR, 1, 1, 1, null), InsightsTest.trip("b", DEC_1 + DAY, HOUR, 1, 1, 1, null));
@@ -181,6 +216,7 @@ public class WrappedTest
 		assertEquals("2026 Wrapped", thin.getTitle());
 		assertNull(thin.getBestBoss());
 		assertNull(thin.getBestTrip());
+		assertNull(thin.getDriest());
 		assertEquals(0, thin.getUnits().size());
 		assertEquals(-50_000, thin.getNet());
 	}

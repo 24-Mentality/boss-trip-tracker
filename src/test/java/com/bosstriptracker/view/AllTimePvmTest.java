@@ -342,7 +342,7 @@ public class AllTimePvmTest
 			WrappedSection.LUCK, WrappedSection.MOST_DEATHS), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
 		assertEquals(8, Wrapped.MAX_HIGHLIGHTS);
 		assertEquals(WrappedSection.Kind.SECTION, WrappedSection.BIGGEST_DROP.getKind());
-		assertEquals(Arrays.asList(WrappedSection.NEW_LOG_SLOTS,
+		assertEquals(Arrays.asList(WrappedSection.DRIEST_STREAK, WrappedSection.NEW_LOG_SLOTS,
 			WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.KC_MILESTONE), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
 	}
 

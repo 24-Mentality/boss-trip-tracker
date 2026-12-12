@@ -74,6 +74,25 @@ public class WrappedRendererTest
 		assertTrue(image.getHeight() < tall(renderer, full(), id -> null).getHeight() / 2);
 	}
 
+	/**
+	 * An ordinary run without a unique is no highlight; a rare one is. Sections left off aren't drawn.
+	 */
+	@Test
+	public void onlyANotableDryStreakIsAHighlight()
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped rare = full();
+		Wrapped ordinary = rare.toBuilder().driest(new Wrapped.Streak("Vorkath", 84, KILLS, 1 / 1.5)).build();
+		Wrapped none = rare.toBuilder().driest(null).build();
+		int withStreak = tall(renderer, rare, id -> null).getHeight();
+		assertEquals(tall(renderer, none, id -> null).getHeight(), tall(renderer, ordinary, id -> null).getHeight());
+		assertTrue(withStreak > tall(renderer, ordinary, id -> null).getHeight());
+
+		Wrapped bare = rare.without(java.util.EnumSet.allOf(com.bosstriptracker.view.WrappedSection.class));
+		assertTrue(bare.getLootByBoss().isEmpty());
+		assertTrue(tall(renderer, bare, id -> null).getHeight() < withStreak / 3);
+		assertEquals(0, renderer.getTruncations());
+	}
 
 	/**
 	 * A card reads the same with Loot Tracker records to add or without: the same marks, the same footnote, the same
@@ -187,7 +206,50 @@ public class WrappedRendererTest
 		assertTrue(items.contains(card.getIconItemId()));
 	}
 
+	private static List<Wrapped.Fact> everyFact()
+	{
+		long at = 1_790_500_000_000L;
+		LocalDate day = LocalDate.of(2026, 9, 23);
+		String boss = "Thermonuclear Smoke Devil";
+		return Arrays.asList(
+			Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).itemId(11).name("Extended super antifire").amount(123_456)
+				.detail("doses").build(),
+			Wrapped.Fact.builder().section(WrappedSection.LUCK).amount(1_234).chance(1_234.5).tier(LuckTier.LUCKY_AS_RUCK).tail(0.004)
+				.build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).itemId(12).name("Extended super antifire").amount(1_234_500_000L)
+				.build(),
+			Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(13).name("Scythe of vitur").amount(1_234_567).build(),
+			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name(boss).amount(50_000).words(DELVES).build(),
+			Wrapped.Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).amount(12).names(Arrays.asList("Tumeken's shadow (uncharged)",
+				"Elder venator fang", "Crimson kisten", "Smolcano", "Jar of dreams", "Ancient hilt", "Nihil horn", "Zaryte vambraces",
+				"Torva full helm (damaged)", "Scythe of vitur (uncharged)", "Avernic defender hilt", "Lil' zik")).build(),
+			Wrapped.Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(1_234_500_000L).other(12_345_600_000L)
+				.chance(1_234.5).build());
+	}
 
+	/**
+	 * Every optional highlight, alone on a card with the longest names and figures it could carry, fits.
+	 */
+	@Test
+	public void eachHighlightFits()
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped bare = full().toBuilder().bestBoss(null).bestTrip(null).biggestDrop(null).mostDeaths(null).driest(null).build();
+		int none = tall(renderer, bare, WrappedRendererTest::placeholderIcon).getHeight();
+		List<Wrapped.Fact> facts = new ArrayList<>(everyFact());
+		// A month card's most profitable day, in the place of a year card's month
+		facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail("day").day(LocalDate.of(2026, 9, 23))
+			.amount(-1_234_500_000L).build());
+		assertEquals(9, facts.size());
+		for (Wrapped.Fact fact : facts)
+		{
+			BufferedImage image = tall(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
+				WrappedRendererTest::placeholderIcon);
+			assertEquals(fact.getSection().name(), 0, renderer.getTruncations());
+			assertEquals(fact.getSection().name(), none + 2 * (22 + 36 + 6), image.getHeight());
+		}
+	}
 
 	/**
 	 * The most valuable drops can be drawn as tiles, two to a row, and the card closes with the drop of the year or
@@ -256,6 +318,16 @@ public class WrappedRendererTest
 		assertTrue(!full().getTitle().contains(":"));
 	}
 
+	@Test
+	public void luckSaysWhereItStandsAmongPlayers()
+	{
+		assertEquals(" · top 3%", WrappedRenderer.standing(0.031));
+		assertEquals(" · top 1%", WrappedRenderer.standing(0.0004));
+		assertEquals(" · driest 12%", WrappedRenderer.standing(-0.12));
+		assertEquals("", WrappedRenderer.standing(0));
+		assertEquals("14x", WrappedRenderer.times(14.47));
+		assertEquals("2.4x", WrappedRenderer.times(2.44));
+	}
 
 	@Test
 	public void hoursReadAsHoursAndMinutes()
@@ -263,43 +335,6 @@ public class WrappedRendererTest
 		assertEquals("45m", WrappedRenderer.hours(45 * 60_000L + 59_000));
 		assertEquals("1h 0m", WrappedRenderer.hours(3_600_000L));
 		assertEquals("1,234h 5m", WrappedRenderer.hours(1_234 * 3_600_000L + 5 * 60_000L));
-	}
-
-
-	private static BufferedImage tall(WrappedRenderer renderer, Wrapped card, IntFunction<Image> icons)
-	{
-		return renderer.render(card, CardShape.TALL, icons, id -> null);
-	}
-
-	private static Image placeholderIcon(int itemId)
-	{
-		BufferedImage icon = new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = icon.createGraphics();
-		g.setColor(new Color(90 + itemId % 100, 120, 160));
-		g.fillOval(4, 4, 26, 24);
-		g.dispose();
-		return icon;
-	}
-	private static List<Wrapped.Fact> everyFact()
-	{
-		long at = 1_790_500_000_000L;
-		LocalDate day = LocalDate.of(2026, 9, 23);
-		String boss = "Thermonuclear Smoke Devil";
-		return Arrays.asList(
-			Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).itemId(11).name("Extended super antifire").amount(123_456)
-				.detail("doses").build(),
-			Wrapped.Fact.builder().section(WrappedSection.LUCK).amount(1_234).chance(1_234.5).tier(LuckTier.LUCKY_AS_RUCK).tail(0.004)
-				.build(),
-			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build(),
-			Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).itemId(12).name("Extended super antifire").amount(1_234_500_000L)
-				.build(),
-			Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(13).name("Scythe of vitur").amount(1_234_567).build(),
-			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name(boss).amount(50_000).words(DELVES).build(),
-			Wrapped.Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).amount(12).names(Arrays.asList("Tumeken's shadow (uncharged)",
-				"Elder venator fang", "Crimson kisten", "Smolcano", "Jar of dreams", "Ancient hilt", "Nihil horn", "Zaryte vambraces",
-				"Torva full helm (damaged)", "Scythe of vitur (uncharged)", "Avernic defender hilt", "Lil' zik")).build(),
-			Wrapped.Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(1_234_500_000L).other(12_345_600_000L)
-				.chance(1_234.5).build());
 	}
 
 	private static Wrapped full()
@@ -344,9 +379,25 @@ public class WrappedRendererTest
 				new Wrapped.Drop(305, "Zaryte vambraces", "Nex", 7, 619_500_000L)))
 			.mostDeaths(new Wrapped.BossDeaths("Thermonuclear Smoke Devil", 1_234))
 			.valuedAt("Tracked loot at the GE price when it dropped")
+			.driest(new Wrapped.Streak("Doom of Mokhaiotl", 12_345, DELVES, 1 / 1234.5))
 			.pets(Collections.singletonList(new Wrapped.Drop(200, "Smolcano", null, 1, 0)))
 			.iconItemId(1)
 			.createdAt(NOW)
 			.build();
+	}
+
+	private static BufferedImage tall(WrappedRenderer renderer, Wrapped card, IntFunction<Image> icons)
+	{
+		return renderer.render(card, CardShape.TALL, icons, id -> null);
+	}
+
+	private static Image placeholderIcon(int itemId)
+	{
+		BufferedImage icon = new BufferedImage(36, 32, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = icon.createGraphics();
+		g.setColor(new Color(90 + itemId % 100, 120, 160));
+		g.fillOval(4, 4, 26, 24);
+		g.dispose();
+		return icon;
 	}
 }

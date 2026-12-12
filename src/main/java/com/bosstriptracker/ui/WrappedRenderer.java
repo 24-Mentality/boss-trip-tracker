@@ -480,6 +480,14 @@ final class WrappedRenderer
 				String.format(Locale.ROOT, "%,d %s", card.getMostDeaths().getDeaths(), card.getMostDeaths().getDeaths() == 1 ? "death" : "deaths"),
 				Color.WHITE));
 		}
+		// An ordinary run without a unique is no highlight
+		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY)
+		{
+			Wrapped.Streak streak = card.getDriest();
+			lines.put(WrappedSection.DRIEST_STREAK, new Highlight(
+				"Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",
+				streak.getBossName(), streak.getWords().count(streak.getKills()), Color.WHITE));
+		}
 		for (Wrapped.Fact fact : card.getFacts())
 		{
 			Highlight line = highlight(g, card, fact);
@@ -708,5 +716,11 @@ final class WrappedRenderer
 	{
 		g.setColor(CARD);
 		g.fillRect(PAD, y, WIDTH - 2 * PAD, h);
+	}
+
+	static String odds(double chance)
+	{
+		double n = 1 / chance;
+		return n < 10 ? String.format(Locale.ROOT, "%.1f", n) : String.format(Locale.ROOT, "%,d", Math.round(n));
 	}
 }

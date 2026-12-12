@@ -27,6 +27,10 @@ public class Wrapped
 	 */
 	public static final long MIN_BEST_BOSS_MS = 3_600_000L;
 	/**
+	 * A dry streak is a highlight when at most this share of players go as long without a unique.
+	 */
+	public static final double NOTABLE_DRY = 1 / 3.0;
+	/**
 	 * The most highlights a card lists: the first this many, in {@link WrappedSection}'s order, that are ticked and have
 	 * something to say. More would make the image too tall to read once shared.
 	 */
@@ -35,6 +39,21 @@ public class Wrapped
 	 * The drops a card lists among the most valuable: an even number, so they also sit as rows of tiles.
 	 */
 	public static final int TOP_DROPS = 6;
+
+	/**
+	 * The least likely run of kills without a unique.
+	 */
+	@Value
+	public static class Streak
+	{
+		String bossName;
+		int kills;
+		Words words;
+		/**
+		 * The chance of going that many kills without a unique.
+		 */
+		double chance;
+	}
 
 	/**
 	 * RuneLite's Loot Tracker records, for {@link #of}.
@@ -302,6 +321,7 @@ public class Wrapped
 	TripLine bestTrip;
 	DropLine biggestDrop;
 	BossDeaths mostDeaths;
+	Streak driest;
 	/**
 	 * The drops that came to most, every one of an item together, among those worth {@link AllTimePvm#NOTABLE_DROP}
 	 * or more each; at most {@link #TOP_DROPS}. The all-time card's list for the period.
@@ -474,6 +494,10 @@ public class Wrapped
 		{
 			card.mostDeaths(null);
 		}
+		if (hidden.contains(WrappedSection.DRIEST_STREAK))
+		{
+			card.driest(null);
+		}
 		if (hidden.contains(WrappedSection.UNIQUES))
 		{
 			card.topDrops(Collections.emptyList()).pets(Collections.emptyList());
@@ -517,6 +541,7 @@ public class Wrapped
 		TripLine bestTrip = null;
 		DropLine biggestDrop = null;
 		BossDeaths mostDeaths = null;
+		Streak driest = null;
 		Map<Integer, UniqueTally> drops = new LinkedHashMap<>();
 		Map<Integer, Integer> pets = new LinkedHashMap<>();
 
@@ -597,6 +622,12 @@ public class Wrapped
 				units.merge(words.units(), bossKills, Integer::sum);
 			}
 			bosses.add(new BossLine(boss.getDisplayName(), boss.getIconItemId(), bossMs, bossKills, words, bossNet));
+
+			Streak streak = driest(boss, inPeriod);
+			if (streak != null && (driest == null || streak.getChance() < driest.getChance()))
+			{
+				driest = streak;
+			}
 		}
 		if (trips < period.getMinTrips())
 		{
@@ -760,6 +791,7 @@ public class Wrapped
 			.bestTrip(bestTrip)
 			.biggestDrop(biggestDrop)
 			.mostDeaths(mostDeaths)
+			.driest(driest)
 			.topDrops(new ArrayList<>(topDrops.subList(0, Math.min(TOP_DROPS, topDrops.size()))))
 			.pets(petDrops)
 			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId())
@@ -885,5 +917,46 @@ public class Wrapped
 	private static LocalDate day(long at, ZoneId zone)
 	{
 		return Instant.ofEpochMilli(at).atZone(zone).toLocalDate();
+	}
+
+	/**
+	 * The boss's least likely run of kills that could give a unique and didn't, among these trips; a run still going
+	 * at the end counts. Null when the boss has no published rates or nothing went dry.
+	 */
+	static Streak driest(BossDefinition boss, List<Trip> trips)
+	{
+		if (!boss.hasPublishedRates())
+		{
+			return null;
+		}
+		int run = 0;
+		double chance = 1;
+		int worstRun = 0;
+		double worstChance = 1;
+		for (Trip trip : trips)
+		{
+			for (Kill kill : trip.getKills())
+			{
+				double rate = boss.countsForLuck(kill) ? boss.anyUniqueChance(KillContext.of(kill)) : 0;
+				if (rate <= 0 || rate >= 1)
+				{
+					continue;
+				}
+				if (kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId())))
+				{
+					run = 0;
+					chance = 1;
+					continue;
+				}
+				run++;
+				chance *= 1 - rate;
+				if (chance < worstChance)
+				{
+					worstChance = chance;
+					worstRun = run;
+				}
+			}
+		}
+		return worstRun == 0 ? null : new Streak(boss.getDisplayName(), worstRun, Words.of(boss), worstChance);
 	}
 }
