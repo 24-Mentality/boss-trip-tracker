@@ -21,7 +21,7 @@ import net.runelite.client.util.*;
  * The Home page: the account across every boss, laid out like the all-time card. The share card buttons and the
  * account's totals, then two tabs. All-time (shown first): the all-time card's own lists from RuneLite's records
  * (bosses by loot and by kills, the most valuable drops, the highlights with the drop of all-time and the luckiest and
- * driest boss, pets) and every boss's icon. Recent, from now outward: this
+ * driest boss, pets). Recent, from now outward: this
  * week and month, the newest trips and the best drops. Figures that only cover what this
  * plugin tracked are marked with an asterisk.
  */
@@ -33,7 +33,7 @@ class HomePanel extends JPanel
 	 */
 	static final String TRACKED = "*";
 	/**
-	 * An item icon as the game draws it, the smaller one beside a list's line, and the bosses' and pets' own, six
+	 * An item icon as the game draws it, the smaller one beside a list's line, and the pets' own, six
 	 * to a row at sidebar width (all the same shape).
 	 */
 	private static final int BIG_W = 36;
@@ -85,7 +85,6 @@ class HomePanel extends JPanel
 	private final JPanel petGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
 	private final Section recentCard;
 	private final JPanel recentRows = column();
-	private final JPanel bossGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
 	private final JLabel trackedFoot = new JLabel();
 	private final JLabel recordsFoot = new JLabel("The rest: RuneLite's all-time records");
 	private final JButton wrappedYear = new CardButton();
@@ -95,8 +94,6 @@ class HomePanel extends JPanel
 	 * What the lists were last built from: rebuilding them loses a hovered tooltip.
 	 */
 	private HomeView shown;
-	private List<BossOption> shownBosses;
-	private List<BossOption> bosses = Collections.emptyList();
 	/**
 	 * The month the month button makes a card of; null for the current one.
 	 */
@@ -160,7 +157,7 @@ class HomePanel extends JPanel
 		content.add(homeTabs);
 		content.add(tabDisplay);
 
-		// All-time: the all-time card's own lists, then the bosses
+		// All-time: the all-time card's own lists
 		addSection(allTimePage, lootCard, lootRows);
 		addSection(allTimePage, killedCard, killedRows);
 		addSection(allTimePage, dropsCard, dropRows);
@@ -168,8 +165,6 @@ class HomePanel extends JPanel
 		petGrid.setOpaque(false);
 		petGrid.setAlignmentX(LEFT_ALIGNMENT);
 		addSection(allTimePage, petsCard, petGrid);
-		allTimePage.add(spacer());
-		allTimePage.add(bossesCard());
 
 		// Recent, from now outward: this week and month, the newest trips and the best drops
 		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
@@ -424,22 +419,9 @@ class HomePanel extends JPanel
 		return header;
 	}
 
-	/**
-	 * Every boss's icon, with a green dot on any with a trip in progress.
-	 */
-	private JPanel bossesCard()
-	{
-		Section card = new Section("Bosses");
-		bossGrid.setOpaque(false);
-		bossGrid.setAlignmentX(LEFT_ALIGNMENT);
-		card.body.add(bossGrid);
-		return card;
-	}
-
 	void update(PanelState state)
 	{
 		HomeView home = state.getHome();
-		bosses = state.getBosses() == null ? Collections.emptyList() : state.getBosses();
 		UiFormat.setText(status, statusText(state));
 		if (status.isVisible() != !status.getText().isEmpty())
 		{
@@ -521,11 +503,6 @@ class HomePanel extends JPanel
 			updateHighlights(home);
 			updatePets(home);
 			updateRecent(home);
-		}
-		if (!bosses.equals(shownBosses))
-		{
-			shownBosses = bosses;
-			updateGrid();
 		}
 		revalidate();
 		repaint();
@@ -871,20 +848,6 @@ class HomePanel extends JPanel
 		return trip.getWords().count(trip.getKills()) + " · " + hours(trip.getActiveMs());
 	}
 
-	private void updateGrid()
-	{
-		bossGrid.removeAll();
-		for (BossOption boss : bosses)
-		{
-			IconBox icon = new IconBox(GRID_W, GRID_H);
-			icon.live = boss.isLive();
-			icon.set(icons, boss.getIconItemId(), 0, 1);
-			icon.setToolTipText(UiFormat.tooltip(boss.getName() + (boss.isBeta() ? " (beta)" : "")
-				+ (boss.isLive() ? "\nTrip in progress." : "")));
-			bossGrid.add(icon);
-		}
-	}
-
 	/**
 	 * The month button's months to pick from: this one, and every other with enough finished trips for a card.
 	 */
@@ -1044,14 +1007,12 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Room for an icon, kept whether or not it has loaded: an item's, or a hiscore sprite. On a boss's it can carry
-	 * a green dot (a trip in progress).
+	 * Room for an icon, kept whether or not it has loaded: an item's, or a hiscore sprite.
 	 */
 	static class IconBox extends JLabel
 	{
 		private final int width;
 		private final int height;
-		private boolean live;
 		private long shownKey = -1;
 
 		IconBox(int width, int height)
@@ -1115,24 +1076,6 @@ class HomePanel extends JPanel
 		public Dimension getMinimumSize()
 		{
 			return getPreferredSize();
-		}
-
-		@Override
-		protected void paintComponent(Graphics g)
-		{
-			super.paintComponent(g);
-			if (!live)
-			{
-				return;
-			}
-			Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			if (live)
-			{
-				g2.setColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
-				g2.fillOval(getWidth() - 9, 1, 7, 7);
-			}
-			g2.dispose();
 		}
 	}
 

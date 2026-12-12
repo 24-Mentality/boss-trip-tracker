@@ -96,7 +96,7 @@ public class PanelFitTest
 			// The account's own name heads the page; the All-time tab is shown first, with the all-time card's lists
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
 			String[] allTime = {"Share PvM Wrapped cards", "Top bosses by loot", "Most killed", "Most valuable drops",
-				"Highlights", "Drop of all-time", "Luckiest boss", "Driest boss", "Pets: 62", "Bosses"};
+				"Highlights", "Drop of all-time", "Luckiest boss", "Driest boss", "Pets: 62"};
 			String[] recent = {"Share PvM Wrapped cards", "This week and month", "Recent trips*", "Best drops",
 				"Drop of the month", "Drop of the year"};
 			inOrder(panel, allTime);
