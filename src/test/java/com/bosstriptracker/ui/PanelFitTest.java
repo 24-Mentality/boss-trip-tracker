@@ -245,6 +245,47 @@ public class PanelFitTest
 	}
 
 	/**
+	 * The Luck card's two links at a run boss, as long as they get: "Dry streak off? ..." while no last unique is set,
+	 * and the uniques lost to a death before tracking. Both fit at sidebar width.
+	 */
+	@Test
+	public void luckLinksFitAtSidebarWidth() throws Exception
+	{
+		List<String> problems = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			TrackerPanel panel = new TrackerPanel(null, null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			panel.onActivate();
+			PanelState state = worstCaseState(PanelState.Status.IN_TRIP, false);
+			BossDefinition colosseum = new FortisColosseumBoss();
+			DrynessView dryness = state.getLifetime().getDryness().toBuilder()
+				.lastUniqueKc(null)
+				.pastLostUniques(Collections.singletonMap(colosseum.getDrops().get(0).getItemId(), 2))
+				.build();
+			panel.update(state.toBuilder()
+				.boss(colosseum)
+				.lifetime(state.getLifetime().toBuilder().dryness(dryness).build())
+				.build());
+			panel.selectTab(TrackerPanel.TRIP);
+			check(panel, "luck links", problems);
+			for (String start : new String[]{"Dry streak off?", "Lost to a death before tracking"})
+			{
+				assertNotNull(start, find(panel, JLabel.class, l -> shown(l, panel) && l.getText() != null && l.getText().contains(start)));
+			}
+			preview(panel, "build/panel-luck-links-preview.png", 900);
+			// And the question it asks while none have been entered
+			panel.update(state.toBuilder()
+				.boss(colosseum)
+				.lifetime(state.getLifetime().toBuilder().dryness(dryness.toBuilder().pastLostUniques(Collections.emptyMap()).build()).build())
+				.build());
+			check(panel, "luck links, none entered", problems);
+			assertNotNull(find(panel, JLabel.class, l -> shown(l, panel) && l.getText() != null && l.getText().endsWith("before tracking?")));
+			panel.shutDown();
+		});
+		assertTrue("Labels that don't fit:\n" + String.join("\n", problems), problems.isEmpty());
+	}
+
+	/**
 	 * A boss not yet confirmed in game says so under the dropdown, and only while it's the boss shown.
 	 */
 	@Test

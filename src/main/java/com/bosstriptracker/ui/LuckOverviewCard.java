@@ -50,7 +50,7 @@ class LuckOverviewCard extends JPanel
 	/**
 	 * Shown when the dry streak can't be placed: no tracked unique and no kill count entered.
 	 */
-	private final JLabel setKcLink = new JLabel("Dry streak off? Set your last unique's KC");
+	private final JLabel setKcLink = new JLabel("Dry streak off? Set last unique's KC");
 	private final List<JLabel> icons = new ArrayList<>();
 	private final JLabel lostLink = new JLabel();
 	private final SectionStates states;
@@ -213,8 +213,8 @@ class LuckOverviewCard extends JPanel
 			? "Uniques received. Nothing is expected until the drop rates are published."
 			: "Uniques received vs expected.") + lost);
 		int pastLost = dryness.getPastLostUniques().values().stream().mapToInt(Integer::intValue).sum();
-		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost + " (change)"
-			: "Lost a unique to a death before tracking?");
+		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost
+			: "Unique lost to a death before tracking?");
 		lostLink.setVisible(boss.isRunAtStake());
 		set(since, "Dry streak", UiFormat.number(dryness.getKillsSinceUnique()), null,
 			(dryness.isSinceWholeKillCount()

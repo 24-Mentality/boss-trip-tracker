@@ -519,7 +519,7 @@ total), plus the waves tracked since; waves in runs lost to a death count, as on
 Until then, RuneLite's record counts claims, so each past claim is taken as a full 12-wave run.
 A unique the between-waves screen showed and a death took before you claimed still counts as
 received for luck (the drop was rolled), though the Collection Log never has it; the Luck card's
-"Lost a unique to a death before tracking?" link adds ones from before tracking.
+"Unique lost to a death before tracking?" link adds ones from before tracking.
 Chat Commands' "sol heredit" count is wave-12 completions. Checked in game: deaths and their
 fees, a full clear and its claim, and the scoreboard. Not seen yet: the gravestone fee after a
 logout mid-run (the game takes it, the plugin doesn't record it yet).
