@@ -12,7 +12,7 @@ import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 
 /**
- * The History tab: the profit per trip chart and the trip count and net for the selected chip, then one card per
+ * The History tab: the kills heatmap, the month chart and the trip count and net for the selected chip, then one card per
  * completed trip, newest first.
  */
 class HistoryPanel extends JPanel
@@ -21,6 +21,7 @@ class HistoryPanel extends JPanel
 	private final SectionStates sectionStates;
 	private final Consumer<TripView> onDelete;
 	private final Set<String> expandedTrips = new HashSet<>();
+	private final KillHeatmap heatmap = new KillHeatmap();
 	private final JLabel monthTitle = new JLabel("By month");
 	private final MonthTrendChart monthChart = new MonthTrendChart();
 	private final JLabel count = new JLabel();
@@ -55,7 +56,8 @@ class HistoryPanel extends JPanel
 		cards.setOpaque(false);
 		cards.setAlignmentX(LEFT_ALIGNMENT);
 
-
+		heatmap.setAlignmentX(LEFT_ALIGNMENT);
+		add(heatmap);
 		add(monthTitle);
 		add(monthChart);
 		add(count);
@@ -69,6 +71,8 @@ class HistoryPanel extends JPanel
 	 */
 	void update(List<TripView> trips, int total, LifetimeView lifetime)
 	{
+		heatmap.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
+			lifetime == null || lifetime.getDryness() == null ? Words.KILLS : lifetime.getDryness().getWords());
 		// The same trips month by month, once there is more than one month to compare
 		boolean months = lifetime != null && !trips.isEmpty() && lifetime.getInsights() != null && lifetime.getInsights().getMonths().size() > 1;
 		monthTitle.setVisible(months);
