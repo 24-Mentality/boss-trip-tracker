@@ -22,7 +22,7 @@ import net.runelite.client.util.*;
  * (bosses by loot and by kills, the most valuable drops, the highlights with the drop of all-time and the luckiest and
  * driest boss, pets) and every boss's icon, ticked when it opens the panel on entry. Recent, from now outward: the
  * profit goal, this week and month, the newest trips, this year and its best drops. Figures that only cover what this
- * plugin tracked are marked with an asterisk. Each section folds away.
+ * plugin tracked are marked with an asterisk.
  */
 class HomePanel extends JPanel
 {

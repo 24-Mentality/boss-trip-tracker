@@ -119,10 +119,10 @@ public class ImportSanitizerTest
 		BossHistory boss = history.getBosses().get(MaggotKingBoss.ID);
 		assertEquals(java.util.Collections.singletonList(31088), boss.getCollectionLog().getMissing());
 		Trip a = boss.getTrips().get(0);
-		assertEquals(ImportSanitizer.MAX_TAGS, a.tags().size());
-		assertEquals("learner", a.tags().get(0));
-		assertEquals("html x", a.tags().get(1));
-		assertEquals(longTag.substring(0, ImportSanitizer.MAX_TAG_LENGTH), a.tags().get(2));
+		assertEquals(ImportSanitizer.MAX_TAGS, a.getTags().size());
+		assertEquals("learner", a.getTags().get(0));
+		assertEquals("html x", a.getTags().get(1));
+		assertEquals(longTag.substring(0, ImportSanitizer.MAX_TAG_LENGTH), a.getTags().get(2));
 		assertEquals(java.util.Collections.singletonMap(31113, 40), a.getWeaponHits());
 		assertEquals(java.util.Collections.singletonMap(13441, 12L), a.getCarriedIn());
 		assertNull(a.getSplitSize());

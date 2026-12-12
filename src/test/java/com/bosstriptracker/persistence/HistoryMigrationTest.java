@@ -357,7 +357,7 @@ public class HistoryMigrationTest
 			assertNull(same.getWeaponHits());
 			assertNull(same.getCarriedIn());
 			assertNull(same.getSplitSize());
-			assertTrue(same.tags().isEmpty());
+			assertNull(same.getTags());
 			for (Kill kill : same.getKills())
 			{
 				assertNull(kill.getLootShare());

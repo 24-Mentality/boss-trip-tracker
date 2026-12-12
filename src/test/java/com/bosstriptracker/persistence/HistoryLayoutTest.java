@@ -1,6 +1,7 @@
 package com.bosstriptracker.persistence;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -236,7 +237,7 @@ public class HistoryLayoutTest
 		assertEquals(json(history), json(loaded));
 		Trip same = loaded.getBosses().get(MaggotKingBoss.ID).getTrips().stream()
 			.filter(t -> t.getId().equals(trip.getId())).findFirst().get();
-		assertEquals(java.util.Arrays.asList("learner", "max mage"), same.tags());
+		assertEquals(java.util.Arrays.asList("learner", "max mage"), same.getTags());
 		assertEquals(Integer.valueOf(212), same.getWeaponHits().get(31113));
 		assertEquals(Long.valueOf(12), same.getCarriedIn().get(13441));
 		assertEquals(1, same.getKills().get(0).teamDrops().size());
@@ -262,7 +263,7 @@ public class HistoryLayoutTest
 			assertFalse(field, line.contains("\"" + field + "\""));
 			assertFalse(field, gson.toJson(HistoryLayout.accountWithoutTrips(history)).contains("\"" + field + "\""));
 		}
-		assertTrue(trip.tags().isEmpty());
+		assertNull(trip.getTags());
 		assertTrue(trip.getKills().get(0).teamDrops().isEmpty());
 	}
 
