@@ -3,6 +3,7 @@ package com.bosstriptracker.tracking;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import java.util.*;
+import java.util.stream.*;
 import lombok.*;
 
 /**
@@ -59,14 +60,8 @@ public final class SharedLogDrops
 		 */
 		double chance(int itemId)
 		{
-			for (ExpectedDrop drop : boss.getDrops())
-			{
-				if (drop.getItemId() == itemId)
-				{
-					return drop.chance(KillContext.DEFAULT);
-				}
-			}
-			return 0;
+			return boss.getDrops().stream().filter(drop -> drop.getItemId() == itemId).findFirst()
+				.map(drop -> drop.chance(KillContext.DEFAULT)).orElse(0.0);
 		}
 	}
 
@@ -99,14 +94,8 @@ public final class SharedLogDrops
 		Map<String, Map<Integer, Integer>> credited = new LinkedHashMap<>();
 		for (int itemId : items)
 		{
-			List<Page> sharing = new ArrayList<>();
-			for (Page page : pages)
-			{
-				if (page.getBoss().isCollectionLogShared(itemId) && page.chance(itemId) > 0)
-				{
-					sharing.add(page);
-				}
-			}
+			List<Page> sharing = pages.stream().filter(page -> page.getBoss().isCollectionLogShared(itemId) && page.chance(itemId) > 0)
+				.collect(Collectors.toList());
 			// The pages were read at different times: the largest count is the newest
 			int inLog = 0;
 			int recorded = 0;

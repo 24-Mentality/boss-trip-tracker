@@ -9,7 +9,6 @@ import lombok.*;
 import lombok.extern.slf4j.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
-import net.runelite.api.gameval.*;
 
 /**
  * Kills and their loot: a kill from the kill-count message (or a loot event when that was missed), the corpse choice,

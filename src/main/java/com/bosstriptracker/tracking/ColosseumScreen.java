@@ -4,7 +4,6 @@ import net.runelite.api.gameval.InterfaceID;
 import java.util.*;
 import java.util.regex.*;
 import net.runelite.api.*;
-import net.runelite.api.gameval.*;
 import net.runelite.api.widgets.*;
 
 /**

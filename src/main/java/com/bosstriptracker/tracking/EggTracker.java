@@ -3,7 +3,6 @@ package com.bosstriptracker.tracking;
 import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
-import com.bosstriptracker.pricing.*;
 import java.util.*;
 
 /**

@@ -59,14 +59,7 @@ public final class ScoreboardCounts
 	 */
 	public static boolean changes(Map<String, Integer> saved, Map<String, Integer> read)
 	{
-		for (Map.Entry<String, Integer> e : read.entrySet())
-		{
-			if (saved == null || !e.getValue().equals(saved.get(e.getKey())))
-			{
-				return true;
-			}
-		}
-		return false;
+		return read.entrySet().stream().anyMatch(e -> saved == null || !e.getValue().equals(saved.get(e.getKey())));
 	}
 
 	/**

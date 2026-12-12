@@ -2,7 +2,6 @@ package com.bosstriptracker.tracking;
 
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
-import com.bosstriptracker.pricing.*;
 
 /**
  * The state the tracker's parts share, all on the client thread: the boss shown, the loaded history, the trip in

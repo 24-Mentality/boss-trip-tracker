@@ -572,7 +572,7 @@ public class TripTracker
 	 */
 	public void addPastLostUnique(int itemId, int count)
 	{
-		BossHistory boss = writableHistory(s.selectedBoss);
+		BossHistory boss = s.writableHistory(s.selectedBoss);
 		if (boss == null || count <= 0 || !s.selectedBoss.isUnique(itemId))
 		{
 			return;
@@ -590,7 +590,7 @@ public class TripTracker
 	 */
 	public void clearPastLostUniques()
 	{
-		BossHistory boss = writableHistory(s.selectedBoss);
+		BossHistory boss = s.writableHistory(s.selectedBoss);
 		if (boss == null || boss.getPastLostUniques() == null)
 		{
 			return;
@@ -601,7 +601,7 @@ public class TripTracker
 
 	public void setLastUniqueKc(Integer killCount)
 	{
-		BossHistory boss = writableHistory(s.selectedBoss);
+		BossHistory boss = s.writableHistory(s.selectedBoss);
 		if (boss == null)
 		{
 			return;
@@ -652,7 +652,7 @@ public class TripTracker
 	 */
 	public void clearHistory()
 	{
-		BossHistory boss = writableHistory(s.selectedBoss);
+		BossHistory boss = s.writableHistory(s.selectedBoss);
 		if (boss == null)
 		{
 			return;
@@ -697,7 +697,7 @@ public class TripTracker
 	 */
 	public void setGoal(int target, Long countFrom)
 	{
-		BossHistory boss = writableHistory(s.selectedBoss);
+		BossHistory boss = s.writableHistory(s.selectedBoss);
 		if (boss == null)
 		{
 			return;
@@ -788,7 +788,7 @@ public class TripTracker
 	 */
 	public void restartGoalFrom(long countFrom)
 	{
-		BossHistory boss = writableHistory(s.selectedBoss);
+		BossHistory boss = s.writableHistory(s.selectedBoss);
 		if (boss == null || boss.getGoal() == null)
 		{
 			return;
@@ -1998,11 +1998,6 @@ public class TripTracker
 			.map(Map.Entry::getValue).orElse(null);
 	}
 
-	private BossHistory writableHistory(BossDefinition boss)
-	{
-		return s.writableHistory(boss);
-	}
-
 	// ---- Accounts and persistence ----
 
 	private void ensureAccountLoaded()
@@ -2629,7 +2624,7 @@ public class TripTracker
 		@Override
 		public BossHistory writableHistory(BossDefinition boss)
 		{
-			return TripTracker.this.writableHistory(boss);
+			return s.writableHistory(boss);
 		}
 
 		@Override
