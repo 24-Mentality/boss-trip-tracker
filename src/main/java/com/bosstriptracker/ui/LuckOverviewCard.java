@@ -76,7 +76,7 @@ class LuckOverviewCard extends JPanel
 			BorderFactory.createEmptyBorder(3, 6, 5, 6)));
 
 		tier.setFont(FontManager.getRunescapeBoldFont());
-		UiFormat.small(source, UiFormat.MUTED_TEXT);
+		UiFormat.muted(source);
 
 		JPanel titleLeft = UiFormat.transparent(new BorderLayout(6, 0));
 		titleLeft.add(title, BorderLayout.WEST);

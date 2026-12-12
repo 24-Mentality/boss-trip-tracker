@@ -482,18 +482,37 @@ public class TrackerPanel extends PluginPanel
 		return count;
 	}
 
+	/**
+	 * A dialog's contents, one under the other.
+	 */
+	private static JPanel form(Component... parts)
+	{
+		JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
+		for (Component part : parts)
+		{
+			form.add(part);
+		}
+		return form;
+	}
+
+	/**
+	 * Shows a form with OK and Cancel.
+	 *
+	 * @return whether it was answered OK
+	 */
+	private boolean ask(JPanel form, String title)
+	{
+		return JOptionPane.showConfirmDialog(this, form, title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE)
+			== JOptionPane.OK_OPTION;
+	}
+
 	private void promptGoal()
 	{
 		boolean goalRunning = state != null && state.getGoal() != null;
 		JTextField target = new JTextField(goalRunning ? String.valueOf(state.getGoal().getTarget()) : "", 8);
 		JComboBox<GoalStart> from = goalStartBox(goalRunning);
-		JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
-		form.add(new JLabel("How many " + boss.getDisplayName() + " kills is your goal? (0 removes it)"));
-		form.add(target);
-		form.add(new JLabel("Count kills from:"));
-		form.add(from);
-		if (JOptionPane.showConfirmDialog(this, form, "Set kill goal", JOptionPane.OK_CANCEL_OPTION,
-			JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION)
+		if (!ask(form(new JLabel("How many " + boss.getDisplayName() + " kills is your goal? (0 removes it)"), target,
+			new JLabel("Count kills from:"), from), "Set kill goal"))
 		{
 			return;
 		}
@@ -517,11 +536,7 @@ public class TrackerPanel extends PluginPanel
 			return;
 		}
 		JComboBox<GoalStart> from = goalStartBox(false);
-		JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
-		form.add(new JLabel("Count the goal's kills again from:"));
-		form.add(from);
-		if (JOptionPane.showConfirmDialog(this, form, "Reset kill goal", JOptionPane.OK_CANCEL_OPTION,
-			JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION)
+		if (ask(form(new JLabel("Count the goal's kills again from:"), from), "Reset kill goal"))
 		{
 			Long startedAt = startedAt((GoalStart) from.getSelectedItem());
 			actions.restartGoalFrom(startedAt != null ? startedAt : System.currentTimeMillis());
@@ -578,11 +593,8 @@ public class TrackerPanel extends PluginPanel
 		});
 		JComboBox<String> item = new JComboBox<>(drops.stream().map(DrynessView.Drop::getName).toArray(String[]::new));
 		JSpinner count = new JSpinner(new SpinnerNumberModel(1, 1, 50, 1));
-		JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
-		form.add(new JLabel(Texts.get("TrackerPanel.12")
-			+ (entered.length() == 0 ? "None entered yet." : "Entered: " + entered + ".") + "</html>"));
-		form.add(item);
-		form.add(count);
+		JPanel form = form(new JLabel(Texts.get("TrackerPanel.12")
+			+ (entered.length() == 0 ? "None entered yet." : "Entered: " + entered + ".") + "</html>"), item, count);
 		String[] options = dryness.getPastLostUniques().isEmpty() ? new String[]{"Add", "Cancel"}
 			: new String[]{"Add", "Clear all", "Cancel"};
 		int choice = JOptionPane.showOptionDialog(this, form, "Uniques lost to a death", JOptionPane.DEFAULT_OPTION,

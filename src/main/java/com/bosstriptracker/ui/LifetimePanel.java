@@ -90,7 +90,7 @@ class LifetimePanel extends JPanel
 		JPanel footer = UiFormat.transparent(new GridLayout(0, 1, 0, 0));
 		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details})
 		{
-			footer.add(UiFormat.small(label, UiFormat.MUTED_TEXT));
+			footer.add(UiFormat.muted(label));
 		}
 
 		card.add(grid, BorderLayout.CENTER);

@@ -254,6 +254,16 @@ final class UiFormat
 	}
 
 	/**
+	 * Sets the small font in the muted grey of notes and captions.
+	 *
+	 * @return the component
+	 */
+	static <T extends JComponent> T muted(T component)
+	{
+		return small(component, MUTED_TEXT);
+	}
+
+	/**
 	 * A card's or section's heading: bold, light grey, aligned left.
 	 */
 	static JLabel heading(String text)

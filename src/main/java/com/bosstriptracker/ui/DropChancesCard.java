@@ -58,7 +58,7 @@ class DropChancesCard extends JPanel
 		header.add(tabs, BorderLayout.CENTER);
 		header.add(help, BorderLayout.EAST);
 
-		UiFormat.small(source, UiFormat.MUTED_TEXT);
+		UiFormat.muted(source);
 
 		add(header, BorderLayout.NORTH);
 		add(rowPanel, BorderLayout.CENTER);

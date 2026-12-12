@@ -38,7 +38,7 @@ class HistoryPanel extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		UiFormat.small(count, UiFormat.MUTED_TEXT).setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
+		UiFormat.muted(count).setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
 		count.setAlignmentX(LEFT_ALIGNMENT);
 
 		heatmap.setAlignmentX(LEFT_ALIGNMENT);

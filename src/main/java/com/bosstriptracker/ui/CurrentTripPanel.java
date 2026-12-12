@@ -39,7 +39,7 @@ class CurrentTripPanel extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		UiFormat.small(status, UiFormat.MUTED_TEXT).setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		UiFormat.muted(status).setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
 		status.setAlignmentX(LEFT_ALIGNMENT);
 		summary.setAlignmentX(LEFT_ALIGNMENT);
 

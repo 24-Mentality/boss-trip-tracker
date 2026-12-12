@@ -53,7 +53,7 @@ class TripCard extends JPanel
 			// A completed raid is the usual end, so only other ends are named
 			+ (trip.getEndReason() == TripEndReason.COMPLETED ? ""
 			: " · " + CurrentTripPanel.endReason(trip.getEndReason(), trip.getWords())));
-		UiFormat.small(summary, UiFormat.MUTED_TEXT);
+		UiFormat.muted(summary);
 
 		header.add(date, BorderLayout.WEST);
 		header.add(net, BorderLayout.EAST);
