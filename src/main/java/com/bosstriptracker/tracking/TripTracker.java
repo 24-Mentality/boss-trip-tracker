@@ -468,10 +468,10 @@ public class TripTracker
 	 */
 	private int combatTasks()
 	{
-		return client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_EASY) + client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_MEDIUM)
-			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_HARD) + client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_ELITE)
-			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_MASTER)
-			+ client.getVarbitValue(VarbitID.CA_TOTAL_TASKS_COMPLETED_GRANDMASTER);
+		return IntStream.of(VarbitID.CA_TOTAL_TASKS_COMPLETED_EASY, VarbitID.CA_TOTAL_TASKS_COMPLETED_MEDIUM,
+			VarbitID.CA_TOTAL_TASKS_COMPLETED_HARD, VarbitID.CA_TOTAL_TASKS_COMPLETED_ELITE,
+			VarbitID.CA_TOTAL_TASKS_COMPLETED_MASTER, VarbitID.CA_TOTAL_TASKS_COMPLETED_GRANDMASTER)
+			.map(client::getVarbitValue).sum();
 	}
 
 	/**
@@ -480,7 +480,7 @@ public class TripTracker
 	 */
 	private AllTimeCounts everything(BossDefinition boss, BossHistory bossHistory)
 	{
-		AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), null), boss.recordKillUnits());
+		AllTimeCounts record = allTimeRecords.read(boss, null);
 		CollectionLogSnapshot log = bossHistory == null ? null : bossHistory.getCollectionLog();
 		return SharedLogDrops.add(ScoreboardCounts.apply(CollectionLogMerge.merge(record, log, boss, null), boss, log,
 			trackedKills(bossHistory)), sharedLogDrops(boss));
@@ -499,17 +499,10 @@ public class TripTracker
 				continue;
 			}
 			BossHistory history = s.bossHistory(other);
-			Integer killCount = null;
-			for (AllTimeSource source : other.getAllTimeSources())
-			{
-				Integer saved = allTimeRecords.killCount(source.getKillCountKey());
-				if (saved != null)
-				{
-					killCount = killCount == null ? saved : Integer.valueOf(killCount + saved);
-				}
-			}
-			pages.add(new SharedLogDrops.Page(other, AllTimeRecords.inUnits(allTimeRecords.read(other.getAllTimeSources(), null),
-				other.recordKillUnits()), killCount, history == null ? null : history.getCollectionLog()));
+			Integer killCount = other.getAllTimeSources().stream().map(source -> allTimeRecords.killCount(source.getKillCountKey()))
+				.filter(Objects::nonNull).reduce(Integer::sum).orElse(null);
+			pages.add(new SharedLogDrops.Page(other, allTimeRecords.read(other, null), killCount,
+				history == null ? null : history.getCollectionLog()));
 		}
 		return pages;
 	}
@@ -552,11 +545,8 @@ public class TripTracker
 			BossHistory bossHistory = s.bossHistory(boss);
 			if (bossHistory != null)
 			{
-				List<Trip> shown = new ArrayList<>();
-				for (Trip trip : bossHistory.getTrips())
-				{
-					shown.add(viewBuilder.shown(boss, trip));
-				}
+				List<Trip> shown = bossHistory.getTrips().stream().map(trip -> viewBuilder.shown(boss, trip))
+					.collect(Collectors.toList());
 				// What the account has ever had of the boss's drops says which of the period's were firsts
 				AllTimeCounts ever = loggedIn ? everything(boss, bossHistory) : null;
 				sources.add(new Wrapped.Source(boss, shown, ever == null ? null : ever.getDrops()));
@@ -823,18 +813,15 @@ public class TripTracker
 	public void allTimeRecordsChanged(String group, String key)
 	{
 		allTimeRecordsInvalid();
-		for (BossDefinition boss : registry.all())
+		for (AllTimeSource source : s.selectedBoss.getAllTimeSources())
 		{
-			for (AllTimeSource source : boss.getAllTimeSources())
+			boolean match = AllTimeRecords.LOOT_TRACKER_GROUP.equals(group) ? source.getLootTrackerKey().equals(key)
+				: key.equals(source.getKillCountKey());
+			if (match)
 			{
-				boolean match = AllTimeRecords.LOOT_TRACKER_GROUP.equals(group) ? source.getLootTrackerKey().equals(key)
-					: key.equals(source.getKillCountKey());
-				if (match && boss == s.selectedBoss)
-				{
-					s.viewDirty = true;
-					pushState();
-					return;
-				}
+				s.viewDirty = true;
+				pushState();
+				return;
 			}
 		}
 		// Another boss's record: the Home page's totals take it in. A Loot Tracker record only counts when the game keeps
@@ -1916,15 +1903,7 @@ public class TripTracker
 		{
 			return;
 		}
-		Set<Integer> ids = new HashSet<>();
-		for (int id : runeEnum.getIntVals())
-		{
-			if (id > 0)
-			{
-				ids.add(id);
-			}
-		}
-		viewBuilder.setRuneIds(ids);
+		viewBuilder.setRuneIds(Arrays.stream(runeEnum.getIntVals()).filter(id -> id > 0).boxed().collect(Collectors.toSet()));
 		runeIdsLoaded = true;
 		s.viewDirty = true;
 	}
@@ -2010,26 +1989,13 @@ public class TripTracker
 		{
 			return name.equalsIgnoreCase(bossName(boss));
 		}
-		for (String killName : boss.getKillNames().keySet())
-		{
-			if (killName.equalsIgnoreCase(name))
-			{
-				return true;
-			}
-		}
-		return false;
+		return boss.getKillNames().keySet().stream().anyMatch(name::equalsIgnoreCase);
 	}
 
 	private static String variantForKillName(BossDefinition boss, String name)
 	{
-		for (Map.Entry<String, String> e : boss.getKillNames().entrySet())
-		{
-			if (e.getKey().equalsIgnoreCase(name))
-			{
-				return e.getValue();
-			}
-		}
-		return null;
+		return boss.getKillNames().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(name)).findFirst()
+			.map(Map.Entry::getValue).orElse(null);
 	}
 
 	private BossHistory writableHistory(BossDefinition boss)
@@ -2434,8 +2400,7 @@ public class TripTracker
 		if (!key.equals(allTimeCacheKey))
 		{
 			// The Collection Log page fills in what the Loot Tracker has lost (it forgets a boss a year after the last drop)
-			AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), s.selectedVariant),
-				boss.recordKillUnits());
+			AllTimeCounts record = allTimeRecords.read(boss, s.selectedVariant);
 			AllTimeCounts merged = CollectionLogMerge.merge(record, log, boss, s.selectedVariant);
 			if (scoreboard)
 			{
@@ -2585,15 +2550,8 @@ public class TripTracker
 
 	private static List<Kill> trackedKills(BossHistory history)
 	{
-		List<Kill> kills = new ArrayList<>();
-		if (history != null)
-		{
-			for (Trip trip : history.getTrips())
-			{
-				kills.addAll(trip.getKills());
-			}
-		}
-		return kills;
+		return history == null ? Collections.emptyList()
+			: history.getTrips().stream().flatMap(trip -> trip.getKills().stream()).collect(Collectors.toList());
 	}
 
 	private void allTimeRecordsInvalid()
@@ -2626,14 +2584,8 @@ public class TripTracker
 				{
 					continue;
 				}
-				List<Trip> shown = new ArrayList<>();
-				for (Trip trip : bossHistory.getTrips())
-				{
-					if (!trip.isOpen())
-					{
-						shown.add(viewBuilder.shown(boss, trip));
-					}
-				}
+				List<Trip> shown = bossHistory.getTrips().stream().filter(trip -> !trip.isOpen())
+					.map(trip -> viewBuilder.shown(boss, trip)).collect(Collectors.toList());
 				sources.add(new Wrapped.Source(boss, shown));
 			}
 			// This calendar year's Wrapped card says what RuneLite's records add to the year's tracked kills and loot

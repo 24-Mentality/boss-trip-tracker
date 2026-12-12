@@ -201,10 +201,7 @@ class LootRecorder
 		// Arrived after the inventory fallback recorded this kill's loot: the event replaces it
 		Map<Integer, Long> replaced = lootSources.eventReceived(items);
 		replaced.forEach((itemId, quantity) -> ItemEntries.removeLoot(kill.getLoot(), itemId, quantity));
-		for (Map.Entry<Integer, Long> e : items.entrySet())
-		{
-			addLoot(kill, e.getKey(), e.getValue());
-		}
+		items.forEach((itemId, quantity) -> addLoot(kill, itemId, quantity));
 		lootReceived = true;
 		fallbackEndTick = -1;
 		fallbackGains.clear();
@@ -392,10 +389,7 @@ class LootRecorder
 		if (!lootReceived && lootKill != null && s.currentTrip != null && !fallbackGains.isEmpty())
 		{
 			log.debug("No Loot Tracker event for this kill; using inventory changes");
-			for (Map.Entry<Integer, Long> e : fallbackGains.entrySet())
-			{
-				addLoot(lootKill, e.getKey(), e.getValue());
-			}
+			fallbackGains.forEach((itemId, quantity) -> addLoot(lootKill, itemId, quantity));
 			lootSources.fallbackUsed(fallbackGains);
 			lootReceived = true;
 			keeper.viewChanged();
@@ -477,14 +471,7 @@ class LootRecorder
 				host.ownDropPickedUp(entry.itemId, taken);
 			}
 
-			if (available - taken > 0)
-			{
-				gained.put(entry.itemId, available - taken);
-			}
-			else
-			{
-				gained.remove(entry.itemId);
-			}
+			gained.computeIfPresent(entry.itemId, (id, left) -> left - taken > 0 ? left - taken : null);
 			entry.quantity -= taken;
 			if (entry.quantity <= 0)
 			{

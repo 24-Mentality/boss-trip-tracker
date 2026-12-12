@@ -76,14 +76,7 @@ public final class SharedLogDrops
 	 */
 	public static boolean hasShared(BossDefinition boss)
 	{
-		for (ExpectedDrop drop : boss.getDrops())
-		{
-			if (boss.isCollectionLogShared(drop.getItemId()))
-			{
-				return true;
-			}
-		}
-		return false;
+		return boss.getDrops().stream().anyMatch(drop -> boss.isCollectionLogShared(drop.getItemId()));
 	}
 
 	/**

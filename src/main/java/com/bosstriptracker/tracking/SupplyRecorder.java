@@ -128,10 +128,7 @@ class SupplyRecorder
 			{
 				if (now - use.at <= PRE_ENTRY_WINDOW_MS)
 				{
-					for (ItemEntry entry : use.items)
-					{
-						ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-					}
+					use.items.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 				}
 			}
 		}
@@ -389,12 +386,9 @@ class SupplyRecorder
 		entry.setPerDose(true);
 		boolean trackingTrip = trackingTrip(tick);
 		List<ItemEntry> used = Collections.singletonList(entry);
-		if (trackingTrip)
+		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
 		{
-			if (s.tripBoss.isAcquiredInsideFree())
-			{
-				used = raids.freeSupplies().paidFor(used);
-			}
+			used = raids.freeSupplies().paidFor(used);
 		}
 		record(used, trackingTrip, tick, now, true);
 	}
@@ -412,21 +406,10 @@ class SupplyRecorder
 			return;
 		}
 
-		if (trackingTrip)
+		// On the trip, or waiting just outside the lair, where the trip is still open
+		if (trackingTrip || (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside && consumeClicked))
 		{
-			for (ItemEntry entry : used)
-			{
-				ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-			}
-			keeper.viewChanged();
-		}
-		else if (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside && consumeClicked)
-		{
-			// Waiting just outside the lair: the trip is still open
-			for (ItemEntry entry : used)
-			{
-				ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-			}
+			used.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 			keeper.viewChanged();
 		}
 		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies() && consumeClicked)
@@ -501,9 +484,6 @@ class SupplyRecorder
 		{
 			used = raids.freeSupplies().paidFor(used);
 		}
-		for (ItemEntry entry : used)
-		{
-			ItemEntries.merge(s.currentTrip.getSupplies(), entry);
-		}
+		used.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 	}
 }

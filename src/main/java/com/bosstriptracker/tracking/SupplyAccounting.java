@@ -6,6 +6,7 @@ import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
 import com.google.common.collect.*;
 import java.util.*;
+import java.util.stream.*;
 import net.runelite.api.gameval.*;
 
 /**
@@ -348,22 +349,9 @@ class SupplyAccounting
 	 */
 	static boolean sharesWord(String a, String b)
 	{
-		Set<String> words = new HashSet<>();
-		for (String word : a.toLowerCase(Locale.ROOT).split("[^a-z]+"))
-		{
-			if (word.length() >= 3)
-			{
-				words.add(word);
-			}
-		}
-		for (String word : b.toLowerCase(Locale.ROOT).split("[^a-z]+"))
-		{
-			if (words.contains(word))
-			{
-				return true;
-			}
-		}
-		return false;
+		Set<String> words = Arrays.stream(a.toLowerCase(Locale.ROOT).split("[^a-z]+")).filter(word -> word.length() >= 3)
+			.collect(Collectors.toSet());
+		return Arrays.stream(b.toLowerCase(Locale.ROOT).split("[^a-z]+")).anyMatch(words::contains);
 	}
 
 	/**

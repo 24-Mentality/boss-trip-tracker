@@ -4,6 +4,7 @@ import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.google.gson.*;
 import java.util.*;
+import java.util.function.*;
 import lombok.*;
 import lombok.extern.slf4j.*;
 import net.runelite.client.config.*;
@@ -46,7 +47,7 @@ class AllTimeRecords
 				Map<String, Integer> killCounts = new LinkedHashMap<>();
 				source.getVariantKillCountKeys().forEach((mode, key) ->
 				{
-					Integer count = configManager.getRSProfileConfiguration(KILL_COUNT_GROUP, key, Integer.class);
+					Integer count = killCount(key);
 					if (count != null)
 					{
 						killCounts.put(mode, count);
@@ -57,18 +58,27 @@ class AllTimeRecords
 				{
 					continue;
 				}
-				LootTrackerRecord record = parse(source.getLootTrackerKey(),
-					configManager.getRSProfileConfiguration(LOOT_TRACKER_GROUP, source.getLootTrackerKey()));
-				combined = combine(combined, byMode(snapshot(record, null), shown));
+				combined = combine(combined, byMode(snapshot(record(source), null), shown));
 				continue;
 			}
-			LootTrackerRecord record = parse(source.getLootTrackerKey(),
-				configManager.getRSProfileConfiguration(LOOT_TRACKER_GROUP, source.getLootTrackerKey()));
-			Integer killCount = record == null || source.getKillCountKey() == null ? null
-				: configManager.getRSProfileConfiguration(KILL_COUNT_GROUP, source.getKillCountKey(), Integer.class);
-			combined = combine(combined, snapshot(record, killCount));
+			LootTrackerRecord record = record(source);
+			combined = combine(combined, snapshot(record, record == null ? null : killCount(source.getKillCountKey())));
 		}
 		return combined;
+	}
+
+	/**
+	 * A boss's records for this variant (or all of them when {@code variant} is null), in its kill units.
+	 */
+	AllTimeCounts read(BossDefinition boss, String variant)
+	{
+		return inUnits(read(boss.getAllTimeSources(), variant), boss.recordKillUnits());
+	}
+
+	private LootTrackerRecord record(AllTimeSource source)
+	{
+		String key = source.getLootTrackerKey();
+		return parse(key, configManager.getRSProfileConfiguration(LOOT_TRACKER_GROUP, key));
 	}
 
 	/**
@@ -90,14 +100,8 @@ class AllTimeRecords
 		{
 			return null;
 		}
-		for (Map.Entry<String, Integer> e : killCounts.entrySet())
-		{
-			if (!e.getKey().equals(variant) && e.getValue() > 0)
-			{
-				return null;
-			}
-		}
-		return Collections.singletonMap(variant, killCounts.get(variant));
+		return killCounts.entrySet().stream().anyMatch(e -> !e.getKey().equals(variant) && e.getValue() > 0) ? null
+			: Collections.singletonMap(variant, killCounts.get(variant));
 	}
 
 	/**
@@ -167,15 +171,7 @@ class AllTimeRecords
 			return null;
 		}
 
-		Map<Integer, Integer> drops = new HashMap<>();
-		if (record.drops != null)
-		{
-			for (int i = 0; i + 1 < record.drops.length; i += 2)
-			{
-				drops.merge(record.drops[i], record.drops[i + 1], Integer::sum);
-			}
-		}
-		return new AllTimeCounts(record.kills, killCount, record.first, record.last, drops);
+		return new AllTimeCounts(record.kills, killCount, record.first, record.last, record.dropMap(itemId -> itemId));
 	}
 
 	private LootTrackerRecord parse(String key, String json)
@@ -222,5 +218,22 @@ class AllTimeRecords
 		 * Item id and quantity pairs.
 		 */
 		int[] drops;
+
+		/**
+		 * @param itemId the item a drop is counted as
+		 * @return item id to quantity, a drop listed more than once added up
+		 */
+		Map<Integer, Integer> dropMap(IntUnaryOperator itemId)
+		{
+			Map<Integer, Integer> map = new HashMap<>();
+			if (drops != null)
+			{
+				for (int i = 0; i + 1 < drops.length; i += 2)
+				{
+					map.merge(itemId.applyAsInt(drops[i]), drops[i + 1], Integer::sum);
+				}
+			}
+			return map;
+		}
 	}
 }

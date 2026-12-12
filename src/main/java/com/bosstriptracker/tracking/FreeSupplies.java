@@ -63,17 +63,7 @@ class FreeSupplies
 			Key key = Key.of(entry);
 			long free = allowance.getOrDefault(key, 0L);
 			long covered = Math.min(free, entry.getQuantity());
-			if (covered > 0)
-			{
-				if (free - covered > 0)
-				{
-					allowance.put(key, free - covered);
-				}
-				else
-				{
-					allowance.remove(key);
-				}
-			}
+			allowance.computeIfPresent(key, (k, left) -> left - covered > 0 ? left - covered : null);
 			long rest = entry.getQuantity() - covered;
 			if (rest > 0)
 			{
