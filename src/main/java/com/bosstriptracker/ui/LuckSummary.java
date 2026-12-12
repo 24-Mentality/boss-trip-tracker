@@ -141,7 +141,7 @@ class LuckSummary
 
 	private static String oneIn(double chance)
 	{
-		return String.format(Locale.ROOT, "%,d", Math.max(1, Math.round(1 / Math.max(chance, 1e-9))));
+		return UiFormat.number(Math.max(1, Math.round(1 / Math.max(chance, 1e-9))));
 	}
 
 	/**

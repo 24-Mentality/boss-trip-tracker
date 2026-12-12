@@ -86,7 +86,7 @@ final class DropChances
 		if (allTime != null)
 		{
 			return "All-time · " + dryness.getWords().count(allTime.getLootKills())
-				+ (allTime.getKillCount() != null ? String.format(Locale.ROOT, " · KC %,d", allTime.getKillCount()) : "");
+				+ (allTime.getKillCount() != null ? " · KC " + UiFormat.number(allTime.getKillCount()) : "");
 		}
 		return "Tracked · " + dryness.getWords().count(dryness.getLuckKills());
 	}

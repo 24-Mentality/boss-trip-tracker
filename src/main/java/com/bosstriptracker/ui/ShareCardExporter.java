@@ -17,7 +17,6 @@ import lombok.extern.slf4j.*;
 import net.runelite.api.*;
 import net.runelite.client.chat.*;
 import net.runelite.client.game.*;
-import net.runelite.client.ui.*;
 import net.runelite.client.util.*;
 
 /**

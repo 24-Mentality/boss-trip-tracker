@@ -4,7 +4,6 @@ import java.util.List;
 import java.awt.*;
 import java.awt.image.*;
 import java.time.*;
-import java.time.format.*;
 import java.util.*;
 import java.util.function.*;
 import lombok.*;
@@ -35,7 +34,6 @@ abstract class CardRenderer
 	static final Color BACKGROUND = ColorScheme.DARK_GRAY_COLOR;
 	static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
 	static final Color TEXT = ColorScheme.LIGHT_GRAY_COLOR;
-	static final DateTimeFormatter CARD_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
 	final Font regular = FontManager.getRunescapeFont();
 	final Font bold = FontManager.getRunescapeBoldFont();
@@ -145,15 +143,9 @@ abstract class CardRenderer
 		int height = layout.getHeight() + stripHeight + PAD + headerHeight + GAP + GAP + notes.size() * NOTE_LINE + 3
 			+ CardPaint.BRAND_LINE + PAD;
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = image.createGraphics();
+		Graphics2D g = CardPaint.canvas(image, SCALE, BACKGROUND);
 		try
 		{
-			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-			g.scale(SCALE, SCALE);
-			g.setColor(BACKGROUND);
-			g.fillRect(0, 0, width, height);
-
 			truncations += header.draw(g, top, PAD, width);
 			int first = PAD + headerHeight + GAP;
 			int[] y = new int[layout.getColumns()];
@@ -199,7 +191,7 @@ abstract class CardRenderer
 
 	String date(long at)
 	{
-		return CARD_DATE.format(Instant.ofEpochMilli(at).atZone(zone));
+		return UiFormat.DATE.format(Instant.ofEpochMilli(at).atZone(zone));
 	}
 
 	Block bossRows(String title, List<BossRow> rows, IntFunction<Image> icons, IntFunction<Image> sprites)

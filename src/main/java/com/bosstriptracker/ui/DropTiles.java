@@ -2,7 +2,6 @@ package com.bosstriptracker.ui;
 
 import java.util.List;
 import java.awt.*;
-import java.util.*;
 import java.util.function.*;
 import lombok.*;
 import net.runelite.client.ui.*;
@@ -151,7 +150,7 @@ final class DropTiles
 			if (tile.getCount() > 1)
 			{
 				// On the icon's corner, as the game writes a stack's size
-				String count = String.format(Locale.ROOT, "x%,d", tile.getCount());
+				String count = "x" + UiFormat.number(tile.getCount());
 				CardPaint.text(g, small, Color.BLACK, count, x + 4, top + 12);
 				CardPaint.text(g, small, UiFormat.UNIQUE_BORDER, count, x + 3, top + 11);
 			}

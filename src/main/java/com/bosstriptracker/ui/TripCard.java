@@ -1,13 +1,12 @@
 package com.bosstriptracker.ui;
 
 import com.bosstriptracker.Texts;
-import java.util.List;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.util.*;
 import java.util.function.*;
+import lombok.*;
 import javax.swing.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
@@ -22,6 +21,7 @@ class TripCard extends JPanel
 	private final TripView trip;
 	private final JPanel header = new JPanel(new BorderLayout());
 	private JPanel body;
+	@Getter
 	private boolean expanded;
 
 	/**
@@ -40,9 +40,7 @@ class TripCard extends JPanel
 		header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 		header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-		JLabel date = new JLabel(UiFormat.dateTime(trip.getStartedAt()));
-		date.setFont(FontManager.getRunescapeBoldFont());
-		date.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel date = UiFormat.heading(UiFormat.dateTime(trip.getStartedAt()));
 
 		JLabel net = new JLabel(UiFormat.gp(trip.getNetProfit()));
 		net.setFont(FontManager.getRunescapeBoldFont());
@@ -55,13 +53,11 @@ class TripCard extends JPanel
 			// A completed raid is the usual end, so only other ends are named
 			+ (trip.getEndReason() == TripEndReason.COMPLETED ? ""
 			: " · " + CurrentTripPanel.endReason(trip.getEndReason(), trip.getWords())));
-		summary.setFont(FontManager.getRunescapeSmallFont());
-		summary.setForeground(UiFormat.MUTED_TEXT);
+		UiFormat.muted(summary);
 
 		header.add(date, BorderLayout.WEST);
 		header.add(net, BorderLayout.EAST);
-		JPanel below = new JPanel(new GridLayout(0, 1));
-		below.setOpaque(false);
+		JPanel below = UiFormat.transparent(new GridLayout(0, 1));
 		below.add(summary);
 		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0)
 		{
@@ -115,9 +111,7 @@ class TripCard extends JPanel
 
 	private static JLabel note(String text, Color color, String tooltip)
 	{
-		JLabel label = new JLabel(text);
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(color);
+		JLabel label = UiFormat.small(new JLabel(text), color);
 		label.setToolTipText(UiFormat.tooltip(tooltip));
 		return label;
 	}
@@ -136,11 +130,6 @@ class TripCard extends JPanel
 	String getTripId()
 	{
 		return trip.getId();
-	}
-
-	boolean isExpanded()
-	{
-		return expanded;
 	}
 
 	private void setExpanded(boolean expanded)

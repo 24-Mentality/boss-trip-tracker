@@ -305,9 +305,9 @@ public class WrappedRendererTest
 	@Test
 	public void hoursReadAsHoursAndMinutes()
 	{
-		assertEquals("45m", WrappedRenderer.hours(45 * 60_000L + 59_000));
-		assertEquals("1h 0m", WrappedRenderer.hours(3_600_000L));
-		assertEquals("1,234h 5m", WrappedRenderer.hours(1_234 * 3_600_000L + 5 * 60_000L));
+		assertEquals("45m", UiFormat.hours(45 * 60_000L + 59_000));
+		assertEquals("1h 0m", UiFormat.hours(3_600_000L));
+		assertEquals("1,234h 5m", UiFormat.hours(1_234 * 3_600_000L + 5 * 60_000L));
 	}
 
 	private static Wrapped full()

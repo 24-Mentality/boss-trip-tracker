@@ -183,10 +183,8 @@ class BossSelector extends JComboBox<BossOption>
 			panel.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
 			name.setFont(FontManager.getRunescapeFont());
 			name.setIconTextGap(5);
-			beta.setFont(FontManager.getRunescapeSmallFont());
-			beta.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			JPanel marks = new JPanel(new BorderLayout(4, 0));
-			marks.setOpaque(false);
+			UiFormat.small(beta, ColorScheme.LIGHT_GRAY_COLOR);
+			JPanel marks = UiFormat.transparent(new BorderLayout(4, 0));
 			marks.add(beta, BorderLayout.CENTER);
 			marks.add(dot, BorderLayout.EAST);
 			panel.add(name, BorderLayout.CENTER);
@@ -197,35 +195,18 @@ class BossSelector extends JComboBox<BossOption>
 		public Component getListCellRendererComponent(JList<? extends BossOption> list, BossOption option, int index,
 			boolean selected, boolean focused)
 		{
-			boolean highlighted = selected && index >= 0;
-			panel.setBackground(highlighted ? ColorScheme.DARK_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
-			name.setForeground(Color.WHITE);
-			if (option == null)
-			{
-				name.setText("");
-				name.setIcon(null);
-				beta.setVisible(false);
-				dot.setVisible(false);
-				return panel;
-			}
-			if (option.isHeader())
-			{
-				panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-				name.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-				name.setFont(FontManager.getRunescapeSmallFont());
-				name.setText(option.getName().toUpperCase());
-				name.setIcon(null);
-				beta.setVisible(false);
-				dot.setVisible(false);
-				return panel;
-			}
-			name.setFont(FontManager.getRunescapeFont());
-			name.setText(option.getName());
-			name.setIcon(icon(option));
+			// A section header is never highlighted; an empty entry (no list yet) and a header have no icon or marks
+			boolean header = option != null && option.isHeader();
+			boolean entry = option != null && !header;
+			panel.setBackground(selected && index >= 0 && !header ? ColorScheme.DARK_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
+			name.setForeground(header ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
+			name.setFont(header ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont());
+			name.setText(option == null ? "" : header ? option.getName().toUpperCase() : option.getName());
+			name.setIcon(entry ? icon(option) : null);
 			// Only in the open list (index -1 is the closed dropdown, which has the arrow to fit as well)
-			beta.setVisible(option.isBeta() && index >= 0);
-			dot.setVisible(option.isLive());
-			dot.setToolTipText(option.isLive() ? "Trip in progress" : null);
+			beta.setVisible(entry && option.isBeta() && index >= 0);
+			dot.setVisible(entry && option.isLive());
+			dot.setToolTipText(entry && option.isLive() ? "Trip in progress" : null);
 			return panel;
 		}
 	}

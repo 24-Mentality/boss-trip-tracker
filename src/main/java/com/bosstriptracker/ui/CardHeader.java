@@ -1,7 +1,9 @@
 package com.bosstriptracker.ui;
 
 import lombok.*;
+import java.util.List;
 import java.awt.*;
+import java.util.*;
 import net.runelite.client.ui.*;
 
 /**
@@ -49,12 +51,12 @@ final class CardHeader
 		 */
 		String name = "";
 		boolean named;
-		String[] captions = {};
-		String[] values = {};
+		final List<String> captions = new ArrayList<>();
+		final List<String> values = new ArrayList<>();
 		/**
-		 * A figure's colour; null, or a null entry, for the usual one.
+		 * A figure's colour; a null entry for the usual one.
 		 */
-		Color[] colors;
+		final List<Color> colors = new ArrayList<>();
 		/**
 		 * How many of the totals go in the first row when they are under the name; 0 for all in one row.
 		 */
@@ -64,6 +66,27 @@ final class CardHeader
 		 * cut one short (a narrow card); null to keep that split.
 		 */
 		int[] narrowRows;
+
+		/**
+		 * Whose card it is: the player's name, or the plugin's when it isn't to be shown.
+		 */
+		void player(String playerName)
+		{
+			name = playerName != null ? playerName : CardPaint.BRAND;
+			named = playerName != null;
+		}
+
+		/**
+		 * Adds a total.
+		 *
+		 * @param color its figure's colour; null for the usual one
+		 */
+		void add(String caption, String value, Color color)
+		{
+			captions.add(caption);
+			values.add(value);
+			colors.add(color);
+		}
 	}
 
 	/**
@@ -88,7 +111,7 @@ final class CardHeader
 		{
 			return besideHeight(beside);
 		}
-		return NAMES + stackedRows(g, content, width).length * ROW + (content.captions.length > 0 ? 4 : 0);
+		return NAMES + stackedRows(g, content, width).length * ROW + (content.captions.isEmpty() ? 0 : 4);
 	}
 
 	private static int besideHeight(Beside beside)
@@ -123,21 +146,17 @@ final class CardHeader
 	 */
 	private Beside beside(Graphics2D g, Content content, int width)
 	{
-		if (content.captions.length == 0)
+		if (content.captions.isEmpty())
 		{
 			return new Beside(content.title, new int[0][], new int[0]);
 		}
 		int room = width - 2 * (PAD + INNER) - (content.picture != null ? ICON : 0) - NAMES_GAP;
-		int[][] oneRow = {{0, content.captions.length}};
+		int[][] oneRow = {{0, content.captions.size()}};
 		int[][] split = rows(content);
 		for (int[][] rows : split.length > 1 ? new int[][][]{oneRow, split} : new int[][][]{oneRow})
 		{
 			int[] columns = columns(g, content, rows);
-			int cells = (columns.length - 1) * CELL_GAP;
-			for (int column : columns)
-			{
-				cells += column;
-			}
+			int cells = span(columns, CELL_GAP);
 			for (String title : new String[]{content.title, content.titleShort})
 			{
 				if (title != null && namesWidth(g, content, title) + cells <= room)
@@ -170,6 +189,14 @@ final class CardHeader
 		return columns;
 	}
 
+	/**
+	 * How wide columns are side by side with a gap between each two.
+	 */
+	private static int span(int[] columns, int gap)
+	{
+		return Arrays.stream(columns).sum() + (columns.length - 1) * gap;
+	}
+
 	private int namesWidth(Graphics2D g, Content content, String title)
 	{
 		return Math.max(CardPaint.width(g, bold, title), CardPaint.width(g, regular, content.name));
@@ -189,28 +216,15 @@ final class CardHeader
 		CardPaint.text(g, bold, Color.WHITE, beside.title, x, middle - 3);
 		CardPaint.text(g, regular, content.named ? TEXT : UiFormat.MUTED_TEXT, content.name, x, middle + 14);
 
-		int cells = (beside.columns.length - 1) * CELL_GAP;
-		for (int column : beside.columns)
-		{
-			cells += column;
-		}
-		if (beside.rows.length <= 1)
-		{
-			int at = right - cells;
-			for (int i = 0; i < content.captions.length; i++)
-			{
-				cell(g, content, i, at, y + 17, content.values[i]);
-				at += beside.columns[i] + CELL_GAP;
-			}
-			return;
-		}
-		int top = y + GRID_PAD;
+		int cells = span(beside.columns, CELL_GAP);
+		// One row sits a little higher than two, centred on the names
+		int top = y + (beside.rows.length <= 1 ? 4 : GRID_PAD);
 		for (int[] row : beside.rows)
 		{
 			int at = right - cells;
 			for (int i = row[0]; i < row[1]; i++)
 			{
-				cell(g, content, i, at, top + 13, content.values[i]);
+				cell(g, content, i, at, top + 13, content.values.get(i));
 				at += beside.columns[i - row[0]] + CELL_GAP;
 			}
 			top += ROW;
@@ -247,11 +261,11 @@ final class CardHeader
 			{
 				if (starts != null)
 				{
-					cell(g, content, i, left + starts[i - row[0]], top + 14, content.values[i]);
+					cell(g, content, i, left + starts[i - row[0]], top + 14, content.values.get(i));
 					continue;
 				}
-				String value = CardPaint.fit(g, bold, content.values[i], cell - 2);
-				cut += value.equals(content.values[i]) ? 0 : 1;
+				String value = CardPaint.fit(g, bold, content.values.get(i), cell - 2);
+				cut += value.equals(content.values.get(i)) ? 0 : 1;
 				cell(g, content, i, left + (i - row[0]) * cell, top + 14, value);
 			}
 			top += ROW;
@@ -267,27 +281,17 @@ final class CardHeader
 	 */
 	private int[] starts(Graphics2D g, Content content, int[][] rows, int room)
 	{
-		boolean equalFits = true;
-		for (int[] row : rows)
+		if (equalFits(g, content, rows, room))
 		{
-			int cell = room / (row[1] - row[0]);
-			for (int i = row[0]; i < row[1]; i++)
-			{
-				equalFits &= cellWidth(g, content, i) <= cell - 2;
-			}
+			return null;
 		}
-		int[] columns = rows.length == 0 ? new int[0] : columns(g, content, rows);
-		int total = 0;
-		for (int column : columns)
-		{
-			total += column;
-		}
-		if (equalFits || columns.length < 2 || total + (columns.length - 1) * CELL_GAP / 2 > room)
+		int[] columns = columns(g, content, rows);
+		if (columns.length < 2 || span(columns, CELL_GAP / 2) > room)
 		{
 			return null;
 		}
 		int[] starts = new int[columns.length];
-		int spare = room - total;
+		int spare = room - span(columns, 0);
 		int at = 0;
 		for (int i = 0; i < columns.length; i++)
 		{
@@ -302,8 +306,8 @@ final class CardHeader
 	 */
 	private void cell(Graphics2D g, Content content, int i, int x, int captionBaseline, String value)
 	{
-		CardPaint.text(g, small, UiFormat.MUTED_TEXT, content.captions[i], x, captionBaseline);
-		Color color = content.colors != null && content.colors[i] != null ? content.colors[i] : TEXT;
+		CardPaint.text(g, small, UiFormat.MUTED_TEXT, content.captions.get(i), x, captionBaseline);
+		Color color = content.colors.get(i) != null ? content.colors.get(i) : TEXT;
 		CardPaint.text(g, bold, color, value, x, captionBaseline + 16);
 	}
 
@@ -313,7 +317,9 @@ final class CardHeader
 	private int[][] stackedRows(Graphics2D g, Content content, int width)
 	{
 		int[][] rows = rows(content);
-		if (content.narrowRows == null || fits(g, content, rows, width - 2 * (PAD + INNER)))
+		// Every total fits under the names, in equal shares of the width or as starts sets them out
+		int room = width - 2 * (PAD + INNER);
+		if (content.narrowRows == null || equalFits(g, content, rows, room) || starts(g, content, rows, room) != null)
 		{
 			return rows;
 		}
@@ -324,36 +330,27 @@ final class CardHeader
 			narrow[i] = new int[]{start, content.narrowRows[i]};
 			start = content.narrowRows[i];
 		}
-		narrow[content.narrowRows.length] = new int[]{start, content.captions.length};
+		narrow[content.narrowRows.length] = new int[]{start, content.captions.size()};
 		return narrow;
 	}
 
 	/**
-	 * Whether every total of these rows fits under the names, in equal shares of the width or as {@link #starts} sets
-	 * them out.
+	 * Whether every total of these rows fits in an equal share of the width.
 	 */
-	private boolean fits(Graphics2D g, Content content, int[][] rows, int room)
+	private boolean equalFits(Graphics2D g, Content content, int[][] rows, int room)
 	{
-		boolean equalFits = true;
 		for (int[] row : rows)
 		{
 			int cell = room / (row[1] - row[0]);
 			for (int i = row[0]; i < row[1]; i++)
 			{
-				equalFits &= cellWidth(g, content, i) <= cell - 2;
+				if (cellWidth(g, content, i) > cell - 2)
+				{
+					return false;
+				}
 			}
 		}
-		if (equalFits)
-		{
-			return true;
-		}
-		int[] columns = columns(g, content, rows);
-		int total = (columns.length - 1) * CELL_GAP / 2;
-		for (int column : columns)
-		{
-			total += column;
-		}
-		return columns.length >= 2 && total <= room;
+		return true;
 	}
 
 	/**
@@ -361,7 +358,7 @@ final class CardHeader
 	 */
 	private static int[][] rows(Content content)
 	{
-		int count = content.captions.length;
+		int count = content.captions.size();
 		if (count == 0)
 		{
 			return new int[0][];
@@ -372,6 +369,6 @@ final class CardHeader
 
 	private int cellWidth(Graphics2D g, Content content, int i)
 	{
-		return Math.max(CardPaint.width(g, small, content.captions[i]), CardPaint.width(g, bold, content.values[i]));
+		return Math.max(CardPaint.width(g, small, content.captions.get(i)), CardPaint.width(g, bold, content.values.get(i)));
 	}
 }

@@ -173,9 +173,7 @@ class ItemGrid extends JPanel
 
 	static JLabel emptyMessage(String text)
 	{
-		JLabel label = new JLabel(text);
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(UiFormat.MUTED_TEXT);
+		JLabel label = UiFormat.muted(new JLabel(text));
 		label.setBorder(BorderFactory.createEmptyBorder(1, 2, 1, 2));
 		return label;
 	}

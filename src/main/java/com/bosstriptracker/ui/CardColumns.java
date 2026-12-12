@@ -13,15 +13,15 @@ final class CardColumns
 	 */
 	static final int WIDE_COLUMNS = 2;
 
+	@Getter
 	private final int columns;
 	private final int[] column;
 	private final int[] heights;
+	/**
+	 * The height of the tallest column, gaps between its blocks included.
+	 */
+	@Getter
 	private final int height;
-
-	int getColumns()
-	{
-		return columns;
-	}
 
 	/**
 	 * @return the column of a block, 0 for the first
@@ -29,14 +29,6 @@ final class CardColumns
 	int columnOf(int block)
 	{
 		return column[block];
-	}
-
-	/**
-	 * @return the height of the tallest column, gaps between its blocks included
-	 */
-	int getHeight()
-	{
-		return height;
 	}
 
 	/**
