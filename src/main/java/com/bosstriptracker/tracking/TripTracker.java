@@ -1796,11 +1796,7 @@ public class TripTracker
 		{
 			s.lastEndedTrip = s.currentTrip;
 			s.lastEndedBoss = s.tripBoss;
-			int team = Splits.teamSize(s.currentTrip);
-			if (config.splitByDefault() && s.currentTrip.getSplitSize() == null && team > 1)
-			{
-				s.currentTrip.setSplitSize(Math.min(team, Splits.MAX_SIZE));
-			}
+			Splits.splitByDefault(s.currentTrip, config.splitByDefault());
 			// Finished: it's never changed in place again, and goes into its month's file
 			keeper.monthChanged(s.tripBoss.getId(), s.currentTrip);
 		}

@@ -161,6 +161,33 @@ public class SplitsTest
 			+ "\"chargeItemId\":0,\"chargesPerItem\":0,\"polishedFrom\":0}", json);
 	}
 
+	/**
+	 * "Split team trips by default" splits a finished team trip between its team, up to the limit, and leaves alone a
+	 * trip already split, a solo trip, and every trip while the setting is off.
+	 */
+	@Test
+	public void theDefaultSettingSplitsTeamTripsOnly()
+	{
+		Trip team = raid(4);
+		Splits.splitByDefault(team, false);
+		assertNull(team.getSplitSize());
+		Splits.splitByDefault(team, true);
+		assertEquals(Integer.valueOf(4), team.getSplitSize());
+
+		Trip already = raid(4);
+		already.setSplitSize(2);
+		Splits.splitByDefault(already, true);
+		assertEquals(Integer.valueOf(2), already.getSplitSize());
+
+		Trip solo = raid(1);
+		Splits.splitByDefault(solo, true);
+		assertNull(solo.getSplitSize());
+
+		Trip huge = raid(Splits.MAX_SIZE + 20);
+		Splits.splitByDefault(huge, true);
+		assertEquals(Integer.valueOf(Splits.MAX_SIZE), huge.getSplitSize());
+	}
+
 	@Test
 	public void theViewsShowTheSplitAndLuckIsUntouched()
 	{

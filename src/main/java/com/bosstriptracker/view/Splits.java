@@ -51,6 +51,18 @@ public final class Splits
 	}
 
 	/**
+	 * "Split team trips by default": a finished team trip not already split is split between its team.
+	 */
+	public static void splitByDefault(Trip trip, boolean setting)
+	{
+		int team = teamSize(trip);
+		if (setting && trip.getSplitSize() == null && team > 1)
+		{
+			trip.setSplitSize(Math.min(team, MAX_SIZE));
+		}
+	}
+
+	/**
 	 * The largest team seen on the trip's kills, or 0 when no team size was recorded.
 	 */
 	public static int teamSize(Trip trip)
