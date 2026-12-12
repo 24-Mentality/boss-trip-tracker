@@ -27,10 +27,6 @@ public class Wrapped
 	 */
 	public static final long MIN_BEST_BOSS_MS = 3_600_000L;
 	/**
-	 * A dry streak is a highlight when at most this share of players go as long without a unique.
-	 */
-	public static final double NOTABLE_DRY = 1 / 3.0;
-	/**
 	 * The most highlights a card lists: the first this many, in {@link WrappedSection}'s order, that are ticked and have
 	 * something to say. More would make the image too tall to read once shared.
 	 */
@@ -39,14 +35,6 @@ public class Wrapped
 	 * The drops a card lists among the most valuable: an even number, so they also sit as rows of tiles.
 	 */
 	public static final int TOP_DROPS = 6;
-	/**
-	 * Doses in a full potion: what doses are counted in to say how many potions were drunk.
-	 */
-	public static final int DOSES = 4;
-	/**
-	 * A record's kills can run this far short of the kill count and the boss still be new in the period.
-	 */
-	private static final double NEW_BOSS_SLACK = 0.1;
 
 	/**
 	 * RuneLite's Loot Tracker records, for {@link #of}.
@@ -203,21 +191,6 @@ public class Wrapped
 	}
 
 	/**
-	 * The least likely run of kills without a unique.
-	 */
-	@Value
-	public static class Streak
-	{
-		String bossName;
-		int kills;
-		Words words;
-		/**
-		 * The chance of going that many kills without a unique.
-		 */
-		double chance;
-	}
-
-	/**
 	 * A drop or pet received in the period, every one of the item together.
 	 */
 	@Value
@@ -329,7 +302,6 @@ public class Wrapped
 	TripLine bestTrip;
 	DropLine biggestDrop;
 	BossDeaths mostDeaths;
-	Streak driest;
 	/**
 	 * The drops that came to most, every one of an item together, among those worth {@link AllTimePvm#NOTABLE_DROP}
 	 * or more each; at most {@link #TOP_DROPS}. The all-time card's list for the period.
@@ -427,31 +399,12 @@ public class Wrapped
 					keys.add("day:" + fact.getDay());
 				}
 				break;
-			case BEST_DAY:
-				if (fact != null)
-				{
-					keys.add("day:" + fact.getDay());
-				}
-				break;
-			case BEST_TRIP_RATE:
-			case BIGGEST_TRIP:
-				if (fact != null)
-				{
-					keys.add("trip:" + fact.getAt());
-				}
-				break;
 			case MOST_USED_SUPPLY:
 			case SUPPLY_BILL:
 			case CHARGES_USED:
 				if (fact != null)
 				{
 					keys.add("item:" + fact.getItemId());
-				}
-				break;
-			case MOST_OF_ONE_UNIQUE:
-				if (fact != null)
-				{
-					keys.add("unique:" + fact.getItemId());
 				}
 				break;
 			default:
@@ -521,10 +474,6 @@ public class Wrapped
 		{
 			card.mostDeaths(null);
 		}
-		if (hidden.contains(WrappedSection.DRIEST_STREAK))
-		{
-			card.driest(null);
-		}
 		if (hidden.contains(WrappedSection.UNIQUES))
 		{
 			card.topDrops(Collections.emptyList()).pets(Collections.emptyList());
@@ -568,8 +517,6 @@ public class Wrapped
 		TripLine bestTrip = null;
 		DropLine biggestDrop = null;
 		BossDeaths mostDeaths = null;
-		Streak driest = null;
-		Map<Integer, UniqueTally> uniques = new LinkedHashMap<>();
 		Map<Integer, UniqueTally> drops = new LinkedHashMap<>();
 		Map<Integer, Integer> pets = new LinkedHashMap<>();
 
@@ -629,11 +576,6 @@ public class Wrapped
 							drops.computeIfAbsent(records.getCanonical().applyAsInt(entry.getItemId()), UniqueTally::new)
 								.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
 						}
-						if (boss.isUnique(entry.getItemId()))
-						{
-							uniques.computeIfAbsent(entry.getItemId(), UniqueTally::new)
-								.add(boss.getDisplayName(), (int) entry.getQuantity(), value);
-						}
 					}
 					ExpectedDrop pet = boss.getPet();
 					if (kill.isPet() && pet != null)
@@ -655,12 +597,6 @@ public class Wrapped
 				units.merge(words.units(), bossKills, Integer::sum);
 			}
 			bosses.add(new BossLine(boss.getDisplayName(), boss.getIconItemId(), bossMs, bossKills, words, bossNet));
-
-			Streak streak = driest(boss, inPeriod);
-			if (streak != null && (driest == null || streak.getChance() < driest.getChance()))
-			{
-				driest = streak;
-			}
 		}
 		if (trips < period.getMinTrips())
 		{
@@ -730,10 +666,6 @@ public class Wrapped
 				}
 				long price = records.getPrices().applyAsLong(itemId);
 				extraLoot += extra * price;
-				if (boss != null && boss.isUnique(itemId))
-				{
-					uniques.computeIfAbsent(itemId, UniqueTally::new).add(name, (int) extra, extra * price);
-				}
 				if (price > dearest)
 				{
 					dearest = price;
@@ -758,46 +690,10 @@ public class Wrapped
 			recordKills += extraKills;
 		}
 		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone, itemNames, food));
-		// Bosses whose record began in the period, and holds about every kill the game has counted: first killed in it
-		List<AllTimePvm.BossRecord> fresh = new ArrayList<>();
-		for (AllTimePvm.BossRecord record : records.getBosses())
-		{
-			BossDefinition boss = bossOf(record, tracked.keySet());
-			int inRecord = record.getKills() * (boss == null ? 1 : boss.recordKillUnits());
-			if (record.getFirst() > 0 && period.contains(day(record.getFirst(), zone))
-				&& (record.getKillCount() == null || record.getKillCount() <= inRecord * (1 + NEW_BOSS_SLACK)))
-			{
-				fresh.add(record);
-			}
-		}
-		if (!fresh.isEmpty())
-		{
-			fresh.sort(Comparator.comparingInt(AllTimePvm.BossRecord::getKills).reversed().thenComparing(AllTimePvm.BossRecord::getName));
-			List<String> names = new ArrayList<>();
-			for (AllTimePvm.BossRecord record : fresh)
-			{
-				// Under the Loot Tracker's own name: Phosani's Nightmare and The Nightmare are two records of one boss here
-				names.add(record.getName());
-			}
-			facts.add(Fact.builder().section(WrappedSection.NEW_BOSSES).names(names).amount(names.size()).build());
-		}
 		if (costs > 0 && loot > 0)
 		{
 			facts.add(Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(costs).other(loot).chance((double) loot / costs)
 				.build());
-		}
-		UniqueTally most = null;
-		for (UniqueTally unique : uniques.values())
-		{
-			if (unique.count > 1 && (most == null || unique.count > most.count || unique.count == most.count && unique.value > most.value))
-			{
-				most = unique;
-			}
-		}
-		if (most != null)
-		{
-			facts.add(Fact.builder().section(WrappedSection.MOST_OF_ONE_UNIQUE).itemId(most.itemId).name(itemNames.apply(most.itemId))
-				.detail(most.bossName).amount(most.count).build());
 		}
 		facts.sort(Comparator.comparing(Fact::getSection));
 
@@ -864,7 +760,6 @@ public class Wrapped
 			.bestTrip(bestTrip)
 			.biggestDrop(biggestDrop)
 			.mostDeaths(mostDeaths)
-			.driest(driest)
 			.topDrops(new ArrayList<>(topDrops.subList(0, Math.min(TOP_DROPS, topDrops.size()))))
 			.pets(petDrops)
 			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId())
@@ -985,47 +880,6 @@ public class Wrapped
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * The boss's least likely run of kills that could give a unique and didn't, among these trips; a run still going
-	 * at the end counts. Null when the boss has no published rates or nothing went dry.
-	 */
-	static Streak driest(BossDefinition boss, List<Trip> trips)
-	{
-		if (!boss.hasPublishedRates())
-		{
-			return null;
-		}
-		int run = 0;
-		double chance = 1;
-		int worstRun = 0;
-		double worstChance = 1;
-		for (Trip trip : trips)
-		{
-			for (Kill kill : trip.getKills())
-			{
-				double rate = boss.countsForLuck(kill) ? boss.anyUniqueChance(KillContext.of(kill)) : 0;
-				if (rate <= 0 || rate >= 1)
-				{
-					continue;
-				}
-				if (kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId())))
-				{
-					run = 0;
-					chance = 1;
-					continue;
-				}
-				run++;
-				chance *= 1 - rate;
-				if (chance < worstChance)
-				{
-					worstChance = chance;
-					worstRun = run;
-				}
-			}
-		}
-		return worstRun == 0 ? null : new Streak(boss.getDisplayName(), worstRun, Words.of(boss), worstChance);
 	}
 
 	private static LocalDate day(long at, ZoneId zone)

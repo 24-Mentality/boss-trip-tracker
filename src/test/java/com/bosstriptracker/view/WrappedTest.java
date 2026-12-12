@@ -106,7 +106,6 @@ public class WrappedTest
 		assertNull(bare.getBestTrip());
 		assertNull(bare.getBiggestDrop());
 		assertNull(bare.getMostDeaths());
-		assertNull(bare.getDriest());
 		assertTrue(bare.getLootByBoss().isEmpty());
 		// The header keeps the boss fought longest
 		assertEquals(vorkath.getIconItemId(), bare.getIconItemId());
@@ -145,21 +144,12 @@ public class WrappedTest
 		assertEquals(600_000, back.getAmount());
 		assertEquals(43_000_000, back.getOther());
 		assertEquals(43_000_000 / 600_000.0, back.getChance(), 1e-9);
-		// One fang isn't "most of one"
-		assertNull(fact(card, WrappedSection.MOST_OF_ONE_UNIQUE));
 
 		mk2.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 41_000_000));
 		card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))),
 			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
-		Wrapped.Fact most = fact(card, WrappedSection.MOST_OF_ONE_UNIQUE);
-		assertEquals(MaggotKingBoss.FANG, most.getItemId());
-		assertEquals("Item " + MaggotKingBoss.FANG, most.getName());
-		assertEquals("Maggot King", most.getDetail());
-		assertEquals(2, most.getAmount());
-		// It tells the story of the drop of the month over again, which closes the card on a strip of its own: no
-		// highlight repeats it, and the drop itself is never one of the highlights
-		List<WrappedSection> listed = card.listed(EnumSet.of(WrappedSection.BIGGEST_DROP, WrappedSection.MOST_OF_ONE_UNIQUE,
-			WrappedSection.RETURN_ON_SUPPLIES));
+		// The drop of the month closes the card on a strip of its own: it is never one of the highlights
+		List<WrappedSection> listed = card.listed(EnumSet.of(WrappedSection.BIGGEST_DROP, WrappedSection.RETURN_ON_SUPPLIES));
 		assertEquals(Collections.singletonList(WrappedSection.RETURN_ON_SUPPLIES), listed);
 		assertEquals(MaggotKingBoss.FANG, card.getBiggestDrop().getItemId());
 		// Dated and numbered, as a drop on a tracked trip is
@@ -169,40 +159,6 @@ public class WrappedTest
 	private static Wrapped.Fact fact(Wrapped card, WrappedSection section)
 	{
 		return card.getFacts().stream().filter(f -> f.getSection() == section).findFirst().orElse(null);
-	}
-
-	@Test
-	public void theDriestStreakIsTheLeastLikelyOne()
-	{
-		// 16 Maggot King kills after a fang at 1/205.6 against 60 Vorkath kills with nothing
-		Trip mk = stomach(InsightsTest.trip("mk", DEC_1, HOUR, 20, 1, 1, null));
-		mk.getKills().get(3).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 1));
-		Trip v = InsightsTest.trip("v", DEC_1 + DAY, HOUR, 60, 1, 1, null);
-		Trip mk2 = stomach(InsightsTest.trip("mk2", DEC_1 + 2 * DAY, HOUR, 1, 1, 1, null));
-
-		Wrapped.Streak maggot = Wrapped.driest(maggotKing, Arrays.asList(mk, mk2));
-		assertEquals(17, maggot.getKills());
-		assertEquals(Math.pow(1 - maggotKing.anyUniqueChance(KillContext.DEFAULT), 17), maggot.getChance(), 1e-12);
-
-		Wrapped card = Wrapped.of(Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(mk, mk2)),
-			new Wrapped.Source(vorkath, Collections.singletonList(v))), WrappedPeriod.month(YearMonth.of(2026, 12)),
-			ZoneOffset.UTC, null, NOW, id -> "Item " + id);
-		double vorkathChance = Math.pow(1 - vorkath.anyUniqueChance(KillContext.DEFAULT), 60);
-		assertEquals(vorkathChance < maggot.getChance() ? "Vorkath" : "Maggot King", card.getDriest().getBossName());
-		// Tracking began on 1 December, inside the month
-		assertEquals(Long.valueOf(DEC_1), card.getTrackedSince());
-	}
-
-	@Test
-	public void takeEggsKillsAndBossesWithoutRatesHaveNoStreak()
-	{
-		Trip eggs = InsightsTest.trip("eggs", DEC_1, HOUR, 5, 1, 1, null);
-		for (Kill kill : eggs.getKills())
-		{
-			kill.setChoice("EGGS");
-		}
-		assertNull(Wrapped.driest(maggotKing, Collections.singletonList(eggs)));
-		assertNull(Wrapped.driest(new FracturedArchiveBoss(), Collections.singletonList(InsightsTest.trip("r", DEC_1, HOUR, 1, 1, 1, null))));
 	}
 
 	@Test
@@ -225,7 +181,6 @@ public class WrappedTest
 		assertEquals("2026 Wrapped", thin.getTitle());
 		assertNull(thin.getBestBoss());
 		assertNull(thin.getBestTrip());
-		assertNull(thin.getDriest());
 		assertEquals(0, thin.getUnits().size());
 		assertEquals(-50_000, thin.getNet());
 	}
@@ -369,40 +324,17 @@ public class WrappedTest
 		// No icon of its own: its dearest drop
 		assertEquals(HILT, second.getIconItemId());
 
-		// First killed this year: the record began in it (the Yama one too, though it runs on past the year)
-		Wrapped.Fact fresh = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.NEW_BOSSES).findFirst().get();
-		assertEquals(Arrays.asList("Maggot King", "Kree'arra", "Yama"), fresh.getNames());
-		assertEquals(3, fresh.getAmount());
 		// The facts come in the sections' order, and unticking one takes it off
 		List<WrappedSection> order = new ArrayList<>();
 		card.getFacts().forEach(f -> order.add(f.getSection()));
 		List<WrappedSection> sorted = new ArrayList<>(order);
 		Collections.sort(sorted);
 		assertEquals(sorted, order);
-		assertTrue(card.without(EnumSet.of(WrappedSection.NEW_BOSSES)).getFacts().stream()
-			.noneMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
+		assertTrue(card.without(EnumSet.of(WrappedSection.RETURN_ON_SUPPLIES)).getFacts().stream()
+			.noneMatch(f -> f.getSection() == WrappedSection.RETURN_ON_SUPPLIES));
 
 		assertTrue(card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getLootByBoss().isEmpty());
 		assertEquals(card.getRecordLoot(), card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getRecordLoot());
-	}
-
-	/**
-	 * The Loot Tracker forgets a boss a year after its last drop and starts again: a record that began this year with
-	 * 35 kills, at a boss the game counts 4,342 kills for, is no new boss.
-	 */
-	@Test
-	public void aBossIsNewOnlyWhenItsRecordHoldsAboutEveryKill()
-	{
-		long july = DEC_1 - 153 * DAY;
-		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())),
-			new Wrapped.Records(Arrays.asList(
-				new AllTimePvm.BossRecord("Vorkath", 0, SPRITE, Collections.singleton("drops_NPC_Vorkath"), 35, 4_342, july, NOW,
-					Collections.emptyMap()),
-				new AllTimePvm.BossRecord("Yama", 0, SPRITE, Collections.singleton("drops_NPC_Yama"), 28, 30, july, NOW,
-					Collections.emptyMap())), id -> 0, id -> id),
-			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
-		Wrapped.Fact fresh = card.getFacts().stream().filter(f -> f.getSection() == WrappedSection.NEW_BOSSES).findFirst().get();
-		assertEquals(Collections.singletonList("Yama"), fresh.getNames());
 	}
 
 	/**
@@ -433,13 +365,10 @@ public class WrappedTest
 		Wrapped same = Wrapped.of(sources,
 			records(record("drops_NPC_Maggot King", "Maggot King", 100, DEC_1, NOW, 995, 10_000_000, MaggotKingBoss.FANG, 1, ORE, 5)),
 			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
-		// But for the boss now counting as first killed this year
-		assertEquals(plain, same.toBuilder().facts(plain.getFacts()).build());
+		assertEquals(plain, same);
 		// The most valuable drops are the ones worth 1M or more apiece: the fang, not the coins or the ore
 		assertEquals(1, same.getTopDrops().size());
 		assertEquals(MaggotKingBoss.FANG, same.getTopDrops().get(0).getItemId());
-		assertTrue(same.getFacts().stream().anyMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
-		assertTrue(plain.getFacts().stream().noneMatch(f -> f.getSection() == WrappedSection.NEW_BOSSES));
 		assertEquals(1, same.getLootByBoss().size());
 		assertTrue(!same.getLootByBoss().get(0).hasRecordLoot());
 		assertEquals(same.getLoot(), same.allLoot());

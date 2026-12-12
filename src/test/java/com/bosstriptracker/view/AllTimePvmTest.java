@@ -315,44 +315,26 @@ public class AllTimePvmTest
 	@Test
 	public void theChoiceOfSectionsIsSavedByName()
 	{
-		// With no choice made, the highlights that are off until ticked are left off and nothing else
-		Set<WrappedSection> defaults = WrappedSection.defaults();
-		assertTrue(defaults.contains(WrappedSection.FAVOURITE_WEAPON) && defaults.contains(WrappedSection.DRIEST_STREAK)
-			&& defaults.contains(WrappedSection.DEATHLESS_RUN));
-		assertTrue(!defaults.contains(WrappedSection.LUCK) && !defaults.contains(WrappedSection.SUPPLY_BILL)
-			&& !defaults.contains(WrappedSection.MOST_DEATHS)
-			&& !defaults.contains(WrappedSection.BEST_TRIP) && !defaults.contains(WrappedSection.ALL_TIME_PETS)
-			&& !defaults.contains(WrappedSection.ALL_TIME_HIGHLIGHTS));
-		assertEquals(defaults, WrappedSection.parse(null));
-		assertEquals(defaults, WrappedSection.parse(""));
-		assertEquals("", WrappedSection.save(defaults));
+		Set<WrappedSection> none = EnumSet.noneOf(WrappedSection.class);
+		assertEquals(none, WrappedSection.parse(null));
+		assertEquals(none, WrappedSection.parse(""));
+		assertEquals("", WrappedSection.save(none));
 
-		// Unticked ones by name, ticked off-by-default ones with a "+"
-		Set<WrappedSection> chosen = WrappedSection.defaults();
-		chosen.add(WrappedSection.BEST_TRIP);
-		chosen.add(WrappedSection.ALL_TIME_PETS);
-		chosen.remove(WrappedSection.DRIEST_STREAK);
-		assertEquals("BEST_TRIP,+DRIEST_STREAK,ALL_TIME_PETS", WrappedSection.save(chosen));
-		assertEquals(chosen, WrappedSection.parse("BEST_TRIP, +DRIEST_STREAK,ALL_TIME_PETS,SOMETHING_NEWER,+ALSO_NEWER"));
-
-		// A choice saved before the off-by-default highlights existed still reads
-		Set<WrappedSection> older = WrappedSection.defaults();
-		older.add(WrappedSection.BEST_TRIP);
-		older.add(WrappedSection.ALL_TIME_PETS);
-		assertEquals(older, WrappedSection.parse("BEST_TRIP,ALL_TIME_PETS"));
-		// A highlight this version no longer has is passed over
-		assertEquals(defaults, WrappedSection.parse("BUSIEST_DAY,+FASTEST_KILL,WORST_DEATH,MOST_PLAYED"));
+		Set<WrappedSection> chosen = EnumSet.of(WrappedSection.BEST_TRIP, WrappedSection.ALL_TIME_PETS);
+		assertEquals("BEST_TRIP,ALL_TIME_PETS", WrappedSection.save(chosen));
+		// Ticks of highlights that are gone and names this version doesn't have are passed over
+		assertEquals(chosen, WrappedSection.parse("BEST_TRIP, +DRIEST_STREAK,ALL_TIME_PETS,SOMETHING_NEWER,BUSIEST_DAY"));
 	}
 
 	/**
-	 * More highlights are on to start with than a card lists: those past the first nine are in reserve, for a card where
-	 * one of the first has nothing to say or would repeat another.
+	 * More highlights than a card lists: those past the first eight are in reserve, for a card where one of the first has
+	 * nothing to say or would repeat another.
 	 */
 	@Test
 	public void theHighlightsOnToStartWithFillACardWithSomeInReserve()
 	{
 		List<WrappedSection> on = Arrays.stream(WrappedSection.values())
-			.filter(section -> section.getKind() == WrappedSection.Kind.HIGHLIGHT && section.isDefaultOn())
+			.filter(section -> section.getKind() == WrappedSection.Kind.HIGHLIGHT)
 			.collect(Collectors.toList());
 		// The most valuable drop is no highlight: it closes the card as the drop of the month or year
 		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP,

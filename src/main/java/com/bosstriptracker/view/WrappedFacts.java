@@ -14,10 +14,6 @@ import java.util.function.*;
 final class WrappedFacts
 {
 	/**
-	 * A trip this short can't be the best by GP/hr: one lucky drop would always win.
-	 */
-	static final long MIN_RATE_MS = 15 * 60_000L;
-	/**
 	 * The detail of a {@link WrappedSection#BEST_MONTH} fact that is a month card's most profitable day.
 	 */
 	static final String DAY_OF_MONTH = "day";
@@ -34,9 +30,6 @@ final class WrappedFacts
 	static List<Wrapped.Fact> of(List<Wrapped.Source> sources, WrappedPeriod period, ZoneId zone, IntFunction<String> names,
 		IntPredicate food)
 	{
-		Wrapped.Fact deathless = null;
-		Wrapped.Fact biggestTrip = null;
-		Wrapped.Fact bestRate = null;
 		Map<LocalDate, Long> netByDay = new TreeMap<>();
 		Map<YearMonth, Long> netByMonth = new TreeMap<>();
 		Map<Double, Integer> chances = new HashMap<>();
@@ -44,8 +37,6 @@ final class WrappedFacts
 		Map<Integer, long[]> eaten = new HashMap<>();
 		Map<Integer, Long> bills = new HashMap<>();
 		Map<Integer, Long> charges = new HashMap<>();
-		Map<Integer, Long> weapons = new HashMap<>();
-		Map<DayOfWeek, Long> netByWeekday = new EnumMap<>(DayOfWeek.class);
 		Wrapped.Fact milestone = null;
 		List<long[]> slots = new ArrayList<>();
 
@@ -65,8 +56,6 @@ final class WrappedFacts
 			all.sort(Comparator.comparingLong(Trip::getStartedAt));
 
 			slots.addAll(newSlots(source, all, period, zone));
-			int run = 0;
-			int bestRun = 0;
 			int lowestKc = Integer.MAX_VALUE;
 			int highestKc = 0;
 			for (Trip trip : all)
@@ -80,7 +69,6 @@ final class WrappedFacts
 				int kills = trip.getKills().size();
 				netByDay.merge(day, net, Long::sum);
 				netByMonth.merge(YearMonth.from(day), net, Long::sum);
-				netByWeekday.merge(day.getDayOfWeek(), net, Long::sum);
 				for (Kill kill : trip.getKills())
 				{
 					if (kill.getKillCount() != null && kill.getKillCount() > 0)
@@ -89,26 +77,8 @@ final class WrappedFacts
 						highestKc = Math.max(highestKc, kill.getKillCount());
 					}
 				}
-				if (kills > 0 && (biggestTrip == null || kills > biggestTrip.getAmount()))
-				{
-					biggestTrip = Wrapped.Fact.builder().section(WrappedSection.BIGGEST_TRIP).name(name).at(trip.getStartedAt())
-						.amount(kills).words(words).build();
-				}
-				if (kills > 0 && trip.getActiveMs() >= MIN_RATE_MS)
-				{
-					long rate = TripMath.gpPerHour(net, trip.getActiveMs());
-					if (bestRate == null || rate > bestRate.getAmount())
-					{
-						bestRate = Wrapped.Fact.builder().section(WrappedSection.BEST_TRIP_RATE).name(name).at(trip.getStartedAt())
-							.amount(rate).build();
-					}
-				}
-
-				// Kills and deaths in the order they came: a death ends a run of kills
-				List<long[]> events = new ArrayList<>();
 				for (Kill kill : trip.getKills())
 				{
-					events.add(new long[]{kill.getEndedAt(), 1});
 					double rate = rate(boss, kill);
 					if (rate > 0)
 					{
@@ -119,17 +89,6 @@ final class WrappedFacts
 						}
 					}
 				}
-				for (DeathRecord death : trip.getDeaths())
-				{
-					events.add(new long[]{death.getAt(), 0});
-				}
-				events.sort(Comparator.<long[]>comparingLong(e -> e[0]).thenComparingLong(e -> e[1]));
-				for (long[] event : events)
-				{
-					run = event[1] == 1 ? run + 1 : 0;
-					bestRun = Math.max(bestRun, run);
-				}
-
 				for (ItemEntry entry : trip.getSupplies())
 				{
 					if (entry.isPending() || entry.getQuantity() <= 0)
@@ -148,14 +107,6 @@ final class WrappedFacts
 						used[1] = entry.isPerDose() ? 1 : 0;
 					}
 				}
-				if (trip.getWeaponHits() != null)
-				{
-					trip.getWeaponHits().forEach((weapon, hits) -> weapons.merge(weapon, (long) hits, Long::sum));
-				}
-			}
-			if (bestRun > 0 && (deathless == null || bestRun > deathless.getAmount()))
-			{
-				deathless = Wrapped.Fact.builder().section(WrappedSection.DEATHLESS_RUN).name(name).amount(bestRun).words(words).build();
 			}
 			// The highest round kill count a tracked kill of the period reached or passed
 			for (int at : MILESTONES)
@@ -168,12 +119,7 @@ final class WrappedFacts
 		}
 
 		List<Wrapped.Fact> facts = new ArrayList<>();
-		add(facts, deathless);
 		Map.Entry<LocalDate, Long> bestDay = max(netByDay);
-		if (bestDay != null && bestDay.getValue() > 0)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_DAY).day(bestDay.getKey()).amount(bestDay.getValue()).build());
-		}
 		Map.Entry<Integer, long[]> most = null;
 		for (Map.Entry<Integer, long[]> e : eaten.entrySet())
 		{
@@ -189,17 +135,6 @@ final class WrappedFacts
 				.name(plain(names.apply(most.getKey()))).amount(most.getValue()[0]).detail(most.getValue()[1] == 1 ? "doses" : "eaten")
 				.build());
 		}
-		long doses = 0;
-		long meals = 0;
-		for (long[] used : eaten.values())
-		{
-			doses += used[1] == 1 ? used[0] : 0;
-			meals += used[1] == 1 ? 0 : used[0];
-		}
-		if (doses > 0)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.POTIONS_DRUNK).amount(doses).other(meals).build());
-		}
 		int received0 = received;
 		double expected = LuckOdds.expected(chances);
 		double atMost = LuckOdds.atMost(chances, received0);
@@ -209,12 +144,6 @@ final class WrappedFacts
 		{
 			facts.add(Wrapped.Fact.builder().section(WrappedSection.LUCK).tier(tier).amount(received0).chance(expected)
 				.tail(tail(atMost, atLeast)).build());
-		}
-		Map.Entry<DayOfWeek, Long> bestWeekday = max(netByWeekday);
-		if (netByWeekday.size() > 1 && bestWeekday != null && bestWeekday.getValue() > 0)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_WEEKDAY)
-				.name(bestWeekday.getKey().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + "s").amount(bestWeekday.getValue()).build());
 		}
 		add(facts, milestone);
 		if (!slots.isEmpty())
@@ -240,8 +169,6 @@ final class WrappedFacts
 			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail(DAY_OF_MONTH).day(bestDay.getKey())
 				.amount(bestDay.getValue()).build());
 		}
-		add(facts, bestRate);
-		add(facts, biggestTrip);
 		Map.Entry<Integer, Long> bill = max(bills);
 		if (bill != null && bill.getValue() > 0)
 		{
@@ -253,13 +180,6 @@ final class WrappedFacts
 		{
 			facts.add(Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(charged.getKey())
 				.name(names.apply(charged.getKey())).amount(charged.getValue()).build());
-		}
-		Map.Entry<Integer, Long> weapon = max(weapons);
-		long hits = weapons.values().stream().mapToLong(Long::longValue).sum();
-		if (weapon != null && hits > 0)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).itemId(weapon.getKey())
-				.name(names.apply(weapon.getKey())).amount(weapon.getValue()).chance((double) weapon.getValue() / hits).build());
 		}
 		return facts;
 	}

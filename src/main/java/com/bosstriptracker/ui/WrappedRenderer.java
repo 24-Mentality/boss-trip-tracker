@@ -480,14 +480,6 @@ final class WrappedRenderer
 				String.format(Locale.ROOT, "%,d %s", card.getMostDeaths().getDeaths(), card.getMostDeaths().getDeaths() == 1 ? "death" : "deaths"),
 				Color.WHITE));
 		}
-		// An ordinary run without a unique is no highlight
-		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY)
-		{
-			Wrapped.Streak streak = card.getDriest();
-			lines.put(WrappedSection.DRIEST_STREAK, new Highlight(
-				"Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",
-				streak.getBossName(), streak.getWords().count(streak.getKills()), Color.WHITE));
-		}
 		for (Wrapped.Fact fact : card.getFacts())
 		{
 			Highlight line = highlight(g, card, fact);
@@ -505,20 +497,9 @@ final class WrappedRenderer
 		long n = fact.getAmount();
 		switch (fact.getSection())
 		{
-			case DEATHLESS_RUN:
-				return new Highlight("Longest run without dying", name, fact.getWords().count(n), Color.WHITE);
-			case BEST_DAY:
-				return new Highlight("Most profitable day", WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
 			case MOST_USED_SUPPLY:
 				return new Highlight("Most used food or potion", name, String.format(Locale.ROOT, "%,d %s", n, fact.getDetail()),
 					Color.WHITE);
-			case NEW_BOSSES:
-			{
-				// The count goes in the caption: the names get the whole line
-				String count = String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "boss" : "bosses");
-				return new Highlight("First killed in " + card.getTitle().replace(" Wrapped", "") + " · " + count,
-					listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
-			}
 			case LUCK:
 				return new Highlight(String.format(Locale.ROOT, "Luck on uniques · %.1f expected", fact.getChance()) + standing(fact.getTail()),
 					String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "unique" : "uniques"), fact.getTier().getLabel(),
@@ -528,19 +509,11 @@ final class WrappedRenderer
 				return fact.getDetail() != null
 					? new Highlight("Most profitable day", WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n))
 					: new Highlight("Most profitable month", MONTH.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
-			case BEST_TRIP_RATE:
-				return new Highlight("Highest net GP/hr on a trip", name + ", " + day(fact.getAt()), UiFormat.gp(n) + "/hr",
-					UiFormat.profitColor(n));
-			case BIGGEST_TRIP:
-				return new Highlight("Most " + fact.getWords().units() + " in one trip · " + day(fact.getAt()), name, fact.getWords().count(n), Color.WHITE);
 			case SUPPLY_BILL:
 				return new Highlight("Most spent on one supply", name, UiFormat.gp(-n), UiFormat.LOSS);
 			case CHARGES_USED:
 				return new Highlight("Most charges used", name, String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "charge" : "charges"),
 					Color.WHITE);
-			case FAVOURITE_WEAPON:
-				return new Highlight("Most used weapon", name,
-					String.format(Locale.ROOT, "%d%% of hits", Math.round(fact.getChance() * 100)), Color.WHITE);
 			case KC_MILESTONE:
 				return new Highlight("KC milestone passed", name, fact.getWords().count(n), Color.WHITE);
 			case NEW_LOG_SLOTS:
@@ -550,18 +523,6 @@ final class WrappedRenderer
 				return new Highlight("Loot for every GP spent",
 					UiFormat.gp(fact.getOther()) + " loot on " + UiFormat.gp(n) + " costs", times(fact.getChance()),
 					fact.getChance() >= 1 ? UiFormat.profitColor(1) : UiFormat.LOSS);
-			case MOST_OF_ONE_UNIQUE:
-				return new Highlight(fact.getDetail() == null ? "Most of one unique" : "Most of one unique · " + fact.getDetail(),
-					fact.getName() != null ? fact.getName() : "Unique", "x" + n, UiFormat.UNIQUE_BORDER);
-			case POTIONS_DRUNK:
-			{
-				long potions = (n + Wrapped.DOSES - 1) / Wrapped.DOSES;
-				return new Highlight(String.format(Locale.ROOT, "Potions drunk · %,d doses", n),
-					String.format(Locale.ROOT, "%,d %s", potions, potions == 1 ? "potion" : "potions"),
-					fact.getOther() > 0 ? String.format(Locale.ROOT, "%,d food", fact.getOther()) : "", Color.WHITE);
-			}
-			case BEST_WEEKDAY:
-				return new Highlight("Most profitable weekday", name, UiFormat.gp(n), UiFormat.profitColor(n));
 			default:
 				return null;
 		}
@@ -723,15 +684,6 @@ final class WrappedRenderer
 	private String day(long at)
 	{
 		return DAY.format(Instant.ofEpochMilli(at).atZone(zone));
-	}
-
-	/**
-	 * "9.3" under ten, else a whole number: how many players it takes for one to be this dry.
-	 */
-	static String odds(double chance)
-	{
-		double n = 1 / chance;
-		return n < 10 ? String.format(Locale.ROOT, "%.1f", n) : String.format(Locale.ROOT, "%,d", Math.round(n));
 	}
 
 	/**

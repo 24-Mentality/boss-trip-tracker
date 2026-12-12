@@ -84,24 +84,6 @@ public class WrappedFactsTest
 		return facts.stream().filter(f -> f.getSection() == section).findFirst().orElse(null);
 	}
 
-	@Test
-	public void speedAndStreaks()
-	{
-		List<Wrapped.Fact> facts = december();
-		// Vorkath's 20 without a death beat the Maggot King's ten and four more before one
-		Wrapped.Fact deathless = fact(facts, WrappedSection.DEATHLESS_RUN);
-		assertEquals("Vorkath", deathless.getName());
-		assertEquals(20, deathless.getAmount());
-		// A death halfway through Vorkath's trip leaves runs of ten
-		InsightsTest.death(dragon, dragon.getStartedAt() + 15 * 60_000L + 1, 0);
-		deathless = fact(december(), WrappedSection.DEATHLESS_RUN);
-		assertEquals("Maggot King", deathless.getName());
-		assertEquals(14, deathless.getAmount());
-		Wrapped.Fact biggest = fact(facts, WrappedSection.BIGGEST_TRIP);
-		assertEquals("Vorkath", biggest.getName());
-		assertEquals(20, biggest.getAmount());
-		assertEquals(Long.valueOf(dragon.getStartedAt()), biggest.getAt());
-	}
 
 	@Test
 	public void luckIsTheUniquesAgainstTheKillsOwnRates()
@@ -121,17 +103,11 @@ public class WrappedFactsTest
 		List<Wrapped.Fact> facts = december();
 		long firstNet = TripMath.netProfit(first);
 		assertEquals(81_000_000L - 12_000 - 75_000 - 25_000 - 1_500, firstNet);
-		Wrapped.Fact bestDay = fact(facts, WrappedSection.BEST_DAY);
-		assertEquals(LocalDate.of(2026, 12, 2), bestDay.getDay());
-		assertEquals(firstNet, bestDay.getAmount());
-		Wrapped.Fact rate = fact(facts, WrappedSection.BEST_TRIP_RATE);
-		assertEquals("Maggot King", rate.getName());
-		assertEquals(firstNet, rate.getAmount());
 		// One month has no best month: its most profitable day stands in that place
 		Wrapped.Fact month = fact(facts, WrappedSection.BEST_MONTH);
 		assertEquals(WrappedFacts.DAY_OF_MONTH, month.getDetail());
-		assertEquals(bestDay.getDay(), month.getDay());
-		assertEquals(bestDay.getAmount(), month.getAmount());
+		assertEquals(LocalDate.of(2026, 12, 2), month.getDay());
+		assertEquals(firstNet, month.getAmount());
 	}
 
 	@Test
@@ -164,14 +140,6 @@ public class WrappedFactsTest
 		assertEquals(500, charges.getAmount());
 	}
 
-	@Test
-	public void habits()
-	{
-		List<Wrapped.Fact> facts = december();
-		Wrapped.Fact weapon = fact(facts, WrappedSection.FAVOURITE_WEAPON);
-		assertEquals(WHIP, weapon.getItemId());
-		assertEquals(0.75, weapon.getChance(), 1e-12);
-	}
 
 	/**
 	 * The highest round kill count a tracked kill of the period reached or passed, at whichever boss it was.
@@ -202,24 +170,7 @@ public class WrappedFactsTest
 		assertNull(fact(december(), WrappedSection.KC_MILESTONE));
 	}
 
-	@Test
-	public void potionsAreCountedInDosesAndFoodByThePiece()
-	{
-		Wrapped.Fact drunk = fact(december(), WrappedSection.POTIONS_DRUNK);
-		assertEquals(30, drunk.getAmount());
-		assertEquals(12, drunk.getOther());
-	}
 
-	/**
-	 * 2 December 2026 is a Wednesday: the first trip's two fangs beat Thursday's two trips.
-	 */
-	@Test
-	public void theWeekdayThatMadeMost()
-	{
-		Wrapped.Fact weekday = fact(december(), WrappedSection.BEST_WEEKDAY);
-		assertEquals("Wednesdays", weekday.getName());
-		assertEquals(TripMath.netProfit(first), weekday.getAmount());
-	}
 
 	@Test
 	public void luckSaysWhichTailItIsIn()
@@ -278,13 +229,11 @@ public class WrappedFactsTest
 		List<Wrapped.Fact> facts = WrappedFacts.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.singletonList(plain))),
 			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, id -> null, id -> false);
 		for (WrappedSection section : new WrappedSection[]{WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL,
-			WrappedSection.CHARGES_USED, WrappedSection.FAVOURITE_WEAPON, WrappedSection.LUCK, WrappedSection.POTIONS_DRUNK,
-			WrappedSection.BEST_WEEKDAY, WrappedSection.KC_MILESTONE, WrappedSection.NEW_LOG_SLOTS})
+			WrappedSection.CHARGES_USED, WrappedSection.LUCK, WrappedSection.KC_MILESTONE, WrappedSection.NEW_LOG_SLOTS})
 		{
 			assertNull(section.name(), fact(facts, section));
 		}
-		assertNotNull(fact(facts, WrappedSection.DEATHLESS_RUN));
-		assertNotNull(fact(facts, WrappedSection.BEST_DAY));
+		assertNotNull(fact(facts, WrappedSection.BEST_MONTH));
 		assertEquals("Prayer potion", WrappedFacts.plain("Prayer potion(4)"));
 		assertEquals("Shark", WrappedFacts.plain("Shark"));
 	}

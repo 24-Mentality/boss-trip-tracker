@@ -205,7 +205,7 @@ class CardCustomizer extends JDialog
 		defaults.setToolTipText("Tick what a card shows to start with; Save keeps it");
 		defaults.addActionListener(e ->
 		{
-			Set<WrappedSection> start = WrappedSection.defaults();
+			Set<WrappedSection> start = EnumSet.noneOf(WrappedSection.class);
 			boxes.forEach((section, box) -> box.setSelected(!start.contains(section)));
 			wide.setSelected(true);
 			tiles.setSelected(false);
