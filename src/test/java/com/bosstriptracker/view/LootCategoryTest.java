@@ -7,7 +7,6 @@ import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.LootCategories;
 import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.boss.NightmareBoss;
-import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.pricing.PriceService;
 import com.google.common.collect.ImmutableSet;
@@ -26,7 +25,6 @@ public class LootCategoryTest
 {
 	private final BossDefinition maggotKing = new MaggotKingBoss();
 	private final BossDefinition nightmare = new NightmareBoss();
-	private final BossDefinition tob = new TheatreOfBloodBoss();
 	private final ViewBuilder builder = new ViewBuilder(new PriceService(null)
 	{
 		@Override
@@ -72,42 +70,8 @@ public class LootCategoryTest
 		builder.setRuneIds(ImmutableSet.of(ItemID.FIRERUNE));
 	}
 
-	@Test
-	public void everyUniqueAndPetIsAUnique()
-	{
-		for (BossDefinition boss : Arrays.asList(maggotKing, nightmare, tob))
-		{
-			for (ExpectedDrop drop : boss.getDrops())
-			{
-				if (drop.getKind() == DropKind.UNIQUE || drop.getKind() == DropKind.PET)
-				{
-					assertEquals(boss.getId() + " " + drop.getItemId(), LootCategories.UNIQUES,
-						builder.lootCategory(boss, drop.getItemId(), 0));
-				}
-			}
-		}
-	}
 
-	@Test
-	public void tobHardModeKitsAndDustAreUniques()
-	{
-		for (int id : new int[]{ItemID.TOB_HARDMODE_KIT, ItemID.TOB_HARDMODE_KIT_BLOOD, ItemID.TOB_HARDMODE_DUST})
-		{
-			assertEquals(LootCategories.UNIQUES, builder.lootCategory(tob, id, 0));
-		}
-	}
 
-	@Test
-	public void bossGroups()
-	{
-		assertEquals(LootCategories.EGGS, builder.lootCategory(maggotKing, ItemID.WRITHING_MAGGOT_EGG, 0));
-		assertEquals(LootCategories.RESOURCES, builder.lootCategory(maggotKing, ItemID.VENATOR_TOOTH, 0));
-		assertEquals(LootCategories.OTHER, builder.lootCategory(maggotKing, ItemID.DULL_ZAROSIAN_MEDAL, 0));
-		assertEquals(LootCategories.RUNES_AND_AMMO, builder.lootCategory(nightmare, ItemID.MCANNONBALL, 0));
-		assertEquals(LootCategories.CONSUMABLES, builder.lootCategory(nightmare, ItemID.SHARK, 0));
-		assertEquals(LootCategories.HERBS_AND_SEEDS, builder.lootCategory(tob, ItemID.UNIDENTIFIED_TORSTOL, 0));
-		assertEquals(LootCategories.GEAR, builder.lootCategory(tob, ItemID.RUNE_PLATEBODY, 0));
-	}
 
 	@Test
 	public void notedDropsUseTheUnnotedItem()

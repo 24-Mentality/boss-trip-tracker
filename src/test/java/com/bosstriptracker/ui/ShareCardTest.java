@@ -9,7 +9,6 @@ import com.bosstriptracker.boss.ExpectedDrop;
 import com.bosstriptracker.boss.KillContext;
 import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.boss.NightmareBoss;
-import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.model.LuckTier;
 import com.bosstriptracker.view.DrynessView;
 import com.bosstriptracker.view.LifetimeView;
@@ -87,26 +86,6 @@ public class ShareCardTest
 		assertEquals(312_400_000, card.getTotalLoot());
 	}
 
-	@Test
-	public void headerTitleAndNameEndBeforeTheKillCount()
-	{
-		Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
-		FontMetrics bold = g.getFontMetrics(FontManager.getRunescapeBoldFont());
-		FontMetrics regular = g.getFontMetrics(FontManager.getRunescapeFont());
-		ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.of("UTC"));
-		// The longest titles, a 12-character name, and large numbers
-		ShareCard card = ShareCard.builder().killCount(123_456).totalLoot(-1_234_567_890L).build();
-		int statsLeft = renderer.headerStatsLeft(g, card);
-		int textLeft = ShareCardRenderer.headerTextLeft();
-		for (String title : new String[]{"Theatre of Blood (Normal)", "Phosani's Nightmare", "Maggot King"})
-		{
-			int end = textLeft + bold.stringWidth(title);
-			assertTrue(title + " ends at " + end + ", kill count starts at " + statsLeft, end + 6 <= statsLeft);
-		}
-		int nameEnd = textLeft + regular.stringWidth("WWWWWWWWWWWW");
-		assertTrue("Name ends at " + nameEnd + ", kill count starts at " + statsLeft, nameEnd + 6 <= statsLeft);
-		g.dispose();
-	}
 
 	@Test
 	public void nameCanBeLeftOff()
@@ -192,37 +171,6 @@ public class ShareCardTest
 		ImageIO.write(image, "PNG", new File("build/share-card-nightmare.png"));
 	}
 
-	@Test
-	public void theatreCardShowsTheTeamDryStreak() throws Exception
-	{
-		PanelState base = state(5);
-		assertNull(ShareCard.from(base, true, NOW).getTeamDryStreak());
-
-		DrynessView dryness = base.getLifetime().getDryness().toBuilder().teamDryStreak(12_345).build();
-		PanelState state = base.toBuilder()
-			.boss(new TheatreOfBloodBoss())
-			.lifetime(base.getLifetime().toBuilder().dryness(dryness).build())
-			.build();
-		List<TripView> raids = new ArrayList<>();
-		for (TripView trip : base.getHistory())
-		{
-			raids.add(TripView.builder().id(trip.getId()).startedAt(trip.getStartedAt()).kills(1).detail("Normal · team of 4")
-				.bossStat(trip.getBossStat()).netProfit(trip.getNetProfit()).loot(trip.getLoot()).supplies(trip.getSupplies())
-				.dropped(trip.getDropped()).supplyCategories(trip.getSupplyCategories()).build());
-		}
-		state = state.toBuilder().history(raids).build();
-		ShareCard card = ShareCard.from(state, true, NOW);
-		assertEquals(Integer.valueOf(12_345), card.getTeamDryStreak());
-		// A raid's line shows its mode and team rather than "1 kill"
-		assertEquals("Normal · team of 4", card.getRecentTrips().get(0).getDetail());
-
-		// Beside the longest dry streak, so the card keeps its height
-		ShareCardRenderer renderer = new ShareCardRenderer(ZoneId.of("UTC"));
-		BufferedImage image = renderer.render(card, ShareCardTest::placeholderIcon);
-		assertEquals(renderer.render(ShareCard.from(base, true, NOW), ShareCardTest::placeholderIcon).getHeight(),
-			image.getHeight());
-		ImageIO.write(image, "PNG", new File("build/share-card-tob.png"));
-	}
 
 	private static Image placeholderIcon(int itemId)
 	{

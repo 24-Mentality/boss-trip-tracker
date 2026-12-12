@@ -35,16 +35,4 @@ public interface DropModel
 	{
 		return (uniques, context) -> rate;
 	}
-
-	/**
-	 * A team rolls once and the unique goes to one player: your chance is the team's (by mode) divided by the team
-	 * size at the start of the kill, assuming everyone contributes equally.
-	 *
-	 * @param teamChance  the team's chance of any unique for a variant (null for the default)
-	 * @param teamSize    the kill's team size, or a typical one when it isn't known
-	 */
-	static DropModel teamShare(ToDoubleFunction<String> teamChance, ToDoubleFunction<KillContext> teamSize)
-	{
-		return (uniques, context) -> teamChance.applyAsDouble(context.getVariant()) / teamSize.applyAsDouble(context);
-	}
 }

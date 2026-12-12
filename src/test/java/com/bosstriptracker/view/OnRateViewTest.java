@@ -7,9 +7,7 @@ import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
-import com.bosstriptracker.boss.FracturedArchiveBoss;
 import com.bosstriptracker.boss.MaggotKingBoss;
-import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.boss.VorkathBoss;
 import com.bosstriptracker.model.ItemEntry;
 import com.bosstriptracker.model.Kill;
@@ -109,13 +107,6 @@ public class OnRateViewTest
 		assertEquals(15, OnRateView.of(vorkath, open, Valuation.RECORDED, id -> 1).getUnits());
 	}
 
-	@Test
-	public void noFigureWithoutPublishedRates()
-	{
-		OnRateView view = OnRateView.of(registry.byId(FracturedArchiveBoss.ID), trips(20, 1, HOUR, 100_000, 0),
-			Valuation.RECORDED, id -> 1);
-		assertEquals(OnRateView.Missing.NO_RATES, view.getMissing());
-	}
 
 	@Test
 	public void takeEggsKillsRollNoUniques()
@@ -139,23 +130,6 @@ public class OnRateViewTest
 		assertEquals(100_000, OnRateView.of(maggot, half, Valuation.RECORDED, prices).getDropsPerKill());
 	}
 
-	@Test
-	public void aTeamSharesTheDropsAndRaidsNeedTen()
-	{
-		BossDefinition theatre = registry.byId(TheatreOfBloodBoss.ID);
-		IntToLongFunction prices = id -> 19_000_000;
-		long duo = OnRateView.of(theatre, raids(10, 2), Valuation.RECORDED, prices).getDropsPerKill();
-		long four = OnRateView.of(theatre, raids(10, 4), Valuation.RECORDED, prices).getDropsPerKill();
-		assertTrue(duo > 0);
-		assertEquals(duo / 2.0, four, 2);
-		assertEquals(OnRateView.Missing.TOO_FEW, OnRateView.of(theatre, raids(9, 4), Valuation.RECORDED, prices).getMissing());
-		assertEquals(10, OnRateView.of(theatre, raids(9, 4), Valuation.RECORDED, prices).getUnitsNeeded());
-
-		// The last 100 kills set the chance: 100 duo raids after 50 in a four give the duo figure
-		List<Trip> mixed = new ArrayList<>(raids(50, 4));
-		mixed.addAll(raids(100, 2));
-		assertEquals(duo, OnRateView.of(theatre, mixed, Valuation.RECORDED, prices).getDropsPerKill());
-	}
 
 	@Test
 	public void aRunThatEndsInAClaimCountsByRun()
@@ -226,14 +200,4 @@ public class OnRateViewTest
 		return trips;
 	}
 
-	private static List<Trip> raids(int count, int teamSize)
-	{
-		List<Trip> raids = trips(count, 1, HOUR / 3, 200_000, 0);
-		for (Trip raid : raids)
-		{
-			raid.getKills().get(0).setVariant(TheatreOfBloodBoss.NORMAL);
-			raid.getKills().get(0).setPartySize(teamSize);
-		}
-		return raids;
-	}
 }

@@ -3,7 +3,6 @@ package com.bosstriptracker.tracking;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
-import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.Gson;
 import com.bosstriptracker.model.AllTimeCounts;
@@ -72,21 +71,6 @@ public class AllTimeRecordsTest
 		assertEquals(7, AllTimeRecords.byMode(record, Collections.emptyMap()).getLootKills());
 	}
 
-	@Test
-	public void theatreRecordShowsUnderAModeWhenItsTheOnlyOneWithRaids()
-	{
-		Map<String, Integer> normalOnly = ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6);
-		assertEquals(normalOnly, AllTimeRecords.killCountsShown(TheatreOfBloodBoss.NORMAL, normalOnly));
-		// Hard Mode's count saved as 0
-		assertEquals(normalOnly, AllTimeRecords.killCountsShown(TheatreOfBloodBoss.NORMAL,
-			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6, TheatreOfBloodBoss.HARD, 0)));
-		assertEquals(normalOnly, AllTimeRecords.killCountsShown(null, normalOnly));
-
-		// With raids in both modes, one record can't be split
-		assertNull(AllTimeRecords.killCountsShown(TheatreOfBloodBoss.NORMAL,
-			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6, TheatreOfBloodBoss.HARD, 2)));
-		assertNull(AllTimeRecords.killCountsShown(TheatreOfBloodBoss.HARD, normalOnly));
-	}
 
 	/**
 	 * The Doom of Mokhaiotl's record counts claims; in the plugin's units each is a 7-level run.

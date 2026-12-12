@@ -109,7 +109,7 @@ public final class PhantomMuspahBoss extends TableBoss
 	@Override
 	public Set<Integer> getGraveHelperNpcs()
 	{
-		return FracturedArchiveBoss.GRAVESTONES;
+		return Gravestones.IDS;
 	}
 
 	@Override

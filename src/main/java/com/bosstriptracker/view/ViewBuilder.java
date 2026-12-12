@@ -91,14 +91,6 @@ public class ViewBuilder
 		this.prices = prices;
 	}
 
-	/**
-	 * Item ids that count as runes in the supply breakdown (every rune the rune pouch can hold).
-	 */
-	public void setZone(ZoneId zone)
-	{
-		this.zone = zone;
-	}
-
 	public void setRuneIds(Set<Integer> runeIds)
 	{
 		this.runeIds = runeIds;

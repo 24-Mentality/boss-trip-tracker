@@ -12,8 +12,7 @@ public class ChargeTypeTest
 	@Test
 	public void rechargesFromTheWiki()
 	{
-		ChargeType scythe = ChargeType.forSourceItem(ItemID.SCYTHE_OF_VITUR);
-		assertSame(ChargeType.SCYTHE_OF_VITUR, scythe);
+		ChargeType scythe = ChargeType.SCYTHE_OF_VITUR;
 		assertEquals(100, scythe.getChargesPerRecharge());
 		assertEquals(ItemID.VIAL_BLOOD, scythe.getChargeItemId());
 		// "Each vial and 200 blood runes adds 100 charges"
@@ -26,7 +25,6 @@ public class ChargeTypeTest
 		assertEquals(ItemID.CHAOSRUNE, shadow.getComponents().get(1).getItemId());
 		assertEquals(5, shadow.getComponents().get(1).getQuantity());
 
-		assertNull(ChargeType.forSourceItem(ItemID.CRIMSON_KISTEN));
 
 		assertEquals(2, ChargeType.SANGUINESTI_STAFF.getComponents().get(0).getQuantity());
 		assertEquals(4, ChargeType.TRIDENT_OF_THE_SWAMP.getComponents().size());

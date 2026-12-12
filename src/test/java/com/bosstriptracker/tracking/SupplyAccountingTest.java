@@ -289,7 +289,6 @@ public class SupplyAccountingTest
 		assertTrue(used.isEmpty());
 		// The uncharged scythe isn't loot or something obtained inside either
 		assertTrue(change.gained.isEmpty());
-		assertTrue(accounting.acquisitions(change).isEmpty());
 	}
 
 	@Test

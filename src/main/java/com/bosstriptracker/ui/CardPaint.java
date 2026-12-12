@@ -46,24 +46,6 @@ final class CardPaint
 	}
 
 	/**
-	 * Text at a whole multiple of its size, which keeps the pixel fonts sharp.
-	 */
-	static void textScaled(Graphics2D g, Font font, Color color, String text, int x, int baseline, int scale)
-	{
-		Graphics2D scaled = (Graphics2D) g.create();
-		try
-		{
-			scaled.translate(x, baseline);
-			scaled.scale(scale, scale);
-			text(scaled, font, color, text, 0, 0);
-		}
-		finally
-		{
-			scaled.dispose();
-		}
-	}
-
-	/**
 	 * The line every card ends with: the plugin's name, set apart from the note beside it.
 	 *
 	 * @return how wide it was drawn
@@ -84,15 +66,6 @@ final class CardPaint
 	static int width(Graphics2D g, Font font, String text)
 	{
 		return g.getFontMetrics(font).stringWidth(text);
-	}
-
-	/**
-	 * A boss's icon: its own from the hiscores when it has one and it is there, else an item's.
-	 */
-	static Image bossIcon(IntFunction<Image> items, IntFunction<Image> sprites, int itemId, int spriteId)
-	{
-		Image sprite = spriteId > 0 ? sprites.apply(spriteId) : null;
-		return sprite != null ? sprite : itemId > 0 ? items.apply(itemId) : null;
 	}
 
 	/**
@@ -120,22 +93,5 @@ final class CardPaint
 			lines.add(line);
 		}
 		return lines;
-	}
-
-	/**
-	 * @return the text, cut short with ".." when it is wider than {@code maxWidth}
-	 */
-	static String fit(Graphics2D g, Font font, String text, int maxWidth)
-	{
-		if (width(g, font, text) <= maxWidth)
-		{
-			return text;
-		}
-		String cut = text;
-		while (cut.length() > 1 && width(g, font, cut + "..") > maxWidth)
-		{
-			cut = cut.substring(0, cut.length() - 1);
-		}
-		return cut + "..";
 	}
 }

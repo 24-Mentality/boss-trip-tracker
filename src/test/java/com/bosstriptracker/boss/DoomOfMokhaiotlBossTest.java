@@ -71,7 +71,6 @@ public class DoomOfMokhaiotlBossTest
 		assertFalse(boss.isLootEvent("Doom of Mokhaiotl", LootRecordType.NPC, "Doom of Mokhaiotl"));
 		assertTrue(boss.isLootEventEndsTrip());
 		assertTrue(boss.isDeathRespawnInside());
-		assertTrue(boss.isDeathEndsTrip());
 		assertTrue(boss.isGravestoneFeeEstimated());
 		assertTrue(boss.getGraveHelperNpcs().contains(NpcID.GRAVESTONE_DEFAULT));
 		assertEquals(Long.valueOf(115_000), boss.reclaimFee("Payment has been taken from your bank: 115,000 x Coins"));

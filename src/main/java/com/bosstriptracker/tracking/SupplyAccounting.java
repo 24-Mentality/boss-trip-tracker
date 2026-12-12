@@ -458,15 +458,6 @@ class SupplyAccounting
 	}
 
 	/**
-	 * Items gained that weren't carried before (not a potion going down a dose), counted the way
-	 * {@link #consumption} counts supplies: per dose for potions.
-	 */
-	List<ItemEntry> acquisitions(Change change)
-	{
-		return net(change.gained, change.removed);
-	}
-
-	/**
 	 * Dropped supplies left behind, counted as used (per dose for potions). Dropped equipment and junk never are.
 	 */
 	List<ItemEntry> droppedAsUsed(Map<Integer, Long> dropped)
@@ -520,7 +511,7 @@ class SupplyAccounting
 	/**
 	 * Lines for {@code moved}, with potions netted per dose against {@code against} (doses that went the other way).
 	 */
-	private List<ItemEntry> net(Map<Integer, Long> moved, Map<Integer, Long> against)
+	List<ItemEntry> net(Map<Integer, Long> moved, Map<Integer, Long> against)
 	{
 		List<ItemEntry> lines = new ArrayList<>();
 		// family -> [net doses, a variant id seen, its dose count]

@@ -325,7 +325,7 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	@Override
 	public Set<Integer> getGraveHelperNpcs()
 	{
-		return FracturedArchiveBoss.GRAVESTONES;
+		return Gravestones.IDS;
 	}
 
 	@Override
@@ -432,12 +432,6 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	public String getLuckKillsName()
 	{
 		return "delves";
-	}
-
-	@Override
-	public String getLuckKillsLabel()
-	{
-		return "Delves";
 	}
 
 	@Override

@@ -424,21 +424,6 @@ public class TrackerPanel extends PluginPanel
 	}
 
 	/**
-	 * @return the item named exactly (any case), or the only one found; null when the name is ambiguous or unknown
-	 */
-	static ItemPrice pickItem(List<ItemPrice> found, String name)
-	{
-		for (ItemPrice item : found)
-		{
-			if (item.getName().equalsIgnoreCase(name.trim()))
-			{
-				return item;
-			}
-		}
-		return found.size() == 1 ? found.get(0) : null;
-	}
-
-	/**
 	 * Asks for a trip's tags, separated by commas.
 	 */
 	private void promptTags(TripView trip, PanelActions actions)

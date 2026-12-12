@@ -51,12 +51,6 @@ public final class NexBoss extends TableBoss
 	private static final String YOU_WERE_MVP = "You were the MVP for this fight!";
 	private static final Pattern DOOR = Pattern.compile("^The door devours ([\\d,]+) Ancient essence as it opens\\.$");
 
-	@Override
-	public boolean isFoughtAlone()
-	{
-		return false;
-	}
-
 	/**
 	 * The team's chance per kill of the unique table (OSRS Wiki: "an effective 1 in 43"), and each item's share of it.
 	 */

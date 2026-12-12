@@ -20,7 +20,7 @@ public final class BossRegistry
 	public static BossRegistry standard()
 	{
 		return new BossRegistry(ImmutableList.<BossDefinition>builder()
-			.add(new MaggotKingBoss(), new NightmareBoss(), new TheatreOfBloodBoss(), new FracturedArchiveBoss())
+			.add(new MaggotKingBoss(), new NightmareBoss())
 			.addAll(ForgottenFourBoss.all())
 			.add(new VorkathBoss(), new PhantomMuspahBoss(), new DoomOfMokhaiotlBoss(), new NexBoss(),
 				new FortisColosseumBoss(), new YamaBoss())

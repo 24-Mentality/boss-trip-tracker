@@ -130,7 +130,7 @@ public final class YamaBoss extends TableBoss
 	@Override
 	public Set<Integer> getGraveHelperNpcs()
 	{
-		return FracturedArchiveBoss.GRAVESTONES;
+		return Gravestones.IDS;
 	}
 
 	@Override

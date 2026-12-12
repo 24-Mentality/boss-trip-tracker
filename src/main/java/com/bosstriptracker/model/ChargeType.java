@@ -128,21 +128,6 @@ public enum ChargeType
 	}
 
 	/**
-	 * @return the first charge type whose charged item this is, or null
-	 */
-	public static ChargeType forSourceItem(int itemId)
-	{
-		for (ChargeType type : values())
-		{
-			if (type.sourceItemId == itemId)
-			{
-				return type;
-			}
-		}
-		return null;
-	}
-
-	/**
 	 * The charge type of a saved supply line: several share a charged item (the blowpipe's scales and darts, the
 	 * Eye of Ayak's tears or runes), told apart by the saved recharge item.
 	 *

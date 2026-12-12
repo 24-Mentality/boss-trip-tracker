@@ -6,9 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.BossRegistry;
-import com.bosstriptracker.boss.FracturedArchiveBoss;
 import com.bosstriptracker.boss.MaggotKingBoss;
-import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.boss.VorkathBoss;
 import com.bosstriptracker.model.CollectionLogSnapshot;
 import com.bosstriptracker.model.ItemEntry;
@@ -67,33 +65,6 @@ public class LogForecastViewTest
 		assertTrue(view.getWholeLog().getMedianKills() > view.getUniques().getMedianKills());
 	}
 
-	@Test
-	public void theTheatresPurplesAgreeWithInclusionExclusion()
-	{
-		BossDefinition theatre = registry.byId(TheatreOfBloodBoss.ID);
-		List<Trip> raids = new ArrayList<>();
-		for (int i = 0; i < 12; i++)
-		{
-			Trip raid = trip("r" + i, T0 + i * HOUR, HOUR / 3, 1, 150_000);
-			raid.getKills().get(0).setVariant(TheatreOfBloodBoss.NORMAL);
-			raid.getKills().get(0).setPartySize(4);
-			raids.add(raid);
-		}
-		LogForecastView view = LogForecastView.of(theatre, raids, id -> false, null, id -> "Item " + id);
-		assertTrue(view.getUniques().getMissing().size() >= 7);
-		double any = view.getUniques().getMissing().stream().mapToDouble(LogForecastView.Slot::getChance).sum();
-		// A team of four's share of 1 in 9.1
-		assertEquals(TheatreOfBloodBoss.NORMAL_TEAM_CHANCE / 4, any, 1e-9);
-		assertWithinOnePercent(view.getUniques());
-		assertTrue(view.isApproximate());
-
-		// 12 raids in 4 hours at 150k each
-		assertTrue(view.hasPace());
-		assertEquals(3.0, view.getKillsPerHour(), 1e-9);
-		assertEquals(150_000, view.getCostPerKill(), 1e-9);
-		assertEquals(100, view.hours(300));
-		assertEquals(45_000_000, view.cost(300));
-	}
 
 	@Test
 	public void nothingMissingNeedsNothing()
@@ -162,12 +133,6 @@ public class LogForecastViewTest
 		assertTrue(view.getUniques().isPossible());
 	}
 
-	@Test
-	public void noForecastWithoutRates()
-	{
-		assertNull(LogForecastView.of(registry.byId(FracturedArchiveBoss.ID), Collections.emptyList(), id -> false, null,
-			id -> "Item " + id));
-	}
 
 	@Test
 	public void killsForATarget()

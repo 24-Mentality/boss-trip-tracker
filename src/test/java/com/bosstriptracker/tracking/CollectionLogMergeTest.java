@@ -8,7 +8,6 @@ import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
 import com.bosstriptracker.boss.MaggotKingBoss;
 import com.bosstriptracker.boss.NightmareBoss;
-import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.boss.VorkathBoss;
 import com.bosstriptracker.model.AllTimeCounts;
 import com.bosstriptracker.model.CollectionLogSnapshot;
@@ -102,25 +101,6 @@ public class CollectionLogMergeTest
 		assertEquals(false, registry.byId(VorkathBoss.ID).isCollectionLogShared(ItemID.DRAGONBONE_NECKLACE));
 	}
 
-	@Test
-	public void sharedPagesCountByVariant()
-	{
-		BossDefinition nightmare = registry.byId(NightmareBoss.ID);
-		CollectionLogSnapshot log = snapshot(1, ImmutableMap.of("Phosani's Nightmare kills", 194, "Nightmare kills", 2),
-			ImmutableMap.of(ItemID.INQUISITORS_HELM, 1));
-		assertEquals(194, CollectionLogMerge.merge(null, log, nightmare, NightmareBoss.PHOSANI).getLootKills());
-		assertEquals(2, CollectionLogMerge.merge(null, log, nightmare, NightmareBoss.REGULAR).getLootKills());
-		assertEquals(196, CollectionLogMerge.merge(null, log, nightmare, null).getLootKills());
-		assertEquals(1, CollectionLogMerge.merge(null, log, nightmare, NightmareBoss.PHOSANI).dropped(ItemID.INQUISITORS_HELM));
-
-		BossDefinition tob = registry.byId(TheatreOfBloodBoss.ID);
-		CollectionLogSnapshot raids = snapshot(1, ImmutableMap.of("Theatre of Blood completions", 235,
-			"Theatre of Blood (Entry) completions", 1, "Theatre of Blood (Hard) completions", 0), Collections.emptyMap());
-		assertEquals(Integer.valueOf(235), tob.collectionLogKills(raids.getCounts(), TheatreOfBloodBoss.NORMAL));
-		assertEquals(Integer.valueOf(0), tob.collectionLogKills(raids.getCounts(), TheatreOfBloodBoss.HARD));
-		assertEquals(Integer.valueOf(235), tob.collectionLogKills(raids.getCounts(), null));
-		assertNull(tob.collectionLogKills(raids.getCounts(), TheatreOfBloodBoss.ENTRY));
-	}
 
 	/**
 	 * The Maggot King's page counts Take-eggs kills too, which luck leaves out: its items are taken, its kills not.

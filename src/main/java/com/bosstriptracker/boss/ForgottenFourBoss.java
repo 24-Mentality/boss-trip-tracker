@@ -416,7 +416,7 @@ public final class ForgottenFourBoss extends TableBoss
 	@Override
 	public Set<Integer> getGraveHelperNpcs()
 	{
-		return FracturedArchiveBoss.GRAVESTONES;
+		return Gravestones.IDS;
 	}
 
 	@Override

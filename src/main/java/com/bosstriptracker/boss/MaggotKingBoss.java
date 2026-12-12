@@ -221,12 +221,6 @@ public final class MaggotKingBoss extends TableBoss
 		return "Uniques and the kill pet only come from Open-stomach.";
 	}
 
-	@Override
-	public String getLuckKillsLabel()
-	{
-		return "Stomach kills";
-	}
-
 
 	/**
 	 * The page counts every kill ("Maggot King kills"), Take-eggs included, but luck is counted over Open-stomach kills

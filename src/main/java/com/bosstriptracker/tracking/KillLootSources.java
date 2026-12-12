@@ -56,11 +56,6 @@ class KillLootSources
 		return replaced;
 	}
 
-	boolean usedFallback(int itemId)
-	{
-		return fallback.containsKey(itemId);
-	}
-
 	void inventoryGained(int itemId, long quantity)
 	{
 		inventoryGains.merge(itemId, quantity, Long::sum);

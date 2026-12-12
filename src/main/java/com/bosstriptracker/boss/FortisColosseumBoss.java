@@ -460,7 +460,7 @@ public final class FortisColosseumBoss extends TableBoss
 	@Override
 	public Set<Integer> getGraveHelperNpcs()
 	{
-		return FracturedArchiveBoss.GRAVESTONES;
+		return Gravestones.IDS;
 	}
 
 	@Override
@@ -473,14 +473,6 @@ public final class FortisColosseumBoss extends TableBoss
 	public boolean isRunAtStake()
 	{
 		return true;
-	}
-
-	/**
-	 * The waves in a full run.
-	 */
-	public int getRunLength()
-	{
-		return WAVES;
 	}
 
 	@Override
@@ -654,12 +646,6 @@ public final class FortisColosseumBoss extends TableBoss
 	public String getLuckKillsName()
 	{
 		return "waves";
-	}
-
-	@Override
-	public String getLuckKillsLabel()
-	{
-		return "Waves";
 	}
 
 	/**

@@ -77,15 +77,6 @@ public abstract class BossDefinition
 		return TripModel.INSTANCE_KILLS;
 	}
 
-	/**
-	 * Whether the boss is fought alone, with nobody else on screen: only then may a death replay be made (a
-	 * picture of a team fight would show other players).
-	 */
-	public boolean isFoughtAlone()
-	{
-		return getTripModel() != TripModel.ONE_RAID;
-	}
-
 	public abstract Set<Integer> getBossNpcIds();
 
 	/**
@@ -488,15 +479,6 @@ public abstract class BossDefinition
 	}
 
 	/**
-	 * Supplies obtained inside (Theatre of Blood supply chest purchases, items picked up) are free: only use beyond
-	 * them is paid for, per item and per dose.
-	 */
-	public boolean isAcquiredInsideFree()
-	{
-		return false;
-	}
-
-	/**
 	 * Dropped items left behind are used supplies (per dose for potions), except equipment, which is never a cost
 	 * (the salve amulet after Bloat). Otherwise they are a "Dropped" cost at their item price.
 	 */
@@ -505,111 +487,7 @@ public abstract class BossDefinition
 		return false;
 	}
 
-	/**
-	 * Dying ends the trip (items go to a grave). False where you keep your items and carry on (Theatre of Blood
-	 * rooms: you rejoin when the team clears the room).
-	 */
-	public boolean isDeathEndsTrip()
-	{
-		return true;
-	}
-
 	// ---- Raids (TripModel.ONE_RAID) ----
-
-	/**
-	 * @param text a game message without colour tags
-	 * @return the variant a message names for the raid you're in (entering it, completing a room), or null
-	 */
-	public String raidMode(String text)
-	{
-		return null;
-	}
-
-	/**
-	 * A room of the raid was cleared ("Wave '...' complete!").
-	 */
-	public boolean isRaidRoomComplete(String text)
-	{
-		return false;
-	}
-
-	/**
-	 * @return the completion-count message's mode and count, or null
-	 */
-	public RaidCompletion raidCompletion(String text)
-	{
-		return null;
-	}
-
-	/**
-	 * The kill count stored on a completed raid, on the same scale as {@link #getAllTimeSources()} kill counts.
-	 *
-	 * @param killCounts reads a Chat Commands kill count by key; null if unknown
-	 * @return the kill count, or null if this raid isn't counted on that scale
-	 */
-	public Integer raidKillCount(RaidCompletion completion, Function<String, Integer> killCounts)
-	{
-		return completion.getCount();
-	}
-
-	/**
-	 * @return the raid's total time from its completion-time message, or null
-	 */
-	public Long raidTimeMs(String text)
-	{
-		return null;
-	}
-
-	/**
-	 * Your own death in the raid (not a teammate's).
-	 */
-	public boolean isOwnRaidDeath(String text)
-	{
-		return false;
-	}
-
-	/**
-	 * The game says the raid is over because the whole team died ("You failed to survive the Fractured Archive."). Your
-	 * items go to a gravestone, so container changes until you're back outside are the wipe, not supplies. Raids
-	 * without such a message (the Theatre of Blood) are taken as wiped when you leave after dying in the room.
-	 */
-	public boolean isRaidFailed(String text)
-	{
-		return false;
-	}
-
-	/**
-	 * You gave the raid up ("You abandon the raid and leave the Fractured Archive."): leaving afterwards is neither a
-	 * wipe nor a completion, even after dying in the room.
-	 */
-	public boolean isRaidAbandoned(String text)
-	{
-		return false;
-	}
-
-	/**
-	 * @return the item name from a broadcast of a unique anyone in the raid received, or null
-	 */
-	public String teamUniqueName(String text)
-	{
-		return null;
-	}
-
-	/**
-	 * @return the game's own count of raids since your last unique, or null
-	 */
-	public Integer gameDryStreak(String text)
-	{
-		return null;
-	}
-
-	/**
-	 * @return the game's own count of raids since you last saw a unique for anyone in the team, or null
-	 */
-	public Integer gameTeamDryStreak(String text)
-	{
-		return null;
-	}
 
 	/**
 	 * Show a team dry streak (raids since anyone in the team got a unique) next to your own.
@@ -617,23 +495,6 @@ public abstract class BossDefinition
 	public boolean hasTeamDryStreak()
 	{
 		return false;
-	}
-
-	/**
-	 * Whether a Loot Tracker event is this raid's reward, which can be claimed after the raid has ended.
-	 */
-	public boolean isRaidLootEvent(String name, LootRecordType type)
-	{
-		return false;
-	}
-
-	/**
-	 * What a wipe costs (the reclaim fee), added when a raid ends in one. 0 when the fee is read from the payment
-	 * message instead, after the gravestone is checked (see {@link #getGraveHelperNpcs()} and {@link #reclaimFee}).
-	 */
-	public long getWipeFee()
-	{
-		return 0;
 	}
 
 	/**
@@ -672,11 +533,6 @@ public abstract class BossDefinition
 	public String getPetRateNote()
 	{
 		return null;
-	}
-
-	public List<Integer> getTeamSlotVarbits()
-	{
-		return Collections.emptyList();
 	}
 
 	/**
@@ -856,14 +712,6 @@ public abstract class BossDefinition
 	public String getLuckNote()
 	{
 		return "";
-	}
-
-	/**
-	 * Short label for the kills luck is counted over, e.g. "Stomach kills".
-	 */
-	public String getLuckKillsLabel()
-	{
-		return "Kills";
 	}
 
 	// ---- All-time records ----

@@ -172,7 +172,6 @@ public class TripTracker
 	 */
 	private final TripSession s = new TripSession();
 	private final HistoryKeeper keeper;
-	private final RaidSession raids;
 	private final LootRecorder loot;
 	private final SupplyRecorder supplies;
 	private final EggTracker eggTracker;
@@ -302,60 +301,10 @@ public class TripTracker
 				keeper.requestSave();
 			}
 		});
-		this.raids = new RaidSession(s, keeper, registry, prices, new RaidSession.Host()
-		{
-			@Override
-			public void recordKill(Integer killCount, String variant, int tick, long now)
-			{
-				loot.recordKill(killCount, variant, tick, now);
-			}
-
-			@Override
-			public Kill lootKill()
-			{
-				return loot.getLootKill();
-			}
-
-			@Override
-			public void markDead(long now)
-			{
-				TripTracker.this.markDead(now, false);
-			}
-
-			@Override
-			public void wiped(long now)
-			{
-				TripTracker.this.wipedInRaid();
-			}
-
-			@Override
-			public void expectReclaimFee(DeathRecord death)
-			{
-				TripTracker.this.expectReclaimFee(death);
-			}
-
-			@Override
-			public void alertForDrop(BossDefinition boss, int itemId, long quantity)
-			{
-				TripTracker.this.alertForDrop(boss, itemId, quantity);
-			}
-
-			@Override
-			public void alertPet(String message)
-			{
-				TripTracker.this.alertPet(message);
-			}
-
-			@Override
-			public Integer killCount(String key)
-			{
-				return allTimeRecords.killCount(key);
-			}
-		});
 		this.chargeCounter = new ChargeCounter(prices::isMeleeWeapon);
 		this.registry = registry;
 		this.polishTracker = new PolishTracker(registry, prices, host);
-		this.supplies = new SupplyRecorder(s, keeper, config, prices, recentClicks, eggTracker, polishTracker, loot, raids,
+		this.supplies = new SupplyRecorder(s, keeper, config, prices, recentClicks, eggTracker, polishTracker, loot,
 			convertedItems, this::recordGraveMovePayment);
 		for (BossDefinition boss : registry.all())
 		{
@@ -413,7 +362,6 @@ public class TripTracker
 		chargeCounter.reset();
 		polishTracker.reset();
 		eggTracker.reset();
-		raids.reset();
 	}
 
 	/**
@@ -672,18 +620,6 @@ public class TripTracker
 	public boolean pricesLoaded()
 	{
 		return prices.pricesLoaded();
-	}
-
-	/**
-	 * A boss's all-time records, every mode together: RuneLite's Loot Tracker and Chat Commands, with the boss's
-	 * Collection Log page where one was read. Null when there is neither.
-	 */
-	private AllTimeCounts everything(BossDefinition boss, BossHistory bossHistory)
-	{
-		AllTimeCounts record = AllTimeRecords.inUnits(allTimeRecords.read(boss.getAllTimeSources(), null), boss.recordKillUnits());
-		CollectionLogSnapshot log = bossHistory == null ? null : bossHistory.getCollectionLog();
-		return SharedLogDrops.add(ScoreboardCounts.apply(CollectionLogMerge.merge(record, log, boss, null), boss, log,
-			trackedKills(bossHistory)), sharedLogDrops(boss));
 	}
 
 	/**
@@ -1096,8 +1032,6 @@ public class TripTracker
 					suspendTrip(System.currentTimeMillis());
 				}
 				resetSession();
-				// Unclaimed raid rewards are lost on logout
-				raids.loggedOut();
 				pushState();
 				break;
 			default:
@@ -1224,10 +1158,6 @@ public class TripTracker
 			}
 		}
 
-		if (s.inArea && s.currentTrip != null && RaidSession.isRaid(s.tripBoss))
-		{
-			raids.tick(client::getVarbitValue);
-		}
 		if (s.inArea && s.currentTrip != null && s.tripBoss.isRunAtStake())
 		{
 			readRunStake();
@@ -1237,8 +1167,7 @@ public class TripTracker
 			teamPeak = Math.max(teamPeak, playersInArea(s.tripBoss));
 		}
 
-		// Raids don't pause while idle: the time between rooms is part of the raid
-		if (s.inArea && s.currentTrip != null && s.suspendedAt == null && s.inLairPause == null && !RaidSession.isRaid(s.tripBoss)
+		if (s.inArea && s.currentTrip != null && s.suspendedAt == null && s.inLairPause == null
 			&& TripClock.idle(lastActivityAt, now, idlePauseMs()))
 		{
 			pauseInLair(TripSession.InLairPause.IDLE, lastActivityAt);
@@ -1412,13 +1341,6 @@ public class TripTracker
 	public void onChatMessage(ChatMessage event)
 	{
 		String message = event.getMessage();
-		if (event.getType() == ChatMessageType.FRIENDSCHATNOTIFICATION)
-		{
-			// The Theatre of Blood sends its damage summaries this way, and the purple broadcast may be one of them
-			// (unverified). Nothing else is read from them: another player's notification is never yours.
-			raids.friendsChat(Text.removeTags(message));
-			return;
-		}
 		if (event.getType() == ChatMessageType.MESBOX)
 		{
 			// Only read for the message on the way into an area whose region alone doesn't say whose it is
@@ -1440,11 +1362,8 @@ public class TripTracker
 		}
 		if (ChatPatterns.isPetMessage(message))
 		{
-			// A raid's pet comes with its reward; any other right after the kill, the corpse or an egg
-			if (!raids.petMessage(tick))
-			{
-				loot.petMessage(tick);
-			}
+			// Right after the kill, the corpse or an egg
+			loot.petMessage(tick);
 			return;
 		}
 		if (event.getType() == ChatMessageType.SPAM && barrelDose(message, tick, now))
@@ -1464,10 +1383,6 @@ public class TripTracker
 			return;
 		}
 		String text = Text.removeTags(message);
-		if (raids.message(text, tick, now))
-		{
-			return;
-		}
 		if (pendingDeath != null && tick <= graveWindowEndTick)
 		{
 			// Some reclaim fees come out of the bank, so only the message shows them (Sister Senga)
@@ -1557,10 +1472,6 @@ public class TripTracker
 	@Subscribe
 	public void onLootReceived(LootReceived event)
 	{
-		if (raids.loot(event, client.getTickCount(), System.currentTimeMillis()))
-		{
-			return;
-		}
 		boolean bossLoot = s.inArea && s.currentTrip != null
 			&& s.tripBoss.isLootEvent(event.getName(), event.getType(), bossName(s.tripBoss));
 		if (!bossLoot)
@@ -1817,7 +1728,7 @@ public class TripTracker
 			|| s.tripBoss.getRecoverableItems().contains(item.getId());
 		// Fired and landed: costed when fired, so picking it up makes up for it. In a raid, anything picked up
 		// already does (FreeSupplies)
-		boolean ownAmmo = supplies.isWornAmmo(item.getId()) && !s.tripBoss.isAcquiredInsideFree();
+		boolean ownAmmo = supplies.isWornAmmo(item.getId());
 		loot.itemSpawned(item.getId(), item.getQuantity(), event.getTile().getWorldLocation(), ownDrop, ownAmmo, tick);
 	}
 
@@ -1865,12 +1776,11 @@ public class TripTracker
 	 */
 	private void openTrip(BossDefinition boss, long now)
 	{
-		if (s.currentTrip != null && (s.tripBoss != boss || (s.suspendedAt != null && (RaidSession.isRaid(boss) || now - s.suspendedAt > TimeUnit.MINUTES.toMillis(
+		if (s.currentTrip != null && (s.tripBoss != boss || (s.suspendedAt != null && (now - s.suspendedAt > TimeUnit.MINUTES.toMillis(
 			s.suspendedOutside ? config.outsideGraceMinutes() : config.logoutGraceMinutes())))
 			|| TripRules.runLostOnLogout(boss, s.currentTrip, s.suspendedAt != null && !s.suspendedOutside)))
 		{
-			// Past the grace period, a different boss's trip left open, a raid left open by a client exit (you can't
-			// rejoin a raid), or a run that a logout lost (the Fortis Colosseum)
+			// Past the grace period, a different boss's trip left open, or a run that a logout lost (the Fortis Colosseum)
 			endTrip(s.suspendedOutside ? TripEndReason.WALKED_OUT : TripEndReason.LOGOUT,
 				s.suspendedAt != null ? s.suspendedAt : now);
 		}
@@ -1894,10 +1804,6 @@ public class TripTracker
 		s.tripBoss = boss;
 		s.lastEndedTrip = null;
 		s.lastEndedBoss = null;
-		if (RaidSession.isRaid(boss))
-		{
-			raids.entered(client.getTickCount());
-		}
 		TripClock.start(s.currentTrip, now);
 		s.currentTrip.setLastActiveAt(now);
 		lastPeriodicSave = now;
@@ -1930,11 +1836,6 @@ public class TripTracker
 		if (s.currentTrip == null)
 		{
 			return;
-		}
-
-		if (RaidSession.isRaid(s.tripBoss))
-		{
-			reason = raids.left(reason, loot.getLootKill(), now);
 		}
 
 		// The instance is gone either way, so anything left on the floor is lost
@@ -1972,13 +1873,6 @@ public class TripTracker
 		supplies.finalizeDrops();
 		commitSegment(now);
 		s.inLairPause = null;
-		if (RaidSession.isRaid(s.tripBoss))
-		{
-			// Logging out leaves the raid
-			endTrip(TripEndReason.LOGOUT, now);
-			keeper.saveNow();
-			return;
-		}
 		s.suspendedAt = now;
 		s.suspendedOutside = false;
 		loot.resetKillState();
@@ -2034,37 +1928,6 @@ public class TripTracker
 	}
 
 	/**
-	 * The raid ended with the whole team dead (the Fractured Archive's "You failed to survive"): your items go to a
-	 * gravestone outside in the same tick, so container changes from here until shortly after you're out are the
-	 * wipe, never supplies. The deaths themselves were recorded as they happened.
-	 */
-	private void wipedInRaid()
-	{
-		if (!s.inArea || s.dead)
-		{
-			return;
-		}
-		s.dead = true;
-		s.deathTick = -1;
-		loot.fightEnded();
-		s.ignoreDeltasUntilTick = Integer.MAX_VALUE;
-	}
-
-	/**
-	 * The wipe's reclaim fee is paid at the gravestone outside the raid (the Fractured Archive: "Check" on the grave,
-	 * then the bank payment message), after the trip has ended: watch for it on this death, as after dying at the
-	 * Nightmare.
-	 */
-	private void expectReclaimFee(DeathRecord death)
-	{
-		deathBoss = s.tripBoss;
-		pendingFeeEstimated = false;
-		pendingDeath = death;
-		pendingDeathTrip = s.currentTrip;
-		pendingDeathIndex = s.currentTrip.getDeaths().indexOf(death);
-	}
-
-	/**
 	 * @param diedNow the death itself (the ActorDeath event), ticks before the respawn, rather than a message that
 	 *                comes with the respawn: only then is the rest of this tick still counted
 	 */
@@ -2072,19 +1935,6 @@ public class TripTracker
 	{
 		if (s.dead || !s.inArea)
 		{
-			return;
-		}
-		if (!s.areaBoss.isDeathEndsTrip())
-		{
-			// You keep your items and carry on (a Theatre of Blood room); only a wipe costs anything
-			if (s.currentTrip != null && raids.died(client.getTickCount()))
-			{
-				DeathRecord death = new DeathRecord();
-				death.setAt(now);
-				s.currentTrip.getDeaths().add(death);
-				s.viewDirty = true;
-				keeper.requestSave();
-			}
 			return;
 		}
 		if (!DeathRules.isNewDeath(s.currentTrip != null, s.areaBoss.isDeathRespawnInside()))

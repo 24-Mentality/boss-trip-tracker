@@ -44,7 +44,6 @@ public class ForgottenFourBossTest
 		for (BossDefinition boss : new BossDefinition[]{vardorvis, duke, whisperer, leviathan})
 		{
 			assertSame(TripModel.INSTANCE_KILLS, boss.getTripModel());
-			assertTrue(boss.isDeathEndsTrip());
 			assertEquals("kill", boss.getUnitNoun());
 			assertTrue(boss.getShownVariants().isEmpty());
 			assertTrue(boss.isLuckApproximate());
@@ -152,7 +151,6 @@ public class ForgottenFourBossTest
 		assertTrue(vardorvis.getGraveHelperNpcs().contains(NpcID.GRAVESTONE_DEFAULT));
 		assertEquals(Long.valueOf(250_000), vardorvis.reclaimFee("Payment has been taken from your bank: 250,000 x Coins"));
 		assertNull(vardorvis.reclaimFee("Vardorvis entangles you in some tendrils!"));
-		assertEquals(0, vardorvis.getWipeFee());
 		// Duke Sucellus' mushrooms, powders, salt and poisons are made and used in his chamber, never supplies
 		assertTrue(duke.getConvertedItems().contains(ItemID.DUKE_SUCELLUS_MUSHROOM_3));
 		assertTrue(duke.getConvertedItems().contains(ItemID.DUKE_SUCELLUS_MUSHROOM_3_GROUND));
@@ -162,7 +160,6 @@ public class ForgottenFourBossTest
 		assertTrue(whisperer.getConvertedItems().contains(ItemID.BLACKSTONE_FRAGMENT));
 		assertTrue(whisperer.getConvertedItems().contains(ItemID.BLACKSTONE_FRAGMENT_ACTIVE));
 		assertTrue(vardorvis.getConvertedItems().isEmpty());
-		assertFalse(duke.isAcquiredInsideFree());
 		assertFalse(duke.isDroppedSupplyUsed());
 	}
 

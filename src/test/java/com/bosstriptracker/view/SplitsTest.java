@@ -11,7 +11,6 @@ import com.bosstriptracker.model.Trip;
 import com.bosstriptracker.model.TripMath;
 import com.bosstriptracker.pricing.PriceService;
 import com.bosstriptracker.boss.BossDefinition;
-import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.model.BossHistory;
 import com.bosstriptracker.model.TripEndReason;
 import com.google.gson.Gson;
@@ -160,83 +159,6 @@ public class SplitsTest
 			+ "\"chargeItemId\":0,\"chargesPerItem\":0,\"polishedFrom\":0}", json);
 	}
 
-	@Test
-	public void theViewsShowTheSplitAndLuckIsUntouched()
-	{
-		BossDefinition theatre = new TheatreOfBloodBoss();
-		ViewBuilder builder = new ViewBuilder(new PriceService(null)
-		{
-			@Override
-			public long price(int itemId)
-			{
-				return 0;
-			}
-
-			@Override
-			public String name(int itemId)
-			{
-				return "Item " + itemId;
-			}
-
-			@Override
-			public DoseInfo doseInfo(int itemId)
-			{
-				return null;
-			}
-
-			@Override
-			public boolean isFood(int itemId)
-			{
-				return false;
-			}
-
-			@Override
-			public int canonicalize(int itemId)
-			{
-				return itemId;
-			}
-
-			@Override
-			public boolean isDrinkable(int itemId)
-			{
-				return false;
-			}
-
-			@Override
-			public boolean isEquipable(int itemId)
-			{
-				return false;
-			}
-		});
-		Trip trip = raid(4);
-		trip.getKills().get(0).setVariant(TheatreOfBloodBoss.NORMAL);
-		trip.getKills().get(0).getLoot().add(new ItemEntry(ItemID.GHRAZI_RAPIER, 1, 40_000_000));
-		Splits.addTeamDrop(trip, ItemID.SCYTHE_OF_VITUR_UNCHARGED, 1_000_000_000);
-		BossHistory history = new BossHistory();
-		history.getTrips().add(trip);
-
-		LifetimeView whole = builder.lifetime(theatre, history, null, null, false, trip.getEndedAt());
-		assertEquals(40_200_000, whole.getLootValue());
-		TripView unsplit = builder.trip(theatre, trip);
-		assertEquals(0, unsplit.getSplitSize());
-		assertEquals(4, unsplit.getTeamSize());
-		assertEquals(Arrays.asList("Item " + ItemID.SCYTHE_OF_VITUR_UNCHARGED), unsplit.getTeamDrops());
-
-		trip.setSplitSize(4);
-		TripView view = builder.trip(theatre, trip);
-		assertEquals(4, view.getSplitSize());
-		assertEquals(250_000_000, view.getSplitFromTeam());
-		assertEquals(30_000_000, view.getSplitGiven());
-		assertEquals(200_000 + 10_000_000 + 250_000_000, view.getLootValue());
-		assertTrue(view.getAutoTags().contains(TripTags.SPLIT));
-
-		LifetimeView split = builder.lifetime(theatre, history, null, null, false, trip.getEndedAt());
-		assertEquals(260_200_000, split.getLootValue());
-		// Luck is about what dropped for you: one purple received either way
-		assertEquals(whole.getDryness().getUniquesReceived(), split.getDryness().getUniquesReceived());
-		assertEquals(1, split.getDryness().getUniquesReceived());
-		assertEquals(whole.getDryness().getExpectedUniques(), split.getDryness().getExpectedUniques(), 0);
-	}
 
 	private static java.util.List<Integer> ids(Kill kill)
 	{

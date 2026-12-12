@@ -137,16 +137,6 @@ final class ShareCardRenderer
 	}
 
 	/**
-	 * Where the header's kill count column starts; the title and name must end before it.
-	 */
-	int headerStatsLeft(Graphics2D g, ShareCard card)
-	{
-		int right = WIDTH - PAD - INNER;
-		int kcRight = right - headerColumnWidth(g, TOTAL_LOOT, UiFormat.gp(card.getTotalLoot())) - HEADER_COLUMN_GAP;
-		return kcRight - headerColumnWidth(g, KILL_COUNT, killCount(card));
-	}
-
-	/**
 	 * Where the header's title and name start.
 	 */
 	static int headerTextLeft()

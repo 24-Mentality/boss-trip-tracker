@@ -55,7 +55,6 @@ class SupplyRecorder
 	private final EggTracker eggTracker;
 	private final PolishTracker polishTracker;
 	private final LootRecorder loot;
-	private final RaidSession raids;
 	private final Set<Integer> convertedItems;
 	/**
 	 * Takes the aranei scout's grave-move payment out of a tick's removed items.
@@ -84,7 +83,7 @@ class SupplyRecorder
 	private boolean zeroPricesChecked;
 
 	SupplyRecorder(TripSession s, HistoryKeeper keeper, BossTripTrackerConfig config, PriceService prices,
-		RecentClicks recentClicks, EggTracker eggTracker, PolishTracker polishTracker, LootRecorder loot, RaidSession raids,
+		RecentClicks recentClicks, EggTracker eggTracker, PolishTracker polishTracker, LootRecorder loot,
 		Set<Integer> convertedItems, ObjIntConsumer<Map<Integer, Long>> gravePayments)
 	{
 		this.s = s;
@@ -95,7 +94,6 @@ class SupplyRecorder
 		this.eggTracker = eggTracker;
 		this.polishTracker = polishTracker;
 		this.loot = loot;
-		this.raids = raids;
 		this.convertedItems = convertedItems;
 		this.gravePayments = gravePayments;
 		this.accounting = new SupplyAccounting(prices);
@@ -380,23 +378,6 @@ class SupplyRecorder
 			// Outside a trip a change counts only with an Eat, Drink or Cast click behind it (below)
 			used = accounting.consumption(change);
 		}
-		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
-		{
-			// Supply chest purchases and items picked up inside cost nothing: only use beyond them is paid for
-			for (ItemEntry entry : accounting.acquisitions(change))
-			{
-				long refund = raids.freeSupplies().acquired(entry);
-				if (refund > 0)
-				{
-					// Makes up for use already charged this raid (e.g. arrows picked back up)
-					ItemEntries.reduce(s.currentTrip.getSupplies(), entry.getItemId(), entry.isPerDose(), refund);
-					s.viewDirty = true;
-					keeper.requestSave();
-				}
-			}
-			used = raids.freeSupplies().paidFor(used);
-		}
-
 		if (trackingTrip && !nearBank && !recentClicks.has(OPTION_POLISH, -1, tick) && !recentClicks.has(OPTION_OPEN, -1, tick))
 		{
 			loot.inventoryGained(gained, tick);
@@ -427,13 +408,6 @@ class SupplyRecorder
 		entry.setPerDose(true);
 		boolean trackingTrip = s.inArea && s.currentTrip != null && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
 		List<ItemEntry> used = Collections.singletonList(entry);
-		if (trackingTrip)
-		{
-			if (s.tripBoss.isAcquiredInsideFree())
-			{
-				used = raids.freeSupplies().paidFor(used);
-			}
-		}
 		record(used, trackingTrip, tick, now, true);
 	}
 
@@ -529,10 +503,6 @@ class SupplyRecorder
 	private void dropsAsUsed()
 	{
 		List<ItemEntry> used = accounting.droppedAsUsed(pendingDrops);
-		if (s.tripBoss.isAcquiredInsideFree())
-		{
-			used = raids.freeSupplies().paidFor(used);
-		}
 		for (ItemEntry entry : used)
 		{
 			ItemEntries.merge(s.currentTrip.getSupplies(), entry);

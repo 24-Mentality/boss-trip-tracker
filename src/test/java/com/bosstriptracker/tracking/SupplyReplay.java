@@ -235,7 +235,7 @@ class SupplyReplay
 		{
 			ItemEntries.merge(used, entry);
 		}
-		for (ItemEntry entry : accounting.acquisitions(change))
+		for (ItemEntry entry : accounting.net(change.gained, change.removed))
 		{
 			ItemEntries.merge(acquired, entry);
 		}
