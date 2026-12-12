@@ -261,7 +261,7 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
-	private static void exportWrapped(Wrapped tracked, WrappedPeriod period,
+	private static void exportWrapped(Wrapped tracked, WrappedPeriod period, Set<WrappedSection> hidden,
 		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (tracked == null)
@@ -269,7 +269,7 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel.showMessage("Wrapped", tooFewTrips(period), false);
 			return;
 		}
-		exporter.share(tracked, message -> trackerPanel.showMessage("Wrapped", message, false),
+		exporter.share(tracked.without(hidden), message -> trackerPanel.showMessage("Wrapped", message, false),
 			trackerPanel::showNotice);
 	}
 
@@ -282,13 +282,17 @@ public class BossTripTrackerPlugin extends Plugin
 			+ " finished trips across your bosses.";
 	}
 
+	/**
+	 * A hidden setting: the sections left off the Wrapped and all-time cards, as {@link WrappedSection#save} writes them.
+	 */
+	private static final String WRAPPED_HIDDEN_KEY = "wrappedHidden";
 	private static final String NO_PRICES = Texts.get("BossTripTrackerPlugin.1");
 	private static final String NO_RECORDS = Texts.get("BossTripTrackerPlugin.2");
 
 	/**
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
 	 */
-	private static void exportAllTime(AllTimePvm read, boolean priced,
+	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden,
 		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (!priced)
@@ -301,7 +305,7 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel.showMessage(AllTimePvm.TITLE, NO_RECORDS, false);
 			return;
 		}
-		exporter.share(read, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+		exporter.share(read.without(hidden), message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
 			trackerPanel::showNotice);
 	}
 
@@ -398,10 +402,11 @@ public class BossTripTrackerPlugin extends Plugin
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
+			Set<WrappedSection> hidden = wrappedHidden();
 			withTracker(tracker ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
-				SwingUtilities.invokeLater(() -> exportWrapped(tracked, period, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportWrapped(tracked, period, hidden, trackerPanel, exporter));
 			});
 		}
 
@@ -411,12 +416,34 @@ public class BossTripTrackerPlugin extends Plugin
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
+			Set<WrappedSection> hidden = wrappedHidden();
 			withTracker(tracker ->
 			{
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
-				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, trackerPanel, exporter));
 			});
+		}
+
+		@Override
+		public Set<WrappedSection> wrappedHidden()
+		{
+			return WrappedSection.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY));
+		}
+
+		@Override
+		public void setWrappedHidden(Set<WrappedSection> hidden)
+		{
+			// Nothing to save when the choice is the one a card starts with
+			String saved = WrappedSection.save(hidden);
+			if (saved.isEmpty())
+			{
+				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY);
+			}
+			else
+			{
+				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, saved);
+			}
 		}
 
 		@Override

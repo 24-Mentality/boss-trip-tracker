@@ -85,6 +85,7 @@ class HomePanel extends JPanel
 	private final JButton wrappedYear = new CardButton();
 	private final JButton wrappedMonth = new CardButton();
 	private final JButton wrappedAllTime = new CardButton();
+	private final JButton wrappedCustomise = new CardButton();
 	/**
 	 * What the lists were last built from: rebuilding them loses a hovered tooltip.
 	 */
@@ -94,6 +95,7 @@ class HomePanel extends JPanel
 	 */
 	private YearMonth chosenMonth;
 	private List<YearMonth> months = Collections.emptyList();
+	private CardCustomizer customizer;
 
 	/**
 	 * @param icons      where icons come from; null to draw none
@@ -235,6 +237,7 @@ class HomePanel extends JPanel
 		buttons.setOpaque(false);
 		buttons.setAlignmentX(LEFT_ALIGNMENT);
 		wrappedAllTime.setText("All-time");
+		wrappedCustomise.setText("Customize...");
 		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
 		wrappedMonth.addActionListener(e ->
 		{
@@ -260,7 +263,9 @@ class HomePanel extends JPanel
 		});
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
 		wrappedAllTime.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.4")));
-		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime})
+		wrappedCustomise.addActionListener(e -> customiseWrapped());
+		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose what goes on the three cards."));
+		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
 		{
 			buttons.add(button);
 		}
@@ -1046,6 +1051,32 @@ class HomePanel extends JPanel
 					part.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 				}
 			}
+		}
+	}
+
+	/**
+	 * Opens the window where the cards' sections and highlights are chosen, or brings it to the front.
+	 */
+	private void customiseWrapped()
+	{
+		if (customizer != null && customizer.isDisplayable())
+		{
+			customizer.toFront();
+			return;
+		}
+		customizer = new CardCustomizer(this, actions);
+		customizer.setVisible(true);
+	}
+
+	/**
+	 * Closes the Customize window, if it is open: when the plugin is switched off.
+	 */
+	void shutDown()
+	{
+		if (customizer != null)
+		{
+			customizer.dispose();
+			customizer = null;
 		}
 	}
 

@@ -1,5 +1,8 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.view.*;
+import java.util.*;
+
 /**
  * What the panel's buttons do. Called on the Swing thread.
  */
@@ -59,6 +62,13 @@ public interface PanelActions
 	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.
 	 */
 	void shareAllTime();
+
+	/**
+	 * @return the sections left off the Wrapped and all-time cards
+	 */
+	Set<WrappedSection> wrappedHidden();
+
+	void setWrappedHidden(Set<WrappedSection> hidden);
 
 	/**
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.

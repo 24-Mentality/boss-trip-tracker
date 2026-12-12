@@ -215,8 +215,7 @@ final class WrappedRenderer extends CardRenderer
 		if (card.getMostDeaths() != null)
 		{
 			lines.put(WrappedSection.MOST_DEATHS, new Highlight("Most deaths at one boss", card.getMostDeaths().getBossName(),
-				UiFormat.number(card.getMostDeaths().getDeaths()) + (card.getMostDeaths().getDeaths() == 1 ? " death" : " deaths"),
-				Color.WHITE));
+				count(card.getMostDeaths().getDeaths(), "death"), Color.WHITE));
 		}
 		// An ordinary run without a unique is no highlight
 		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY)
@@ -239,21 +238,94 @@ final class WrappedRenderer extends CardRenderer
 
 	private Highlight highlight(Graphics2D g, Wrapped card, Wrapped.Fact fact)
 	{
+		String name = fact.getName() != null ? fact.getName() : "Unknown item";
 		long n = fact.getAmount();
 		switch (fact.getSection())
 		{
+			case DEATHLESS_RUN:
+				return new Highlight("Longest run without dying", name, fact.getWords().count(n), Color.WHITE);
+			case BEST_DAY:
+				return new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
+			case MOST_USED_SUPPLY:
+				return new Highlight("Most used food or potion", name, UiFormat.number(n) + " " + fact.getDetail(), Color.WHITE);
+			case NEW_BOSSES:
+				// The count goes in the caption: the names get the whole line
+				return new Highlight("First killed in " + card.getTitle().replace(" Wrapped", "") + " · "
+					+ UiFormat.number(n) + (n == 1 ? " boss" : " bosses"), listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
 			case LUCK:
 				return new Highlight(String.format(Locale.ROOT, "Luck on uniques · %.1f expected", fact.getChance()) + standing(fact.getTail()),
-					UiFormat.number(n) + (n == 1 ? " unique" : " uniques"), fact.getTier().getLabel(),
-					UiFormat.tierColor(fact.getTier()));
+					count(n, "unique"), fact.getTier().getLabel(), UiFormat.tierColor(fact.getTier()));
 			case BEST_MONTH:
 				// On a month card it is the month's most profitable day
 				return fact.getDetail() != null
 					? new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n))
 					: new Highlight("Most profitable month", MONTH.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
+			case BEST_TRIP_RATE:
+				return new Highlight("Highest net GP/hr on a trip", name + ", " + day(fact.getAt()), UiFormat.gp(n) + "/hr",
+					UiFormat.profitColor(n));
+			case BIGGEST_TRIP:
+				return new Highlight("Most " + fact.getWords().units() + " in one trip · " + day(fact.getAt()), name,
+					fact.getWords().count(n), Color.WHITE);
+			case SUPPLY_BILL:
+				return new Highlight("Most spent on one supply", name, UiFormat.gp(-n), UiFormat.LOSS);
+			case CHARGES_USED:
+				return new Highlight("Most charges used", name, count(n, "charge"), Color.WHITE);
+			case FAVOURITE_WEAPON:
+				return new Highlight("Most used weapon", name, Math.round(fact.getChance() * 100) + "% of hits", Color.WHITE);
+			case KC_MILESTONE:
+				return new Highlight("KC milestone passed", name, fact.getWords().count(n), Color.WHITE);
+			case NEW_LOG_SLOTS:
+				return new Highlight("New collection log slots · " + UiFormat.number(n), listed(g, fact.getNames(), RIGHT - LEFT), "",
+					Color.WHITE);
+			case RETURN_ON_SUPPLIES:
+				return new Highlight("Loot for every GP spent", UiFormat.gp(fact.getOther()) + " loot on " + UiFormat.gp(n) + " costs",
+					times(fact.getChance()), fact.getChance() >= 1 ? UiFormat.PROFIT : UiFormat.LOSS);
+			case MOST_OF_ONE_UNIQUE:
+				return new Highlight(fact.getDetail() == null ? "Most of one unique" : "Most of one unique · " + fact.getDetail(),
+					fact.getName() != null ? fact.getName() : "Unique", "x" + n, UiFormat.UNIQUE_BORDER);
+			case POTIONS_DRUNK:
+				return new Highlight("Potions drunk · " + count(n, "dose"), count((n + Wrapped.DOSES - 1) / Wrapped.DOSES, "potion"),
+					fact.getOther() > 0 ? UiFormat.number(fact.getOther()) + " food" : "", Color.WHITE);
+			case BEST_WEEKDAY:
+				return new Highlight("Most profitable weekday", name, UiFormat.gp(n), UiFormat.profitColor(n));
 			default:
 				return null;
 		}
+	}
+
+	/**
+	 * "1 charge", "1,234 charges".
+	 */
+	private static String count(long n, String unit)
+	{
+		return new Words(unit, "").count(n);
+	}
+
+	/**
+	 * "14x", or "2.4x" under ten.
+	 */
+	static String times(double ratio)
+	{
+		return ratio >= 10 ? UiFormat.number(Math.round(ratio)) + "x" : String.format(Locale.ROOT, "%.1fx", ratio);
+	}
+
+	/**
+	 * As many of the names as fit, most important first, then how many more: "Maggot King, Yama +3".
+	 */
+	private String listed(Graphics2D g, List<String> names, int maxWidth)
+	{
+		String text = "";
+		for (int i = 0; i < names.size(); i++)
+		{
+			String next = text.isEmpty() ? names.get(i) : text + ", " + names.get(i);
+			int left = names.size() - i - 1;
+			if (i > 0 && CardPaint.width(g, regular, next + (left > 0 ? " +" + left : "")) > maxWidth)
+			{
+				return text + " +" + (names.size() - i);
+			}
+			text = next;
+		}
+		return text;
 	}
 
 	/**

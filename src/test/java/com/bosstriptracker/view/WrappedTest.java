@@ -61,7 +61,7 @@ public class WrappedTest
 
 		Wrapped card = Wrapped.of(Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(november, mk1, mk2)),
 			new Wrapped.Source(vorkath, Arrays.asList(v1, v2, open)), new Wrapped.Source(theatre, Collections.singletonList(raid))), Wrapped.Records.NONE,
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id, id -> false);
 
 		assertEquals("December 2026 Wrapped", card.getTitle());
 		assertEquals(5, card.getTrips());
@@ -98,6 +98,21 @@ public class WrappedTest
 		assertEquals("Vorkath", card.getMostDeaths().getBossName());
 		assertEquals(1, card.getMostDeaths().getDeaths());
 
+		// Sections left off: the totals stay, the rest goes
+		Wrapped bare = card.without(EnumSet.allOf(WrappedSection.class));
+		assertEquals(card.getNet(), bare.getNet());
+		assertEquals(card.getDeaths(), bare.getDeaths());
+		assertNull(bare.getBestBoss());
+		assertNull(bare.getBestTrip());
+		assertNull(bare.getBiggestDrop());
+		assertNull(bare.getMostDeaths());
+		assertNull(bare.getDriest());
+		assertTrue(bare.getLootByBoss().isEmpty());
+		assertTrue(bare.getFacts().isEmpty());
+		// The header keeps the boss fought longest
+		assertEquals(vorkath.getIconItemId(), bare.getIconItemId());
+		assertTrue(bare.getTopDrops().isEmpty());
+		assertEquals("Maggot King", card.without(EnumSet.of(WrappedSection.BEST_TRIP)).getBestBoss().getName());
 		assertEquals(1, card.getTopDrops().size());
 		assertEquals(MaggotKingBoss.FANG, card.getTopDrops().get(0).getItemId());
 		assertEquals(0, card.petCount());
@@ -116,19 +131,37 @@ public class WrappedTest
 	}
 
 	/**
-	 * The drop of the month closes the card on a strip of its own, never as a highlight.
+	 * What the loot came to for each GP spent, and the unique received most often when one came more than once.
 	 */
 	@Test
-	public void theDropOfTheMonthIsNoHighlight()
+	public void theReturnOnSuppliesAndTheUniqueReceivedMost()
 	{
 		Trip mk1 = stomach(InsightsTest.trip("mk1", DEC_1 + 2 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
 		mk1.getKills().get(3).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 40_000_000));
 		Trip mk2 = stomach(InsightsTest.trip("mk2", DEC_1 + 3 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
-		mk2.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 41_000_000));
 		Trip mk3 = stomach(InsightsTest.trip("mk3", DEC_1 + 4 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
 		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))), Wrapped.Records.NONE,
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
-		// The drop of the month closes the card on a strip of its own
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id, id -> false);
+		Wrapped.Fact back = fact(card, WrappedSection.RETURN_ON_SUPPLIES);
+		assertEquals(600_000, back.getAmount());
+		assertEquals(43_000_000, back.getOther());
+		assertEquals(43_000_000 / 600_000.0, back.getChance(), 1e-9);
+		// One fang isn't "most of one"
+		assertNull(fact(card, WrappedSection.MOST_OF_ONE_UNIQUE));
+
+		mk2.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 41_000_000));
+		card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))), Wrapped.Records.NONE,
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id, id -> false);
+		Wrapped.Fact most = fact(card, WrappedSection.MOST_OF_ONE_UNIQUE);
+		assertEquals(MaggotKingBoss.FANG, most.getItemId());
+		assertEquals("Item " + MaggotKingBoss.FANG, most.getName());
+		assertEquals("Maggot King", most.getDetail());
+		assertEquals(2, most.getAmount());
+		// It tells the story of the drop of the month over again, which closes the card on a strip of its own: no
+		// highlight repeats it, and the drop itself is never one of the highlights
+		List<WrappedSection> listed = card.listed(EnumSet.of(WrappedSection.BIGGEST_DROP, WrappedSection.MOST_OF_ONE_UNIQUE,
+			WrappedSection.RETURN_ON_SUPPLIES));
+		assertEquals(Collections.singletonList(WrappedSection.RETURN_ON_SUPPLIES), listed);
 		assertEquals(MaggotKingBoss.FANG, card.getBiggestDrop().getItemId());
 		// Dated and numbered, as a drop on a tracked trip is
 		assertNotNull(card.getBiggestDrop().getAt());
@@ -154,7 +187,7 @@ public class WrappedTest
 
 		Wrapped card = Wrapped.of(Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(mk, mk2)),
 			new Wrapped.Source(vorkath, Collections.singletonList(v))), Wrapped.Records.NONE, WrappedPeriod.month(YearMonth.of(2026, 12)),
-			ZoneOffset.UTC, null, NOW, id -> "Item " + id);
+			ZoneOffset.UTC, null, NOW, id -> "Item " + id, id -> false);
 		double vorkathChance = Math.pow(1 - vorkath.anyUniqueChance(KillContext.DEFAULT), 60);
 		assertEquals(vorkathChance < maggot.getChance() ? "Vorkath" : "Maggot King", card.getDriest().getBossName());
 		// Tracking began on 1 December, inside the month
@@ -178,8 +211,8 @@ public class WrappedTest
 	{
 		List<Trip> two = Arrays.asList(InsightsTest.trip("a", DEC_1, HOUR, 1, 1, 1, null), InsightsTest.trip("b", DEC_1 + DAY, HOUR, 1, 1, 1, null));
 		List<Wrapped.Source> sources = Collections.singletonList(new Wrapped.Source(vorkath, two));
-		assertNull(Wrapped.of(sources, Wrapped.Records.NONE, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> null));
-		assertNull(Wrapped.of(sources, Wrapped.Records.NONE, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null));
+		assertNull(Wrapped.of(sources, Wrapped.Records.NONE, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> null, id -> false));
+		assertNull(Wrapped.of(sources, Wrapped.Records.NONE, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false));
 
 		List<Trip> ten = new ArrayList<>();
 		for (int i = 0; i < 10; i++)
@@ -188,7 +221,7 @@ public class WrappedTest
 		}
 		// Ten trips with no kills, deaths or uniques: a card with only its totals
 		Wrapped thin = Wrapped.of(Collections.singletonList(new Wrapped.Source(vorkath, ten)), Wrapped.Records.NONE, WrappedPeriod.year(2026),
-			ZoneOffset.UTC, null, NOW, id -> "Item " + id);
+			ZoneOffset.UTC, null, NOW, id -> "Item " + id, id -> false);
 		assertNotNull(thin);
 		assertEquals("2026 Wrapped", thin.getTitle());
 		assertNull(thin.getBestBoss());
@@ -262,7 +295,7 @@ public class WrappedTest
 			new Wrapped.Records(Collections.singletonList(record("drops_NPC_Kree'arra", "Kree'arra", 57, july, july + 60 * DAY,
 				20_001, 1, 20_002, 1, 20_003, 1, 20_004, 1, 20_005, 1, 20_006, 1, 20_007, 1, 20_008, 1)),
 				id -> id > 20_000 ? id * 1_000L : 0L, id -> id),
-			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false);
 		assertEquals(6, Wrapped.TOP_DROPS);
 		List<Integer> ids = new ArrayList<>();
 		card.getTopDrops().forEach(drop -> ids.add(drop.getItemId()));
@@ -289,7 +322,7 @@ public class WrappedTest
 			record("drops_NPC_Zulrah", "Zulrah", 500, DEC_1 - 400 * DAY, NOW, HILT, 3),
 			record("drops_NPC_Yama", "Yama", 28, july, DEC_1 + 40 * DAY, HILT, 3));
 		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())), records,
-			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> "Item " + id);
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> "Item " + id, id -> false);
 
 		long tracked = 100 * 100_000L + 40_000_000 + 500;
 		assertEquals(tracked, card.getLoot());
@@ -311,6 +344,7 @@ public class WrappedTest
 		// RuneLite's Loot Tracker keeps no date or kill count for a drop
 		assertNull(card.getBiggestDrop().getAt());
 		assertNull(card.getBiggestDrop().getKillCount());
+		assertNull(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)).getBiggestDrop());
 		// The most valuable drops, as the all-time card lists them: every one of an item together, for items worth 1M
 		// or more each. Seven fangs come to more than the one hilt; the coins and the ore aren't on it
 		assertEquals(2, card.getTopDrops().size());
@@ -318,6 +352,7 @@ public class WrappedTest
 		assertEquals(7, card.getTopDrops().get(0).getCount());
 		assertEquals(40_000_000L + 6 * 90_000_000L, card.getTopDrops().get(0).getValue());
 		assertEquals(HILT, card.getTopDrops().get(1).getItemId());
+		assertTrue(card.without(EnumSet.of(WrappedSection.UNIQUES)).getTopDrops().isEmpty());
 
 		assertEquals(2, card.getLootByBoss().size());
 		Wrapped.LootLine first = card.getLootByBoss().get(0);
@@ -332,12 +367,38 @@ public class WrappedTest
 		// No icon of its own: its dearest drop
 		assertEquals(HILT, second.getIconItemId());
 
-		// The facts come in the sections' order
+		// First killed this year: the record began in it (the Yama one too, though it runs on past the year)
+		Wrapped.Fact fresh = fact(card, WrappedSection.NEW_BOSSES);
+		assertEquals(Arrays.asList("Maggot King", "Kree'arra", "Yama"), fresh.getNames());
+		assertEquals(3, fresh.getAmount());
+		// The facts come in the sections' order, and unticking one takes it off
 		List<WrappedSection> order = new ArrayList<>();
 		card.getFacts().forEach(f -> order.add(f.getSection()));
 		List<WrappedSection> sorted = new ArrayList<>(order);
 		Collections.sort(sorted);
 		assertEquals(sorted, order);
+		assertNull(fact(card.without(EnumSet.of(WrappedSection.NEW_BOSSES)), WrappedSection.NEW_BOSSES));
+
+		assertTrue(card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getLootByBoss().isEmpty());
+		assertEquals(card.getRecordLoot(), card.without(EnumSet.of(WrappedSection.LOOT_BY_BOSS)).getRecordLoot());
+	}
+
+	/**
+	 * The Loot Tracker forgets a boss a year after its last drop and starts again: a record that began this year with
+	 * 35 kills, at a boss the game counts 4,342 kills for, is no new boss.
+	 */
+	@Test
+	public void aBossIsNewOnlyWhenItsRecordHoldsAboutEveryKill()
+	{
+		long july = DEC_1 - 153 * DAY;
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())),
+			new Wrapped.Records(Arrays.asList(
+				new AllTimePvm.BossRecord("Vorkath", 0, SPRITE, Collections.singleton("drops_NPC_Vorkath"), 35, 4_342, july, NOW,
+					Collections.emptyMap()),
+				new AllTimePvm.BossRecord("Yama", 0, SPRITE, Collections.singleton("drops_NPC_Yama"), 28, 30, july, NOW,
+					Collections.emptyMap())), id -> 0, id -> id),
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false);
+		assertEquals(Collections.singletonList("Yama"), fact(card, WrappedSection.NEW_BOSSES).getNames());
 	}
 
 	/**
@@ -350,7 +411,7 @@ public class WrappedTest
 		long began = DEC_1 + 4 * DAY + 2 * HOUR;
 		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips())),
 			records(record("drops_NPC_Maggot King", "Maggot King", 80, began, NOW, 995, 8_000_000, MaggotKingBoss.FANG, 1)),
-			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false);
 		assertEquals(30, card.getRecordKills());
 		// The record's fang isn't the tracked one (that came before it began)
 		assertEquals(3_000_000L + 90_000_000L, card.getRecordLoot());
@@ -364,11 +425,14 @@ public class WrappedTest
 	public void aRecordWithNothingNewLeavesTheCardAsItWas()
 	{
 		List<Wrapped.Source> sources = Collections.singletonList(new Wrapped.Source(maggotKing, decemberTrips()));
-		Wrapped plain = Wrapped.of(sources, Wrapped.Records.NONE, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+		Wrapped plain = Wrapped.of(sources, Wrapped.Records.NONE, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false);
 		Wrapped same = Wrapped.of(sources,
 			records(record("drops_NPC_Maggot King", "Maggot King", 100, DEC_1, NOW, 995, 10_000_000, MaggotKingBoss.FANG, 1, ORE, 5)),
-			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
-		assertEquals(plain, same);
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false);
+		// But for the boss now counting as first killed this year
+		assertEquals(plain, same.toBuilder().facts(plain.getFacts()).build());
+		assertNotNull(fact(same, WrappedSection.NEW_BOSSES));
+		assertNull(fact(plain, WrappedSection.NEW_BOSSES));
 		// The most valuable drops are the ones worth 1M or more apiece: the fang, not the coins or the ore
 		assertEquals(1, same.getTopDrops().size());
 		assertEquals(MaggotKingBoss.FANG, same.getTopDrops().get(0).getItemId());
@@ -379,7 +443,7 @@ public class WrappedTest
 		// The record began in July: December alone can't be told apart from it
 		Wrapped month = Wrapped.of(sources,
 			records(record("drops_NPC_Maggot King", "Maggot King", 1_000, DEC_1 - 153 * DAY, NOW, 995, 60_000_000)),
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> null);
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> null, id -> false);
 		assertEquals(0, month.getRecordLoot());
 		assertEquals(0, month.getRecordKills());
 	}
@@ -398,7 +462,7 @@ public class WrappedTest
 		}
 		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(doom, runs)),
 			records(record(doom.getAllTimeSources().get(0).getLootTrackerKey(), "Doom of Mokhaiotl", 12, DEC_1, NOW, 995, 8_000_000)),
-			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null);
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false);
 		assertEquals(12 * 7 - 70, card.getRecordKills());
 		assertEquals(1_000_000L, card.getRecordLoot());
 		assertEquals("waves", card.getLootByBoss().get(0).getWords().units());

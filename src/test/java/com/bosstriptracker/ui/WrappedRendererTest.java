@@ -208,9 +208,33 @@ public class WrappedRendererTest
 		LocalDate day = LocalDate.of(2026, 9, 23);
 		String boss = "Thermonuclear Smoke Devil";
 		return Arrays.asList(
+			Wrapped.Fact.builder().section(WrappedSection.DEATHLESS_RUN).name(boss).amount(12_345).words(DELVES).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_DAY).day(day).amount(1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).itemId(11).name("Extended super antifire").amount(123_456)
+				.detail("doses").build(),
+			Wrapped.Fact.builder().section(WrappedSection.NEW_BOSSES).amount(12).names(Arrays.asList(boss, "Doom of Mokhaiotl",
+				"Fractured Archive", "Phantom Muspah", "Yama", "Amoxliatl", "Kree'arra", "Zulrah", "Vorkath", "Nex", "Hueycoatl",
+				"Araxxor")).build(),
 			Wrapped.Fact.builder().section(WrappedSection.LUCK).amount(1_234).chance(1_234.5).tier(LuckTier.LUCKY_AS_RUCK).tail(0.004)
 				.build(),
-			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build());
+			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_TRIP_RATE).name(boss).at(at - 86_400_000L).amount(1_234_500_000L).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BIGGEST_TRIP).name(boss).at(at - 2 * 86_400_000L).amount(1_234).words(DELVES)
+				.build(),
+			Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).itemId(12).name("Extended super antifire").amount(1_234_500_000L)
+				.build(),
+			Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(13).name("Scythe of vitur").amount(1_234_567).build(),
+			Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).name("Tumeken's shadow").amount(9).chance(1).build(),
+			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name(boss).amount(50_000).words(DELVES).build(),
+			Wrapped.Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).amount(12).names(Arrays.asList("Tumeken's shadow (uncharged)",
+				"Elder venator fang", "Crimson kisten", "Smolcano", "Jar of dreams", "Ancient hilt", "Nihil horn", "Zaryte vambraces",
+				"Torva full helm (damaged)", "Scythe of vitur (uncharged)", "Avernic defender hilt", "Lil' zik")).build(),
+			Wrapped.Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(1_234_500_000L).other(12_345_600_000L)
+				.chance(1_234.5).build(),
+			Wrapped.Fact.builder().section(WrappedSection.MOST_OF_ONE_UNIQUE).itemId(301).name("Tumeken's shadow (uncharged)")
+				.detail(boss).amount(1_234).build(),
+			Wrapped.Fact.builder().section(WrappedSection.POTIONS_DRUNK).amount(1_234_567).other(123_456).build(),
+			Wrapped.Fact.builder().section(WrappedSection.BEST_WEEKDAY).name("Wednesdays").amount(-1_234_500_000L).build());
 	}
 
 	/**
@@ -227,7 +251,7 @@ public class WrappedRendererTest
 		// A month card's most profitable day, in the place of a year card's month
 		facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail("day").day(LocalDate.of(2026, 9, 23))
 			.amount(-1_234_500_000L).build());
-		assertEquals(3, facts.size());
+		assertEquals(18, facts.size());
 		for (Wrapped.Fact fact : facts)
 		{
 			BufferedImage image = drawn(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
@@ -304,6 +328,22 @@ public class WrappedRendererTest
 		assertEquals(" · top 1%", WrappedRenderer.standing(0.0004));
 		assertEquals(" · driest 12%", WrappedRenderer.standing(-0.12));
 		assertEquals("", WrappedRenderer.standing(0));
+		assertEquals("14x", WrappedRenderer.times(14.47));
+		assertEquals("2.4x", WrappedRenderer.times(2.44));
+	}
+
+	/**
+	 * A card lists at most eight highlights, however many have something to say.
+	 */
+	@Test
+	public void aCardListsAtMostEightHighlights()
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped bare = bare(full());
+		int none = drawn(renderer, bare, WrappedRendererTest::placeholderIcon).getHeight();
+		BufferedImage every = drawn(renderer, bare.toBuilder().facts(everyFact()).build(), WrappedRendererTest::placeholderIcon);
+		assertEquals(none + 2 * (22 + Wrapped.MAX_HIGHLIGHTS * 36), every.getHeight());
+		assertEquals(0, renderer.getTruncations());
 	}
 
 	@Test
@@ -383,7 +423,6 @@ public class WrappedRendererTest
 	 */
 	private static Wrapped bare(Wrapped card)
 	{
-		return card.toBuilder().lootByBoss(Collections.emptyList()).facts(Collections.emptyList()).bestBoss(null).bestTrip(null)
-			.biggestDrop(null).mostDeaths(null).driest(null).topDrops(Collections.emptyList()).pets(Collections.emptyList()).build();
+		return card.without(EnumSet.allOf(WrappedSection.class));
 	}
 }
