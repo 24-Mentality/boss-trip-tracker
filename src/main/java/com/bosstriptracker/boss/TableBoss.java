@@ -41,14 +41,6 @@ public class TableBoss extends BossDefinition
 		});
 	}
 
-	/**
-	 * The table entry this boss is made from.
-	 */
-	public BossData getData()
-	{
-		return data;
-	}
-
 	@Override
 	public String getId()
 	{

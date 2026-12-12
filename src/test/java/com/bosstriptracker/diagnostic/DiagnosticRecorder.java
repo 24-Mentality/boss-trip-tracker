@@ -271,7 +271,7 @@ public class DiagnosticRecorder
 		this.enabled = enabled;
 		if (enabled)
 		{
-			record("SESSION", "diagnostic mode enabled; boss template regions " + registry.allRegions()
+			record("SESSION", "diagnostic mode enabled; boss template regions " + registry.all().stream().flatMap(b -> b.getRegions().stream()).collect(java.util.stream.Collectors.toSet())
 				+ (everywhere ? "; logging everywhere" : ""));
 			if (inLair || everywhere)
 			{

@@ -124,17 +124,4 @@ public final class BossRegistry
 		}
 		return null;
 	}
-
-	/**
-	 * Regions any boss treats as its area or its waiting area, for diagnostic logging.
-	 */
-	public Set<Integer> allRegions()
-	{
-		Set<Integer> regions = new HashSet<>();
-		for (BossDefinition boss : bosses)
-		{
-			regions.addAll(boss.getRegions());
-		}
-		return regions;
-	}
 }

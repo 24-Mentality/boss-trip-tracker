@@ -25,11 +25,6 @@ public class GreenLogView
 	 */
 	long uniquesValue;
 
-	public boolean isComplete()
-	{
-		return total > 0 && obtained >= total;
-	}
-
 	/**
 	 * @return null for a boss without followed uniques
 	 */

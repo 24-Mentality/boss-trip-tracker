@@ -85,14 +85,6 @@ class FreeSupplies
 		return charged;
 	}
 
-	/**
-	 * @return how much of this item (doses for potions) is still free
-	 */
-	long remaining(int itemId, boolean perDose)
-	{
-		return allowance.getOrDefault(new Key(itemId, perDose), 0L);
-	}
-
 	void clear()
 	{
 		allowance.clear();

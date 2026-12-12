@@ -465,14 +465,6 @@ public final class FortisColosseumBoss extends TableBoss
 		return true;
 	}
 
-	/**
-	 * The waves in a full run.
-	 */
-	public int getRunLength()
-	{
-		return WAVES;
-	}
-
 	@Override
 	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown, IntToLongFunction price,
 		List<Trip> pastTrips)

@@ -446,7 +446,6 @@ public class PanelFitTest
 				.build();
 			panel.update(idle);
 			panel.onActivate();
-			assertTrue(panel.isHomeShown());
 			assertNotNull(find(panel, HomePanel.class));
 			assertNull(find(panel, TripSummaryCard.class));
 			assertTrue(((BossOption) selector.getSelectedItem()).isHome());
@@ -461,7 +460,6 @@ public class PanelFitTest
 
 			// Entering a boss's area with the panel opened for you: its Trip tab
 			panel.showTripTab();
-			assertTrue(!panel.isHomeShown());
 			assertNull(find(panel, HomePanel.class));
 			assertNotNull(find(panel, TripSummaryCard.class));
 			assertTrue(tabs.isVisible());
@@ -474,7 +472,6 @@ public class PanelFitTest
 
 			// Choosing Home in the dropdown, then the boss again
 			selector.setSelectedIndex(0);
-			assertTrue(panel.isHomeShown());
 			assertNotNull(find(panel, HomePanel.class));
 			chosen.clear();
 			for (int i = 0; i < selector.getItemCount(); i++)
@@ -484,7 +481,6 @@ public class PanelFitTest
 					selector.setSelectedIndex(i);
 				}
 			}
-			assertTrue(!panel.isHomeShown());
 			assertEquals(Collections.singletonList(BOSS.getId()), chosen);
 			// Back on the tab it was left on
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && l.getText() != null && l.getText().startsWith("All-time: KC 12,345")));
@@ -492,13 +488,11 @@ public class PanelFitTest
 			// Closed and opened again from the sidebar: Home, whatever was shown before
 			panel.onDeactivate();
 			panel.onActivate();
-			assertTrue(panel.isHomeShown());
 
 			// Unless a trip is in progress: then that boss's Trip tab
 			panel.onDeactivate();
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			panel.onActivate();
-			assertTrue(!panel.isHomeShown());
 			assertNotNull(find(panel, TripSummaryCard.class));
 			panel.shutDown();
 		});

@@ -27,14 +27,12 @@ public class GreenLogViewTest
 		assertFalse(tracked.isAllTime());
 		assertEquals(1_250_000, tracked.getSpent());
 		assertEquals(40_000_000, tracked.getUniquesValue());
-		assertFalse(tracked.isComplete());
 
 		// The Collection Log page has the other two
 		DrynessView.AllTime allTime = DrynessView.AllTime.builder().uniques(Arrays.asList(drop(1, 0), drop(2, 2), drop(3, 1))).build();
 		GreenLogView merged = GreenLogView.of(view.dryness(DrynessView.builder().uniques(TRACKED).allTime(allTime).build()).build());
 		assertEquals(3, merged.getObtained());
 		assertTrue(merged.isAllTime());
-		assertTrue(merged.isComplete());
 
 		// A slot the log has filled counts though no record gives this boss the drop (the Virtus pieces are on four pages)
 		GreenLogView shared = GreenLogView.of(view.dryness(DrynessView.builder().uniques(TRACKED).build())

@@ -416,19 +416,6 @@ final class WrappedRenderer
 	}
 
 	/**
-	 * The highlights a card lists: in {@link WrappedSection}'s order, the first {@link Wrapped#MAX_HIGHLIGHTS}.
-	 */
-	List<String> highlightCaptions(Graphics2D g, Wrapped card)
-	{
-		List<String> captions = new ArrayList<>();
-		for (Highlight line : highlights(g, card))
-		{
-			captions.add(line.caption);
-		}
-		return captions;
-	}
-
-	/**
 	 * @return the highlights this card has something to show for (whether or not it lists them all), and those it lists
 	 */
 	HighlightState highlightState(Wrapped card)

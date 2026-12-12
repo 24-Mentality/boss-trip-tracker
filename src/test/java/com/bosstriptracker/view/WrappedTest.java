@@ -329,7 +329,6 @@ public class WrappedTest
 		assertEquals(10 * HOUR, card.getActiveMs());
 		long maggot = 50_000_000L + 6 * 90_000_000L + 3 * 100L;
 		long kree = 400_000_000L + 1_000_000L;
-		assertTrue(card.hasRecords());
 		assertEquals(maggot + kree, card.getRecordLoot());
 		assertEquals(900 + 57, card.getRecordKills());
 		assertEquals(tracked + maggot + kree, card.allLoot());

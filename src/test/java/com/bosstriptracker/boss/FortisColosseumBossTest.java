@@ -33,7 +33,6 @@ public class FortisColosseumBossTest
 		assertEquals("wave", boss.getUnitNoun());
 		assertFalse(boss.isBeta());
 		assertTrue(boss.isRunAtStake());
-		assertEquals(12, ((FortisColosseumBoss) boss).getRunLength());
 		assertTrue(boss.getShownVariants().isEmpty());
 		assertTrue(boss.isDeathRespawnInside());
 		assertTrue(boss.isGravestoneFeeEstimated());

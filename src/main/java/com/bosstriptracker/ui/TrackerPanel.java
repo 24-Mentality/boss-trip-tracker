@@ -330,11 +330,6 @@ public class TrackerPanel extends PluginPanel
 		showPage();
 	}
 
-	boolean isHomeShown()
-	{
-		return homeShown;
-	}
-
 	/**
 	 * Puts the page chosen (Home, or the boss's tab last open) under the dropdown.
 	 */

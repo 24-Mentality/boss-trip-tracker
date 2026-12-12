@@ -63,24 +63,6 @@ final class CardPaint
 	}
 
 	/**
-	 * Text at a whole multiple of its size, which keeps the pixel fonts sharp.
-	 */
-	static void textScaled(Graphics2D g, Font font, Color color, String text, int x, int baseline, int scale)
-	{
-		Graphics2D scaled = (Graphics2D) g.create();
-		try
-		{
-			scaled.translate(x, baseline);
-			scaled.scale(scale, scale);
-			text(scaled, font, color, text, 0, 0);
-		}
-		finally
-		{
-			scaled.dispose();
-		}
-	}
-
-	/**
 	 * The line every card ends with: the plugin's name, set apart from the note beside it.
 	 *
 	 * @return how wide it was drawn

@@ -347,11 +347,6 @@ public class Wrapped
 	int iconItemId;
 	long createdAt;
 
-	public boolean hasRecords()
-	{
-		return recordLoot > 0 || recordKills > 0;
-	}
-
 	/**
 	 * Tracked loot and the records' together.
 	 */
