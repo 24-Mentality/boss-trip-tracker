@@ -1,7 +1,6 @@
 package com.bosstriptracker.persistence;
 
 import com.bosstriptracker.model.*;
-import com.google.common.io.*;
 import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.*;
@@ -432,7 +431,7 @@ public class HistoryStore
 	{
 		try (InputStream in = file.openInputStream())
 		{
-			return new String(ByteStreams.toByteArray(in), StandardCharsets.UTF_8);
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
 	}
 
