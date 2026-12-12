@@ -70,11 +70,6 @@ public class TripView
 	 * The largest team seen on the trip, or 0 when unknown: what a split starts at.
 	 */
 	int teamSize;
-	/**
-	 * The trip's deaths looked back on, oldest first; empty while the trip is open and for deaths with no recap kept.
-	 */
-	@Builder.Default
-	List<DeathRecapView> recaps = Collections.emptyList();
 	Long averageKillMs;
 	Long fastestKillMs;
 	/**

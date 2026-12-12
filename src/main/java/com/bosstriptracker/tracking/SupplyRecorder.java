@@ -17,7 +17,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 import java.util.function.ObjIntConsumer;
 import lombok.AllArgsConstructor;
@@ -63,9 +62,7 @@ class SupplyRecorder
 	 */
 	private final ObjIntConsumer<Map<Integer, Long>> gravePayments;
 	private final SupplyAccounting accounting;
-	private IntConsumer onEaten = itemId ->
-	{
-	};
+;
 	private final Map<Integer, Long> pendingDrops = new HashMap<>();
 	/**
 	 * Dropped in the area before a run there opened; the run that starts within the minute takes them on.
@@ -102,31 +99,6 @@ class SupplyRecorder
 		this.convertedItems = convertedItems;
 		this.gravePayments = gravePayments;
 		this.accounting = new SupplyAccounting(prices);
-	}
-
-	/**
-	 * @param onEaten told the item of each food eaten or potion drunk on a trip (a potion by its full-dose item)
-	 */
-	void setOnEaten(IntConsumer onEaten)
-	{
-		this.onEaten = onEaten;
-	}
-
-	/**
-	 * @return the item of each food eaten or potion drunk among a tick's used supplies (a potion by its full-dose item),
-	 * once per line
-	 */
-	static List<Integer> eaten(List<ItemEntry> used, IntPredicate isFood)
-	{
-		List<Integer> eaten = new ArrayList<>();
-		for (ItemEntry entry : used)
-		{
-			if (!entry.isCharges() && (entry.isPerDose() || isFood.test(entry.getItemId())))
-			{
-				eaten.add(entry.getItemId());
-			}
-		}
-		return eaten;
 	}
 
 	/**
@@ -408,14 +380,6 @@ class SupplyRecorder
 			// Outside a trip a change counts only with an Eat, Drink or Cast click behind it (below)
 			used = accounting.consumption(change);
 		}
-		if (trackingTrip)
-		{
-			// Before anything free is taken out: food from a raid's supply chest was eaten all the same
-			for (int itemId : eaten(used, prices::isFood))
-			{
-				onEaten.accept(itemId);
-			}
-		}
 		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
 		{
 			// Supply chest purchases and items picked up inside cost nothing: only use beyond them is paid for
@@ -465,7 +429,6 @@ class SupplyRecorder
 		List<ItemEntry> used = Collections.singletonList(entry);
 		if (trackingTrip)
 		{
-			onEaten.accept(entry.getItemId());
 			if (s.tripBoss.isAcquiredInsideFree())
 			{
 				used = raids.freeSupplies().paidFor(used);

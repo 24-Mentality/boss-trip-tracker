@@ -796,7 +796,6 @@ public class PanelFitTest
 			.splitGiven(24_800_000_000L)
 			.teamDrops(Arrays.asList("Scythe of vitur (uncharged)", "Ghrazi rapier"))
 			.autoTags(Arrays.asList("Hard", "Team of 5"))
-			.recaps(Collections.singletonList(DeathRecapUiTest.worstCase()))
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
 			.fastestKillMs(599_900L)
@@ -1139,16 +1138,6 @@ public class PanelFitTest
 
 		@Override
 		public void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden)
-		{
-		}
-
-		@Override
-		public void shareRecap(com.bosstriptracker.view.DeathRecapView recap)
-		{
-		}
-
-		@Override
-		public void showReplay(com.bosstriptracker.view.DeathRecapView recap)
 		{
 		}
 

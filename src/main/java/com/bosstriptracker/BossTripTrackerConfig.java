@@ -78,62 +78,6 @@ public interface BossTripTrackerConfig extends Config
 	)
 	String screenshotSection = "screenshots";
 
-	/**
-	 * The death recap and its replay are paused (the user, 2026-12-08: "Pause the death recap for now until we've
-	 * thought about it more after the PR"): nothing is recorded, saved or shown, and its settings are hidden. Their keys
-	 * stay as they are, so turning it back on keeps what players had chosen. To bring it back: set this to true and put
-	 * the section's @ConfigSection back (name "Death recap", position 8, closed by default).
-	 */
-	boolean DEATH_RECAP_ON = false;
-
-	String deathRecapSection = "deathRecap";
-
-	@ConfigItem(
-		keyName = "deathRecap",
-		name = "Keep a death recap",
-		description = "When you die on a trip, keep your hitpoints, prayer, the hits you took and what you ate over the"
-			+ " 12 seconds before, to look at on the trip's card once the trip has ended. Nothing is shown while you"
-			+ " fight. The newest 20 are kept.",
-		section = deathRecapSection,
-		position = 0,
-		hidden = !DEATH_RECAP_ON
-	)
-	default boolean deathRecap()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "deathReplay",
-		name = "Save a replay GIF",
-		description = "Also keep a small picture of the game each tick and save the last 12 seconds as a GIF when you"
-			+ " die, next to the recap. Solo bosses only, never raids, and no picture is kept while another player is"
-			+ " in view. Needs 'Keep a death recap'. Overlays drawn by other plugins are part of the picture. Taking"
-			+ " it reads the whole game frame once a tick, which can cost a few frames per second with the GPU plugin"
-			+ " on.",
-		section = deathRecapSection,
-		position = 1,
-		hidden = !DEATH_RECAP_ON
-	)
-	default boolean deathReplay()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "deathReplayHideChat",
-		name = "Black out the chat in replays",
-		description = "Cover the chatbox, split private chat and the friends, chat-channel and clan lists in the"
-			+ " replay's pictures, so no one's name or message ends up in a file you might share",
-		section = deathRecapSection,
-		position = 2,
-		hidden = !DEATH_RECAP_ON
-	)
-	default boolean deathReplayHideChat()
-	{
-		return true;
-	}
-
 	@ConfigItem(
 		keyName = "logoutGraceMinutes",
 		name = "Logout grace period",

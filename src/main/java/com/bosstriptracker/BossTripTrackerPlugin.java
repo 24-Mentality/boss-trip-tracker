@@ -7,18 +7,15 @@ import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.BossRegistry;
 import com.bosstriptracker.diagnostic.DiagnosticRecorder;
 import com.bosstriptracker.model.AccountHistory;
-import com.bosstriptracker.persistence.DeathRecapStore;
 import com.bosstriptracker.persistence.HistoryStore;
 import com.bosstriptracker.persistence.IoHandover;
 import com.bosstriptracker.pricing.PriceService;
-import com.bosstriptracker.tracking.DeathReplay;
 import com.bosstriptracker.tracking.TripTracker;
 import com.bosstriptracker.ui.CardPreviews;
 import com.bosstriptracker.ui.PanelActions;
 import com.bosstriptracker.ui.SectionStates;
 import com.bosstriptracker.ui.ShareCardExporter;
 import com.bosstriptracker.ui.TrackerOverlay;
-import com.bosstriptracker.view.DeathRecapView;
 import com.bosstriptracker.view.PanelOnEntry;
 import com.bosstriptracker.view.PanelState;
 import com.bosstriptracker.view.AllTimePvm;
@@ -66,7 +63,6 @@ import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.DrawManager;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
-import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.Filepath;
 import net.runelite.client.util.ImageCapture;
 import net.runelite.client.util.ImageUtil;
@@ -138,8 +134,6 @@ public class BossTripTrackerPlugin extends Plugin
 	 */
 	private ScheduledExecutorService retiringExecutor;
 	private HistoryStore store;
-	private DeathRecapStore recapStore;
-	private ExecutorService replayExecutor;
 	private TripTracker tripTracker;
 	private TrackerPanel panel;
 	private NavigationButton navigationButton;
@@ -198,16 +192,8 @@ public class BossTripTrackerPlugin extends Plugin
 
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
 		shareCardExporter = new ShareCardExporter(client, itemManager, spriteManager, imageCapture, chatMessageManager, executor);
-		recapStore = new DeathRecapStore(gson, this::getPluginDirectory, executor);
-		// Death replays are scaled and encoded on a thread of their own, so a save never waits behind one
-		replayExecutor = Executors.newSingleThreadExecutor(r ->
-		{
-			Thread thread = new Thread(r, "boss-trip-tracker-replay");
-			thread.setDaemon(true);
-			return thread;
-		});
 		TripTracker tracker = new TripTracker(client, clientThread, config, new PriceService(itemManager), store,
-			recapStore, new DeathReplay(drawManager, replayExecutor), gson, executor, state ->
+			gson, executor, state ->
 			{
 				latestState = state;
 				SwingUtilities.invokeLater(() -> trackerPanel.update(state));
@@ -431,12 +417,6 @@ public class BossTripTrackerPlugin extends Plugin
 		retiringExecutor = historyExecutor;
 		executor = null;
 		store = null;
-		recapStore = null;
-		if (replayExecutor != null)
-		{
-			replayExecutor.shutdownNow();
-			replayExecutor = null;
-		}
 		shareCardExporter = null;
 
 		clientToolbar.removeNavigation(navigationButton);
@@ -1024,26 +1004,6 @@ public class BossTripTrackerPlugin extends Plugin
 			else
 			{
 				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY, shape.name());
-			}
-		}
-
-		@Override
-		public void shareRecap(DeathRecapView recap)
-		{
-			TrackerPanel trackerPanel = panel;
-			shareCardExporter.share(recap, message -> trackerPanel.showMessage("Death recap", message, false),
-				trackerPanel::showNotice);
-		}
-
-		@Override
-		public void showReplay(DeathRecapView recap)
-		{
-			String path = recap.getReplayPath();
-			if (path != null)
-			{
-				// The folder the file is in
-				int end = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-				LinkBrowser.open(end > 0 ? path.substring(0, end) : path);
 			}
 		}
 
