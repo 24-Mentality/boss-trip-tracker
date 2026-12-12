@@ -36,9 +36,6 @@ class LootRecorder
 	 */
 	interface Host
 	{
-		void alertForDrop(BossDefinition boss, int itemId, long quantity);
-
-		void alertPet(String message);
 
 		/**
 		 * Your own drop picked back up: no longer lost.
@@ -223,10 +220,6 @@ class LootRecorder
 		for (Map.Entry<Integer, Long> e : items.entrySet())
 		{
 			addLoot(kill, e.getKey(), e.getValue());
-			if (!replaced.containsKey(e.getKey()))
-			{
-				host.alertForDrop(s.tripBoss, e.getKey(), e.getValue());
-			}
 		}
 		lootReceived = true;
 		fallbackEndTick = -1;
@@ -257,7 +250,6 @@ class LootRecorder
 		{
 			kind = GroundKind.LOOT_OVERFLOW;
 			kill = lootKill;
-			host.alertForDrop(s.tripBoss, itemId, quantity);
 		}
 		else
 		{
@@ -417,7 +409,6 @@ class LootRecorder
 			for (Map.Entry<Integer, Long> e : fallbackGains.entrySet())
 			{
 				addLoot(lootKill, e.getKey(), e.getValue());
-				host.alertForDrop(s.tripBoss, e.getKey(), e.getValue());
 			}
 			lootSources.fallbackUsed(fallbackGains);
 			lootReceived = true;
@@ -457,7 +448,6 @@ class LootRecorder
 			{
 				lootKill.getLoot().add(new ItemEntry(petItem, 1, 0));
 			}
-			host.alertPet(s.tripBoss.getDisplayName() + (s.tripBoss.getLootTriggerNpcs().isEmpty() ? " pet!" : " pet from the corpse!"));
 			s.viewDirty = true;
 			keeper.requestSave();
 		}

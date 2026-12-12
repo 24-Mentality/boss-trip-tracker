@@ -120,7 +120,6 @@ class EggTracker
 			return;
 		}
 		pop.setPet(true);
-		host.alertPet(boss.getDisplayName() + " pet from a " + prices.name(pop.getEggItemId()) + "!");
 		host.historyChanged();
 	}
 

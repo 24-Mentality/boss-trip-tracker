@@ -195,7 +195,6 @@ class PolishTracker
 			pending.setPriceEach(prices.price(resultId));
 			pending.setPending(false);
 			pending.setPolishedFrom(tarnishedId);
-			host.alertForDrop(boss, resultId, count);
 		}
 		host.historyChanged();
 	}

@@ -45,10 +45,6 @@ class RaidSession
 		 */
 		void expectReclaimFee(DeathRecord death);
 
-		void alertForDrop(BossDefinition boss, int itemId, long quantity);
-
-		void alertPet(String message);
-
 		/**
 		 * A kill count Chat Commands saved, or null.
 		 */
@@ -425,7 +421,6 @@ class RaidSession
 		{
 			kill.getLoot().add(new ItemEntry(petDrop.getItemId(), 1, 0));
 		}
-		host.alertPet(boss.getDisplayName() + " pet!");
 	}
 
 	/**
@@ -518,7 +513,6 @@ class RaidSession
 		for (ItemStack stack : event.getItems())
 		{
 			ItemEntries.merge(kill.getLoot(), stack.getId(), stack.getQuantity(), prices.price(stack.getId()), false);
-			host.alertForDrop(boss, stack.getId(), stack.getQuantity());
 			petListed |= petDrop != null && petDrop.getItemId() == stack.getId();
 		}
 		if (petListed || petBefore)

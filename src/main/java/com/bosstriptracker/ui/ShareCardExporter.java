@@ -91,31 +91,6 @@ public class ShareCardExporter
 	}
 
 	/**
-	 * After a unique or pet: saves the share card to the screenshots folder (not the clipboard). Call on the Swing
-	 * thread.
-	 */
-	public void saveAutomatically(PanelState state, boolean showName, boolean detailed)
-	{
-		ShareCard card = state == null ? null : ShareCard.from(state, showName, System.currentTimeMillis());
-		if (card != null)
-		{
-			withIcons(iconIds(card), Collections.emptySet(), icons -> save(renderer.render(card, icons.items::get, detailed),
-				card.getBossName() + " share card", card.getBossName(), card.getBossName() + " share card",
-				"saved to your screenshots folder"));
-		}
-	}
-
-	/**
-	 * After a unique or pet: saves an image of the whole RuneLite window, the sidebar included. Call on the Swing
-	 * thread.
-	 */
-	public void saveWindow(DrawManager drawManager, String bossName)
-	{
-		WindowScreenshot.capture(drawManager, client.getCanvas(), image ->
-			save(image, bossName + " drop", bossName, "Screenshot", "of the RuneLite window saved to your screenshots folder"));
-	}
-
-	/**
 	 * @param name a boss's name, or {@link #WRAPPED_FOLDER}
 	 * @return its folder inside the player's screenshots folder: "Boss Trip Tracker/Maggot King"
 	 */

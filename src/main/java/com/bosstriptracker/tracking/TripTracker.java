@@ -71,11 +71,6 @@ public class TripTracker
 	private final Gson gson;
 	private final ScheduledExecutorService executor;
 	private final Consumer<PanelState> stateListener;
-	private final Consumer<String> alerter;
-	/**
-	 * A unique or pet came in, for the automatic screenshots.
-	 */
-	private final Consumer<BossDefinition> onNotableDrop;
 	private final java.util.function.Consumer<BossDefinition> onLairEntered;
 	private final AllTimeRecords allTimeRecords;
 	private final PvmRecords pvmRecords;
@@ -186,10 +181,9 @@ public class TripTracker
 	public TripTracker(Client client, ClientThread clientThread, BossTripTrackerConfig config,
 		PriceService prices, HistoryStore store, Gson gson,
 		ScheduledExecutorService executor,
-		Consumer<PanelState> stateListener, Consumer<String> alerter, Consumer<BossDefinition> onNotableDrop,
+		Consumer<PanelState> stateListener,
 		java.util.function.Consumer<BossDefinition> onLairEntered, ConfigManager configManager, BossRegistry registry)
 	{
-		this.onNotableDrop = onNotableDrop;
 		this.client = client;
 		this.clientThread = clientThread;
 		this.config = config;
@@ -199,7 +193,6 @@ public class TripTracker
 		this.gson = gson;
 		this.executor = executor;
 		this.stateListener = stateListener;
-		this.alerter = alerter;
 		this.onLairEntered = onLairEntered;
 		this.allTimeRecords = new AllTimeRecords(configManager, gson);
 		this.pvmRecords = new PvmRecords(configManager, gson);
@@ -209,17 +202,6 @@ public class TripTracker
 		this.eggTracker = new EggTracker(registry, prices, recentClicks, host);
 		this.loot = new LootRecorder(s, keeper, client, prices, eggTracker, new LootRecorder.Host()
 		{
-			@Override
-			public void alertForDrop(BossDefinition boss, int itemId, long quantity)
-			{
-				TripTracker.this.alertForDrop(boss, itemId, quantity);
-			}
-
-			@Override
-			public void alertPet(String message)
-			{
-				TripTracker.this.alertPet(message);
-			}
 
 			@Override
 			public void ownDropPickedUp(int itemId, long quantity)
@@ -265,18 +247,6 @@ public class TripTracker
 			public void expectReclaimFee(DeathRecord death)
 			{
 				TripTracker.this.expectReclaimFee(death);
-			}
-
-			@Override
-			public void alertForDrop(BossDefinition boss, int itemId, long quantity)
-			{
-				TripTracker.this.alertForDrop(boss, itemId, quantity);
-			}
-
-			@Override
-			public void alertPet(String message)
-			{
-				TripTracker.this.alertPet(message);
 			}
 
 			@Override
@@ -2190,41 +2160,6 @@ public class TripTracker
 		s.viewDirty = true;
 	}
 
-	// ---- Alerts ----
-
-	private void alertForDrop(BossDefinition boss, int itemId, long quantity)
-	{
-		if (boss.isUnique(itemId))
-		{
-			onNotableDrop.accept(boss);
-			if (config.alertUniques())
-			{
-				alerter.accept(boss.getDisplayName() + " unique: " + prices.name(itemId) + "!");
-			}
-			return;
-		}
-		if (boss.getHighlightedItems().contains(itemId) || boss.isPendingDrop(itemId))
-		{
-			return;
-		}
-
-		long value = quantity * prices.price(itemId);
-		if (config.alertValue() > 0 && value >= config.alertValue())
-		{
-			alerter.accept(boss.getDisplayName() + " drop: " + (quantity > 1 ? QuantityFormatter.formatNumber(quantity) + " x " : "")
-				+ prices.name(itemId) + " (" + QuantityFormatter.quantityToStackSize(value) + " gp)");
-		}
-	}
-
-	private void alertPet(String message)
-	{
-		onNotableDrop.accept(s.tripBoss != null ? s.tripBoss : s.selectedBoss);
-		if (config.alertPet())
-		{
-			alerter.accept(message);
-		}
-	}
-
 	// ---- Inventory changes ----
 
 	/**
@@ -3017,18 +2952,6 @@ public class TripTracker
 		public Trip editable(Trip trip)
 		{
 			return keeper.editable(trip);
-		}
-
-		@Override
-		public void alertPet(String message)
-		{
-			TripTracker.this.alertPet(message);
-		}
-
-		@Override
-		public void alertForDrop(BossDefinition boss, int itemId, long quantity)
-		{
-			TripTracker.this.alertForDrop(boss, itemId, quantity);
 		}
 	}
 

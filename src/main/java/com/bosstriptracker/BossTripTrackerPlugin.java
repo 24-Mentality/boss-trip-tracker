@@ -67,8 +67,6 @@ public class BossTripTrackerPlugin extends Plugin
 	@Inject
 	private Gson gson;
 
-	@Inject
-	private Notifier notifier;
 
 	@Inject
 	private BossTripTrackerConfig config;
@@ -79,8 +77,6 @@ public class BossTripTrackerPlugin extends Plugin
 	@Inject
 	private ImageCapture imageCapture;
 
-	@Inject
-	private DrawManager drawManager;
 
 	@Inject
 	private ChatMessageManager chatMessageManager;
@@ -98,7 +94,6 @@ public class BossTripTrackerPlugin extends Plugin
 	private NavigationButton navigationButton;
 	private ShareCardExporter shareCardExporter;
 	private TrackerOverlay overlay;
-	private ScheduledFuture<?> screenshotFuture;
 	/**
 	 * The latest panel state, for the overlays. Written and read on the client thread.
 	 */
@@ -135,8 +130,7 @@ public class BossTripTrackerPlugin extends Plugin
 				latestState = state;
 				SwingUtilities.invokeLater(() -> trackerPanel.update(state));
 			},
-			message -> notifier.notify(config.alertNotification(), message),
-			this::notableDrop, this::lairEntered, configManager, registry);
+			this::lairEntered, configManager, registry);
 		tripTracker = tracker;
 		eventBus.register(tracker);
 		clientThread.invokeLater(tracker::start);
@@ -279,55 +273,9 @@ public class BossTripTrackerPlugin extends Plugin
 		configManager.setConfiguration(group, "overlayRow3", rows.getRow3());
 	}
 
-	/**
-	 * A unique or pet: save the share card and/or a window screenshot a few seconds later, once the panel and
-	 * RuneLite's Loot Tracker have caught up. Client thread.
-	 */
-	private void notableDrop(BossDefinition boss)
-	{
-		if (!config.screenshotShareCard() && !config.screenshotWindow())
-		{
-			return;
-		}
-		if (screenshotFuture != null && !screenshotFuture.isDone())
-		{
-			// Already waiting: one set of images covers drops that come together
-			return;
-		}
-		String bossName = boss.getDisplayName();
-		try
-		{
-			screenshotFuture = executor.schedule(() -> SwingUtilities.invokeLater(() ->
-			{
-				ShareCardExporter exporter = shareCardExporter;
-				if (exporter == null)
-				{
-					return;
-				}
-				if (config.screenshotShareCard())
-				{
-					exporter.saveAutomatically(latestState, config.shareShowName(), config.shareDetailed());
-				}
-				if (config.screenshotWindow())
-				{
-					exporter.saveWindow(drawManager, bossName);
-				}
-			}), config.screenshotDelaySeconds(), TimeUnit.SECONDS);
-		}
-		catch (RejectedExecutionException e)
-		{
-			// Shutting down
-		}
-	}
-
 	@Override
 	protected void shutDown() throws Exception
 	{
-		if (screenshotFuture != null)
-		{
-			screenshotFuture.cancel(false);
-			screenshotFuture = null;
-		}
 		overlayManager.remove(overlay);
 		overlay = null;
 		latestState = null;

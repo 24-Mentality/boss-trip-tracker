@@ -30,12 +30,6 @@ public interface BossTripTrackerConfig extends Config
 	)
 	String chargesSection = "charges";
 
-	@ConfigSection(
-		name = "Loot alerts",
-		description = "Notifications for good drops",
-		position = 4
-	)
-	String alertsSection = "alerts";
 
 	@ConfigSection(
 		name = "Display",
@@ -65,12 +59,6 @@ public interface BossTripTrackerConfig extends Config
 	)
 	String nexSection = "nex";
 
-	@ConfigSection(
-		name = "Screenshots",
-		description = "Save images automatically a few seconds after a unique or pet",
-		position = 7
-	)
-	String screenshotSection = "screenshots";
 
 	@ConfigItem(
 		keyName = "logoutGraceMinutes",
@@ -204,55 +192,6 @@ public interface BossTripTrackerConfig extends Config
 	default BlowpipeDart blowpipeDarts()
 	{
 		return BlowpipeDart.DRAGON;
-	}
-
-	@ConfigItem(
-		keyName = "alertUniques",
-		name = "Unique drops",
-		description = "Notify when you get a unique drop",
-		section = alertsSection,
-		position = 0
-	)
-	default boolean alertUniques()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "alertPet",
-		name = "Pet",
-		description = "Notify when you get a boss pet (for the Maggot King, from a kill or an egg)",
-		section = alertsSection,
-		position = 1
-	)
-	default boolean alertPet()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "alertValue",
-		name = "Drops worth at least",
-		description = "Notify for any boss drop (including polished tarnished items) worth at least this"
-			+ " many gp. 0 turns it off.",
-		section = alertsSection,
-		position = 2
-	)
-	default int alertValue()
-	{
-		return 0;
-	}
-
-	@ConfigItem(
-		keyName = "alertNotification",
-		name = "Notification",
-		description = "How loot alerts are shown",
-		section = alertsSection,
-		position = 3
-	)
-	default Notification alertNotification()
-	{
-		return Notification.ON;
 	}
 
 	@ConfigItem(
@@ -395,46 +334,6 @@ public interface BossTripTrackerConfig extends Config
 	default boolean overlayOnlyOnTrip()
 	{
 		return true;
-	}
-
-	@ConfigItem(
-		keyName = "screenshotShareCard",
-		name = "Save share card",
-		description = "After a unique or pet, save the share card to your screenshots folder (Boss Trip Tracker, under the boss's name)",
-		section = screenshotSection,
-		position = 0
-	)
-	default boolean screenshotShareCard()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "screenshotWindow",
-		name = "Screenshot the window",
-		description = "After a unique or pet, save an image of the whole RuneLite window, with the side panel that's"
-			+ " open (e.g. this plugin's), to your screenshots folder (Boss Trip Tracker, under the boss's name)",
-		section = screenshotSection,
-		position = 1
-	)
-	default boolean screenshotWindow()
-	{
-		return false;
-	}
-
-	@Range(min = 2, max = 15)
-	@Units(Units.SECONDS)
-	@ConfigItem(
-		keyName = "screenshotDelaySeconds",
-		name = "Wait before saving",
-		description = "Seconds after the drop before the images are saved, so the Loot Tracker and this panel have"
-			+ " caught up with it",
-		section = screenshotSection,
-		position = 2
-	)
-	default int screenshotDelaySeconds()
-	{
-		return 5;
 	}
 
 	@ConfigItem(
