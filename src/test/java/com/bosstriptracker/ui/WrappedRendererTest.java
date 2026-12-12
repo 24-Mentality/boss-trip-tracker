@@ -3,7 +3,6 @@ package com.bosstriptracker.ui;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.Wrapped;
 import com.bosstriptracker.view.Words;
 import java.awt.Color;
@@ -36,20 +35,19 @@ public class WrappedRendererTest
 	private static final Words DELVES = new Words("delve", "burrow");
 
 	/**
-	 * A heavy year at the bosses with the longest names: 600 px wide, and nothing cut short.
+	 * A heavy year at the bosses with the longest names: two columns wide, and nothing cut short.
 	 */
 	@Test
-	public void aFullYearFitsAt600Px() throws Exception
+	public void aFullYearFits() throws Exception
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
-		BufferedImage image = tall(renderer, full(), WrappedRendererTest::placeholderIcon);
+		BufferedImage image = drawn(renderer, full(), WrappedRendererTest::placeholderIcon);
 		// For looking at the layout
 		File out = new File("build/wrapped-preview.png");
 		out.getParentFile().mkdirs();
 		ImageIO.write(image, "PNG", out);
-		assertEquals(600, image.getWidth());
+		assertEquals(WIDE, image.getWidth());
 		assertEquals(0, renderer.getTruncations());
-		assertTrue(image.getHeight() > 600);
 	}
 
 	/**
@@ -69,9 +67,9 @@ public class WrappedRendererTest
 			.pets(Collections.emptyList())
 			.createdAt(NOW)
 			.build();
-		BufferedImage image = tall(renderer, thin, id -> null);
+		BufferedImage image = drawn(renderer, thin, id -> null);
 		assertEquals(0, renderer.getTruncations());
-		assertTrue(image.getHeight() < tall(renderer, full(), id -> null).getHeight() / 2);
+		assertTrue(image.getHeight() < drawn(renderer, full(), id -> null).getHeight() / 2);
 	}
 
 	/**
@@ -84,13 +82,13 @@ public class WrappedRendererTest
 		Wrapped rare = full();
 		Wrapped ordinary = rare.toBuilder().driest(new Wrapped.Streak("Vorkath", 84, KILLS, 1 / 1.5)).build();
 		Wrapped none = rare.toBuilder().driest(null).build();
-		int withStreak = tall(renderer, rare, id -> null).getHeight();
-		assertEquals(tall(renderer, none, id -> null).getHeight(), tall(renderer, ordinary, id -> null).getHeight());
-		assertTrue(withStreak > tall(renderer, ordinary, id -> null).getHeight());
+		int withStreak = drawn(renderer, rare, id -> null).getHeight();
+		assertEquals(drawn(renderer, none, id -> null).getHeight(), drawn(renderer, ordinary, id -> null).getHeight());
+		assertTrue(withStreak > drawn(renderer, ordinary, id -> null).getHeight());
 
 		Wrapped bare = rare.without(java.util.EnumSet.allOf(com.bosstriptracker.view.WrappedSection.class));
 		assertTrue(bare.getLootByBoss().isEmpty());
-		assertTrue(tall(renderer, bare, id -> null).getHeight() < withStreak / 3);
+		assertTrue(drawn(renderer, bare, id -> null).getHeight() < withStreak / 3);
 		assertEquals(0, renderer.getTruncations());
 	}
 
@@ -104,11 +102,11 @@ public class WrappedRendererTest
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped with = full();
 		Wrapped without = with.toBuilder().recordLoot(0).recordKills(0).build();
-		assertEquals(tall(renderer, with, WrappedRendererTest::placeholderIcon).getHeight(),
-			tall(renderer, without, WrappedRendererTest::placeholderIcon).getHeight());
+		assertEquals(drawn(renderer, with, WrappedRendererTest::placeholderIcon).getHeight(),
+			drawn(renderer, without, WrappedRendererTest::placeholderIcon).getHeight());
 		assertEquals(0, renderer.getTruncations());
-		assertEquals(renderer.render(with, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight(),
-			renderer.render(without, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight());
+		assertEquals(renderer.render(with, WrappedRendererTest::placeholderIcon, id -> null).getHeight(),
+			renderer.render(without, WrappedRendererTest::placeholderIcon, id -> null).getHeight());
 		assertEquals(0, renderer.getTruncations());
 		// When tracking began and what the tracked loot is valued at are said under it, not in the header
 		assertEquals("Tracked since 27 Sep 2026. Tracked loot at the GE price when it dropped.", renderer.basis(with));
@@ -137,25 +135,23 @@ public class WrappedRendererTest
 
 	/**
 	 * Laid out wide, the same card has its sections side by side in two columns: nothing is cut short, it is shorter
-	 * than the tall card, and it is the same width whatever is on it.
+	 * and it is the same width whatever is on it.
 	 */
 	@Test
 	public void aWideCardIsTwoColumnsWhateverIsOnIt() throws Exception
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
-		BufferedImage tall = tall(renderer, full(), WrappedRendererTest::placeholderIcon);
-		BufferedImage wide = renderer.render(full(), CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null);
+		BufferedImage wide = renderer.render(full(), WrappedRendererTest::placeholderIcon, id -> null);
 		ImageIO.write(wide, "PNG", new File("build/wrapped-wide-preview.png"));
 		assertEquals(0, renderer.getTruncations());
 		assertEquals(WIDE, wide.getWidth());
-		assertTrue(wide.getHeight() < tall.getHeight());
 		// A card with every highlight there is, and one with little on it, are as wide: only the length differs
-		BufferedImage heavy = renderer.render(full().toBuilder().facts(everyFact()).build(), CardShape.WIDE,
+		BufferedImage heavy = renderer.render(full().toBuilder().facts(everyFact()).build(),
 			WrappedRendererTest::placeholderIcon, id -> null);
 		assertEquals(WIDE, heavy.getWidth());
 		Wrapped bare = full().without(EnumSet.allOf(WrappedSection.class)).toBuilder().recordLoot(0).recordKills(0).build();
-		assertEquals(WIDE, renderer.render(bare, CardShape.WIDE, id -> null, id -> null).getWidth());
-		assertEquals(WIDE, renderer.render(full().toBuilder().year(true).title("2026 Wrapped").build().withDropTiles(true), CardShape.WIDE,
+		assertEquals(WIDE, renderer.render(bare, id -> null, id -> null).getWidth());
+		assertEquals(WIDE, renderer.render(full().toBuilder().year(true).title("2026 Wrapped").build().withDropTiles(true),
 			WrappedRendererTest::placeholderIcon, id -> null).getWidth());
 	}
 
@@ -179,18 +175,16 @@ public class WrappedRendererTest
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Set<Integer> items = new TreeSet<>();
 		Set<Integer> sprites = new TreeSet<>();
-		for (CardShape shape : CardShape.values())
+		renderer.render(card, id ->
 		{
-			renderer.render(card, shape, id ->
-			{
-				items.add(id);
-				return placeholderIcon(id);
-			}, id ->
-			{
-				sprites.add(id);
-				return placeholderIcon(id);
-			});
-		}
+			items.add(id);
+			return placeholderIcon(id);
+		}, id ->
+		{
+			sprites.add(id);
+			return placeholderIcon(id);
+		});
+
 		assertEquals(new TreeSet<>(Arrays.asList(77, 78)), sprites);
 		assertEquals(sprites, new TreeSet<>(WrappedRenderer.spriteIcons(card)));
 		// The dearest drops of the two with a hiscore icon are loaded as the fallback, and not drawn
@@ -236,7 +230,7 @@ public class WrappedRendererTest
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped bare = full().toBuilder().bestBoss(null).bestTrip(null).biggestDrop(null).mostDeaths(null).driest(null).build();
-		int none = tall(renderer, bare, WrappedRendererTest::placeholderIcon).getHeight();
+		int none = drawn(renderer, bare, WrappedRendererTest::placeholderIcon).getHeight();
 		List<Wrapped.Fact> facts = new ArrayList<>(everyFact());
 		// A month card's most profitable day, in the place of a year card's month
 		facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail("day").day(LocalDate.of(2026, 9, 23))
@@ -244,7 +238,7 @@ public class WrappedRendererTest
 		assertEquals(9, facts.size());
 		for (Wrapped.Fact fact : facts)
 		{
-			BufferedImage image = tall(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
+			BufferedImage image = drawn(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
 				WrappedRendererTest::placeholderIcon);
 			assertEquals(fact.getSection().name(), 0, renderer.getTruncations());
 			assertEquals(fact.getSection().name(), none + 2 * (22 + 36 + 6), image.getHeight());
@@ -260,18 +254,16 @@ public class WrappedRendererTest
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped card = full();
-		for (CardShape shape : CardShape.values())
-		{
-			BufferedImage list = renderer.render(card, shape, WrappedRendererTest::placeholderIcon, id -> null);
-			assertEquals(shape + " list", 0, renderer.getTruncations());
-			BufferedImage tiles = renderer.render(card.withDropTiles(true), shape, WrappedRendererTest::placeholderIcon, id -> null);
-			ImageIO.write(tiles, "PNG", new File("build/wrapped-tiles-" + shape.name().toLowerCase(java.util.Locale.ROOT) + "-preview.png"));
-			assertEquals(shape + " tiles", 0, renderer.getTruncations());
-			assertEquals(list.getWidth(), tiles.getWidth());
-			BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)), shape,
-				WrappedRendererTest::placeholderIcon, id -> null);
-			assertTrue(noStrip.getHeight() < list.getHeight());
-		}
+		BufferedImage list = renderer.render(card, WrappedRendererTest::placeholderIcon, id -> null);
+		assertEquals("list", 0, renderer.getTruncations());
+		BufferedImage tiles = renderer.render(card.withDropTiles(true), WrappedRendererTest::placeholderIcon, id -> null);
+		ImageIO.write(tiles, "PNG", new File("build/wrapped-tiles-preview.png"));
+		assertEquals("tiles", 0, renderer.getTruncations());
+		assertEquals(list.getWidth(), tiles.getWidth());
+		BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)),
+			WrappedRendererTest::placeholderIcon, id -> null);
+		assertTrue(noStrip.getHeight() < list.getHeight());
+
 		assertEquals("Drop of the month", WrappedRenderer.dropCaption(card));
 		assertEquals("Drop of the year", WrappedRenderer.dropCaption(card.toBuilder().year(true).build()));
 		assertEquals("Most valuable drops", WrappedRenderer.DROPS_TITLE);
@@ -292,17 +284,14 @@ public class WrappedRendererTest
 		Wrapped month = full().toBuilder().title("December 2026 Wrapped").trips(16).activeMs(148 * 60_000L).loot(136_000_000L)
 			.costs(3_500_000L).net(132_500_000L).deaths(3)
 			.recordLoot(0).recordKills(0).build();
-		int wideMonth = renderer.render(month, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight();
+		int wideMonth = renderer.render(month, WrappedRendererTest::placeholderIcon, id -> null).getHeight();
 		assertEquals(0, renderer.getTruncations());
-		int tallMonth = tall(renderer, month, WrappedRendererTest::placeholderIcon).getHeight();
-		assertEquals(0, renderer.getTruncations());
-		// A year's header is the month's, wide or tall
+		// A year's header is the month's
 		Wrapped year = month.toBuilder().title("2026 Wrapped").year(true).build();
-		assertEquals(wideMonth, renderer.render(year, CardShape.WIDE, WrappedRendererTest::placeholderIcon, id -> null).getHeight());
-		assertEquals(tallMonth, tall(renderer, year, WrappedRendererTest::placeholderIcon).getHeight());
+		assertEquals(wideMonth, renderer.render(year, WrappedRendererTest::placeholderIcon, id -> null).getHeight());
 		// Nothing hangs under a figure: a card without a death is no shorter
 		Wrapped deathless = month.toBuilder().deaths(0).build();
-		assertEquals(tallMonth, tall(renderer, deathless, WrappedRendererTest::placeholderIcon).getHeight());
+		assertEquals(wideMonth, drawn(renderer, deathless, WrappedRendererTest::placeholderIcon).getHeight());
 	}
 
 	@Test
@@ -386,9 +375,9 @@ public class WrappedRendererTest
 			.build();
 	}
 
-	private static BufferedImage tall(WrappedRenderer renderer, Wrapped card, IntFunction<Image> icons)
+	private static BufferedImage drawn(WrappedRenderer renderer, Wrapped card, IntFunction<Image> icons)
 	{
-		return renderer.render(card, CardShape.TALL, icons, id -> null);
+		return renderer.render(card, icons, id -> null);
 	}
 
 	private static Image placeholderIcon(int itemId)

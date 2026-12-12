@@ -8,14 +8,12 @@ import javax.swing.*;
 import net.runelite.client.ui.*;
 
 /**
- * Customize: what goes on the Wrapped and all-time cards, and their shape. Nothing is saved until Save.
+ * Customize: what goes on the Wrapped and all-time cards. Nothing is saved until Save.
  */
 class CardCustomizer extends JDialog
 {
 	private final transient PanelActions actions;
 	private final Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
-	private final JRadioButton wide = new JRadioButton("Wide: two columns, the size a chat's preview shows best");
-	private final JRadioButton tall = new JRadioButton("Tall: one column, for a phone");
 	private final JCheckBox tiles = new JCheckBox("Most valuable drops as tiles");
 
 	CardCustomizer(Component parent, PanelActions actions)
@@ -42,15 +40,6 @@ class CardCustomizer extends JDialog
 		JPanel list = new JPanel();
 		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
 		list.add(heading("Every card", 0));
-		boolean isTall = actions.wrappedShape() == CardShape.TALL;
-		wide.setSelected(!isTall);
-		tall.setSelected(isTall);
-		ButtonGroup shapes = new ButtonGroup();
-		for (JRadioButton shape : new JRadioButton[]{wide, tall})
-		{
-			shapes.add(shape);
-			add(list, shape);
-		}
 		tiles.setSelected(actions.dropsAsTiles());
 		add(list, tiles);
 
@@ -113,7 +102,6 @@ class CardCustomizer extends JDialog
 		defaults.addActionListener(e ->
 		{
 			boxes.values().forEach(box -> box.setSelected(true));
-			wide.setSelected(true);
 			tiles.setSelected(false);
 		});
 		JButton cancel = new JButton("Cancel");
@@ -122,7 +110,6 @@ class CardCustomizer extends JDialog
 		save.addActionListener(e ->
 		{
 			actions.setWrappedHidden(hidden());
-			actions.setWrappedShape(tall.isSelected() ? CardShape.TALL : CardShape.WIDE);
 			actions.setDropsAsTiles(tiles.isSelected());
 			dispose();
 		});

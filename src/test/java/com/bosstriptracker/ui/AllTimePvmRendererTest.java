@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bosstriptracker.view.AllTimePvm;
-import com.bosstriptracker.view.CardShape;
 import com.bosstriptracker.view.WrappedSection;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -28,18 +27,18 @@ public class AllTimePvmRendererTest
 	private static final long NOW = 1_797_800_000_000L;
 
 	/**
-	 * A long career at the bosses and drops with the longest names: 600 px wide, and nothing cut short.
+	 * A long career at the bosses and drops with the longest names: two columns wide, and nothing cut short.
 	 */
 	@Test
-	public void aFullCardFitsAt600Px() throws Exception
+	public void aFullCardFits() throws Exception
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		BufferedImage image = tall(renderer, full(), AllTimePvmRendererTest::placeholderIcon);
+		BufferedImage image = drawn(renderer, full(), AllTimePvmRendererTest::placeholderIcon);
 		// For looking at the layout
 		File out = new File("build/all-time-preview.png");
 		out.getParentFile().mkdirs();
 		ImageIO.write(image, "PNG", out);
-		assertEquals(600, image.getWidth());
+		assertEquals(2 * (2 * 292 + 8), image.getWidth());
 		assertEquals(0, renderer.getTruncations());
 	}
 
@@ -58,20 +57,18 @@ public class AllTimePvmRendererTest
 	}
 
 	/**
-	 * Laid out wide, the same card is two columns, as wide as a wide Wrapped card, and shorter than the tall one.
+	 * Laid out wide, the same card is two columns, as wide as a wide Wrapped card.
 	 */
 	@Test
 	public void aWideCardIsTwoColumnsWhateverIsOnIt() throws Exception
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		BufferedImage tall = tall(renderer, full(), AllTimePvmRendererTest::placeholderIcon);
-		BufferedImage wide = renderer.render(full(), CardShape.WIDE, AllTimePvmRendererTest::placeholderIcon, id -> null);
+		BufferedImage wide = renderer.render(full(), AllTimePvmRendererTest::placeholderIcon, id -> null);
 		ImageIO.write(wide, "PNG", new File("build/all-time-wide-preview.png"));
 		assertEquals(0, renderer.getTruncations());
 		assertEquals(2 * (2 * 292 + 8), wide.getWidth());
-		assertTrue(wide.getHeight() < tall.getHeight());
-		assertEquals(wide.getWidth(), renderer.render(full().withDropTiles(true), CardShape.WIDE, id -> null, id -> null).getWidth());
-		assertEquals(wide.getWidth(), renderer.render(full().without(EnumSet.allOf(WrappedSection.class)), CardShape.WIDE, id -> null,
+		assertEquals(wide.getWidth(), renderer.render(full().withDropTiles(true), id -> null, id -> null).getWidth());
+		assertEquals(wide.getWidth(), renderer.render(full().without(EnumSet.allOf(WrappedSection.class)), id -> null,
 			id -> null).getWidth());
 	}
 
@@ -90,18 +87,16 @@ public class AllTimePvmRendererTest
 		Set<Integer> items = new TreeSet<>();
 		Set<Integer> sprites = new TreeSet<>();
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		for (CardShape shape : CardShape.values())
+		renderer.render(card, id ->
 		{
-			renderer.render(card, shape, id ->
-			{
-				items.add(id);
-				return placeholderIcon(id);
-			}, id ->
-			{
-				sprites.add(id);
-				return placeholderIcon(id);
-			});
-		}
+			items.add(id);
+			return placeholderIcon(id);
+		}, id ->
+		{
+			sprites.add(id);
+			return placeholderIcon(id);
+		});
+
 		// Kree'arra's own icon from the hiscores, in the header and in its row; its dearest drop is only the fallback
 		assertEquals(new TreeSet<>(Arrays.asList(77)), sprites);
 		assertEquals(sprites, new TreeSet<>(AllTimePvmRenderer.spriteIcons(card)));
@@ -113,7 +108,7 @@ public class AllTimePvmRendererTest
 		}
 		// With the hiscore icon not loaded, the dearest drop stands in
 		Set<Integer> fallback = new TreeSet<>();
-		renderer.render(card, CardShape.TALL, id ->
+		renderer.render(card, id ->
 		{
 			fallback.add(id);
 			return placeholderIcon(id);
@@ -125,10 +120,10 @@ public class AllTimePvmRendererTest
 	public void sectionsLeftOffMakeAShorterCard()
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		int whole = tall(renderer, full(), id -> null).getHeight();
-		int bare = tall(renderer, full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
+		int whole = drawn(renderer, full(), id -> null).getHeight();
+		int bare = drawn(renderer, full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
 			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_PETS)), id -> null).getHeight();
-		assertTrue(bare < whole / 3);
+		assertTrue(bare + " of " + whole, bare < whole / 2);
 		assertEquals(0, renderer.getTruncations());
 	}
 
@@ -148,7 +143,7 @@ public class AllTimePvmRendererTest
 			.pets(Collections.emptyList())
 			.createdAt(NOW)
 			.build();
-		assertTrue(tall(renderer, card, id -> null).getHeight() > 200);
+		assertTrue(drawn(renderer, card, id -> null).getHeight() > 200);
 		assertEquals(0, renderer.getTruncations());
 		assertNull(AllTimePvmRenderer.headerBoss(card));
 	}
@@ -174,7 +169,7 @@ public class AllTimePvmRendererTest
 		assertEquals("x7", AllTimePvmRenderer.value(most));
 
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		int without = tall(renderer, full(), id -> null).getHeight();
+		int without = drawn(renderer, full(), id -> null).getHeight();
 		// The longest names and figures the rows could carry
 		AllTimePvm with = full().toBuilder().highlights(Arrays.asList(
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Thermonuclear Smoke Devil", null, 1_234, 1_234.5, 0.004),
@@ -183,31 +178,29 @@ public class AllTimePvmRendererTest
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil",
 				12_345, 0, 0)))
 			.build();
-		int height = tall(renderer, with, id -> null).getHeight();
+		int height = drawn(renderer, with, id -> null).getHeight();
 		assertEquals(0, renderer.getTruncations());
-		// A title, four rows and the gap under the block
-		assertEquals(without + 2 * (22 + 4 * 36 + 6), height);
+		// The highlights' column grows by a title, four rows and the gap under the block, or less when the other is longer
+		assertTrue(height > without && height <= without + 2 * (22 + 4 * 36 + 6));
 	}
 
 	/**
-	 * The most valuable drops as tiles, and the drop of all-time on its strip, fit on both shapes.
+	 * The most valuable drops as tiles, and the drop of all-time on its strip, fit.
 	 */
 	@Test
 	public void dropsAsTilesAndTheDropOfAllTime() throws Exception
 	{
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
 		AllTimePvm card = full();
-		for (CardShape shape : CardShape.values())
-		{
-			BufferedImage list = renderer.render(card, shape, id -> null, id -> null);
-			assertEquals(shape + " list", 0, renderer.getTruncations());
-			BufferedImage tiles = renderer.render(card.withDropTiles(true), shape, id -> null, id -> null);
-			ImageIO.write(tiles, "PNG", new File("build/all-time-tiles-" + shape.name().toLowerCase(java.util.Locale.ROOT) + "-preview.png"));
-			assertEquals(shape + " tiles", 0, renderer.getTruncations());
-			BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)), shape, id -> null,
-				id -> null);
-			assertTrue(noStrip.getHeight() < list.getHeight());
-		}
+		BufferedImage list = renderer.render(card, id -> null, id -> null);
+		assertEquals("list", 0, renderer.getTruncations());
+		BufferedImage tiles = renderer.render(card.withDropTiles(true), id -> null, id -> null);
+		ImageIO.write(tiles, "PNG", new File("build/all-time-tiles-preview.png"));
+		assertEquals("tiles", 0, renderer.getTruncations());
+		BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)), id -> null,
+			id -> null);
+		assertTrue(noStrip.getHeight() < list.getHeight());
+
 		assertEquals("Drop of all-time", AllTimePvmRenderer.TOP_DROP_CAPTION);
 		assertEquals("Theatre of Blood: Hard Mode · x12 received", AllTimePvmRenderer.topDropDetail(card.getTopDrop()));
 		assertEquals("Nex", AllTimePvmRenderer.topDropDetail(new AllTimePvm.DropLine(1, "Ancient hilt", 1, 400_000_000L, "Nex")));
@@ -223,13 +216,9 @@ public class AllTimePvmRendererTest
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
 		AllTimePvm bare = full().without(EnumSet.of(WrappedSection.ALL_TIME_TOP_LOOT, WrappedSection.ALL_TIME_MOST_KILLED,
 			WrappedSection.ALL_TIME_BIGGEST_DROPS, WrappedSection.ALL_TIME_TOP_DROP, WrappedSection.ALL_TIME_PETS));
-		BufferedImage tall = tall(renderer, bare, id -> null);
+		BufferedImage wide = renderer.render(bare, id -> null, id -> null);
 		assertEquals(0, renderer.getTruncations());
-		BufferedImage wide = renderer.render(bare, CardShape.WIDE, id -> null, id -> null);
-		assertEquals(0, renderer.getTruncations());
-		// Side by side with the name where there is room, under it where there isn't: the wide card is the shorter
-		assertTrue(tall.getHeight() < 2 * 200);
-		assertTrue(wide.getHeight() <= tall.getHeight());
+		assertTrue(wide.getHeight() < 2 * 200);
 	}
 
 	@Test
@@ -303,9 +292,9 @@ public class AllTimePvmRendererTest
 			.build();
 	}
 
-	private static BufferedImage tall(AllTimePvmRenderer renderer, AllTimePvm card, IntFunction<Image> icons)
+	private static BufferedImage drawn(AllTimePvmRenderer renderer, AllTimePvm card, IntFunction<Image> icons)
 	{
-		return renderer.render(card, CardShape.TALL, icons, id -> null);
+		return renderer.render(card, icons, id -> null);
 	}
 
 	private static Image placeholderIcon(int itemId)

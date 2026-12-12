@@ -54,13 +54,6 @@ final class CardColumns
 		return heights[col];
 	}
 
-	static CardColumns tall(int[] heights, int gap)
-	{
-		int[] column = new int[heights.length];
-		int[] sums = sums(heights, column, 1, gap);
-		return new CardColumns(1, column, sums, sums[0]);
-	}
-
 	/**
 	 * Two columns: the split whose taller column is shortest and, among equals, the one that keeps the blocks most in
 	 * reading order. A card with one block or none has it in the first column.

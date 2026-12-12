@@ -105,13 +105,6 @@ public interface PanelActions
 	void setWrappedHidden(java.util.Set<com.bosstriptracker.view.WrappedSection> hidden);
 
 	/**
-	 * @return how the Wrapped and all-time cards are laid out
-	 */
-	com.bosstriptracker.view.CardShape wrappedShape();
-
-	void setWrappedShape(com.bosstriptracker.view.CardShape shape);
-
-	/**
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.
 	 */
 	void showTrip(String tripId);

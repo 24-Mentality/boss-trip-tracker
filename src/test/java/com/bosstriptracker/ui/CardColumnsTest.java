@@ -7,16 +7,6 @@ public class CardColumnsTest
 {
 	private static final int GAP = 6;
 
-	@Test
-	public void aTallCardIsOneColumn()
-	{
-		CardColumns layout = CardColumns.tall(new int[]{100, 174, 174, 310, 76}, GAP);
-		assertEquals(1, layout.getColumns());
-		assertEquals(100 + 174 + 174 + 310 + 76 + 4 * GAP, layout.getHeight());
-		assertEquals(layout.getHeight(), layout.heightOf(0));
-		assertEquals(0, layout.columnOf(4));
-	}
-
 	/**
 	 * A full year's sections go in two columns, split where the taller column is shortest.
 	 */

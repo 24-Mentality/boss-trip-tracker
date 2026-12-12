@@ -448,7 +448,7 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
-	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden, CardShape shape,
+	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden,
 		boolean tiles, TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (tracked == null)
@@ -456,7 +456,7 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel.showMessage("Wrapped", tooFewTrips(period), false);
 			return;
 		}
-		exporter.share(tracked.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage("Wrapped", message, false),
+		exporter.share(tracked.without(hidden).withDropTiles(tiles), message -> trackerPanel.showMessage("Wrapped", message, false),
 			trackerPanel::showNotice);
 	}
 
@@ -475,7 +475,7 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
 	 */
-	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, CardShape shape, boolean tiles,
+	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, boolean tiles,
 		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (!priced)
@@ -488,7 +488,7 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel.showMessage(AllTimePvm.TITLE, NO_RECORDS, false);
 			return;
 		}
-		exporter.share(read.without(hidden).withDropTiles(tiles), shape, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+		exporter.share(read.without(hidden).withDropTiles(tiles), message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
 			trackerPanel::showNotice);
 	}
 
@@ -496,10 +496,6 @@ public class BossTripTrackerPlugin extends Plugin
 	 * A hidden setting: the sections left off the Wrapped and all-time cards, by name.
 	 */
 	private static final String WRAPPED_HIDDEN_KEY = "wrappedHidden";
-	/**
-	 * A hidden setting: those cards' shape, by name; unset for a wide card.
-	 */
-	private static final String WRAPPED_SHAPE_KEY = "wrappedShape";
 	/**
 	 * A hidden setting: "true" when the most valuable drops are drawn as tiles on the Wrapped and all-time cards; unset
 	 * for the list. Permanent once released.
@@ -761,11 +757,10 @@ public class BossTripTrackerPlugin extends Plugin
 			boolean tiles = dropsAsTiles();
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
-			CardShape shape = wrappedShape();
 			clientThread.invokeLater(() ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
-				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, shape, tiles, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, tiles, trackerPanel, exporter));
 			});
 		}
 
@@ -782,13 +777,12 @@ public class BossTripTrackerPlugin extends Plugin
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
-			CardShape shape = wrappedShape();
 			boolean tiles = dropsAsTiles();
 			clientThread.invokeLater(() ->
 			{
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
-				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, shape, tiles, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, tiles, trackerPanel, exporter));
 			});
 		}
 
@@ -810,25 +804,6 @@ public class BossTripTrackerPlugin extends Plugin
 			else
 			{
 				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, saved);
-			}
-		}
-
-		@Override
-		public CardShape wrappedShape()
-		{
-			return CardShape.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY));
-		}
-
-		@Override
-		public void setWrappedShape(CardShape shape)
-		{
-			if (shape == CardShape.WIDE)
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_SHAPE_KEY, shape.name());
 			}
 		}
 

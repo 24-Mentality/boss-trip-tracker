@@ -905,17 +905,6 @@ public class PanelFitTest
 		}
 
 		@Override
-		public com.bosstriptracker.view.CardShape wrappedShape()
-		{
-			return com.bosstriptracker.view.CardShape.WIDE;
-		}
-
-		@Override
-		public void setWrappedShape(com.bosstriptracker.view.CardShape shape)
-		{
-		}
-
-		@Override
 		public void setProfitGoal(long targetGp, int itemId)
 		{
 		}

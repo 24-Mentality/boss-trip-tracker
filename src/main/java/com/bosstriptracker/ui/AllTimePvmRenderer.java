@@ -147,7 +147,7 @@ final class AllTimePvmRenderer
 	 * @param icons   item id to its icon; may return null for an icon that isn't available
 	 * @param sprites a boss's hiscore sprite id to its icon; may return null likewise
 	 */
-	BufferedImage render(AllTimePvm card, CardShape shape, IntFunction<Image> icons, IntFunction<Image> sprites)
+	BufferedImage render(AllTimePvm card, IntFunction<Image> icons, IntFunction<Image> sprites)
 	{
 		truncations = 0;
 		CardHeader.Content top = header(card, icons, sprites);
@@ -183,7 +183,7 @@ final class AllTimePvmRenderer
 			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
 			// As on the Wrapped cards: the drops on the left, the highlights and pets on the right
 			int[] sides = blocks.stream().mapToInt(block -> block.side).toArray();
-			layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP) : CardColumns.wide(heights, GAP, sides);
+			layout = CardColumns.wide(heights, GAP, sides);
 			notes = notes(measuring, card, width(layout.getColumns()));
 			headerHeight = header.height(measuring, top, width(layout.getColumns()));
 		}

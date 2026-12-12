@@ -81,21 +81,21 @@ public class ShareCardExporter
 	/**
 	 * Copies and saves a Wrapped card. Call on the Swing thread.
 	 */
-	public void share(Wrapped card, CardShape shape, Consumer<String> onMessage, Consumer<String> onNotice)
+	public void share(Wrapped card, Consumer<String> onMessage, Consumer<String> onNotice)
 	{
 		// The renderer says which icons it draws, so none it draws goes unloaded
 		withIcons(WrappedRenderer.itemIcons(card), WrappedRenderer.spriteIcons(card), icons ->
-			export(wrappedRenderer.render(card, shape, icons.items::get, icons.sprites::get), card.getTitle(), WRAPPED_FOLDER,
+			export(wrappedRenderer.render(card, icons.items::get, icons.sprites::get), card.getTitle(), WRAPPED_FOLDER,
 				icons.missing, onMessage, onNotice));
 	}
 
 	/**
 	 * Copies and saves the all-time card. Call on the Swing thread.
 	 */
-	public void share(AllTimePvm card, CardShape shape, Consumer<String> onMessage, Consumer<String> onNotice)
+	public void share(AllTimePvm card, Consumer<String> onMessage, Consumer<String> onNotice)
 	{
 		withIcons(AllTimePvmRenderer.itemIcons(card), AllTimePvmRenderer.spriteIcons(card), icons ->
-			export(allTimeRenderer.render(card, shape, icons.items::get, icons.sprites::get), AllTimePvm.TITLE, WRAPPED_FOLDER,
+			export(allTimeRenderer.render(card, icons.items::get, icons.sprites::get), AllTimePvm.TITLE, WRAPPED_FOLDER,
 				icons.missing, onMessage, onNotice));
 	}
 

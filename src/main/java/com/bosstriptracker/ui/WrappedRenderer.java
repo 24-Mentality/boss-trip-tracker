@@ -162,7 +162,7 @@ final class WrappedRenderer
 	 * @param icons   item id to its icon; may return null for an icon that isn't available
 	 * @param sprites a boss's hiscore sprite id to its icon; may return null likewise
 	 */
-	BufferedImage render(Wrapped card, CardShape shape, IntFunction<Image> icons, IntFunction<Image> sprites)
+	BufferedImage render(Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites)
 	{
 		truncations = 0;
 		BufferedImage measure = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
@@ -193,7 +193,7 @@ final class WrappedRenderer
 			int[] heights = blocks.stream().mapToInt(block -> block.height).toArray();
 			int[] sides = blocks.stream().mapToInt(block -> block.side).toArray();
 			int strip = card.getBiggestDrop() == null ? 0 : DropTiles.STRIP_HEIGHT + GAP;
-			CardColumns layout = shape == CardShape.TALL ? CardColumns.tall(heights, GAP) : CardColumns.wide(heights, GAP, sides);
+			CardColumns layout = CardColumns.wide(heights, GAP, sides);
 			int width = width(layout.getColumns());
 			List<String> notes = notes(measuring, card, width);
 			int headerHeight = header.height(measuring, top, width);
