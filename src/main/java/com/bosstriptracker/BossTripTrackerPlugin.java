@@ -37,7 +37,7 @@ import net.runelite.client.util.*;
 @PluginDescriptor(
 	name = "Boss Trip Tracker",
 	description = "Net profit for every boss trip after supplies, weapon charges and deaths, with luck against drop rates, trip history and share cards.",
-	tags = {"maggot", "king", "vampyrium", "nightmare", "phosani", "tob", "theatre", "fractured", "archive", "tfa", "vardorvis", "duke", "sucellus", "whisperer", "leviathan", "dt2", "vorkath", "muspah", "doom", "mokhaiotl", "delve", "nex", "colosseum", "fortis", "sol", "heredit", "yama", "oathplate", "raids", "loot", "profit", "supplies", "trip", "boss", "tracker"},
+	tags = {"maggot", "king", "vampyrium", "nightmare", "phosani", "vardorvis", "duke", "sucellus", "whisperer", "leviathan", "dt2", "vorkath", "muspah", "doom", "mokhaiotl", "delve", "nex", "colosseum", "fortis", "sol", "heredit", "yama", "oathplate", "loot", "profit", "supplies", "trip", "boss", "tracker"},
 	internalName = "boss-trip-tracker"
 )
 public class BossTripTrackerPlugin extends Plugin
