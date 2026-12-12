@@ -350,8 +350,7 @@ class HomePanel extends JPanel
 			+ " before you've tracked a trip: your kill counts, the loot the Loot Tracker has, your most valuable drops, best times"
 			+ " and pets. Loot only: RuneLite keeps no supplies, time or deaths. Saved to your screenshots folder, in"
 			+ " Boss Trip Tracker/Wrapped, and copied to the clipboard."));
-		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the three cards and what goes on them, with a preview of"
-			+ " each as you choose."));
+		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose the shape of the three cards and what goes on them."));
 		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
 		{
 			buttons.add(button);
