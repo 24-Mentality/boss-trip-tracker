@@ -58,7 +58,6 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 	 * best)". Not "Delve level 1 - 8 duration:" (no colon after "level"), the game's time for levels 1 to 8.
 	 */
 	private static final Pattern LEVEL_COMPLETE = Pattern.compile("^Delve level: " + LEVEL + " duration: (?:@\\w+@)?(\\d[\\d:.]*\\d)");
-	private static final Pattern TIME = Pattern.compile("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$");
 	public static final String LOOT_EVENT = "Doom of Mokhaiotl";
 
 	/**
@@ -237,20 +236,7 @@ public final class DoomOfMokhaiotlBoss extends TableBoss
 			return null;
 		}
 		int level = level(m);
-		return new KillReport(null, variantFor(level), timeMs(m.group(3)));
-	}
-
-	static Long timeMs(String time)
-	{
-		Matcher m = TIME.matcher(time);
-		if (!m.matches())
-		{
-			return null;
-		}
-		long hours = m.group(1) != null ? Long.parseLong(m.group(1)) : 0;
-		long minutes = Long.parseLong(m.group(2));
-		double seconds = Double.parseDouble(m.group(3));
-		return hours * 3_600_000 + minutes * 60_000 + Math.round(seconds * 1000);
+		return new KillReport(null, variantFor(level), ChatPatterns.timeMs(m.group(3)));
 	}
 
 	@Override

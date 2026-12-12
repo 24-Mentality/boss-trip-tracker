@@ -16,6 +16,7 @@ public final class ChatPatterns
 	/**
 	 * Anywhere in the message: Phosani's Nightmare puts the team size first ("Team size: Solo Fight duration: ...").
 	 */
+	private static final Pattern TIME = Pattern.compile("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$");
 	private static final Pattern FIGHT_DURATION = Pattern.compile("Fight duration: (?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)");
 
 	/**
@@ -76,10 +77,23 @@ public final class ChatPatterns
 	public static Long fightDurationMs(String message)
 	{
 		Matcher m = FIGHT_DURATION.matcher(Text.removeTags(message));
-		if (!m.find())
-		{
-			return null;
-		}
+		return m.find() ? ms(m) : null;
+	}
+
+	/**
+	 * @return "h:mm:ss.cc" or "m:ss.cc" in milliseconds, otherwise null
+	 */
+	public static Long timeMs(String time)
+	{
+		Matcher m = TIME.matcher(time);
+		return m.matches() ? ms(m) : null;
+	}
+
+	/**
+	 * @return the time in a match's groups 1 (hours, optional), 2 (minutes) and 3 (seconds), in milliseconds
+	 */
+	public static long ms(Matcher m)
+	{
 		long hours = m.group(1) != null ? Long.parseLong(m.group(1)) : 0;
 		long minutes = Long.parseLong(m.group(2));
 		double seconds = Double.parseDouble(m.group(3));

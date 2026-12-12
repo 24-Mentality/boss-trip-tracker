@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.tracking.ChatPatterns;
 import java.util.*;
 import java.util.regex.*;
 
@@ -94,14 +95,7 @@ public final class TobMessages
 	public static Long totalTimeMs(String text)
 	{
 		Matcher m = TOTAL_TIME.matcher(text);
-		if (!m.find())
-		{
-			return null;
-		}
-		long hours = m.group(1) != null ? Long.parseLong(m.group(1)) : 0;
-		long minutes = Long.parseLong(m.group(2));
-		double seconds = Double.parseDouble(m.group(3));
-		return hours * 3_600_000 + minutes * 60_000 + Math.round(seconds * 1000);
+		return m.find() ? ChatPatterns.ms(m) : null;
 	}
 
 	public static boolean isOwnDeath(String text)

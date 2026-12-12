@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.tracking.ChatPatterns;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -66,7 +67,7 @@ public class TfaMessagesTest
 		assertNull(TfaMessages.completion(text("Your completed Theatre of Blood count is: <col=ff0000>6</col>.")));
 		assertEquals(Long.valueOf(31 * 60_000 + 16_200), TfaMessages.totalTimeMs(text(
 			"The Fractured Archive: Total completion time: <col=ff0000>31:16.20</col> (new personal best)")));
-		assertEquals(Long.valueOf(3_600_000 + 60_000 + 500), TfaMessages.timeMs("1:01:00.50"));
+		assertEquals(Long.valueOf(3_600_000 + 60_000 + 500), ChatPatterns.timeMs("1:01:00.50"));
 		assertNull(TfaMessages.totalTimeMs(text("Challenge started: Ocellus.")));
 	}
 

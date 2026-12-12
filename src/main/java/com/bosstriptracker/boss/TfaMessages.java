@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import com.bosstriptracker.tracking.ChatPatterns;
 import java.util.regex.*;
 import lombok.*;
 
@@ -47,7 +48,6 @@ public final class TfaMessages
 	 * personal best)".
 	 */
 	private static final Pattern TOTAL_TIME = Pattern.compile("^The Fractured Archive: Total completion time: (\\d[\\d:.]*\\d)");
-	private static final Pattern TIME = Pattern.compile("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$");
 
 	private TfaMessages()
 	{
@@ -83,8 +83,8 @@ public final class TfaMessages
 		{
 			return null;
 		}
-		Long duration = timeMs(m.group(2));
-		Long total = timeMs(m.group(3));
+		Long duration = ChatPatterns.timeMs(m.group(2));
+		Long total = ChatPatterns.timeMs(m.group(3));
 		if (duration == null || total == null)
 		{
 			return null;
@@ -136,25 +136,9 @@ public final class TfaMessages
 		Matcher m = TOTAL_TIME.matcher(text);
 		if (m.find())
 		{
-			return timeMs(m.group(1));
+			return ChatPatterns.timeMs(m.group(1));
 		}
 		ChallengeComplete challenge = challengeComplete(text);
 		return challenge == null ? null : challenge.getTotalMs();
-	}
-
-	/**
-	 * @return "m:ss.cc" or "h:mm:ss.cc" in milliseconds, or null
-	 */
-	static Long timeMs(String time)
-	{
-		Matcher m = TIME.matcher(time);
-		if (!m.matches())
-		{
-			return null;
-		}
-		long hours = m.group(1) != null ? Long.parseLong(m.group(1)) : 0;
-		long minutes = Long.parseLong(m.group(2));
-		double seconds = Double.parseDouble(m.group(3));
-		return hours * 3_600_000 + minutes * 60_000 + Math.round(seconds * 1000);
 	}
 }

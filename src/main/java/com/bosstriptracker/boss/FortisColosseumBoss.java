@@ -369,7 +369,7 @@ public final class FortisColosseumBoss extends TableBoss
 		int wave = Integer.parseInt(m.group(1));
 		// For wave 12 the game gives the whole run's time ("Wave 12 completed! Wave duration: 34:07.80" with
 		// "Colosseum duration: 34:07.80", 2026-12-11): the plugin's own clock from Sol Heredit's entrance is used
-		return new KillReport(null, variantFor(wave), wave == WAVES ? null : DoomOfMokhaiotlBoss.timeMs(m.group(2)));
+		return new KillReport(null, variantFor(wave), wave == WAVES ? null : ChatPatterns.timeMs(m.group(2)));
 	}
 
 	@Override
