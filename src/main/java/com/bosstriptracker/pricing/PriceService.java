@@ -81,14 +81,7 @@ public class PriceService implements ItemInfo
 
 	private boolean hasAction(int itemId, String option)
 	{
-		for (String action : itemManager.getItemComposition(itemId).getInventoryActions())
-		{
-			if (option.equalsIgnoreCase(action))
-			{
-				return true;
-			}
-		}
-		return false;
+		return Arrays.stream(itemManager.getItemComposition(itemId).getInventoryActions()).anyMatch(option::equalsIgnoreCase);
 	}
 
 	/**
