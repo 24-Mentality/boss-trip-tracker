@@ -21,8 +21,8 @@ import net.runelite.client.util.*;
  * The Home page: the account across every boss, laid out like the all-time card. The share card buttons and the
  * account's totals, then two tabs. All-time (shown first): the all-time card's own lists from RuneLite's records
  * (bosses by loot and by kills, the most valuable drops, the highlights with the drop of all-time and the luckiest and
- * driest boss, pets). Recent, from now outward: this
- * week and month, the newest trips and the best drops. Figures that only cover what this
+ * driest boss, pets). Recent, from now outward: the newest
+ * trips and the best drops. Figures that only cover what this
  * plugin tracked are marked with an asterisk.
  */
 class HomePanel extends JPanel
@@ -69,8 +69,6 @@ class HomePanel extends JPanel
 	private final StatCell allLoot = figure("All loot");
 	private final StatCell combatTasks = figure("Combat tasks");
 	private final StatCell logSlots = figure("Log slots");
-	private final PeriodTile week = new PeriodTile("Since Monday" + TRACKED);
-	private final PeriodTile month = new PeriodTile("This month" + TRACKED);
 	private final Section lootCard;
 	private final JPanel lootRows = column();
 	private final Section killedCard;
@@ -166,20 +164,7 @@ class HomePanel extends JPanel
 		petGrid.setAlignmentX(LEFT_ALIGNMENT);
 		addSection(allTimePage, petsCard, petGrid);
 
-		// Recent, from now outward: this week and month, the newest trips and the best drops
-		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
-		periods.setOpaque(false);
-		periods.setAlignmentX(LEFT_ALIGNMENT);
-		periods.add(week);
-		periods.add(month);
-		addSection(recentPage, new Section("This week and month"), periods);
+		// Recent, from now outward: the newest trips and the best drops
 		addSection(recentPage, recentCard, recentRows);
 		addSection(recentPage, bestCard, bestRows);
 
@@ -476,9 +461,6 @@ class HomePanel extends JPanel
 			: "Tracked since " + UiFormat.date(home.getTrackedSince()));
 		UiFormat.setText(trackedFoot, trackedFoot(home.getTrackedSince()));
 
-		week.set(home.getWeek(), "since Monday");
-		month.setTitle(today.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + TRACKED);
-		month.set(home.getMonth(), "this calendar month");
 
 		if (!home.equals(shown))
 		{
@@ -932,56 +914,6 @@ class HomePanel extends JPanel
 	private static StatCell figure(String caption)
 	{
 		return new StatCell(caption, FontManager.getRunescapeFont());
-	}
-
-	/**
-	 * A stretch of days as one tile: what it made, over how many kills and at what rate.
-	 */
-	private static class PeriodTile extends JPanel
-	{
-		private final JLabel heading = new JLabel();
-		private final JLabel net = new JLabel();
-		private final JLabel kills = new JLabel();
-		private final JLabel rate = new JLabel();
-
-		PeriodTile(String title)
-		{
-			setLayout(new GridLayout(0, 1));
-			setBackground(ColorScheme.DARK_GRAY_COLOR);
-			setBorder(BorderFactory.createEmptyBorder(3, 5, 3, 5));
-			heading.setText(title);
-			heading.setFont(FontManager.getRunescapeSmallFont());
-			heading.setForeground(UiFormat.MUTED_TEXT);
-			net.setFont(FontManager.getRunescapeFont());
-			for (JLabel label : new JLabel[]{kills, rate})
-			{
-				label.setFont(FontManager.getRunescapeSmallFont());
-				label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			}
-			add(heading);
-			add(net);
-			add(kills);
-			add(rate);
-		}
-
-		void setTitle(String title)
-		{
-			UiFormat.setText(heading, title);
-		}
-
-		void set(HomeView.Period period, String when)
-		{
-			UiFormat.setText(net, UiFormat.gp(period.getNet()));
-			UiFormat.setForeground(net, UiFormat.profitColor(period.getNet()));
-			UiFormat.setToolTip(net, UiFormat.tooltip("Net profit of the " + number(period.getTrips())
-				+ (period.getTrips() == 1 ? " trip" : " trips") + " tracked " + when + ", any boss: " + UiFormat.fullGp(period.getNet()) + "."));
-			UiFormat.setText(kills, number(period.getKills()) + (period.getKills() == 1 ? " kill" : " kills"));
-			UiFormat.setToolTip(kills, UiFormat.tooltip("Kills, raids and waves on those trips."));
-			UiFormat.setText(rate, UiFormat.gp(period.gpPerHour()) + "/hr");
-			UiFormat.setForeground(rate, UiFormat.profitColor(period.gpPerHour()));
-			UiFormat.setToolTip(rate, UiFormat.tooltip(UiFormat.fullGp(period.gpPerHour()) + " net per hour of fighting ("
-				+ hours(period.getActiveMs()) + ")."));
-		}
 	}
 
 	/**
