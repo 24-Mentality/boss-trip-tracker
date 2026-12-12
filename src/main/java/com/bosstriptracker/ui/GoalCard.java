@@ -17,8 +17,8 @@ import net.runelite.client.util.*;
  */
 class GoalCard extends JPanel
 {
-	private static final Color BAR_BACKGROUND = new Color(61, 56, 49);
-	private static final String NOT_AVAILABLE = "N/A";
+	static final Color BAR_BACKGROUND = new Color(61, 56, 49);
+	static final String NOT_AVAILABLE = "N/A";
 
 	private final JLabel kph = new JLabel();
 	private final JLabel done = new JLabel();
@@ -29,8 +29,8 @@ class GoalCard extends JPanel
 	private final JButton pauseButton = smallButton("Pause");
 	private final JButton setButton = smallButton("Set goal");
 	private final JPanel top;
-	private final JPanel buttons = new JPanel();
-	private final JPanel progressRow = new JPanel(new BorderLayout(4, 0));
+	private final JPanel buttons = UiFormat.transparent(new FlowLayout());
+	private final JPanel progressRow = UiFormat.transparent(new BorderLayout(4, 0));
 	/**
 	 * Without a goal, only Set kill goal and Pause are shown.
 	 */
@@ -59,8 +59,7 @@ class GoalCard extends JPanel
 		icon.setPreferredSize(new Dimension(30, 28));
 		icon.setHorizontalAlignment(SwingConstants.CENTER);
 
-		JPanel stats = new JPanel(new GridLayout(2, 2, 3, 0));
-		stats.setOpaque(false);
+		JPanel stats = UiFormat.transparent(new GridLayout(2, 2, 3, 0));
 		for (JLabel label : new JLabel[]{kph, done, ttg, left})
 		{
 			label.setFont(FontManager.getRunescapeSmallFont());
@@ -68,8 +67,7 @@ class GoalCard extends JPanel
 		}
 
 		// The icon sits at the top left beside the stats, as in RuneLite's XP tracker
-		top = new JPanel(new BorderLayout(3, 0));
-		top.setOpaque(false);
+		top = UiFormat.transparent(new BorderLayout(3, 0));
 		top.add(icon, BorderLayout.WEST);
 		top.add(stats, BorderLayout.CENTER);
 
@@ -85,9 +83,7 @@ class GoalCard extends JPanel
 		pauseButton.setToolTipText(UiFormat.tooltip(Texts.get("GoalCard.1")));
 		resetButton.addActionListener(e -> onReset.run());
 		resetButton.setToolTipText(UiFormat.tooltip(Texts.get("GoalCard.2")));
-		buttons.setOpaque(false);
 
-		progressRow.setOpaque(false);
 		progressRow.add(progress, BorderLayout.CENTER);
 
 		add(top, BorderLayout.NORTH);
@@ -108,7 +104,7 @@ class GoalCard extends JPanel
 		this.empty = empty;
 		top.setVisible(!empty);
 		progressRow.setVisible(!empty);
-		setButton.setText(empty ? "Set " + words.getUnit() + " goal" : "Set goal");
+		setButtonText();
 		buttons.removeAll();
 		// Equal widths: a grid, not a row of natural-width buttons
 		buttons.setLayout(new GridLayout(1, empty ? 2 : 3, 4, 0));
@@ -135,7 +131,7 @@ class GoalCard extends JPanel
 				+ " pause. " + words.unitsTitle() + Texts.get("GoalCard.3") + words.getArea() + " while you're fighting."));
 			resetButton.setToolTipText(UiFormat.tooltip("Count the goal's " + words.units() + " again, from now or from"
 				+ " one of your recent trips."));
-			setButton.setText(empty ? "Set " + words.getUnit() + " goal" : "Set goal");
+			setButtonText();
 		}
 		int itemId = boss.getIconItemId();
 		if (itemId == iconItemId || itemManager == null)
@@ -153,6 +149,11 @@ class GoalCard extends JPanel
 		};
 		image.onLoaded(scaled);
 		scaled.run();
+	}
+
+	private void setButtonText()
+	{
+		setButton.setText(empty ? "Set " + words.getUnit() + " goal" : "Set goal");
 	}
 
 	private static JButton smallButton(String text)
@@ -225,7 +226,7 @@ class GoalCard extends JPanel
 	 */
 	static String count(int n)
 	{
-		return n >= 10_000 ? String.format(Locale.ROOT, "%.1fK", n / 1000.0) : String.format(Locale.ROOT, "%,d", n);
+		return n >= 10_000 ? String.format(Locale.ROOT, "%.1fK", n / 1000.0) : UiFormat.number(n);
 	}
 
 	/**

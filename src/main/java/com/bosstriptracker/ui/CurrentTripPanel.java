@@ -18,13 +18,13 @@ class CurrentTripPanel extends JPanel
 	 * What a run's chest holds and what finishing would bring (the Fortis Colosseum); hidden otherwise.
 	 */
 	private final RunStakeCard stake = new RunStakeCard();
-	private final JPanel stakeHolder = new JPanel(new BorderLayout());
+	private final JPanel stakeHolder = UiFormat.transparent(new BorderLayout());
 	/**
 	 * The share card's luck section as a panel card.
 	 */
 	private final LuckOverviewCard luckOverview;
-	private final JPanel luckHolder = new JPanel(new BorderLayout());
-	private final JPanel detailsHolder = new JPanel();
+	private final JPanel luckHolder = UiFormat.transparent(new BorderLayout());
+	private final JPanel detailsHolder = UiFormat.column();
 	private TripView shownDetails;
 	private TripDetails details;
 
@@ -39,14 +39,9 @@ class CurrentTripPanel extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		status.setFont(FontManager.getRunescapeSmallFont());
-		status.setForeground(UiFormat.MUTED_TEXT);
-		status.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		UiFormat.small(status, UiFormat.MUTED_TEXT).setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
 		status.setAlignmentX(LEFT_ALIGNMENT);
 		summary.setAlignmentX(LEFT_ALIGNMENT);
-		detailsHolder.setLayout(new BoxLayout(detailsHolder, BoxLayout.Y_AXIS));
-		detailsHolder.setOpaque(false);
-		detailsHolder.setAlignmentX(LEFT_ALIGNMENT);
 
 		goalCard.setAlignmentX(LEFT_ALIGNMENT);
 		JPanel goalSpacer = new JPanel();
@@ -59,14 +54,12 @@ class CurrentTripPanel extends JPanel
 		// What's happening first, then the goal and luck
 		add(status);
 		add(goalCard);
-		luckHolder.setOpaque(false);
 		luckHolder.setAlignmentX(LEFT_ALIGNMENT);
 		luckHolder.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
 		luckOverview.setAlignmentX(LEFT_ALIGNMENT);
 		luckHolder.add(luckOverview, BorderLayout.CENTER);
 		add(luckHolder);
 		add(goalSpacer);
-		stakeHolder.setOpaque(false);
 		stakeHolder.setAlignmentX(LEFT_ALIGNMENT);
 		stakeHolder.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
 		stakeHolder.add(stake, BorderLayout.CENTER);

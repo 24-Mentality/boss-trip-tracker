@@ -3,9 +3,7 @@ package com.bosstriptracker.ui;
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
-import java.awt.*;
 import java.util.*;
-import java.util.function.*;
 
 /**
  * The text of the Lifetime tab's Records, Deaths and Log cost cards: one line and its hover explanation per row.
@@ -28,7 +26,7 @@ final class InsightRows
 			case BEST_GP_HOUR:
 				return UiFormat.gp(record.getValue()) + "/hr";
 			case MOST_KILLS:
-				return String.format(Locale.ROOT, "%,d", record.getValue());
+				return UiFormat.number(record.getValue());
 			case FASTEST:
 				return UiFormat.killTime(record.getValue());
 			default:
@@ -69,7 +67,7 @@ final class InsightRows
 			rows.add(new String[]{"No deaths tracked", null});
 			return rows;
 		}
-		rows.add(new String[]{UiFormat.pair("Deaths", String.format(Locale.ROOT, "%,d", deaths.getDeaths())), null});
+		rows.add(new String[]{UiFormat.pair("Deaths", UiFormat.number(deaths.getDeaths())), null});
 		rows.add(new String[]{UiFormat.pair("Fees", UiFormat.gp(deaths.getFees())),
 			UiFormat.fullGp(deaths.getFees()) + " in reclaim and gravestone fees and grave moves."});
 		rows.add(new String[]{UiFormat.pair("Failed attempts", (deaths.isAttemptEstimated() ? "about " : "")

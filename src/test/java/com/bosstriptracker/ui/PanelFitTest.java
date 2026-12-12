@@ -85,7 +85,7 @@ public class PanelFitTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			NoActions actions = new NoActions();
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), actions, BOSS);
+			TrackerPanel panel = new TrackerPanel(null, null, new SectionStates(OPEN_BOXES, saved -> { }), actions, BOSS);
 			// As when the panel is opened in the sidebar
 			panel.onActivate();
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
@@ -103,22 +103,22 @@ public class PanelFitTest
 			// Nothing of the Recent tab until it is chosen
 			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Recent trips*".equals(l.getText())));
 			HomePanel home = find(panel, HomePanel.class);
-			home.selectTab(HomePanel.RECENT_TAB);
+			homeTab(home, 1);
 			check(panel, "home, recent", problems);
 			preview(panel, "build/panel-home-recent-preview.png", 1600);
 			inOrder(panel, recent);
 			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Top bosses by loot".equals(l.getText())));
-			home.selectTab(HomePanel.ALL_TIME_TAB);
+			homeTab(home, 0);
 			// Before RuneLite's records can be read: no all-time lists, and the year from tracked trips alone
 			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().home(worstCaseHome(false)).playerName(null).build());
 			check(panel, "home, no records", problems);
-			home.selectTab(HomePanel.RECENT_TAB);
+			homeTab(home, 1);
 			check(panel, "home, recent, no records", problems);
-			home.selectTab(HomePanel.ALL_TIME_TAB);
+			homeTab(home, 0);
 			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Most killed".equals(l.getText())));
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Your PvM".equals(l.getText())));
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
-			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
+			for (int tab = 0; tab <= TrackerPanel.LIFETIME; tab++)
 			{
 				panel.selectTab(tab);
 				check(panel, "tab " + tab, problems);
@@ -151,7 +151,7 @@ public class PanelFitTest
 
 			// The Nightmare: eight uniques and the pet on the luck card, variant chips under the dropdown
 			panel.update(nightmareState(worstCaseState(PanelState.Status.IN_TRIP, false)));
-			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
+			for (int tab = 0; tab <= TrackerPanel.LIFETIME; tab++)
 			{
 				panel.selectTab(tab);
 				check(panel, "nightmare tab " + tab, problems);
@@ -160,7 +160,7 @@ public class PanelFitTest
 
 			// The Theatre of Blood: a raid's History card and the team dry streak row, on both luck cards
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false, true));
-			for (int tab = 0; tab < TrackerPanel.TABS; tab++)
+			for (int tab = 0; tab <= TrackerPanel.LIFETIME; tab++)
 			{
 				panel.selectTab(tab);
 				check(panel, "raid tab " + tab, problems);
@@ -252,7 +252,7 @@ public class PanelFitTest
 		List<String> problems = new ArrayList<>();
 		SwingUtilities.invokeAndWait(() ->
 		{
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			TrackerPanel panel = new TrackerPanel(null, null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
 			panel.onActivate();
 			PanelState state = worstCaseState(PanelState.Status.IN_TRIP, false);
 			panel.update(state);
@@ -295,7 +295,7 @@ public class PanelFitTest
 		List<String> problems = new ArrayList<>();
 		SwingUtilities.invokeAndWait(() ->
 		{
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			TrackerPanel panel = new TrackerPanel(null, null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
 			panel.onActivate();
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			// On a boss's page, where the dropdown shares its row with the share card button
@@ -342,7 +342,7 @@ public class PanelFitTest
 	{
 		SwingUtilities.invokeAndWait(() ->
 		{
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
+			TrackerPanel panel = new TrackerPanel(null, null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions(), BOSS);
 			// Closed in the sidebar: nothing is built
 			panel.update(worstCaseState(PanelState.Status.IN_TRIP, false));
 			assertNull(find(panel, TripDetails.class));
@@ -371,7 +371,7 @@ public class PanelFitTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			List<String> chosen = new ArrayList<>();
-			TrackerPanel panel = new TrackerPanel(null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions()
+			TrackerPanel panel = new TrackerPanel(null, null, new SectionStates(OPEN_BOXES, saved -> { }), new NoActions()
 			{
 				@Override
 				public void selectBoss(String bossId)
@@ -397,9 +397,9 @@ public class PanelFitTest
 			MaterialTabGroup tabs = find(panel, MaterialTabGroup.class);
 			assertTrue(!tabs.isVisible());
 			// The Wrapped buttons are the account's: on Home only
-			find(panel, HomePanel.class).selectTab(HomePanel.RECENT_TAB);
+			homeTab(panel, 1);
 			assertNotNull(find(panel, JButton.class, b -> "All-time".equals(b.getText())));
-			find(panel, HomePanel.class).selectTab(HomePanel.ALL_TIME_TAB);
+			homeTab(panel, 0);
 
 			// Entering a boss's area with the panel opened for you: its Trip tab
 			panel.showTripTab();
@@ -474,6 +474,15 @@ public class PanelFitTest
 			assertTrue(title + " comes after the title before it", y > last);
 			last = y;
 		}
+	}
+
+	/**
+	 * Shows one of the Home page's tabs: 0 for All-time, 1 for Recent.
+	 */
+	private static void homeTab(Component panel, int index)
+	{
+		MaterialTabGroup tabs = find(find(panel, HomePanel.class), MaterialTabGroup.class);
+		tabs.select(tabs.getTab(index));
 	}
 
 	private static <T> T find(Component component, Class<T> type)

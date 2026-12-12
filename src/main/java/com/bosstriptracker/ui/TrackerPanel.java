@@ -4,17 +4,14 @@ import com.bosstriptracker.Texts;
 import java.util.List;
 import javax.swing.Timer;
 import com.bosstriptracker.boss.*;
-import com.bosstriptracker.persistence.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
-import java.awt.event.*;
 import java.util.*;
-import java.util.function.*;
 import javax.swing.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.materialtabs.*;
-import net.runelite.http.api.item.*;
+import lombok.*;
 
 /**
  * Side panel with the dropdown pinned at the top and the page it chooses scrolling below: Home, the account across
@@ -29,9 +26,7 @@ public class TrackerPanel extends PluginPanel
 	static final int TRIP = 0;
 	static final int HISTORY = 1;
 	static final int LIFETIME = 2;
-	static final int TABS = 3;
 
-	private final ItemManager itemManager;
 	private final PanelActions actions;
 	private final HomePanel homeTab;
 	private final CurrentTripPanel currentTab;
@@ -45,8 +40,13 @@ public class TrackerPanel extends PluginPanel
 	private final BossSelector bossSelector;
 	private final VariantChips variantChips;
 	private final JLabel betaNote = new JLabel("Beta: not yet confirmed in game");
+	/**
+	 * The boss shown in the tabs.
+	 */
+	@Getter
 	private BossDefinition boss;
 	private final JLabel shareButton = new JLabel(new CameraIcon(ColorScheme.LIGHT_GRAY_COLOR));
+	@Getter
 	private PanelState state;
 	private final Timer timer;
 	private MaterialTabGroup tabGroup;
@@ -71,11 +71,6 @@ public class TrackerPanel extends PluginPanel
 	private boolean staleHome = true;
 	private boolean staleHeader = true;
 
-	public TrackerPanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, BossDefinition initialBoss)
-	{
-		this(itemManager, null, sectionStates, actions, initialBoss);
-	}
-
 	/**
 	 * @param spriteManager for the hiscore icons of bosses this plugin doesn't track, on the Home page; may be null
 	 */
@@ -88,22 +83,18 @@ public class TrackerPanel extends PluginPanel
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		this.itemManager = itemManager;
 		this.actions = actions;
 		ItemIcons icons = ItemIcons.of(itemManager, spriteManager);
-		homeTab = new HomePanel(icons, actions,
-			(bossId, tripId) -> showTrip(bossId, tripId, actions),
+		homeTab = new HomePanel(icons, actions, this::showTrip,
 			bossId ->
 			{
 				chooseBoss(bossId);
 				selectTab(LIFETIME);
 			});
-		currentTab = new CurrentTripPanel(itemManager, sectionStates, () -> promptGoal(actions), actions::togglePause,
-			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions),
-			() -> promptLostUniques(actions));
-		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip));
-		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
-			tripId -> showTrip(tripId, actions));
+		currentTab = new CurrentTripPanel(itemManager, sectionStates, this::promptGoal, actions::togglePause,
+			this::promptRestartGoal, this::promptLastUniqueKc, this::promptLostUniques);
+		historyTab = new HistoryPanel(itemManager, sectionStates, this::confirmDelete);
+		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, this::confirmClear, this::showTrip);
 
 		display = new ScrollableContent();
 		display.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -133,78 +124,43 @@ public class TrackerPanel extends PluginPanel
 		tabs.select(current);
 		tabGroup = tabs;
 
-		readOnlyWarning.setFont(FontManager.getRunescapeSmallFont());
-		readOnlyWarning.setForeground(UiFormat.LOSS);
 		readOnlyWarning.setText(Texts.get("TrackerPanel.1"));
-		readOnlyWarning.setVisible(false);
-		readOnlyWarning.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
-		corruptWarning.setFont(FontManager.getRunescapeSmallFont());
-		corruptWarning.setForeground(UiFormat.LOSS);
-		corruptWarning.setVisible(false);
-		corruptWarning.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
-		corruptWarning.setAlignmentX(LEFT_ALIGNMENT);
-		unsavedWarning.setFont(FontManager.getRunescapeSmallFont());
-		unsavedWarning.setForeground(UiFormat.LOSS);
 		unsavedWarning.setText(Texts.get("TrackerPanel.2"));
-		unsavedWarning.setVisible(false);
-		unsavedWarning.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
-		unsavedWarning.setAlignmentX(LEFT_ALIGNMENT);
 
 		bossSelector = new BossSelector(itemManager, icons, this::chosen);
 		variantChips = new VariantChips(actions::selectVariant);
-		JPanel header = new JPanel(new BorderLayout());
-		header.setOpaque(false);
+		JPanel header = UiFormat.transparent(new BorderLayout());
 		header.setBorder(BorderFactory.createEmptyBorder(6, 5, 0, 5));
 		shareButton.setDisabledIcon(new CameraIcon(UiFormat.MUTED_TEXT.darker()));
 		shareButton.setToolTipText(Texts.get("TrackerPanel.3"));
-		shareButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		shareButton.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 2));
 		shareButton.setEnabled(false);
-		shareButton.addMouseListener(new MouseAdapter()
+		UiFormat.onClick(shareButton, () ->
 		{
-			@Override
-			public void mousePressed(MouseEvent e)
+			if (shareButton.isEnabled())
 			{
-				if (shareButton.isEnabled() && e.getButton() == MouseEvent.BUTTON1)
-				{
-					actions.shareCard();
-				}
+				actions.shareCard();
 			}
 		});
-		betaNote.setFont(FontManager.getRunescapeSmallFont());
-		betaNote.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		betaNote.setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
+		UiFormat.small(betaNote, ColorScheme.LIGHT_GRAY_COLOR).setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
 		betaNote.setToolTipText(Texts.get("TrackerPanel.4"));
 		betaNote.setVisible(false);
-		JPanel notes = new JPanel(new BorderLayout());
-		notes.setOpaque(false);
-		notes.add(betaNote, BorderLayout.NORTH);
-		JPanel underSelector = new JPanel(new BorderLayout());
-		underSelector.setOpaque(false);
-		underSelector.add(notes, BorderLayout.NORTH);
+		JPanel underSelector = UiFormat.transparent(new BorderLayout());
+		underSelector.add(betaNote, BorderLayout.NORTH);
 		underSelector.add(variantChips, BorderLayout.CENTER);
 		header.add(bossSelector, BorderLayout.CENTER);
 		header.add(shareButton, BorderLayout.EAST);
 		header.add(underSelector, BorderLayout.SOUTH);
 
-		JPanel north = new JPanel(new BorderLayout());
-		north.setOpaque(false);
+		JPanel north = UiFormat.transparent(new BorderLayout());
 		north.add(header, BorderLayout.NORTH);
 		north.add(tabs, BorderLayout.CENTER);
-		notice.setFont(FontManager.getRunescapeSmallFont());
-		notice.setForeground(UiFormat.PROFIT);
-		notice.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
-		notice.setAlignmentX(LEFT_ALIGNMENT);
-		notice.setVisible(false);
-		readOnlyWarning.setAlignmentX(LEFT_ALIGNMENT);
 		noticeTimer.setRepeats(false);
-		JPanel messages = new JPanel();
-		messages.setLayout(new BoxLayout(messages, BoxLayout.Y_AXIS));
-		messages.setOpaque(false);
-		messages.add(notice);
-		messages.add(readOnlyWarning);
-		messages.add(corruptWarning);
-		messages.add(unsavedWarning);
+		JPanel messages = UiFormat.column();
+		messages.add(message(notice, UiFormat.PROFIT));
+		messages.add(message(readOnlyWarning, UiFormat.LOSS));
+		messages.add(message(corruptWarning, UiFormat.LOSS));
+		messages.add(message(unsavedWarning, UiFormat.LOSS));
 		north.add(messages, BorderLayout.SOUTH);
 
 		JScrollPane scroll = new JScrollPane(display);
@@ -220,6 +176,17 @@ public class TrackerPanel extends PluginPanel
 		timer = new Timer(1000, e -> currentTab.tick(System.currentTimeMillis()));
 		// The account first; choosing a boss, or entering one's area, shows its tabs
 		showPage();
+	}
+
+	/**
+	 * A line under the tabs, hidden until it has something to say.
+	 */
+	private static JLabel message(JLabel label, Color color)
+	{
+		UiFormat.small(label, color).setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
+		label.setAlignmentX(LEFT_ALIGNMENT);
+		label.setVisible(false);
+		return label;
 	}
 
 	/**
@@ -249,17 +216,8 @@ public class TrackerPanel extends PluginPanel
 	 */
 	private String liveBoss()
 	{
-		if (state != null)
-		{
-			for (BossOption option : state.getBosses())
-			{
-				if (option.isLive())
-				{
-					return option.getId();
-				}
-			}
-		}
-		return null;
+		return state == null ? null
+			: state.getBosses().stream().filter(BossOption::isLive).map(BossOption::getId).findFirst().orElse(null);
 	}
 
 	/**
@@ -300,10 +258,7 @@ public class TrackerPanel extends PluginPanel
 	 */
 	private void showPage()
 	{
-		if (tabGroup.isVisible() == homeShown)
-		{
-			tabGroup.setVisible(!homeShown);
-		}
+		tabGroup.setVisible(!homeShown);
 		if (homeShown)
 		{
 			display.removeAll();
@@ -362,21 +317,11 @@ public class TrackerPanel extends PluginPanel
 		staleHeader = false;
 		shareButton.setEnabled(state.getLifetime() != null);
 		// A boss's own: its share card, its variants and its beta note
-		if (shareButton.isVisible() == homeShown)
-		{
-			shareButton.setVisible(!homeShown);
-		}
-		if (variantChips.isVisible() == homeShown)
-		{
-			variantChips.setVisible(!homeShown);
-		}
+		shareButton.setVisible(!homeShown);
+		variantChips.setVisible(!homeShown);
 		bossSelector.update(state.getBosses(), homeShown ? BossOption.HOME_ID : wantedBoss != null ? wantedBoss : boss.getId());
 		variantChips.update(boss, state.getVariant());
-		boolean beta = boss.isBeta() && !homeShown;
-		if (betaNote.isVisible() != beta)
-		{
-			betaNote.setVisible(beta);
-		}
+		betaNote.setVisible(boss.isBeta() && !homeShown);
 		readOnlyWarning.setVisible(state.isReadOnly());
 		corruptWarning.setVisible(state.getCorruptBackup() != null);
 		unsavedWarning.setVisible(state.isUnsaved());
@@ -426,7 +371,7 @@ public class TrackerPanel extends PluginPanel
 	/**
 	 * Opens the History tab on a finished trip, expanded; older trips are paged in first if it isn't listed yet.
 	 */
-	private void showTrip(String tripId, PanelActions actions)
+	private void showTrip(String tripId)
 	{
 		historyTab.reveal(tripId);
 		actions.showTrip(tripId);
@@ -437,7 +382,7 @@ public class TrackerPanel extends PluginPanel
 	 * The same from the Home page, where the trip can be any boss's: that boss is shown first, with every one of its
 	 * trips (no chip left filtering them).
 	 */
-	private void showTrip(String bossId, String tripId, PanelActions actions)
+	private void showTrip(String bossId, String tripId)
 	{
 		if (state != null && state.getBoss().getId().equals(bossId))
 		{
@@ -450,20 +395,7 @@ public class TrackerPanel extends PluginPanel
 		{
 			chooseBoss(bossId);
 		}
-		showTrip(tripId, actions);
-	}
-
-	public PanelState getState()
-	{
-		return state;
-	}
-
-	/**
-	 * The boss shown in the tabs.
-	 */
-	public BossDefinition getBoss()
-	{
-		return boss;
+		showTrip(tripId);
 	}
 
 	/**
@@ -507,18 +439,50 @@ public class TrackerPanel extends PluginPanel
 			error ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
 	}
 
-	private void confirmDelete(TripView trip, Consumer<String> onDeleteTrip)
+	private void confirmDelete(TripView trip)
 	{
-		int choice = JOptionPane.showConfirmDialog(this,
-			"Delete the trip from " + UiFormat.dateTime(trip.getStartedAt()) + "? This can't be undone.",
-			"Delete trip", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-		if (choice == JOptionPane.YES_OPTION)
+		if (confirm("Delete the trip from " + UiFormat.dateTime(trip.getStartedAt()) + "? This can't be undone.", "Delete trip"))
 		{
-			onDeleteTrip.accept(trip.getId());
+			actions.deleteTrip(trip.getId());
 		}
 	}
 
-	private void promptGoal(PanelActions actions)
+	private void confirmClear()
+	{
+		if (confirm("Delete all " + boss.getDisplayName() + " trip history for this account? This can't be undone.",
+			"Clear all history"))
+		{
+			actions.clearHistory();
+		}
+	}
+
+	/**
+	 * Asks a yes / no question with a warning sign.
+	 *
+	 * @return whether it was answered yes
+	 */
+	private boolean confirm(String message, String title)
+	{
+		return JOptionPane.showConfirmDialog(this, message, title, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
+			== JOptionPane.YES_OPTION;
+	}
+
+	/**
+	 * A whole number typed in a dialog, separators allowed.
+	 *
+	 * @throws NumberFormatException when it isn't one from 0 to {@code max}
+	 */
+	private static int parseCount(String text, int max)
+	{
+		int count = Integer.parseInt(text.trim().replace(",", ""));
+		if (count < 0 || count > max)
+		{
+			throw new NumberFormatException();
+		}
+		return count;
+	}
+
+	private void promptGoal()
 	{
 		boolean goalRunning = state != null && state.getGoal() != null;
 		JTextField target = new JTextField(goalRunning ? String.valueOf(state.getGoal().getTarget()) : "", 8);
@@ -535,12 +499,7 @@ public class TrackerPanel extends PluginPanel
 		}
 		try
 		{
-			int kills = Integer.parseInt(target.getText().trim().replace(",", ""));
-			if (kills < 0 || kills > 1_000_000)
-			{
-				throw new NumberFormatException();
-			}
-			actions.setGoal(kills, startedAt((GoalStart) from.getSelectedItem()));
+			actions.setGoal(parseCount(target.getText(), 1_000_000), startedAt((GoalStart) from.getSelectedItem()));
 		}
 		catch (NumberFormatException e)
 		{
@@ -551,7 +510,7 @@ public class TrackerPanel extends PluginPanel
 	/**
 	 * The Reset button and the goal card's "Count from" menu: restart the goal's count from a chosen point.
 	 */
-	private void promptRestartGoal(PanelActions actions)
+	private void promptRestartGoal()
 	{
 		if (state == null || state.getGoal() == null)
 		{
@@ -598,7 +557,7 @@ public class TrackerPanel extends PluginPanel
 	/**
 	 * Uniques lost to a death on runs before tracking: pick one of the boss's uniques and how many, or clear them all.
 	 */
-	private void promptLostUniques(PanelActions actions)
+	private void promptLostUniques()
 	{
 		if (state == null || state.getLifetime() == null || state.getLifetime().getDryness() == null)
 		{
@@ -638,7 +597,7 @@ public class TrackerPanel extends PluginPanel
 		}
 	}
 
-	private void promptLastUniqueKc(PanelActions actions)
+	private void promptLastUniqueKc()
 	{
 		Integer entered = state == null || state.getLifetime() == null ? null
 			: state.getLifetime().getDryness().getEnteredLastUniqueKc();
@@ -656,27 +615,11 @@ public class TrackerPanel extends PluginPanel
 		}
 		try
 		{
-			int killCount = Integer.parseInt(input.toString().trim().replace(",", ""));
-			if (killCount < 0 || killCount > 10_000_000)
-			{
-				throw new NumberFormatException();
-			}
-			actions.setLastUniqueKc(killCount);
+			actions.setLastUniqueKc(parseCount(input.toString(), 10_000_000));
 		}
 		catch (NumberFormatException e)
 		{
 			showMessage("Last unique", "Enter a kill count, like 1,234.", true);
-		}
-	}
-
-	private void confirmClear(Runnable onClearHistory)
-	{
-		int choice = JOptionPane.showConfirmDialog(this,
-			"Delete all " + boss.getDisplayName() + " trip history for this account? This can't be undone.",
-			"Clear all history", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-		if (choice == JOptionPane.YES_OPTION)
-		{
-			onClearHistory.run();
 		}
 	}
 

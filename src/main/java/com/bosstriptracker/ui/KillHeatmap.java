@@ -4,7 +4,6 @@ import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.time.*;
-import java.time.format.*;
 import java.time.temporal.*;
 import java.util.*;
 import javax.swing.*;
@@ -22,7 +21,6 @@ class KillHeatmap extends JPanel
 	private static final Color[] SHADES = {new Color(155, 233, 168), new Color(64, 196, 99), new Color(48, 161, 78),
 		new Color(33, 110, 57)};
 	private static final int WEEKS = 53;
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
 
 	private final JLabel title = new JLabel();
 	private final JLabel next = arrow("›", 1);
@@ -39,10 +37,8 @@ class KillHeatmap extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-		title.setFont(FontManager.getRunescapeSmallFont());
-		title.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		JPanel top = new JPanel(new BorderLayout());
-		top.setOpaque(false);
+		UiFormat.small(title, ColorScheme.LIGHT_GRAY_COLOR);
+		JPanel top = UiFormat.transparent(new BorderLayout());
 		top.add(arrow("‹", -1), BorderLayout.WEST);
 		top.add(title, BorderLayout.CENTER);
 		top.add(next, BorderLayout.EAST);
@@ -73,7 +69,7 @@ class KillHeatmap extends JPanel
 	{
 		int year = year();
 		int total = kills.entrySet().stream().filter(e -> e.getKey().getYear() == year).mapToInt(Map.Entry::getValue).sum();
-		UiFormat.setText(title, words.unitsTitle() + " in " + year + " · " + String.format(Locale.ROOT, "%,d", total));
+		UiFormat.setText(title, words.unitsTitle() + " in " + year + " · " + UiFormat.number(total));
 		next.setVisible(offset < 0);
 		grid.repaint();
 	}
@@ -133,7 +129,7 @@ class KillHeatmap extends JPanel
 			int cell = cell();
 			LocalDate day = firstMonday().plusDays(e.getX() / cell * 7L + e.getY() / cell);
 			return e.getY() / cell >= 7 || day.getYear() != year() ? null
-				: DAY.format(day) + ": " + words.count(kills.getOrDefault(day, 0));
+				: UiFormat.WEEKDAY.format(day) + ": " + words.count(kills.getOrDefault(day, 0));
 		}
 
 		@Override

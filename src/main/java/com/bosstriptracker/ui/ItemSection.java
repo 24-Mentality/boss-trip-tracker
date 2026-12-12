@@ -57,10 +57,6 @@ class ItemSection extends JPanel
 		setOpaque(false);
 		setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
 
-		JLabel titleLabel = new JLabel(title);
-		titleLabel.setFont(FontManager.getRunescapeBoldFont());
-		titleLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-
 		eye.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		eye.setHorizontalAlignment(SwingConstants.RIGHT);
 		eye.addMouseListener(new MouseAdapter()
@@ -72,9 +68,8 @@ class ItemSection extends JPanel
 			}
 		});
 
-		JPanel titleRow = new JPanel(new BorderLayout());
-		titleRow.setOpaque(false);
-		titleRow.add(titleLabel, BorderLayout.WEST);
+		JPanel titleRow = UiFormat.transparent(new BorderLayout());
+		titleRow.add(UiFormat.heading(title), BorderLayout.WEST);
 		if (titleExtra != null)
 		{
 			titleRow.add(titleExtra, BorderLayout.CENTER);
@@ -90,8 +85,7 @@ class ItemSection extends JPanel
 
 		if (!stats.isEmpty())
 		{
-			JPanel statGrid = new JPanel(new StatGridLayout(6));
-			statGrid.setOpaque(false);
+			JPanel statGrid = UiFormat.transparent(new StatGridLayout(6));
 			for (SectionStat stat : stats)
 			{
 				JLabel label = new JLabel();
@@ -171,8 +165,7 @@ class ItemSection extends JPanel
 
 	private static JPanel wrap(JLabel label)
 	{
-		JPanel panel = new JPanel(new BorderLayout());
-		panel.setOpaque(false);
+		JPanel panel = UiFormat.transparent(new BorderLayout());
 		panel.add(label, BorderLayout.CENTER);
 		return panel;
 	}

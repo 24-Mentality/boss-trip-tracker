@@ -118,7 +118,7 @@ class TripDetails extends JPanel
 		for (int i = 0; i < items.size() && i < MAX_TOOLTIP_ITEMS; i++)
 		{
 			ItemView item = items.get(i);
-			sb.append('\n').append(item.getName()).append(String.format(Locale.ROOT, " x%,d: ", item.getQuantity()))
+			sb.append('\n').append(item.getName()).append(" x").append(UiFormat.number(item.getQuantity())).append(": ")
 				.append(UiFormat.gp(item.getTotalValue()));
 		}
 		if (items.size() > MAX_TOOLTIP_ITEMS)

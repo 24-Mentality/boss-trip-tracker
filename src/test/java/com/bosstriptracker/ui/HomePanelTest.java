@@ -25,10 +25,10 @@ public class HomePanelTest
 	@Test
 	public void timeIsInHoursAndMinutes()
 	{
-		assertEquals("0m", HomePanel.hours(59_000));
-		assertEquals("48m", HomePanel.hours(48 * 60_000L));
-		assertEquals("23h 19m", HomePanel.hours(23 * 3_600_000L + 19 * 60_000L + 59_000));
-		assertEquals("1,234h 0m", HomePanel.hours(1_234 * 3_600_000L));
+		assertEquals("0m", UiFormat.hours(59_000));
+		assertEquals("48m", UiFormat.hours(48 * 60_000L));
+		assertEquals("23h 19m", UiFormat.hours(23 * 3_600_000L + 19 * 60_000L + 59_000));
+		assertEquals("1,234h 0m", UiFormat.hours(1_234 * 3_600_000L));
 	}
 
 	/**
@@ -37,10 +37,10 @@ public class HomePanelTest
 	@Test
 	public void theHeadersTimeDropsTheMinutesOnceItIsLong()
 	{
-		assertEquals("48m", HomePanel.hoursShort(48 * 60_000L));
-		assertEquals("99h 59m", HomePanel.hoursShort(99 * 3_600_000L + 59 * 60_000L));
-		assertEquals("100h", HomePanel.hoursShort(100 * 3_600_000L + 59 * 60_000L));
-		assertEquals("1,234h", HomePanel.hoursShort(1_234 * 3_600_000L));
+		assertEquals("48m", UiFormat.hoursShort(48 * 60_000L));
+		assertEquals("99h 59m", UiFormat.hoursShort(99 * 3_600_000L + 59 * 60_000L));
+		assertEquals("100h", UiFormat.hoursShort(100 * 3_600_000L + 59 * 60_000L));
+		assertEquals("1,234h", UiFormat.hoursShort(1_234 * 3_600_000L));
 	}
 
 	@Test

@@ -1,10 +1,8 @@
 package com.bosstriptracker.ui;
 
-import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
-import java.time.*;
 import java.util.*;
 import java.util.function.*;
 import javax.swing.*;
@@ -23,7 +21,7 @@ class HistoryPanel extends JPanel
 	private final Set<String> expandedTrips = new HashSet<>();
 	private final KillHeatmap heatmap = new KillHeatmap();
 	private final JLabel count = new JLabel();
-	private final JPanel cards = new JPanel();
+	private final JPanel cards = UiFormat.column();
 	private List<TripView> shown;
 	/**
 	 * A trip to open and scroll to once its card exists.
@@ -40,13 +38,8 @@ class HistoryPanel extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		count.setFont(FontManager.getRunescapeSmallFont());
-		count.setForeground(UiFormat.MUTED_TEXT);
-		count.setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
+		UiFormat.small(count, UiFormat.MUTED_TEXT).setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
 		count.setAlignmentX(LEFT_ALIGNMENT);
-		cards.setLayout(new BoxLayout(cards, BoxLayout.Y_AXIS));
-		cards.setOpaque(false);
-		cards.setAlignmentX(LEFT_ALIGNMENT);
 
 		heatmap.setAlignmentX(LEFT_ALIGNMENT);
 		add(heatmap);
@@ -65,7 +58,7 @@ class HistoryPanel extends JPanel
 			lifetime == null || lifetime.getDryness() == null ? Words.KILLS : lifetime.getDryness().getWords());
 		// Completed trips only, like the list (the Lifetime totals include a trip in progress)
 		long net = lifetime == null ? 0 : lifetime.getNetPerTrip().stream().mapToLong(Long::longValue).sum();
-		String tripCount = String.format(Locale.ROOT, "%,d", total) + (total == 1 ? " trip" : " trips");
+		String tripCount = UiFormat.number(total) + (total == 1 ? " trip" : " trips");
 		count.setText(trips.isEmpty() ? "No completed trips yet."
 			: lifetime == null ? tripCount
 			: UiFormat.pair(tripCount + " · Net", UiFormat.gp(net), UiFormat.profitColor(net)));

@@ -44,20 +44,15 @@ class HomePanel extends JPanel
 	private static final int GRID_H = 27;
 	private static final int GRID_COLUMNS = 6;
 	private static final Color CARD = ColorScheme.DARKER_GRAY_COLOR;
-	private static final Color OPENS = ColorScheme.PROGRESS_COMPLETE_COLOR;
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 
 	private final ItemIcons icons;
 	private final PanelActions actions;
 	private final BiConsumer<String, String> onShowTrip;
 	private final Consumer<String> onShowBoss;
 	private final JLabel status = new JLabel();
-	private final JPanel content = column();
-	static final int ALL_TIME_TAB = 0;
-	static final int RECENT_TAB = 1;
-	private final JPanel allTimePage = column();
-	private final JPanel recentPage = column();
-	private final MaterialTabGroup homeTabs;
+	private final JPanel content = UiFormat.column();
+	private final JPanel allTimePage = UiFormat.column();
+	private final JPanel recentPage = UiFormat.column();
 	private final IconBox headerIcon = new IconBox(BIG_W, BIG_H);
 	private final JLabel playerName = new ClippedLabel();
 	private final JLabel trackedNote = new JLabel();
@@ -72,19 +67,19 @@ class HomePanel extends JPanel
 	private final PeriodTile week = new PeriodTile("Since Monday" + TRACKED);
 	private final PeriodTile month = new PeriodTile("This month" + TRACKED);
 	private final Section lootCard;
-	private final JPanel lootRows = column();
+	private final JPanel lootRows = UiFormat.column();
 	private final Section killedCard;
-	private final JPanel killedRows = column();
+	private final JPanel killedRows = UiFormat.column();
 	private final Section bestCard;
-	private final JPanel bestRows = column();
+	private final JPanel bestRows = UiFormat.column();
 	private final Section dropsCard;
-	private final JPanel dropRows = column();
+	private final JPanel dropRows = UiFormat.column();
 	private final Section highlightsCard;
-	private final JPanel highlightRows = column();
+	private final JPanel highlightRows = UiFormat.column();
 	private final Section petsCard;
 	private final JPanel petGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
 	private final Section recentCard;
-	private final JPanel recentRows = column();
+	private final JPanel recentRows = UiFormat.column();
 	private final JLabel trackedFoot = new JLabel();
 	private final JLabel recordsFoot = new JLabel("The rest: RuneLite's all-time records");
 	private final JButton wrappedYear = new CardButton();
@@ -123,21 +118,18 @@ class HomePanel extends JPanel
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		status.setFont(FontManager.getRunescapeSmallFont());
-		status.setForeground(UiFormat.MUTED_TEXT);
-		status.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		UiFormat.small(status, UiFormat.MUTED_TEXT).setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
 		status.setAlignmentX(LEFT_ALIGNMENT);
 		add(status);
 		add(shareCard());
-		add(spacer());
+		add(UiFormat.spacer(2));
 		add(content);
 		content.add(header());
 
 		// Two tabs under the account's header: RuneLite's all-time records first, then what the tracked trips say lately
-		JPanel tabDisplay = new JPanel(new BorderLayout());
-		tabDisplay.setOpaque(false);
+		JPanel tabDisplay = UiFormat.transparent(new BorderLayout());
 		tabDisplay.setAlignmentX(LEFT_ALIGNMENT);
-		homeTabs = new MaterialTabGroup(tabDisplay);
+		MaterialTabGroup homeTabs = new MaterialTabGroup(tabDisplay);
 		homeTabs.setLayout(new GridLayout(1, 0));
 		homeTabs.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
 		homeTabs.setOpaque(false);
@@ -148,12 +140,10 @@ class HomePanel extends JPanel
 		{
 			MaterialTab tab = new MaterialTab(names[i], homeTabs, pages[i]);
 			tab.setHorizontalAlignment(SwingConstants.CENTER);
-			tab.setToolTipText(i == ALL_TIME_TAB
-				? Texts.get("HomePanel.1")
-				: Texts.get("HomePanel.2"));
+			tab.setToolTipText(Texts.get(i == 0 ? "HomePanel.1" : "HomePanel.2"));
 			homeTabs.addTab(tab);
 		}
-		homeTabs.select(homeTabs.getTab(ALL_TIME_TAB));
+		homeTabs.select(homeTabs.getTab(0));
 		content.add(homeTabs);
 		content.add(tabDisplay);
 
@@ -167,14 +157,7 @@ class HomePanel extends JPanel
 		addSection(allTimePage, petsCard, petGrid);
 
 		// Recent, from now outward: this week and month, the newest trips and the best drops
-		JPanel periods = new JPanel(new GridLayout(1, 2, 4, 0))
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
+		JPanel periods = new WidePanel(new GridLayout(1, 2, 4, 0));
 		periods.setOpaque(false);
 		periods.setAlignmentX(LEFT_ALIGNMENT);
 		periods.add(week);
@@ -185,9 +168,7 @@ class HomePanel extends JPanel
 
 		for (JLabel foot : new JLabel[]{trackedFoot, recordsFoot})
 		{
-			foot.setFont(FontManager.getRunescapeSmallFont());
-			foot.setForeground(UiFormat.MUTED_TEXT);
-			foot.setAlignmentX(LEFT_ALIGNMENT);
+			UiFormat.small(foot, UiFormat.MUTED_TEXT).setAlignmentX(LEFT_ALIGNMENT);
 			foot.setToolTipText(UiFormat.tooltip("Figures marked " + TRACKED + Texts.get("HomePanel.3")));
 			content.add(foot);
 		}
@@ -198,7 +179,7 @@ class HomePanel extends JPanel
 	private void addSection(JPanel page, Section card, JPanel rows)
 	{
 		// The gap goes with the card: see show()
-		JPanel gap = spacer();
+		JPanel gap = UiFormat.spacer(2);
 		card.putClientProperty("gap", gap);
 		card.body.add(rows);
 		page.add(gap);
@@ -206,48 +187,25 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Shows one of Home's tabs: {@link #ALL_TIME_TAB} or {@link #RECENT_TAB}.
-	 */
-	void selectTab(int index)
-	{
-		homeTabs.select(homeTabs.getTab(index));
-	}
-
-	/**
 	 * One of the page's cards: its heading, and its contents under it.
 	 */
-	private final class Section extends JPanel
+	private final class Section extends WidePanel
 	{
 		private final JLabel title;
-		private final JPanel body = column();
+		private final JPanel body = UiFormat.column();
 
 		Section(String text)
 		{
 			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-			setBackground(CARD);
-			setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
-			setAlignmentX(LEFT_ALIGNMENT);
-			title = heading(text);
-			JPanel top = new JPanel(new BorderLayout(4, 0))
-			{
-				@Override
-				public Dimension getMaximumSize()
-				{
-					return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-				}
-			};
+			UiFormat.card(this);
+			title = UiFormat.heading(text);
+			JPanel top = new WidePanel(new BorderLayout(4, 0));
 			top.setOpaque(false);
 			top.setAlignmentX(LEFT_ALIGNMENT);
 			top.add(title, BorderLayout.CENTER);
 			top.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
 			add(top);
 			add(body);
-		}
-
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
 		}
 	}
 
@@ -274,20 +232,14 @@ class HomePanel extends JPanel
 	 */
 	private JPanel shareCard()
 	{
-		JPanel card = card(null);
-		JLabel title = heading(SHARE_TITLE);
+		JPanel card = UiFormat.card(new WidePanel());
+		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+		JLabel title = UiFormat.heading(SHARE_TITLE);
 		title.setIcon(new CameraIcon(ColorScheme.LIGHT_GRAY_COLOR));
 		title.setIconTextGap(6);
 		title.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
 		card.add(title);
-		JPanel buttons = new JPanel(new GridLayout(2, 2, 4, 4))
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
+		JPanel buttons = new WidePanel(new GridLayout(2, 2, 4, 4));
 		buttons.setOpaque(false);
 		buttons.setAlignmentX(LEFT_ALIGNMENT);
 		wrappedAllTime.setText("All-time");
@@ -371,47 +323,34 @@ class HomePanel extends JPanel
 	 */
 	private JPanel header()
 	{
-		JPanel header = new JPanel(new BorderLayout(0, 5))
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
+		JPanel header = new WidePanel(new BorderLayout(0, 5));
 		header.setBackground(CARD);
 		header.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, ColorScheme.BRAND_ORANGE),
 			BorderFactory.createEmptyBorder(5, 6, 6, 6)));
 		header.setAlignmentX(LEFT_ALIGNMENT);
 		playerName.setFont(FontManager.getRunescapeBoldFont());
 		playerName.setForeground(Color.WHITE);
-		trackedNote.setFont(FontManager.getRunescapeSmallFont());
-		trackedNote.setForeground(UiFormat.MUTED_TEXT);
-		JPanel names = new JPanel(new GridLayout(2, 1));
-		names.setOpaque(false);
+		UiFormat.small(trackedNote, UiFormat.MUTED_TEXT);
+		JPanel names = UiFormat.transparent(new GridLayout(2, 1));
 		names.add(playerName);
 		names.add(trackedNote);
-		JPanel top = new JPanel(new BorderLayout(6, 0));
-		top.setOpaque(false);
+		JPanel top = UiFormat.transparent(new BorderLayout(6, 0));
 		top.add(headerIcon, BorderLayout.WEST);
 		top.add(names, BorderLayout.CENTER);
-		JPanel grid = new JPanel(new GridLayout(2, 3, 4, 4));
-		grid.setOpaque(false);
+		JPanel grid = UiFormat.transparent(new GridLayout(2, 3, 4, 4));
 		for (StatCell cell : new StatCell[]{time, trips, deaths, net, bossKills, allLoot})
 		{
 			grid.add(cell);
 		}
 		// The game's own counts, two to the row: "1,045/1,699" needs more than a third of the width
-		JPanel game = new JPanel(new GridLayout(1, 2, 4, 4));
-		game.setOpaque(false);
+		JPanel game = UiFormat.transparent(new GridLayout(1, 2, 4, 4));
 		game.add(combatTasks);
 		game.add(logSlots);
 		time.help(Texts.get("HomePanel.5"));
 		trips.help("Finished trips this plugin tracked, any boss.");
 		deaths.help("Deaths on tracked trips, any boss.");
 		net.help("Loot less supplies, dropped items and death costs, over every tracked trip.");
-		JPanel figures = new JPanel(new BorderLayout(0, 4));
-		figures.setOpaque(false);
+		JPanel figures = UiFormat.transparent(new BorderLayout(0, 4));
 		figures.add(grid, BorderLayout.CENTER);
 		figures.add(game, BorderLayout.SOUTH);
 		header.add(top, BorderLayout.NORTH);
@@ -423,14 +362,8 @@ class HomePanel extends JPanel
 	{
 		HomeView home = state.getHome();
 		UiFormat.setText(status, statusText(state));
-		if (status.isVisible() != !status.getText().isEmpty())
-		{
-			status.setVisible(!status.getText().isEmpty());
-		}
-		if (content.isVisible() != (home != null))
-		{
-			content.setVisible(home != null);
-		}
+		status.setVisible(!status.getText().isEmpty());
+		content.setVisible(home != null);
 
 		LocalDate today = LocalDate.now();
 		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).getName());
@@ -448,7 +381,7 @@ class HomePanel extends JPanel
 		}
 
 		UiFormat.setText(playerName, state.getPlayerName() == null || state.getPlayerName().isEmpty() ? "Your PvM" : state.getPlayerName());
-		time.setValue(hoursShort(home.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR, UiFormat.duration(home.getActiveMs()));
+		time.setValue(UiFormat.hoursShort(home.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR, UiFormat.duration(home.getActiveMs()));
 		trips.setValue(number(home.getTrips()));
 		deaths.setValue(number(home.getDeaths()));
 		net.setValue(UiFormat.gp(home.getNet()), UiFormat.profitColor(home.getNet()), UiFormat.fullGp(home.getNet()));
@@ -483,8 +416,7 @@ class HomePanel extends JPanel
 		if (!home.equals(shown))
 		{
 			shown = home;
-			AllTimePvm allTime = home.getAllTime();
-			AllTimePvm.Boss most = allTime == null ? null : AllTimePvmRenderer.headerBoss(allTime);
+			AllTimePvm.Boss most = game == null ? null : AllTimePvmRenderer.headerBoss(game);
 			// The boss killed most stands for the account, as on the all-time card
 			if (most != null)
 			{
@@ -539,11 +471,7 @@ class HomePanel extends JPanel
 		lootRows.removeAll();
 		List<AllTimePvm.Boss> top = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getTopLoot();
 		show(lootCard, !top.isEmpty());
-		long most = 1;
-		for (AllTimePvm.Boss boss : top)
-		{
-			most = Math.max(most, boss.getLoot());
-		}
+		long most = Math.max(1, top.stream().mapToLong(AllTimePvm.Boss::getLoot).max().orElse(1));
 		for (AllTimePvm.Boss boss : top)
 		{
 			lootRows.add(new IconRow(bossIcon(boss), boss.getName(), true, lootDetail(boss), UiFormat.gp(boss.getLoot()),
@@ -650,7 +578,7 @@ class HomePanel extends JPanel
 	{
 		return (drop.getBossName() == null ? "" : drop.getBossName())
 			+ (drop.getKillCount() != null ? " · KC " + number(drop.getKillCount()) : "")
-			+ (drop.getAt() != null ? " · " + DAY.format(Instant.ofEpochMilli(drop.getAt()).atZone(ZoneId.systemDefault())) : "");
+			+ (drop.getAt() != null ? " · " + UiFormat.DAY.format(Instant.ofEpochMilli(drop.getAt()).atZone(ZoneId.systemDefault())) : "");
 	}
 
 	/**
@@ -739,24 +667,15 @@ class HomePanel extends JPanel
 	private void addHighlight(JPanel rows, String caption, String figure, Color color, IconBox icon, String name, String detail,
 		String help, Runnable click)
 	{
-		JLabel label = new ClippedLabel();
+		JLabel label = UiFormat.small(new ClippedLabel(), ColorScheme.BRAND_ORANGE);
 		label.setText(caption);
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(ColorScheme.BRAND_ORANGE);
 		JLabel value = new JLabel(figure);
 		value.setFont(FontManager.getRunescapeFont());
 		value.setForeground(color);
 		String tooltip = help == null ? null : UiFormat.tooltip(help);
 		label.setToolTipText(tooltip);
 		value.setToolTipText(tooltip);
-		JPanel top = new JPanel(new BorderLayout(6, 0))
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
+		JPanel top = new WidePanel(new BorderLayout(6, 0));
 		top.setOpaque(false);
 		top.setAlignmentX(LEFT_ALIGNMENT);
 		top.setBorder(BorderFactory.createEmptyBorder(rows.getComponentCount() == 0 ? 0 : 4, 0, 0, 0));
@@ -790,14 +709,14 @@ class HomePanel extends JPanel
 	 */
 	static String share(String end, HomeView.Luck luck)
 	{
-		return String.format(Locale.ROOT, "%s %d%%", end, Math.max(1, Math.round(luck.getTail() * 100)));
+		return end + " " + UiFormat.tailPercent(luck.getTail()) + "%";
 	}
 
 	private static String luckHelp(HomeView.Luck luck, String than)
 	{
 		return String.format(Locale.ROOT, Texts.get("HomePanel.18"),
 			luck.getReceived(), luck.getReceived() == 1 ? "unique" : "uniques", luck.getExpected(),
-			Math.max(1, Math.round(luck.getTail() * 100)), than);
+			UiFormat.tailPercent(luck.getTail()), than);
 	}
 
 	/**
@@ -830,7 +749,7 @@ class HomePanel extends JPanel
 		show(recentCard, !home.getRecentTrips().isEmpty());
 		for (HomeView.TripLine trip : home.getRecentTrips())
 		{
-			String day = DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
+			String day = UiFormat.DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
 			recentRows.add(new IconRow(itemIcon(trip.getIconItemId()), trip.getBossName(), false, day + " · " + tripDetail(trip),
 				UiFormat.gp(trip.getNet()), UiFormat.profitColor(trip.getNet()), -1,
 				UiFormat.dateTime(trip.getStartedAt()) + " · " + trip.getWords().count(trip.getKills()) + " in "
@@ -845,7 +764,7 @@ class HomePanel extends JPanel
 	 */
 	static String tripDetail(HomeView.TripLine trip)
 	{
-		return trip.getWords().count(trip.getKills()) + " · " + hours(trip.getActiveMs());
+		return trip.getWords().count(trip.getKills()) + " · " + UiFormat.hours(trip.getActiveMs());
 	}
 
 	/**
@@ -905,22 +824,6 @@ class HomePanel extends JPanel
 		return current != null && current.getYear() == month.getYear() ? name : name + " " + month.getYear();
 	}
 
-	/**
-	 * "23h 19m", or "48m" under an hour.
-	 */
-	static String hours(long ms)
-	{
-		return UiFormat.hours(ms);
-	}
-
-	/**
-	 * The same for the header's figure, which has less room: from a hundred hours on, the hours alone ("1,234h").
-	 */
-	static String hoursShort(long ms)
-	{
-		return UiFormat.hoursShort(ms);
-	}
-
 	private static String number(long n)
 	{
 		return String.format(Locale.ROOT, "%,d", n);
@@ -949,15 +852,10 @@ class HomePanel extends JPanel
 			setLayout(new GridLayout(0, 1));
 			setBackground(ColorScheme.DARK_GRAY_COLOR);
 			setBorder(BorderFactory.createEmptyBorder(3, 5, 3, 5));
-			heading.setText(title);
-			heading.setFont(FontManager.getRunescapeSmallFont());
-			heading.setForeground(UiFormat.MUTED_TEXT);
+			UiFormat.small(heading, UiFormat.MUTED_TEXT).setText(title);
 			net.setFont(FontManager.getRunescapeFont());
-			for (JLabel label : new JLabel[]{kills, rate})
-			{
-				label.setFont(FontManager.getRunescapeSmallFont());
-				label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			}
+			UiFormat.small(kills, ColorScheme.LIGHT_GRAY_COLOR);
+			UiFormat.small(rate, ColorScheme.LIGHT_GRAY_COLOR);
 			add(heading);
 			add(net);
 			add(kills);
@@ -980,7 +878,7 @@ class HomePanel extends JPanel
 			UiFormat.setText(rate, UiFormat.gp(period.gpPerHour()) + "/hr");
 			UiFormat.setForeground(rate, UiFormat.profitColor(period.gpPerHour()));
 			UiFormat.setToolTip(rate, UiFormat.tooltip(UiFormat.fullGp(period.gpPerHour()) + " net per hour of fighting ("
-				+ hours(period.getActiveMs()) + ")."));
+				+ UiFormat.hours(period.getActiveMs()) + ")."));
 		}
 	}
 
@@ -1083,7 +981,7 @@ class HomePanel extends JPanel
 	 * One line of a list, as the cards draw theirs: an icon, a name over a quieter line of detail, and a figure on
 	 * the right; under the top bosses, a bar for how each compares with the first.
 	 */
-	private static class IconRow extends JPanel
+	private static class IconRow extends WidePanel
 	{
 		/**
 		 * @param clip   whether the name and detail are cut where they run out (names that aren't this plugin's own)
@@ -1106,16 +1004,12 @@ class HomePanel extends JPanel
 			JLabel valueLabel = new JLabel(value == null ? "" : value);
 			valueLabel.setFont(FontManager.getRunescapeFont());
 			valueLabel.setForeground(valueColor);
-			JLabel detailLabel = clip ? new ClippedLabel() : new JLabel();
+			JLabel detailLabel = UiFormat.small(clip ? new ClippedLabel() : new JLabel(), UiFormat.MUTED_TEXT);
 			detailLabel.setText(detail == null ? "" : detail);
-			detailLabel.setFont(FontManager.getRunescapeSmallFont());
-			detailLabel.setForeground(UiFormat.MUTED_TEXT);
-			JPanel top = new JPanel(new BorderLayout(6, 0));
-			top.setOpaque(false);
+			JPanel top = UiFormat.transparent(new BorderLayout(6, 0));
 			top.add(nameLabel, BorderLayout.CENTER);
 			top.add(valueLabel, BorderLayout.EAST);
-			JPanel text = new JPanel(new BorderLayout());
-			text.setOpaque(false);
+			JPanel text = UiFormat.transparent(new BorderLayout());
 			text.add(top, detail == null ? BorderLayout.CENTER : BorderLayout.NORTH);
 			if (detail != null)
 			{
@@ -1166,12 +1060,6 @@ class HomePanel extends JPanel
 				}
 			}
 		}
-
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-		}
 	}
 
 	/**
@@ -1202,58 +1090,5 @@ class HomePanel extends JPanel
 			g.setColor(color);
 			g.fillRect(0, 2, (int) Math.round(getWidth() * share), 3);
 		}
-	}
-
-	/**
-	 * @param title the card's heading; null for none
-	 */
-	private static JPanel card(String title)
-	{
-		JPanel card = new JPanel()
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
-		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-		card.setBackground(CARD);
-		card.setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
-		card.setAlignmentX(LEFT_ALIGNMENT);
-		if (title != null)
-		{
-			JLabel heading = heading(title);
-			heading.setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
-			card.add(heading);
-		}
-		return card;
-	}
-
-	private static JLabel heading(String text)
-	{
-		JLabel title = new JLabel(text);
-		title.setFont(FontManager.getRunescapeBoldFont());
-		title.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		title.setAlignmentX(LEFT_ALIGNMENT);
-		return title;
-	}
-
-	private static JPanel column()
-	{
-		JPanel column = new JPanel();
-		column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
-		column.setOpaque(false);
-		column.setAlignmentX(LEFT_ALIGNMENT);
-		return column;
-	}
-
-	private static JPanel spacer()
-	{
-		JPanel spacer = new JPanel();
-		spacer.setOpaque(false);
-		spacer.setAlignmentX(LEFT_ALIGNMENT);
-		spacer.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
-		return spacer;
 	}
 }
