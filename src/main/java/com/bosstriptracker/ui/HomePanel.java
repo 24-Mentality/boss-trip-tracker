@@ -84,8 +84,6 @@ class HomePanel extends JPanel
 	private final JPanel bestRows = column();
 	private final Section dropsCard;
 	private final JPanel dropRows = column();
-	private final JPanel dropTiles = new JPanel(new GridLayout(0, DropTiles.COLUMNS, 3, 3));
-	private final JLabel dropsLayout = new JLabel();
 	private final Section highlightsCard;
 	private final JPanel highlightRows = column();
 	private final Section petsCard;
@@ -113,7 +111,6 @@ class HomePanel extends JPanel
 	 */
 	private YearMonth chosenMonth;
 	private List<YearMonth> months = Collections.emptyList();
-	private boolean shownTiles;
 	private CardCustomizer customizer;
 
 	/**
@@ -177,10 +174,6 @@ class HomePanel extends JPanel
 		addSection(allTimePage, lootCard, lootRows);
 		addSection(allTimePage, killedCard, killedRows);
 		addSection(allTimePage, dropsCard, dropRows);
-		dropTiles.setOpaque(false);
-		dropTiles.setAlignmentX(LEFT_ALIGNMENT);
-		dropsCard.body.add(dropTiles);
-		dropsCard.body.add(dropsLayout());
 		addSection(allTimePage, highlightsCard, highlightRows);
 		petGrid.setOpaque(false);
 		petGrid.setAlignmentX(LEFT_ALIGNMENT);
@@ -560,10 +553,6 @@ class HomePanel extends JPanel
 			updatePets(home);
 			updateRecent(home);
 		}
-		else if (actions.homeDropsAsTiles() != shownTiles)
-		{
-			updateDrops(home);
-		}
 		boolean enabled = actions.openPanelOnEntry();
 		Set<String> off = actions.panelOnEntryOff();
 		if (!bosses.equals(shownBosses) || !off.equals(shownOff) || enabled != shownEnabled)
@@ -688,55 +677,6 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Under the drops, a link that switches between the tiles and the list. It names the view a click gives.
-	 */
-	private JPanel dropsLayout()
-	{
-		JPanel line = new JPanel(new BorderLayout())
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
-		line.setOpaque(false);
-		line.setAlignmentX(LEFT_ALIGNMENT);
-		line.setBorder(BorderFactory.createEmptyBorder(3, 0, 0, 0));
-		dropsLayout.setFont(FontManager.getRunescapeSmallFont());
-		dropsLayout.setForeground(ColorScheme.BRAND_ORANGE);
-		dropsLayout.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		dropsLayout.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.13")));
-		dropsLayout.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1)
-				{
-					actions.setHomeDropsAsTiles(!actions.homeDropsAsTiles());
-					if (shown != null)
-					{
-						updateDrops(shown);
-						revalidate();
-						repaint();
-					}
-				}
-			}
-		});
-		line.add(dropsLayout, BorderLayout.EAST);
-		return line;
-	}
-
-	/**
-	 * What the link under the drops reads: the view a click changes to.
-	 */
-	static String dropsLink(boolean tiles)
-	{
-		return tiles ? "View as list" : "View as tiles";
-	}
-
-	/**
 	 * The drop of the month, of the year and of all-time, as the cards close with them.
 	 */
 	private void updateBest(HomeView home)
@@ -773,36 +713,21 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * The all-time card's "Most valuable drops": by what all of an item came to, at today's prices; as tiles, or as a
-	 * list.
+	 * The all-time card's "Most valuable drops": by what all of an item came to, at today's prices.
 	 */
 	private void updateDrops(HomeView home)
 	{
 		dropRows.removeAll();
-		dropTiles.removeAll();
 		List<AllTimePvm.DropLine> drops = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getBiggestDrops();
 		show(dropsCard, !drops.isEmpty());
-		boolean tiles = actions.homeDropsAsTiles();
-		shownTiles = tiles;
-		dropRows.setVisible(!tiles);
-		dropTiles.setVisible(tiles);
-		UiFormat.setText(dropsLayout, dropsLink(tiles));
 		for (AllTimePvm.DropLine drop : drops)
 		{
 			String name = drop.getItemName() == null ? "Item" : drop.getItemName();
 			String help = name + (drop.getCount() > 1 ? " x" + number(drop.getCount()) + ", " + UiFormat.fullGp(drop.getPriceEach()) + " each" : "")
 				+ ": " + UiFormat.fullGp(drop.total()) + " at today's prices. From " + drop.getBossName()
 				+ ", by RuneLite's Loot Tracker.";
-			if (tiles)
-			{
-				dropTiles.add(new DropTile(icons, drop.getItemId(), drop.getCount(), drop.total(), name, drop.getBossName(), help,
-					bossClick(home, drop.getBossName())));
-			}
-			else
-			{
-				dropRows.add(new IconRow(itemIcon(drop.getItemId()), name, true, dropDetail(drop), UiFormat.gp(drop.total()),
-					UiFormat.profitColor(drop.total()), -1, help, bossClick(home, drop.getBossName())));
-			}
+			dropRows.add(new IconRow(itemIcon(drop.getItemId()), name, true, dropDetail(drop), UiFormat.gp(drop.total()),
+				UiFormat.profitColor(drop.total()), -1, help, bossClick(home, drop.getBossName())));
 		}
 	}
 
@@ -1312,153 +1237,6 @@ class HomePanel extends JPanel
 				CheckIcon.paint(g2, getWidth() - CheckIcon.SIZE - 1, getHeight() - CheckIcon.SIZE - 1);
 			}
 			g2.dispose();
-		}
-	}
-
-	/**
-	 * One of the most valuable drops as a tile: the icon with how many on its corner and what they came to beside
-	 * it, then the item's name on up to two lines and the boss it came from, each cut where it still runs out (the
-	 * tooltip has them whole).
-	 */
-	static class DropTile extends JComponent
-	{
-		private static final int PAD = 4;
-		private static final int LINE = 11;
-		/**
-		 * What a tile is taken to be wide before it has been laid out: two to a row at sidebar width.
-		 */
-		private static final int USUAL_WIDTH = 98;
-		private final String count;
-		private final String value;
-		private final Color valueColor;
-		private final String name;
-		private final String boss;
-		private transient BufferedImage image;
-
-		DropTile(ItemIcons icons, int itemId, int count, long value, String name, String boss, String help, Runnable click)
-		{
-			this.count = count > 1 ? "x" + number(count) : null;
-			this.value = UiFormat.gp(value);
-			this.valueColor = UiFormat.profitColor(value);
-			this.name = name;
-			this.boss = boss;
-			setToolTipText(UiFormat.tooltip(help));
-			if (icons != null)
-			{
-				icons.load(itemId, 1, loaded ->
-				{
-					image = loaded;
-					repaint();
-				});
-			}
-			if (click != null)
-			{
-				setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-				addMouseListener(new MouseAdapter()
-				{
-					@Override
-					public void mousePressed(MouseEvent e)
-					{
-						if (e.getButton() == MouseEvent.BUTTON1)
-						{
-							click.run();
-						}
-					}
-				});
-			}
-			addComponentListener(new ComponentAdapter()
-			{
-				@Override
-				public void componentResized(ComponentEvent e)
-				{
-					// A name that breaks at this width and not at the usual one, or the other way about
-					if (heightAt(getWidth()) != getHeight())
-					{
-						revalidate();
-					}
-				}
-			});
-		}
-
-		private String[] nameLines(int width)
-		{
-			return DropTiles.wrap(getFontMetrics(FontManager.getRunescapeSmallFont()), name, width - 2 * PAD);
-		}
-
-		/**
-		 * The icon's row, the name's line or two, and the boss's line where it is known.
-		 */
-		int heightAt(int width)
-		{
-			return PAD + ICON_H + 2 + (nameLines(width).length + (boss == null ? 0 : 1)) * LINE + PAD;
-		}
-
-		@Override
-		public Dimension getPreferredSize()
-		{
-			return new Dimension(0, heightAt(getWidth() > 0 ? getWidth() : USUAL_WIDTH));
-		}
-
-		@Override
-		public Dimension getMinimumSize()
-		{
-			return getPreferredSize();
-		}
-
-		@Override
-		protected void paintComponent(Graphics g)
-		{
-			g.setColor(ColorScheme.DARK_GRAY_COLOR);
-			g.fillRect(0, 0, getWidth(), getHeight());
-			if (image != null && image.getWidth() > 0 && image.getHeight() > 0)
-			{
-				double scale = Math.min(1, Math.min(ICON_W / (double) image.getWidth(), ICON_H / (double) image.getHeight()));
-				int w = Math.max(1, (int) Math.round(image.getWidth() * scale));
-				int h = Math.max(1, (int) Math.round(image.getHeight() * scale));
-				g.drawImage(image, PAD + (ICON_W - w) / 2, PAD + (ICON_H - h) / 2, w, h, null);
-			}
-			g.setFont(FontManager.getRunescapeSmallFont());
-			FontMetrics small = g.getFontMetrics();
-			if (count != null)
-			{
-				// On the icon's corner, as the game writes a stack's size
-				g.setColor(Color.BLACK);
-				g.drawString(count, 3, 12);
-				g.setColor(UiFormat.UNIQUE_BORDER);
-				g.drawString(count, 2, 11);
-			}
-			int baseline = PAD + ICON_H + 2 + LINE - 2;
-			g.setColor(Color.WHITE);
-			for (String line : nameLines(getWidth()))
-			{
-				g.drawString(line, PAD, baseline);
-				baseline += LINE;
-			}
-			if (boss != null)
-			{
-				g.setColor(UiFormat.MUTED_TEXT);
-				g.drawString(cut(small, boss, getWidth() - 2 * PAD), PAD, baseline);
-			}
-			// At the right of the icon's row, clear of the count on the icon's corner
-			g.setFont(FontManager.getRunescapeFont());
-			g.setColor(valueColor);
-			FontMetrics regular = g.getFontMetrics();
-			String shownValue = cut(regular, value, getWidth() - ICON_W - 3 * PAD);
-			g.drawString(shownValue, getWidth() - PAD - regular.stringWidth(shownValue), PAD + 15);
-		}
-
-		private static String cut(FontMetrics metrics, String text, int width)
-		{
-			if (metrics.stringWidth(text) <= width)
-			{
-				return text;
-			}
-			String cut = text;
-			while (cut.length() > 1 && metrics.stringWidth(cut + "..") > width)
-			{
-				cut = cut.substring(0, cut.length() - 1);
-			}
-			return cut + "..";
 		}
 	}
 

@@ -95,7 +95,7 @@ public class PanelFitTest
 			preview(panel, "build/panel-home-preview.png", 2400);
 			// The account's own name heads the page; the All-time tab is shown first, with the all-time card's lists
 			assertNotNull(find(panel, JLabel.class, l -> l.isVisible() && "Twelve Chars".equals(l.getText())));
-			String[] allTime = {"Share PvM Wrapped cards", "Top bosses by loot", "Most killed", "Most valuable drops", "View as list",
+			String[] allTime = {"Share PvM Wrapped cards", "Top bosses by loot", "Most killed", "Most valuable drops",
 				"Highlights", "Drop of all-time", "Luckiest boss", "Driest boss", "Pets: 62", "Bosses"};
 			String[] recent = {"Share PvM Wrapped cards", "This week and month", "Recent trips*", "Best drops",
 				"Drop of the month", "Drop of the year"};
@@ -109,13 +109,6 @@ public class PanelFitTest
 			inOrder(panel, recent);
 			assertNull(find(panel, JLabel.class, l -> shown(l, panel) && "Top bosses by loot".equals(l.getText())));
 			home.selectTab(HomePanel.ALL_TIME_TAB);
-			// Home starts with the most valuable drops as tiles; as a list, the link offers the tiles back
-			actions.setHomeDropsAsTiles(false);
-			panel.update(worstCaseState(PanelState.Status.IDLE, false));
-			check(panel, "home, list", problems);
-			preview(panel, "build/panel-home-list-preview.png", 2400);
-			assertNotNull(find(panel, JLabel.class, l -> shown(l, panel) && "View as tiles".equals(l.getText())));
-			actions.setHomeDropsAsTiles(true);
 			// Before RuneLite's records can be read: no all-time lists, and the year from tracked trips alone
 			panel.update(worstCaseState(PanelState.Status.IDLE, false).toBuilder().home(worstCaseHome(false)).playerName(null).build());
 			check(panel, "home, no records", problems);
@@ -845,36 +838,10 @@ public class PanelFitTest
 
 	private static class NoActions implements PanelActions
 	{
-		private boolean tiles;
-		private boolean homeTiles = true;
-
-		@Override
-		public boolean homeDropsAsTiles()
-		{
-			return homeTiles;
-		}
-
-		@Override
-		public void setHomeDropsAsTiles(boolean tiles)
-		{
-			homeTiles = tiles;
-		}
 
 		@Override
 		public void shareWrappedMonth(java.time.YearMonth month)
 		{
-		}
-
-		@Override
-		public boolean dropsAsTiles()
-		{
-			return tiles;
-		}
-
-		@Override
-		public void setDropsAsTiles(boolean tiles)
-		{
-			this.tiles = tiles;
 		}
 
 		@Override

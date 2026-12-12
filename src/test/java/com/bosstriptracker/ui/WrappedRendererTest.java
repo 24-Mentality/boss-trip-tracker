@@ -151,7 +151,7 @@ public class WrappedRendererTest
 		assertEquals(WIDE, heavy.getWidth());
 		Wrapped bare = full().without(EnumSet.allOf(WrappedSection.class)).toBuilder().recordLoot(0).recordKills(0).build();
 		assertEquals(WIDE, renderer.render(bare, id -> null, id -> null).getWidth());
-		assertEquals(WIDE, renderer.render(full().toBuilder().year(true).title("2026 Wrapped").build().withDropTiles(true),
+		assertEquals(WIDE, renderer.render(full().toBuilder().year(true).title("2026 Wrapped").build(),
 			WrappedRendererTest::placeholderIcon, id -> null).getWidth());
 	}
 
@@ -255,11 +255,8 @@ public class WrappedRendererTest
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Wrapped card = full();
 		BufferedImage list = renderer.render(card, WrappedRendererTest::placeholderIcon, id -> null);
-		assertEquals("list", 0, renderer.getTruncations());
-		BufferedImage tiles = renderer.render(card.withDropTiles(true), WrappedRendererTest::placeholderIcon, id -> null);
-		ImageIO.write(tiles, "PNG", new File("build/wrapped-tiles-preview.png"));
-		assertEquals("tiles", 0, renderer.getTruncations());
-		assertEquals(list.getWidth(), tiles.getWidth());
+		ImageIO.write(list, "PNG", new File("build/wrapped-tiles-preview.png"));
+		assertEquals(0, renderer.getTruncations());
 		BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.BIGGEST_DROP)),
 			WrappedRendererTest::placeholderIcon, id -> null);
 		assertTrue(noStrip.getHeight() < list.getHeight());

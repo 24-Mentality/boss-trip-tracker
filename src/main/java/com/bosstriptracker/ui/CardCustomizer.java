@@ -14,7 +14,6 @@ class CardCustomizer extends JDialog
 {
 	private final transient PanelActions actions;
 	private final Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
-	private final JCheckBox tiles = new JCheckBox("Most valuable drops as tiles");
 
 	CardCustomizer(Component parent, PanelActions actions)
 	{
@@ -39,16 +38,13 @@ class CardCustomizer extends JDialog
 	{
 		JPanel list = new JPanel();
 		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-		list.add(heading("Every card", 0));
-		tiles.setSelected(actions.dropsAsTiles());
-		add(list, tiles);
 
 		Set<WrappedSection> hidden = actions.wrappedHidden();
 		for (WrappedSection.Kind kind : WrappedSection.Kind.values())
 		{
 			String title = kind == WrappedSection.Kind.SECTION ? "Year and month cards"
 				: kind == WrappedSection.Kind.HIGHLIGHT ? "Their highlights" : "All-time card";
-			list.add(heading(title, 10));
+			list.add(heading(title, list.getComponentCount() == 0 ? 0 : 10));
 			if (kind == WrappedSection.Kind.HIGHLIGHT)
 			{
 				JLabel note = new JLabel("A card lists the first " + Wrapped.MAX_HIGHLIGHTS + " ticked with something new to show.");
@@ -87,12 +83,6 @@ class CardCustomizer extends JDialog
 		return heading;
 	}
 
-	private static void add(JPanel list, JComponent component)
-	{
-		component.setAlignmentX(LEFT_ALIGNMENT);
-		list.add(component);
-	}
-
 	private JPanel buttons()
 	{
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
@@ -102,7 +92,6 @@ class CardCustomizer extends JDialog
 		defaults.addActionListener(e ->
 		{
 			boxes.values().forEach(box -> box.setSelected(true));
-			tiles.setSelected(false);
 		});
 		JButton cancel = new JButton("Cancel");
 		cancel.addActionListener(e -> dispose());
@@ -110,7 +99,6 @@ class CardCustomizer extends JDialog
 		save.addActionListener(e ->
 		{
 			actions.setWrappedHidden(hidden());
-			actions.setDropsAsTiles(tiles.isSelected());
 			dispose();
 		});
 		buttons.add(defaults);

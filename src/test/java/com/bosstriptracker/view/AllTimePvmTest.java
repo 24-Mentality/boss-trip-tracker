@@ -190,7 +190,6 @@ public class AllTimePvmTest
 		// The drop of all-time is the one worth most apiece, however few of it there were
 		assertEquals(HILT, card.getTopDrop().getItemId());
 		assertNull(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)).getTopDrop());
-		assertTrue(card.withDropTiles(true).isDropTiles());
 	}
 
 	/**

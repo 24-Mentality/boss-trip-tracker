@@ -227,10 +227,6 @@ public class AllTimePvm
 	 * The drop of all-time: the item worth most apiece today among everything recorded; null if nothing has a price.
 	 */
 	DropLine topDrop;
-	/**
-	 * Draw the most valuable drops as tiles, not as a list.
-	 */
-	boolean dropTiles;
 	@Builder.Default
 	List<Highlight> highlights = Collections.emptyList();
 	/**
@@ -286,11 +282,6 @@ public class AllTimePvm
 			card.pets(Collections.emptyList());
 		}
 		return card.build();
-	}
-
-	public AllTimePvm withDropTiles(boolean tiles)
-	{
-		return tiles == dropTiles ? this : toBuilder().dropTiles(tiles).build();
 	}
 
 	/**

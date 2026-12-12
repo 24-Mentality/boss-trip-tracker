@@ -343,7 +343,6 @@ public class WrappedTest
 		assertEquals(40_000_000L + 6 * 90_000_000L, card.getTopDrops().get(0).getValue());
 		assertEquals(HILT, card.getTopDrops().get(1).getItemId());
 		assertTrue(card.without(EnumSet.of(WrappedSection.UNIQUES)).getTopDrops().isEmpty());
-		assertTrue(card.withDropTiles(true).isDropTiles());
 
 		assertEquals(2, card.getLootByBoss().size());
 		Wrapped.LootLine first = card.getLootByBoss().get(0);

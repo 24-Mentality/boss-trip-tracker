@@ -67,7 +67,6 @@ public class AllTimePvmRendererTest
 		ImageIO.write(wide, "PNG", new File("build/all-time-wide-preview.png"));
 		assertEquals(0, renderer.getTruncations());
 		assertEquals(2 * (2 * 292 + 8), wide.getWidth());
-		assertEquals(wide.getWidth(), renderer.render(full().withDropTiles(true), id -> null, id -> null).getWidth());
 		assertEquals(wide.getWidth(), renderer.render(full().without(EnumSet.allOf(WrappedSection.class)), id -> null,
 			id -> null).getWidth());
 	}
@@ -193,10 +192,8 @@ public class AllTimePvmRendererTest
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
 		AllTimePvm card = full();
 		BufferedImage list = renderer.render(card, id -> null, id -> null);
-		assertEquals("list", 0, renderer.getTruncations());
-		BufferedImage tiles = renderer.render(card.withDropTiles(true), id -> null, id -> null);
-		ImageIO.write(tiles, "PNG", new File("build/all-time-tiles-preview.png"));
-		assertEquals("tiles", 0, renderer.getTruncations());
+		ImageIO.write(list, "PNG", new File("build/all-time-tiles-preview.png"));
+		assertEquals(0, renderer.getTruncations());
 		BufferedImage noStrip = renderer.render(card.without(EnumSet.of(WrappedSection.ALL_TIME_TOP_DROP)), id -> null,
 			id -> null);
 		assertTrue(noStrip.getHeight() < list.getHeight());

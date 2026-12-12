@@ -73,20 +73,6 @@ public interface PanelActions
 	void shareWrappedMonth(java.time.YearMonth month);
 
 	/**
-	 * @return whether the most valuable drops are drawn as tiles on the Wrapped and all-time cards; a list otherwise
-	 */
-	boolean dropsAsTiles();
-
-	void setDropsAsTiles(boolean tiles);
-
-	/**
-	 * @return whether Home shows its most valuable drops as tiles, which it does until the list is chosen
-	 */
-	boolean homeDropsAsTiles();
-
-	void setHomeDropsAsTiles(boolean tiles);
-
-	/**
 	 * Make the all-time card: every boss RuneLite itself has a kill count or loot for, tracked here or not.
 	 */
 	void shareAllTime();

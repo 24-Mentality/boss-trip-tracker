@@ -328,10 +328,6 @@ public class Wrapped
 	 */
 	@Builder.Default
 	List<Drop> topDrops = Collections.emptyList();
-	/**
-	 * Draw the most valuable drops as tiles, not as a list.
-	 */
-	boolean dropTiles;
 	List<Drop> pets;
 	/**
 	 * The icon of the boss fought longest, for the card's header; 0 for none.
@@ -371,11 +367,6 @@ public class Wrapped
 	public Wrapped withValuedAt(String valuedAt)
 	{
 		return toBuilder().valuedAt(valuedAt).build();
-	}
-
-	public Wrapped withDropTiles(boolean tiles)
-	{
-		return tiles == dropTiles ? this : toBuilder().dropTiles(tiles).build();
 	}
 
 	private Fact fact(WrappedSection section)

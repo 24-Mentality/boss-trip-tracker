@@ -593,7 +593,7 @@ final class WrappedRenderer
 
 	private int dropsHeight(Graphics2D g, Wrapped card)
 	{
-		return 24 + (card.isDropTiles() ? DropTiles.height(g, small, tiles(card), LEFT, RIGHT) + 6 : card.getTopDrops().size() * BOSS_ROW);
+		return 24 + DropTiles.height(g, small, tiles(card), LEFT, RIGHT) + 6;
 	}
 
 	private void drawDrops(Graphics2D g, Wrapped card, IntFunction<Image> icons, int y)
@@ -601,32 +601,7 @@ final class WrappedRenderer
 		card(g, y, dropsHeight(g, card));
 		CardPaint.text(g, bold, TEXT, DROPS_TITLE, LEFT, y + 17);
 		int row = y + 22;
-		if (card.isDropTiles())
-		{
-			truncations += DropTiles.draw(g, bold, small, tiles(card), icons, LEFT, RIGHT, row + 2);
-			return;
-		}
-		for (Wrapped.Drop drop : card.getTopDrops())
-		{
-			CardPaint.icon(g, icons.apply(drop.getItemId()), LEFT, row + 3, 25, 22);
-			int x = LEFT + 30;
-			// What all of them came to, not the price of one
-			String value = UiFormat.gp(drop.getValue());
-			int valueWidth = CardPaint.width(g, bold, value) + 6;
-			String count = drop.getCount() > 1 ? String.format(Locale.ROOT, " x%,d", drop.getCount()) : "";
-			int countWidth = count.isEmpty() ? 0 : CardPaint.width(g, regular, count);
-			String name = fit(g, regular, drop.getItemName() == null ? "Item" : drop.getItemName(), RIGHT - x - valueWidth - countWidth);
-			CardPaint.text(g, regular, Color.WHITE, name, x, row + 13);
-			if (!count.isEmpty())
-			{
-				CardPaint.text(g, regular, UiFormat.UNIQUE_BORDER, count, x + CardPaint.width(g, regular, name), row + 13);
-			}
-			CardPaint.textRight(g, bold, UiFormat.profitColor(drop.getValue()), value, RIGHT, row + 13);
-			String detail = (drop.getBossName() == null ? "" : drop.getBossName())
-				+ (drop.getCount() > 1 ? " · " + UiFormat.gp(drop.getValue() / drop.getCount()) + " each" : "");
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, detail, RIGHT - x), x, row + 26);
-			row += BOSS_ROW;
-		}
+		truncations += DropTiles.draw(g, bold, small, tiles(card), icons, LEFT, RIGHT, row + 2);
 	}
 
 	/**

@@ -397,14 +397,14 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
 	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period, Set<WrappedSection> hidden,
-		boolean tiles, TrackerPanel trackerPanel, ShareCardExporter exporter)
+		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (tracked == null)
 		{
 			trackerPanel.showMessage("Wrapped", tooFewTrips(period), false);
 			return;
 		}
-		exporter.share(tracked.without(hidden).withDropTiles(tiles), message -> trackerPanel.showMessage("Wrapped", message, false),
+		exporter.share(tracked.without(hidden), message -> trackerPanel.showMessage("Wrapped", message, false),
 			trackerPanel::showNotice);
 	}
 
@@ -423,7 +423,7 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
 	 */
-	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden, boolean tiles,
+	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden,
 		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (!priced)
@@ -436,7 +436,7 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel.showMessage(AllTimePvm.TITLE, NO_RECORDS, false);
 			return;
 		}
-		exporter.share(read.without(hidden).withDropTiles(tiles), message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
+		exporter.share(read.without(hidden), message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
 			trackerPanel::showNotice);
 	}
 
@@ -444,15 +444,6 @@ public class BossTripTrackerPlugin extends Plugin
 	 * A hidden setting: the sections left off the Wrapped and all-time cards, by name.
 	 */
 	private static final String WRAPPED_HIDDEN_KEY = "wrappedHidden";
-	/**
-	 * A hidden setting: "true" when the most valuable drops are drawn as tiles on the Wrapped and all-time cards; unset
-	 * for the list. Permanent once released.
-	 */
-	private static final String DROPS_AS_TILES_KEY = "dropsAsTiles";
-	/**
-	 * A hidden setting: "true" when Home lists its most valuable drops; unset for tiles. Permanent once released.
-	 */
-	private static final String HOME_DROPS_AS_LIST_KEY = "homeDropsAsList";
 	/**
 	 * A hidden setting: the ids of the bosses that don't open the panel when their area is entered; unset when every
 	 * boss does.
@@ -641,44 +632,6 @@ public class BossTripTrackerPlugin extends Plugin
 			shareWrapped(WrappedPeriod.month(month));
 		}
 
-		@Override
-		public boolean dropsAsTiles()
-		{
-			return Boolean.parseBoolean(configManager.getConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY));
-		}
-
-		@Override
-		public void setDropsAsTiles(boolean tiles)
-		{
-			if (tiles)
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY, "true");
-			}
-			else
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, DROPS_AS_TILES_KEY);
-			}
-		}
-
-		@Override
-		public boolean homeDropsAsTiles()
-		{
-			return !Boolean.parseBoolean(configManager.getConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY));
-		}
-
-		@Override
-		public void setHomeDropsAsTiles(boolean tiles)
-		{
-			if (tiles)
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, HOME_DROPS_AS_LIST_KEY, "true");
-			}
-		}
-
 		private void shareWrapped(WrappedPeriod period)
 		{
 			TripTracker tracker = tripTracker;
@@ -690,13 +643,12 @@ public class BossTripTrackerPlugin extends Plugin
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean year = period.isYear();
-			boolean tiles = dropsAsTiles();
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
 			clientThread.invokeLater(() ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
-				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, tiles, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, hidden, trackerPanel, exporter));
 			});
 		}
 
@@ -713,12 +665,11 @@ public class BossTripTrackerPlugin extends Plugin
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
-			boolean tiles = dropsAsTiles();
 			clientThread.invokeLater(() ->
 			{
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
-				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, tiles, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, trackerPanel, exporter));
 			});
 		}
 
