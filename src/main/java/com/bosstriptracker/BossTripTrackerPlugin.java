@@ -322,6 +322,24 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
+		public void setTripSplit(String tripId, int size)
+		{
+			withTracker(tracker -> tracker.setTripSplit(tripId, size));
+		}
+
+		@Override
+		public void addTeamDrop(String tripId, int itemId)
+		{
+			withTracker(tracker -> tracker.addTeamDrop(tripId, itemId));
+		}
+
+		@Override
+		public void removeTeamDrop(String tripId, int index)
+		{
+			withTracker(tracker -> tracker.removeTeamDrop(tripId, index));
+		}
+
+		@Override
 		public void clearHistory()
 		{
 			withTracker(TripTracker::clearHistory);

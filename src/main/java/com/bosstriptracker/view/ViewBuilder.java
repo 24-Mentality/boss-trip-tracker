@@ -148,17 +148,21 @@ public class ViewBuilder
 	}
 
 	/**
-	 * A saved trip as the views, share cards and exports show it: at the prices chosen (Value items at). The saved
-	 * trip itself is never changed.
+	 * A saved trip as the views, share cards and exports show it: at today's prices, and with its uniques split when
+	 * the trip is marked as one. The saved trip itself is never changed.
 	 */
 	public Trip shown(BossDefinition boss, Trip saved)
 	{
-		return Valuations.reprice(saved, getValuation());
+		return Splits.apply(Valuations.reprice(saved, getValuation()), boss::isUnique, this::lootPriceNow);
 	}
 
 	public TripView trip(BossDefinition boss, Trip saved)
 	{
-		Trip trip = Valuations.reprice(saved, getValuation());
+		Trip valued = Valuations.reprice(saved, getValuation());
+		Splits.Share share = Splits.share(valued, boss::isUnique, this::lootPriceNow);
+		Trip trip = Splits.apply(valued, boss::isUnique, this::lootPriceNow);
+		List<String> teamDrops = saved.getKills().stream().flatMap(kill -> Splits.teamDrops(kill, id -> 0).stream())
+			.map(drop -> prices.name(drop.getItemId())).collect(Collectors.toList());
 		List<ItemEntry> loot = new ArrayList<>();
 		boolean pet = false;
 		for (Kill kill : trip.getKills())
@@ -188,6 +192,11 @@ public class ViewBuilder
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.deathAttemptEstimated(Insights.attemptEstimated(trip))
 			.netProfit(TripMath.netProfit(trip))
+			.splitSize(share == null ? 0 : share.getSize())
+			.splitFromTeam(share == null ? 0 : share.getFromTeam())
+			.splitGiven(share == null ? 0 : share.getGiven())
+			.teamDrops(teamDrops)
+			.teamSize(Splits.teamSize(saved))
 			.averageKillMs(TripMath.averageKillMs(trip))
 			.fastestKillMs(TripMath.fastestKillMs(trip))
 			.lastKillMs(lastKillMs(trip))
