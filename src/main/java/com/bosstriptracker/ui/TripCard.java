@@ -27,7 +27,7 @@ class TripCard extends JPanel
 	 * @param records the records this trip holds, e.g. "Most profitable trip"; empty for most trips
 	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
-		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records, Consumer<TripView> onEditTags,
+		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records,
 		SplitMenu splitMenu)
 	{
 		this.itemManager = itemManager;
@@ -82,16 +82,6 @@ class TripCard extends JPanel
 					+ String.join(", ", trip.getTeamDrops()) + ")") + ". Common loot is yours as it dropped, and luck isn't"
 					+ " affected. Right-click the trip to change the split or add a teammate's drop."));
 		}
-		String tags = tagLine(trip, text -> getFontMetrics(FontManager.getRunescapeSmallFont()).stringWidth(text));
-		if (tags != null)
-		{
-			JLabel tagNote = note(tags, ColorScheme.LIGHT_GRAY_COLOR, "This trip's tags"
-				+ (trip.getTags().isEmpty() ? "" : ": " + String.join(", ", trip.getTags()))
-				+ (trip.getAutoTags().isEmpty() ? "" : (trip.getTags().isEmpty() ? ": " : "; from the trip itself: ")
-				+ String.join(", ", trip.getAutoTags()))
-				+ ". Right-click the trip to change your own. The Trips dropdown above shows only the trips with one tag.");
-			below.add(tagNote);
-		}
 		if (!records.isEmpty())
 		{
 			below.add(note(records.size() == 1 ? "Record: " + records.get(0).toLowerCase(Locale.ROOT)
@@ -103,9 +93,6 @@ class TripCard extends JPanel
 		add(header, BorderLayout.NORTH);
 
 		JPopupMenu menu = new JPopupMenu();
-		JMenuItem editTags = new JMenuItem(trip.getTags().isEmpty() ? "Add tags..." : "Edit tags...");
-		editTags.addActionListener(e -> onEditTags.accept(trip));
-		menu.add(editTags);
 		JMenuItem split = new JMenuItem(trip.getSplitSize() > 0 ? "Change split..." : "Split uniques...");
 		split.addActionListener(e -> splitMenu.split(trip));
 		menu.add(split);
@@ -152,46 +139,6 @@ class TripCard extends JPanel
 		});
 
 		setExpanded(expanded);
-	}
-
-	/**
-	 * E.g. "Deaths cost 124K + about 85K supplies".
-	 */
-	/**
-	 * The widest a card's tag line may be at the default sidebar width.
-	 */
-	static final int TAG_LINE_WIDTH = 190;
-
-	/**
-	 * Your tags, then the trip's own (mode, team size), as many as fit on one line and "+2" for the rest (the
-	 * tooltip lists them all); null without any.
-	 *
-	 * @param width measures a text in the line's font
-	 */
-	static String tagLine(TripView trip, java.util.function.ToIntFunction<String> width)
-	{
-		List<String> all = new java.util.ArrayList<>(trip.getTags());
-		if (trip.getDetail() == null)
-		{
-			// A raid's line above already names its mode and team
-			all.addAll(trip.getAutoTags());
-		}
-		if (all.isEmpty())
-		{
-			return null;
-		}
-		String line = all.get(0);
-		for (int i = 1; i < all.size(); i++)
-		{
-			String longer = line + " · " + all.get(i);
-			String rest = i + 1 < all.size() ? " +" + (all.size() - i - 1) : "";
-			if (width.applyAsInt(longer + rest) > TAG_LINE_WIDTH)
-			{
-				return line + " +" + (all.size() - i);
-			}
-			line = longer;
-		}
-		return line;
 	}
 
 	/**

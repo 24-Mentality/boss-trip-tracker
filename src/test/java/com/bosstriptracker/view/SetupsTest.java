@@ -140,28 +140,6 @@ public class SetupsTest
 		assertTrue(setups.compare(new ArrayList<>()).isEmpty());
 	}
 
-	@Test
-	public void theSetupIsATagOfItsOwn()
-	{
-		BossDefinition boss = new VorkathBoss();
-		Trip ayak = trip("a", 1, AYAK, 100, MAUL, 50);
-		Trip scythe = trip("s", 1, SCYTHE, 100);
-		Trip old = trip("old", 1);
-		assertEquals(Arrays.asList("Elder maul + Eye of Ayak"), TripTags.automatic(boss, ayak, setups));
-		assertTrue(TripTags.automatic(boss, old, setups).isEmpty());
-		// Without the helper, as before
-		assertTrue(TripTags.automatic(boss, ayak).isEmpty());
-		assertTrue(TripTags.matches(boss, ayak, "elder maul + eye of ayak", setups));
-		assertFalse(TripTags.matches(boss, scythe, "Elder maul + Eye of Ayak", setups));
-		assertFalse(TripTags.matches(boss, ayak, "Elder maul + Eye of Ayak"));
-
-		List<TripTags.Count> tags = TripTags.inUse(boss, Arrays.asList(ayak, scythe, old, trip("a2", 1, AYAK, 9, MAUL, 9)), setups);
-		assertEquals(Arrays.asList("Elder maul + Eye of Ayak", "Scythe of vitur"),
-			tags.stream().map(TripTags.Count::getTag).collect(Collectors.toList()));
-		assertEquals(2, tags.get(0).getTrips());
-		assertTrue(tags.get(0).isAutomatic());
-	}
-
 	/**
 	 * @param weaponHits weapon item id, hit ticks, ...
 	 */

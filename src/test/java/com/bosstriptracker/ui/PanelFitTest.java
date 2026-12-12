@@ -28,7 +28,6 @@ import com.bosstriptracker.view.PolishView;
 import com.bosstriptracker.view.StatView;
 import com.bosstriptracker.view.SupplyCategory;
 import com.bosstriptracker.view.ProfitGoalView;
-import com.bosstriptracker.view.TripTags;
 import com.bosstriptracker.view.TripView;
 import com.bosstriptracker.view.Words;
 import com.bosstriptracker.boss.DoomOfMokhaiotlBoss;
@@ -782,14 +781,10 @@ public class PanelFitTest
 			.deathCost(9_999_999_000L)
 			.deathAttemptCost(9_999_999_000L)
 			.deathAttemptEstimated(true)
-			// As many as a trip can have, each as long and wide as a tag can be
-			.tags(Arrays.asList("WWWWWWWWWWWWWWWW", "MMMMMMMMMMMMMMMM", "Wide tag three WW", "Wide tag four WWW",
-				"Wide tag five WWW", "Wide tag six WWWW", "Wide tag seven W", "Wide tag eight W"))
 			.splitSize(100)
 			.splitFromTeam(12_400_000_000L)
 			.splitGiven(24_800_000_000L)
 			.teamDrops(Arrays.asList("Scythe of vitur (uncharged)", "Ghrazi rapier"))
-			.autoTags(Arrays.asList("Hard", "Team of 5"))
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
 			.fastestKillMs(599_900L)
@@ -933,8 +928,6 @@ public class PanelFitTest
 			.status(status)
 			.currentTrip(trip)
 			.history(Collections.singletonList(trip))
-			.tags(Arrays.asList(new TripTags.Count("WWWWWWWWWWWWWWWW", 12_345, false), new TripTags.Count("Team of 5", 9, true)))
-			.tagFilter("WWWWWWWWWWWWWWWW")
 			// Far behind a huge target, at a boss that makes little: the longest lines
 			.profitGoal(new ProfitGoalView(999_999_999_999L, 22486, "Scythe of vitur (uncharged)", -12_400_000_000L,
 				1_790_000_000_000L, 1_234, 1_234, "Phantom Muspah"))
@@ -1020,11 +1013,6 @@ public class PanelFitTest
 		}
 
 		@Override
-		public void setTripTags(String tripId, List<String> tags)
-		{
-		}
-
-		@Override
 		public void setTripSplit(String tripId, int size)
 		{
 		}
@@ -1041,11 +1029,6 @@ public class PanelFitTest
 
 		@Override
 		public void setProfitGoal(long targetGp, int itemId)
-		{
-		}
-
-		@Override
-		public void selectTag(String tag)
 		{
 		}
 

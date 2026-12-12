@@ -55,7 +55,6 @@ class LifetimePanel extends JPanel
 	private final InfoCard greenLogCard = new InfoCard("Cost of the log");
 	private final PanelActions actions;
 	private final Consumer<String> onShowTrip;
-	private final Consumer<String> onShowSetup;
 	private InsightsView shownInsights;
 	private OnRateView shownOnRate;
 	private List<Object> shownLog;
@@ -81,7 +80,7 @@ class LifetimePanel extends JPanel
 	 * @param onShowSetup shows History with only one setup's trips (its tag)
 	 */
 	LifetimePanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, Runnable onClear,
-		Consumer<String> onShowTrip, Consumer<String> onShowSetup)
+		Consumer<String> onShowTrip)
 	{
 		this.actions = actions;
 		this.onShowTrip = onShowTrip;
@@ -89,7 +88,6 @@ class LifetimePanel extends JPanel
 		this.sectionStates = sectionStates;
 		this.trackedLoot = sectionStates.isOpen(TRACKED_LOOT_KEY, false);
 		this.dropChances = new DropChancesCard(itemManager, sectionStates);
-		this.onShowSetup = onShowSetup;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -482,15 +480,8 @@ class LifetimePanel extends JPanel
 		if (!view.getSetups().equals(shownSetups))
 		{
 			shownSetups = view.getSetups();
-			List<Runnable> setupClicks = new ArrayList<>();
-			for (Setups.Row setup : shownSetups)
-			{
-				// Three rows a setup; a click on any of them shows that setup's trips in History (its tag)
-				Runnable click = setup.isNamed() ? () -> onShowSetup.accept(setup.getName()) : null;
-				setupClicks.addAll(Arrays.asList(click, click, click));
-			}
 			setupsCard.setRows(InsightRows.setups(shownSetups, words,
-				getFontMetrics(FontManager.getRunescapeSmallFont())::stringWidth), setupClicks);
+				getFontMetrics(FontManager.getRunescapeSmallFont())::stringWidth));
 		}
 		onRateCard.setVisible(view.getOnRate() != null && view.getTrips() > 0);
 		if (view.getOnRate() != null && !view.getOnRate().equals(shownOnRate))

@@ -19,9 +19,7 @@ class HistoryPanel extends JPanel
 	private final ItemManager itemManager;
 	private final SectionStates sectionStates;
 	private final Consumer<TripView> onDelete;
-	private final Consumer<TripView> onEditTags;
 	private final TripCard.SplitMenu splitMenu;
-	private final TagFilter tagFilter;
 	private final Set<String> expandedTrips = new HashSet<>();
 	private final KillChartsPanel killCharts = new KillChartsPanel(LocalDate::now);
 	private final JLabel chartTitle = new JLabel();
@@ -38,19 +36,15 @@ class HistoryPanel extends JPanel
 	private String revealTrip;
 
 	/**
-	 * @param onEditTags asks for a trip's tags
-	 * @param onSelectTag limits the trips shown to a tag; null for every trip
 	 * @param splitMenu asks for a trip's split and teammates' drops
 	 */
 	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete, Runnable onShowMore,
-		Consumer<TripView> onEditTags, Consumer<String> onSelectTag, TripCard.SplitMenu splitMenu)
+		TripCard.SplitMenu splitMenu)
 	{
 		this.splitMenu = splitMenu;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.onDelete = onDelete;
-		this.onEditTags = onEditTags;
-		this.tagFilter = new TagFilter(onSelectTag);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -82,7 +76,6 @@ class HistoryPanel extends JPanel
 		showMore.addActionListener(e -> onShowMore.run());
 
 		killCharts.setAlignmentX(LEFT_ALIGNMENT);
-		add(tagFilter);
 		add(killCharts);
 		add(chartTitle);
 		add(chart);
@@ -98,9 +91,8 @@ class HistoryPanel extends JPanel
 	 * @param total    completed trips in all, shown or not
 	 * @param lifetime the selected boss and chip's totals, for the chart and net; null before the history loads
 	 */
-	void update(List<TripView> trips, int total, LifetimeView lifetime, List<TripTags.Count> tags, String tag)
+	void update(List<TripView> trips, int total, LifetimeView lifetime)
 	{
-		tagFilter.update(tags, tag);
 		killCharts.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
 			lifetime == null ? Words.KILLS : lifetime.getDryness().getWords());
 		boolean charted = lifetime != null && !trips.isEmpty();
@@ -115,12 +107,12 @@ class HistoryPanel extends JPanel
 		}
 
 		// The same trips month by month, once there is more than one month to compare
-		boolean months = charted && lifetime.getHistoryInsights() != null && lifetime.getHistoryInsights().getMonths().size() > 1;
+		boolean months = charted && lifetime.getInsights() != null && lifetime.getInsights().getMonths().size() > 1;
 		monthTitle.setVisible(months);
 		monthChart.setVisible(months);
 		if (months)
 		{
-			monthChart.setMonths(lifetime.getHistoryInsights().getMonths(), lifetime.getDryness() != null
+			monthChart.setMonths(lifetime.getInsights().getMonths(), lifetime.getDryness() != null
 				? lifetime.getDryness().getWords() : Words.KILLS);
 		}
 
@@ -147,7 +139,7 @@ class HistoryPanel extends JPanel
 			for (TripView trip : trips)
 			{
 				TripCard card = new TripCard(itemManager, sectionStates, trip, expandedTrips.contains(trip.getId()),
-					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()), onEditTags, splitMenu);
+					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()), splitMenu);
 				card.setAlignmentX(LEFT_ALIGNMENT);
 				cards.add(card);
 			}

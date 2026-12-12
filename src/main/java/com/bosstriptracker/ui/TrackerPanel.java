@@ -102,7 +102,7 @@ public class TrackerPanel extends PluginPanel
 			() -> promptRestartGoal(actions), () -> promptLastUniqueKc(actions),
 			() -> promptLostUniques(actions));
 		historyTab = new HistoryPanel(itemManager, sectionStates, trip -> confirmDelete(trip, actions::deleteTrip),
-			actions::showMoreHistory, trip -> promptTags(trip, actions), actions::selectTag, new TripCard.SplitMenu()
+			actions::showMoreHistory, new TripCard.SplitMenu()
 			{
 				@Override
 				public void split(TripView trip)
@@ -123,11 +123,7 @@ public class TrackerPanel extends PluginPanel
 				}
 			});
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, () -> confirmClear(actions::clearHistory),
-			tripId -> showTrip(tripId, actions), tag ->
-			{
-				actions.selectTag(tag);
-				selectTab(HISTORY);
-			});
+			tripId -> showTrip(tripId, actions));
 
 		display = new ScrollableContent();
 		display.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -456,8 +452,7 @@ public class TrackerPanel extends PluginPanel
 				currentTab.update(state, System.currentTimeMillis());
 				break;
 			case HISTORY:
-				historyTab.update(state.getHistory(), state.getHistoryTotal(), state.getLifetime(), state.getTags(),
-					state.getTagFilter());
+				historyTab.update(state.getHistory(), state.getHistoryTotal(), state.getLifetime());
 				break;
 			default:
 				lifetimeTab.update(state.getLifetime(), state.isReadOnly(), boss);
@@ -528,20 +523,6 @@ public class TrackerPanel extends PluginPanel
 			}
 		}
 		return found.size() == 1 ? found.get(0) : null;
-	}
-
-	/**
-	 * Asks for a trip's tags, separated by commas.
-	 */
-	private void promptTags(TripView trip, PanelActions actions)
-	{
-		Object answer = JOptionPane.showInputDialog(this, "Tags for this trip, separated by commas (up to "
-				+ ImportSanitizer.MAX_TAGS + ", " + ImportSanitizer.MAX_TAG_LENGTH + " characters each).\nLeave empty to remove them.",
-			"Trip tags", JOptionPane.PLAIN_MESSAGE, null, null, String.join(", ", trip.getTags()));
-		if (answer != null)
-		{
-			actions.setTripTags(trip.getId(), parseTags(answer.toString()));
-		}
 	}
 
 	private void promptSplit(TripView trip, PanelActions actions)
@@ -620,12 +601,6 @@ public class TrackerPanel extends PluginPanel
 		}
 	}
 
-	static List<String> parseTags(String text)
-	{
-		List<String> tags = ImportSanitizer.cleanTags(java.util.Arrays.asList(text.split(",")));
-		return tags == null ? java.util.Collections.emptyList() : tags;
-	}
-
 	/**
 	 * Opens the History tab on a finished trip, expanded; older trips are paged in first if it isn't listed yet.
 	 */
@@ -638,7 +613,7 @@ public class TrackerPanel extends PluginPanel
 
 	/**
 	 * The same from the Home page, where the trip can be any boss's: that boss is shown first, with every one of its
-	 * trips (no chip or tag left filtering them).
+	 * trips (no chip left filtering them).
 	 */
 	private void showTrip(String bossId, String tripId, PanelActions actions)
 	{
@@ -647,10 +622,6 @@ public class TrackerPanel extends PluginPanel
 			if (state.getVariant() != null)
 			{
 				actions.selectVariant(null);
-			}
-			if (state.getTagFilter() != null)
-			{
-				actions.selectTag(null);
 			}
 		}
 		else

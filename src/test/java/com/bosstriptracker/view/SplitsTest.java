@@ -228,7 +228,6 @@ public class SplitsTest
 		assertEquals(250_000_000, view.getSplitFromTeam());
 		assertEquals(30_000_000, view.getSplitGiven());
 		assertEquals(200_000 + 10_000_000 + 250_000_000, view.getLootValue());
-		assertTrue(view.getAutoTags().contains(TripTags.SPLIT));
 
 		LifetimeView split = builder.lifetime(theatre, history, null, null, false, trip.getEndedAt());
 		assertEquals(260_200_000, split.getLootValue());

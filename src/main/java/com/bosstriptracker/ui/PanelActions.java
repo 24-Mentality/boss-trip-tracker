@@ -55,11 +55,6 @@ public interface PanelActions
 	void setProfitGoal(long targetGp, int itemId);
 
 	/**
-	 * Replaces a trip's own tags; an empty list removes them.
-	 */
-	void setTripTags(String tripId, java.util.List<String> tags);
-
-	/**
 	 * Splits a trip's uniques between this many people; fewer than two removes the split.
 	 */
 	void setTripSplit(String tripId, int size);
@@ -73,11 +68,6 @@ public interface PanelActions
 	 * Removes a teammate's drop from a trip, by its place in the trip's list of them.
 	 */
 	void removeTeamDrop(String tripId, int index);
-
-	/**
-	 * Limits History and Lifetime to the trips with a tag; null shows every trip.
-	 */
-	void selectTag(String tag);
 
 	/**
 	 * Shows the next page of older trips in History.

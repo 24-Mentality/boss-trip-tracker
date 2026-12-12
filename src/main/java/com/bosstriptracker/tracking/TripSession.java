@@ -23,7 +23,6 @@ class TripSession
 	/**
 	 * The tag History and Lifetime are filtered by for the shown boss; null for every trip.
 	 */
-	String selectedTag;
 
 	AccountHistory history;
 

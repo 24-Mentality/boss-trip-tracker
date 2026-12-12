@@ -169,7 +169,6 @@ public class TripTracker
 	 */
 	private boolean homeReadable;
 	private List<TripView> historyViews = Collections.emptyList();
-	private List<TripTags.Count> historyTags = Collections.emptyList();
 	/**
 	 * What the finished trips since the profit goal was set have made, and what that was worked out from.
 	 */
@@ -408,7 +407,6 @@ public class TripTracker
 		}
 		s.selectedBoss = boss;
 		s.selectedVariant = null;
-		s.selectedTag = null;
 		historyLimit = HISTORY_PAGE;
 		config.setSelectedBoss(boss.getId());
 		historyChanged();
@@ -525,46 +523,6 @@ public class TripTracker
 		return new ProfitGoalView(price > 0 ? price : goal.getTargetGp(), goal.getItemId(),
 			goal.getItemId() > 0 ? prices.name(goal.getItemId()) : null, earned, goal.getStartedAt(),
 			Math.max(0, perHour), Math.max(0, perTrip), boss.getDisplayName());
-	}
-
-	/**
-	 * @param tag a tag on the shown boss's trips (yours or an automatic one), or null for every trip
-	 */
-	public void selectTag(String tag)
-	{
-		s.selectedTag = tag == null || tag.trim().isEmpty() ? null : tag.trim();
-		historyLimit = HISTORY_PAGE;
-		historyChanged();
-		pushState();
-	}
-
-	/**
-	 * Replaces a trip's own tags (cleaned as an import's would be); none removes them.
-	 */
-	public void setTripTags(String tripId, List<String> tags)
-	{
-		if (s.history == null || s.readOnly)
-		{
-			return;
-		}
-		for (BossHistory boss : s.history.getBosses().values())
-		{
-			Trip trip = keeper.editable(HistoryKeeper.findTrip(boss, tripId));
-			if (trip != null)
-			{
-				trip.setTags(ImportSanitizer.cleanTags(tags));
-				if (s.selectedTag != null && boss == s.history.boss(s.selectedBoss.getId())
-					&& boss.getTrips().stream().noneMatch(t -> !t.isOpen() && TripTags.matches(s.selectedBoss, t, s.selectedTag, viewBuilder.getSetups())))
-				{
-					// The last trip with the tag shown lost it
-					s.selectedTag = null;
-				}
-				historyChanged();
-				keeper.requestSave();
-				pushState();
-				return;
-			}
-		}
 	}
 
 	/**
@@ -1967,7 +1925,6 @@ public class TripTracker
 		{
 			s.selectedBoss = boss;
 			s.selectedVariant = null;
-			s.selectedTag = null;
 			config.setSelectedBoss(boss.getId());
 			historyChanged();
 		}
@@ -2481,9 +2438,7 @@ public class TripTracker
 		pendingDeathTrip = null;
 		keeper.clearPending();
 		historyViews = Collections.emptyList();
-		historyTags = Collections.emptyList();
 		lastFinishedView = null;
-		s.selectedTag = null;
 		store.load(hash, result -> clientThread.invokeLater(() -> onHistoryLoaded(hash, result)));
 	}
 
@@ -2668,7 +2623,6 @@ public class TripTracker
 		BossDefinition boss = s.selectedBoss;
 		viewBuilder.setPastTeamSize(config.tobPastTeamSize());
 		viewBuilder.setPastTeamSize(NexBoss.ID, config.nexPastTeamSize());
-		viewBuilder.setTagFilter(s.selectedTag);
 		Valuation valuation = priceBasis();
 		if (valuation != shownValuation)
 		{
@@ -2696,7 +2650,7 @@ public class TripTracker
 					{
 						latestFinished = trip;
 					}
-					if (TripTags.matches(boss, trip, s.selectedTag, viewBuilder.getSetups()) && total++ < historyLimit)
+					if (total++ < historyLimit)
 					{
 						views.add(viewBuilder.trip(boss, trip));
 					}
@@ -2704,8 +2658,7 @@ public class TripTracker
 			}
 			historyViews = Collections.unmodifiableList(views);
 			historyTotal = total;
-			historyTags = TripTags.inUse(boss, trips, viewBuilder.getSetups());
-			// The Trip tab shows the last trip whatever History is filtered by
+			// The Trip tab shows the last trip whatever History is filtered by (its chip)
 			lastFinishedView = latestFinished == null ? null
 				: !views.isEmpty() && views.get(0).getId().equals(latestFinished.getId()) ? views.get(0)
 				: viewBuilder.trip(boss, latestFinished);
@@ -2743,8 +2696,6 @@ public class TripTracker
 			.boss(boss)
 			.bosses(options)
 			.variant(s.selectedVariant)
-			.tags(bossHistory == null ? Collections.emptyList() : historyTags)
-			.tagFilter(s.selectedTag)
 			.status(status)
 			.currentTrip(shown)
 			.history(historyViews)

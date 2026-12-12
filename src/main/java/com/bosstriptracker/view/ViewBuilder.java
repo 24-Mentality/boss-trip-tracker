@@ -41,7 +41,6 @@ public class ViewBuilder
 	 * Bosses with a typical team size of their own ("Typical team size for past Nex kills"), by boss id.
 	 */
 	private final Map<String, Integer> bossPastTeamSizes = new HashMap<>();
-	private String tagFilter;
 
 	private final Setups setups;
 	private Map<Long, String> replays = Collections.emptyMap();
@@ -59,15 +58,6 @@ public class ViewBuilder
 	public void setRuneIds(Set<Integer> runeIds)
 	{
 		this.runeIds = runeIds;
-	}
-
-	/**
-	 * @param tag the tag Lifetime's totals, records and charts are limited to (see {@link TripTags}); null for
-	 *            every trip. Luck always counts every kill.
-	 */
-	public void setTagFilter(String tag)
-	{
-		this.tagFilter = tag;
 	}
 
 	/**
@@ -255,8 +245,6 @@ public class ViewBuilder
 			.supplyCost(TripMath.supplyCost(trip))
 			.droppedCost(TripMath.droppedCost(trip))
 			.deathCost(TripMath.deathCost(trip))
-			.tags(new ArrayList<>(trip.tags()))
-			.autoTags(TripTags.automatic(boss, trip, setups))
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.deathAttemptEstimated(Insights.attemptEstimated(trip))
 			.netProfit(TripMath.netProfit(trip))
@@ -340,7 +328,6 @@ public class ViewBuilder
 		List<Trip> finished = new ArrayList<>();
 		// For the drop-rate figures a split changes nothing: your share of the team's chance is already in the rates
 		List<Trip> rated = new ArrayList<>();
-		List<Trip> tagged = new ArrayList<>();
 		// Every trip: the Lifetime tab has no tag filter; History's month chart alone follows History's tag
 		for (Trip saved : trips)
 		{
@@ -350,17 +337,12 @@ public class ViewBuilder
 			{
 				finished.add(trip);
 				rated.add(Valuations.reprice(saved, valuation));
-				if (TripTags.matches(boss, saved, tagFilter, setups))
-				{
-					tagged.add(trip);
-				}
 			}
 		}
 		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime, includeTodayValue)
 			.toBuilder()
 			.insights(Insights.of(finished, zone))
-			.historyInsights(tagFilter == null ? Insights.of(finished, zone) : Insights.of(tagged, zone))
 			.onRate(onRate(boss, rated))
 			.setups(setups.compare(finished))
 			.logForecast(logForecast(boss, history, finished, dryness))
@@ -382,13 +364,12 @@ public class ViewBuilder
 	{
 		boolean sameHistory = cache.boss == boss && cache.history == history && Objects.equals(cache.variant, variant)
 			&& cache.historyVersion == historyVersion && cache.pastTeamSize == pastTeamSize(boss) && cache.openTrip == openTrip
-			&& Objects.equals(cache.tag, tagFilter) && cache.valuation == valuation;
+			&& cache.valuation == valuation;
 		if (!sameHistory)
 		{
 			cache.boss = boss;
 			cache.history = history;
 			cache.variant = variant;
-			cache.tag = tagFilter;
 			cache.valuation = valuation;
 			cache.historyVersion = historyVersion;
 			cache.pastTeamSize = pastTeamSize(boss);
@@ -396,10 +377,8 @@ public class ViewBuilder
 			cache.closed = new LifetimeTotals(zone);
 			List<Trip> finished = new ArrayList<>();
 			List<Trip> rated = new ArrayList<>();
-			List<Trip> tagged = new ArrayList<>();
 			for (Trip trip : filtered(history, variant))
 			{
-				// Every trip: the Lifetime tab has no tag filter. Only History's month chart follows History's tag
 				if (trip != openTrip)
 				{
 					Trip valued = shown(boss, trip);
@@ -408,15 +387,10 @@ public class ViewBuilder
 					{
 						finished.add(valued);
 						rated.add(Valuations.reprice(trip, valuation));
-						if (TripTags.matches(boss, trip, tagFilter, setups))
-						{
-							tagged.add(valued);
-						}
 					}
 				}
 			}
 			cache.insights = Insights.of(finished, zone);
-			cache.historyInsights = tagFilter == null ? cache.insights : Insights.of(tagged, zone);
 			cache.onRate = onRate(boss, rated);
 			cache.setups = setups.compare(finished);
 			cache.finished = finished;
@@ -441,7 +415,6 @@ public class ViewBuilder
 		}
 		return lifetime(boss, history, totals, cache.dryness, allTime, includeTodayValue).toBuilder()
 			.insights(cache.insights)
-			.historyInsights(cache.historyInsights)
 			.onRate(cache.onRate)
 			.setups(cache.setups)
 			.logForecast(cache.logForecast)
@@ -1305,11 +1278,9 @@ public class ViewBuilder
 		String variant;
 		long historyVersion = -1;
 		int pastTeamSize;
-		String tag;
 		Trip openTrip;
 		LifetimeTotals closed;
 		InsightsView insights = InsightsView.EMPTY;
-		InsightsView historyInsights = InsightsView.EMPTY;
 		Valuation valuation;
 		List<Setups.Row> setups = Collections.emptyList();
 		OnRateView onRate;
