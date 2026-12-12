@@ -400,6 +400,7 @@ public class PanelFitTest
 			// The Wrapped buttons are the account's: on Home only
 			homeTab(panel, 1);
 			assertNotNull(find(panel, JButton.class, b -> "All-time".equals(b.getText())));
+			assertNotNull(find(panel, JButton.class, b -> "Customize...".equals(b.getText())));
 			homeTab(panel, 0);
 
 			// Entering a boss's area with the panel opened for you: its Trip tab

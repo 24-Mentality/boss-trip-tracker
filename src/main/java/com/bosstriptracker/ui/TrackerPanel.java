@@ -420,6 +420,7 @@ public class TrackerPanel extends PluginPanel
 	{
 		timer.stop();
 		noticeTimer.stop();
+		homeTab.shutDown();
 	}
 
 	/**
