@@ -117,8 +117,7 @@ public final class TobMessages
 	 */
 	public static Integer dryStreak(String text)
 	{
-		Matcher m = DRY_STREAK.matcher(text);
-		return m.find() ? Integer.valueOf(m.group(1).replace(",", "")) : null;
+		return count(DRY_STREAK, text);
 	}
 
 	/**
@@ -126,7 +125,12 @@ public final class TobMessages
 	 */
 	public static Integer teamDryStreak(String text)
 	{
-		Matcher m = TEAM_DRY_STREAK.matcher(text);
+		return count(TEAM_DRY_STREAK, text);
+	}
+
+	private static Integer count(Pattern pattern, String text)
+	{
+		Matcher m = pattern.matcher(text);
 		return m.find() ? Integer.valueOf(m.group(1).replace(",", "")) : null;
 	}
 
