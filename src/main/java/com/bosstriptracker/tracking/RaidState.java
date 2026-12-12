@@ -150,6 +150,12 @@ class RaidState
 		{
 			return TripEndReason.WIPED;
 		}
-		return diedInCurrentRoom && !abandoned ? TripEndReason.WIPED : null;
+		if (abandoned)
+		{
+			// "You abandon the raid and leave the Fractured Archive." (2026-12-11): you walked out of it; before this
+			// the region change that follows named it a teleport
+			return TripEndReason.WALKED_OUT;
+		}
+		return diedInCurrentRoom ? TripEndReason.WIPED : null;
 	}
 }

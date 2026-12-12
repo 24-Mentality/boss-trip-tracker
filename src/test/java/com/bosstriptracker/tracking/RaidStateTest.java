@@ -70,11 +70,11 @@ public class RaidStateTest
 		assertEquals(TripEndReason.WIPED, raid.endReason());
 		assertTrue(raid.isWiped());
 
-		// Abandoning after a death in the room isn't a wipe
+		// Abandoning after a death in the room isn't a wipe: you walked out (2026-12-11, the abandon was saved as a teleport)
 		raid.start(null);
 		assertTrue(raid.died(100));
 		raid.abandoned();
-		assertNull(raid.endReason());
+		assertEquals(TripEndReason.WALKED_OUT, raid.endReason());
 		assertTrue(raid.isAbandoned());
 
 		// The next raid starts clean

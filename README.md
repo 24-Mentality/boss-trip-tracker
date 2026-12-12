@@ -452,17 +452,16 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
   teammate's purple resets it, and Entry Mode raids count.
 - The clock doesn't pause while idle during a raid; the time between rooms is part of it.
 
-For the Fractured Archive (beta): a trip is one raid, from stepping through the Archive Door into
+For the Fractured Archive (beta until its drop rates are published): a trip is one raid, from stepping through the Archive Door into
 the Nexus until you're back in the lobby (a completed raid, a wipe, abandoning the raid, or
 logging out). Spectating a raid from the Strategy board isn't a trip.
 
 - Each challenge's clock starts at "Challenge started" (the Trip tab's live timer); the
   raid's time is the running total the game reports as each challenge completes. A completed
-  raid counts from the game's completion-count message, with the team size at the start
-  (both are built from RuneLite's wording and haven't been seen in game yet: no raid in the
-  logs reached the end).
+  raid counts from the game's completion-count message ("Your completed Fractured Archive count
+  is: 3."), with the team size at the start and the game's total completion time.
 - Loot is the reward from your chest in the vault, from the Loot Tracker's "Fractured
-  Archive" event (unverified for the same reason). A reward only exists for a completed raid,
+  Archive" event, read when you open it. A reward only exists for a completed raid,
   so if it arrives and no completion message was recognised, the reward itself records the
   completion (without a completion count). The pet is recorded the same way as at the Theatre.
 - Quartermaster purchases with Supply Credits are free, like Theatre of Blood supply chest
@@ -474,7 +473,7 @@ logging out). Spectating a raid from the Strategy board isn't a trip.
   that vanished counts as a supply. The fee is recorded when you check the grave and the game
   says "Payment has been taken from your bank: 125,000 x Coins" (the amount is whatever the
   game charges: it's reduced until 5 completions).
-- Abandoning the raid ends the trip as "left".
+- Abandoning the raid ends the trip as "walked out".
 - Luck: Jagex hasn't published the drop rates yet, so the Luck and Drop chances cards show
   "No rates yet" and count your uniques (Rondache, Zorya's tome, Horn of Bran, Ascension
   crossbows, Obligator) and the pet without expecting any. Rates will be added once they're
