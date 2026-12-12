@@ -415,40 +415,6 @@ final class WrappedRenderer
 			+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + UiFormat.gp(boss.gpPerHour()) + "/hr" : "");
 	}
 
-	/**
-	 * @return the highlights this card has something to show for (whether or not it lists them all), and those it lists
-	 */
-	HighlightState highlightState(Wrapped card)
-	{
-		BufferedImage measure = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = measure.createGraphics();
-		try
-		{
-			Set<WrappedSection> available = EnumSet.noneOf(WrappedSection.class);
-			available.addAll(highlightLines(g, card).keySet());
-			return new HighlightState(available, card.listed(available));
-		}
-		finally
-		{
-			g.dispose();
-		}
-	}
-
-	/**
-	 * Which highlights a card could show and which it does.
-	 */
-	static final class HighlightState
-	{
-		final Set<WrappedSection> available;
-		final List<WrappedSection> listed;
-
-		HighlightState(Set<WrappedSection> available, List<WrappedSection> listed)
-		{
-			this.available = available;
-			this.listed = listed;
-		}
-	}
-
 	private List<Highlight> highlights(Graphics2D g, Wrapped card)
 	{
 		Map<WrappedSection, Highlight> lines = highlightLines(g, card);

@@ -1704,7 +1704,7 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Opens the window where the cards' shape and sections are chosen, with a preview of each card.
+	 * Opens the window where the cards' shape and sections are chosen.
 	 */
 	private void customiseWrapped()
 	{
@@ -1713,7 +1713,7 @@ class HomePanel extends JPanel
 			customizer.toFront();
 			return;
 		}
-		customizer = new CardCustomizer(this, actions, chosenMonth);
+		customizer = new CardCustomizer(this, actions);
 		customizer.setVisible(true);
 	}
 

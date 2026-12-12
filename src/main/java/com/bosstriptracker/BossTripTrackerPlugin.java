@@ -807,32 +807,6 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
-		public void previewCards(YearMonth month, Consumer<CardPreviews> then)
-		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			ShareCardExporter exporter = shareCardExporter;
-			boolean showName = config.shareShowName();
-			clientThread.invokeLater(() ->
-			{
-				LocalDate today = LocalDate.now();
-				WrappedPeriod yearPeriod = WrappedPeriod.yearFor(today);
-				WrappedPeriod monthPeriod = month == null ? WrappedPeriod.monthFor(today) : WrappedPeriod.month(month);
-				Wrapped year = tracker.wrapped(yearPeriod, showName);
-				Wrapped monthCard = tracker.wrapped(monthPeriod, showName);
-				boolean priced = tracker.pricesLoaded();
-				AllTimePvm allTime = priced ? tracker.allTimePvm(showName) : null;
-				CardPreviews previews = new CardPreviews(year, tooFewTrips(yearPeriod), monthCard, tooFewTrips(monthPeriod), allTime,
-					priced ? NO_RECORDS : NO_PRICES);
-				SwingUtilities.invokeLater(() -> exporter.loadIcons(previews, () -> then.accept(previews)));
-			});
-		}
-
-		@Override
 		public void shareAllTime()
 		{
 			TripTracker tracker = tripTracker;

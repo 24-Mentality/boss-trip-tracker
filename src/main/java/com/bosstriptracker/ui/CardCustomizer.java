@@ -1,98 +1,40 @@
 package com.bosstriptracker.ui;
 
-import java.util.List;
-import javax.swing.Timer;
 import com.bosstriptracker.view.*;
 import java.awt.*;
-import java.awt.image.*;
-import java.time.*;
 import java.util.*;
-import java.util.concurrent.*;
+import java.util.List;
 import javax.swing.*;
-import lombok.extern.slf4j.*;
 import net.runelite.client.ui.*;
 
 /**
- * Customize: what goes on the Wrapped and all-time cards, with the year's, the month's and the all-time card drawn
- * beside the choices as they would be exported, again after every change. Nothing is saved until Save.
+ * Customize: what goes on the Wrapped and all-time cards, and their shape. Nothing is saved until Save.
  */
-@Slf4j
 class CardCustomizer extends JDialog
 {
-	/**
-	 * How long after a change the card is drawn again, so a run of clicks draws it once.
-	 */
-	private static final int REDRAW_DELAY_MS = 120;
-	private static final String LOADING = "Making the cards...";
-	private static final Color GREYED = ColorScheme.MEDIUM_GRAY_COLOR;
-
 	private final transient PanelActions actions;
 	private final Map<WrappedSection, JCheckBox> boxes = new EnumMap<>(WrappedSection.class);
 	private final JRadioButton wide = new JRadioButton("Wide: two columns, the size a chat's preview shows best");
 	private final JRadioButton tall = new JRadioButton("Tall: one column, for a phone");
 	private final JCheckBox tiles = new JCheckBox("Most valuable drops as tiles");
-	private final JCheckBox actualSize = new JCheckBox("Exported size");
-	private final JTabbedPane tabs = new JTabbedPane();
-	private final Map<CardPreviews.Kind, JLabel> images = new EnumMap<>(CardPreviews.Kind.class);
-	private final Map<CardPreviews.Kind, BufferedImage> drawn = new EnumMap<>(CardPreviews.Kind.class);
-	private final JLabel status = new JLabel(LOADING);
-	private final JLabel highlightNote = new JLabel();
-	private final Timer redraw;
-	private Color normal;
-	private transient CardPreviews previews;
-	/**
-	 * Counts the changes, so a drawing finished after a later change is thrown away.
-	 */
-	private int generation;
-	private boolean closed;
 
-	CardCustomizer(Component parent, PanelActions actions, YearMonth month)
+	CardCustomizer(Component parent, PanelActions actions)
 	{
 		super(parent == null ? null : SwingUtilities.getWindowAncestor(parent), "Customize the share cards", ModalityType.MODELESS);
 		this.actions = actions;
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		redraw = new Timer(REDRAW_DELAY_MS, e -> drawShown());
-		redraw.setRepeats(false);
 
-		JPanel content = new JPanel(new BorderLayout(10, 0));
+		JPanel content = new JPanel(new BorderLayout(0, 0));
 		content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 		JScrollPane options = new JScrollPane(options(), JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
 			JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		options.setBorder(BorderFactory.createEmptyBorder());
 		options.getVerticalScrollBar().setUnitIncrement(16);
-		options.setPreferredSize(new Dimension(400, 0));
-		content.add(options, BorderLayout.WEST);
-		content.add(preview(), BorderLayout.CENTER);
+		content.add(options, BorderLayout.CENTER);
 		content.add(buttons(), BorderLayout.SOUTH);
 		setContentPane(content);
-		setSize(1100, 780);
+		setSize(440, 720);
 		setLocationRelativeTo(getOwner());
-
-		actions.previewCards(month, loaded ->
-		{
-			if (closed)
-			{
-				return;
-			}
-			previews = loaded;
-			for (CardPreviews.Kind kind : CardPreviews.Kind.values())
-			{
-				tabs.setTitleAt(kind.ordinal(), loaded.tabName(kind, tabs.getTitleAt(kind.ordinal())));
-			}
-			// Open on a card there is
-			if (!loaded.has(shownKind()))
-			{
-				for (CardPreviews.Kind kind : CardPreviews.Kind.values())
-				{
-					if (loaded.has(kind))
-					{
-						tabs.setSelectedIndex(kind.ordinal());
-						break;
-					}
-				}
-			}
-			drawShown();
-		});
 	}
 
 	private JPanel options()
@@ -124,10 +66,6 @@ class CardCustomizer extends JDialog
 				note.setFont(FontManager.getRunescapeSmallFont());
 				note.setAlignmentX(LEFT_ALIGNMENT);
 				list.add(note);
-				highlightNote.setFont(FontManager.getRunescapeSmallFont());
-				highlightNote.setAlignmentX(LEFT_ALIGNMENT);
-				highlightNote.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
-				list.add(highlightNote);
 			}
 			List<JCheckBox> group = new ArrayList<>();
 			for (WrappedSection section : WrappedSection.values())
@@ -138,7 +76,6 @@ class CardCustomizer extends JDialog
 					box.setFont(FontManager.getRunescapeSmallFont());
 					boxes.put(section, box);
 					group.add(box);
-					box.addActionListener(e -> changed(section.isAllTime() ? CardPreviews.Kind.ALL_TIME : null));
 				}
 			}
 			JPanel grid = new JPanel(new GridLayout(0, 1));
@@ -146,10 +83,6 @@ class CardCustomizer extends JDialog
 			group.forEach(grid::add);
 			list.add(grid);
 		}
-		normal = tiles.getForeground();
-		wide.addActionListener(e -> changed(shownKind()));
-		tall.addActionListener(e -> changed(shownKind()));
-		tiles.addActionListener(e -> changed(shownKind()));
 		JPanel top = new JPanel(new BorderLayout());
 		top.add(list, BorderLayout.NORTH);
 		return top;
@@ -171,45 +104,17 @@ class CardCustomizer extends JDialog
 		list.add(component);
 	}
 
-	private JPanel preview()
-	{
-		JPanel preview = new JPanel(new BorderLayout(0, 6));
-		String[] names = {"Year", "Month", "All-time"};
-		for (CardPreviews.Kind kind : CardPreviews.Kind.values())
-		{
-			JLabel image = new JLabel(LOADING, SwingConstants.CENTER);
-			image.setVerticalAlignment(SwingConstants.TOP);
-			images.put(kind, image);
-			JScrollPane scroll = new JScrollPane(image);
-			scroll.getVerticalScrollBar().setUnitIncrement(24);
-			scroll.getHorizontalScrollBar().setUnitIncrement(24);
-			tabs.addTab(names[kind.ordinal()], scroll);
-		}
-		tabs.addChangeListener(e -> drawShown());
-		preview.add(tabs, BorderLayout.CENTER);
-		JPanel foot = new JPanel(new BorderLayout(8, 0));
-		status.setFont(FontManager.getRunescapeSmallFont());
-		foot.add(status, BorderLayout.CENTER);
-		actualSize.setToolTipText("Show the card at the size it is saved and pasted (twice the size shown otherwise)");
-		actualSize.addActionListener(e -> show(shownKind()));
-		foot.add(actualSize, BorderLayout.EAST);
-		preview.add(foot, BorderLayout.SOUTH);
-		return preview;
-	}
-
 	private JPanel buttons()
 	{
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
 		buttons.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
 		JButton defaults = new JButton("Defaults");
-		defaults.setToolTipText("Tick what a card shows to start with; Save keeps it");
+		defaults.setToolTipText("Tick everything a card can show; Save keeps it");
 		defaults.addActionListener(e ->
 		{
-			Set<WrappedSection> start = EnumSet.noneOf(WrappedSection.class);
-			boxes.forEach((section, box) -> box.setSelected(!start.contains(section)));
+			boxes.values().forEach(box -> box.setSelected(true));
 			wide.setSelected(true);
 			tiles.setSelected(false);
-			changed(shownKind());
 		});
 		JButton cancel = new JButton("Cancel");
 		cancel.addActionListener(e -> dispose());
@@ -217,7 +122,7 @@ class CardCustomizer extends JDialog
 		save.addActionListener(e ->
 		{
 			actions.setWrappedHidden(hidden());
-			actions.setWrappedShape(shape());
+			actions.setWrappedShape(tall.isSelected() ? CardShape.TALL : CardShape.WIDE);
 			actions.setDropsAsTiles(tiles.isSelected());
 			dispose();
 		});
@@ -225,15 +130,6 @@ class CardCustomizer extends JDialog
 		buttons.add(cancel);
 		buttons.add(save);
 		return buttons;
-	}
-
-	@Override
-	public void dispose()
-	{
-		closed = true;
-		redraw.stop();
-		generation++;
-		super.dispose();
 	}
 
 	/**
@@ -250,164 +146,5 @@ class CardCustomizer extends JDialog
 			}
 		});
 		return hidden;
-	}
-
-	private CardShape shape()
-	{
-		return tall.isSelected() ? CardShape.TALL : CardShape.WIDE;
-	}
-
-	private CardPreviews.Kind shownKind()
-	{
-		int index = Math.max(0, tabs.getSelectedIndex());
-		return CardPreviews.Kind.values()[index];
-	}
-
-	/**
-	 * @param card the card the change is about, shown if it isn't; null for the year or month card, whichever is shown
-	 *             (the year's when neither is)
-	 */
-	private void changed(CardPreviews.Kind card)
-	{
-		generation++;
-		drawn.clear();
-		CardPreviews.Kind target = card != null ? card : shownKind() == CardPreviews.Kind.ALL_TIME ? wrappedToShow() : shownKind();
-		if (target != shownKind())
-		{
-			// The tab's own listener draws it
-			tabs.setSelectedIndex(target.ordinal());
-		}
-		redraw.restart();
-	}
-
-	private CardPreviews.Kind wrappedToShow()
-	{
-		return previews != null && !previews.has(CardPreviews.Kind.YEAR) && previews.has(CardPreviews.Kind.MONTH)
-			? CardPreviews.Kind.MONTH : CardPreviews.Kind.YEAR;
-	}
-
-	/**
-	 * Draws the shown card off the Swing thread, unless it is drawn already.
-	 */
-	private void drawShown()
-	{
-		CardPreviews.Kind kind = shownKind();
-		if (previews == null)
-		{
-			return;
-		}
-		if (drawn.containsKey(kind))
-		{
-			show(kind);
-			return;
-		}
-		if (!previews.has(kind))
-		{
-			JLabel image = images.get(kind);
-			image.setIcon(null);
-			image.setText("<html><div style='width:320px;text-align:center'>" + previews.missing(kind) + "</div></html>");
-			status.setText(" ");
-			showHighlights(null);
-			return;
-		}
-		CardPreviews cards = previews;
-		Set<WrappedSection> hidden = hidden();
-		CardShape shape = shape();
-		boolean asTiles = tiles.isSelected();
-		int asked = generation;
-		status.setText("Drawing...");
-		new SwingWorker<Drawn, Void>()
-		{
-			@Override
-			protected Drawn doInBackground()
-			{
-				BufferedImage image = cards.render(kind, hidden, shape, asTiles);
-				return new Drawn(image, cards.highlights(kind, hidden));
-			}
-
-			@Override
-			protected void done()
-			{
-				if (asked != generation || closed)
-				{
-					return;
-				}
-				try
-				{
-					Drawn result = get();
-					drawn.put(kind, result.image);
-					highlightStates.put(kind, result.highlights);
-					show(kind);
-				}
-				catch (InterruptedException e)
-				{
-					// get() in done() never waits: the work has finished
-					log.debug("Card preview interrupted");
-				}
-				catch (ExecutionException e)
-				{
-					log.warn("Couldn't draw the card preview", e.getCause());
-					status.setText("The card couldn't be drawn.");
-				}
-			}
-		}.execute();
-	}
-
-	private final Map<CardPreviews.Kind, WrappedRenderer.HighlightState> highlightStates = new EnumMap<>(CardPreviews.Kind.class);
-
-	private static final class Drawn
-	{
-		final BufferedImage image;
-		final WrappedRenderer.HighlightState highlights;
-
-		Drawn(BufferedImage image, WrappedRenderer.HighlightState highlights)
-		{
-			this.image = image;
-			this.highlights = highlights;
-		}
-	}
-
-	private void show(CardPreviews.Kind kind)
-	{
-		BufferedImage image = drawn.get(kind);
-		if (image == null || kind != shownKind())
-		{
-			return;
-		}
-		JLabel label = images.get(kind);
-		label.setText(null);
-		label.setIcon(new ImageIcon(actualSize.isSelected() ? image : CardPreviews.half(image)));
-		label.revalidate();
-		status.setText(String.format("Saved and pasted at %,d x %,d px", image.getWidth(), image.getHeight()));
-		showHighlights(kind == CardPreviews.Kind.ALL_TIME ? null : highlightStates.get(kind));
-	}
-
-	/**
-	 * Greys the ticked highlights the shown card leaves out, and says why in their tooltips.
-	 *
-	 * @param state null when the shown card has no highlights (the all-time card, or a card there isn't)
-	 */
-	private void showHighlights(WrappedRenderer.HighlightState state)
-	{
-		String card = tabs.getTitleAt(tabs.getSelectedIndex());
-		highlightNote.setText(state == null ? " " : "On the " + card + " card: " + state.listed.size()
-			+ ". Greyed: ticked, but not on it.");
-		boxes.forEach((section, box) ->
-		{
-			if (section.getKind() != WrappedSection.Kind.HIGHLIGHT)
-			{
-				return;
-			}
-			if (state == null || !box.isSelected() || state.listed.contains(section))
-			{
-				box.setForeground(normal);
-				box.setToolTipText(null);
-				return;
-			}
-			box.setForeground(GREYED);
-			box.setToolTipText(state.available.contains(section)
-				? "Not on the " + card + " card: it already has " + Wrapped.MAX_HIGHLIGHTS + " highlights, or an earlier one tells the same story"
-				: "Nothing to show for it on the " + card + " card");
-		});
 	}
 }

@@ -99,20 +99,6 @@ public class ShareCardExporter
 	}
 
 	/**
-	 * Loads every icon the preview's cards draw. Call on the Swing thread; {@code then} runs on it once they have loaded,
-	 * or after a short wait.
-	 */
-	public void loadIcons(CardPreviews previews, Runnable then)
-	{
-		withIcons(previews.itemIcons(), previews.spriteIcons(), icons ->
-		{
-			previews.items.putAll(icons.items);
-			previews.sprites.putAll(icons.sprites);
-			then.run();
-		});
-	}
-
-	/**
 	 * After a unique or pet: saves the share card to the screenshots folder (not the clipboard). Call on the Swing
 	 * thread.
 	 */

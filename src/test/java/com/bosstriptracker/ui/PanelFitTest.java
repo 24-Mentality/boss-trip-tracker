@@ -919,11 +919,6 @@ public class PanelFitTest
 		private boolean homeTiles = true;
 
 		@Override
-		public void previewCards(java.time.YearMonth month, java.util.function.Consumer<CardPreviews> then)
-		{
-		}
-
-		@Override
 		public boolean homeDropsAsTiles()
 		{
 			return homeTiles;
