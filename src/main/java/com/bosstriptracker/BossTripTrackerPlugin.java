@@ -2,7 +2,6 @@ package com.bosstriptracker;
 
 import javax.inject.Inject;
 import com.bosstriptracker.boss.*;
-import com.bosstriptracker.model.*;
 import com.bosstriptracker.persistence.*;
 import com.bosstriptracker.pricing.*;
 import com.bosstriptracker.tracking.*;
@@ -17,11 +16,9 @@ import java.time.format.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.*;
-import javax.inject.*;
 import javax.swing.*;
 import lombok.extern.slf4j.*;
 import net.runelite.api.*;
-import net.runelite.client.*;
 import net.runelite.client.callback.*;
 import net.runelite.client.chat.*;
 import net.runelite.client.config.*;
@@ -201,13 +198,9 @@ public class BossTripTrackerPlugin extends Plugin
 		if (TripTracker.isAllTimeRecordGroup(event.getGroup()) && event.getKey() != null)
 		{
 			// The core plugins save from their own threads; the tracker lives on the client thread
-			TripTracker tracker = tripTracker;
 			String group = event.getGroup();
 			String key = event.getKey();
-			if (tracker != null)
-			{
-				clientThread.invokeLater(() -> tracker.allTimeRecordsChanged(group, key));
-			}
+			withTracker(tracker -> tracker.allTimeRecordsChanged(group, key));
 			return;
 		}
 		if (!BossTripTrackerConfig.GROUP.equals(event.getGroup()))
@@ -217,11 +210,19 @@ public class BossTripTrackerPlugin extends Plugin
 
 		if (refreshesView(event.getKey()))
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker != null)
-			{
-				clientThread.invokeLater(tracker::refreshView);
-			}
+			withTracker(TripTracker::refreshView);
+		}
+	}
+
+	/**
+	 * Runs an action on the client thread, where the tracker lives, unless the plugin has stopped.
+	 */
+	private void withTracker(Consumer<TripTracker> action)
+	{
+		TripTracker tracker = tripTracker;
+		if (tracker != null)
+		{
+			clientThread.invokeLater(() -> action.accept(tracker));
 		}
 	}
 
@@ -239,7 +240,11 @@ public class BossTripTrackerPlugin extends Plugin
 	 */
 	private void lairEntered(BossDefinition boss)
 	{
-		boolean open = config.openPanelOnEntry();
+		// Otherwise the panel is left as it is: opened by hand during the trip, it shows the trip
+		if (!config.openPanelOnEntry())
+		{
+			return;
+		}
 		NavigationButton button = navigationButton;
 		TrackerPanel trackerPanel = panel;
 		SwingUtilities.invokeLater(() ->
@@ -248,23 +253,15 @@ public class BossTripTrackerPlugin extends Plugin
 			{
 				return;
 			}
-			// Otherwise the panel is left as it is: opened by hand during the trip, it shows the trip
-			if (open)
-			{
-				clientToolbar.openPanel(button);
-				trackerPanel.showTripTab();
-			}
+			clientToolbar.openPanel(button);
+			trackerPanel.showTripTab();
 		});
 	}
 
 	/**
-	 * Panel buttons. Runs on the Swing thread; file dialogs open here, IO runs on the executor and
-	 * history access on the client thread.
-	 */
-	/**
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
-	private static void exportWrapped(Wrapped tracked, boolean year, WrappedPeriod period,
+	private static void exportWrapped(Wrapped tracked, WrappedPeriod period,
 		TrackerPanel trackerPanel, ShareCardExporter exporter)
 	{
 		if (tracked == null)
@@ -308,126 +305,70 @@ public class BossTripTrackerPlugin extends Plugin
 			trackerPanel::showNotice);
 	}
 
+	/**
+	 * Panel buttons. Runs on the Swing thread; file dialogs open here, IO runs on the executor and
+	 * history access on the client thread.
+	 */
 	private class Actions implements PanelActions
 	{
 		@Override
 		public void deleteTrip(String tripId)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.deleteTrip(tripId));
+			withTracker(tracker -> tracker.deleteTrip(tripId));
 		}
 
 		@Override
 		public void clearHistory()
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(tracker::clearHistory);
+			withTracker(TripTracker::clearHistory);
 		}
 
 		@Override
 		public void setGoal(int target, Long countFrom)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.setGoal(target, countFrom));
+			withTracker(tracker -> tracker.setGoal(target, countFrom));
 		}
 
 		@Override
 		public void restartGoalFrom(long countFrom)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.restartGoalFrom(countFrom));
+			withTracker(tracker -> tracker.restartGoalFrom(countFrom));
 		}
 
 		@Override
 		public void togglePause()
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(tracker::togglePause);
+			withTracker(TripTracker::togglePause);
 		}
 
 		@Override
 		public void selectBoss(String bossId)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.selectBoss(bossId));
+			withTracker(tracker -> tracker.selectBoss(bossId));
 		}
 
 		@Override
 		public void selectVariant(String variant)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.selectVariant(variant));
+			withTracker(tracker -> tracker.selectVariant(variant));
 		}
 
 		@Override
 		public void setLastUniqueKc(Integer killCount)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.setLastUniqueKc(killCount));
+			withTracker(tracker -> tracker.setLastUniqueKc(killCount));
 		}
 
 		@Override
 		public void addPastLostUnique(int itemId, int count)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.addPastLostUnique(itemId, count));
+			withTracker(tracker -> tracker.addPastLostUnique(itemId, count));
 		}
 
 		@Override
 		public void clearPastLostUniques()
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(tracker::clearPastLostUniques);
+			withTracker(TripTracker::clearPastLostUniques);
 		}
 
 		@Override
@@ -454,36 +395,23 @@ public class BossTripTrackerPlugin extends Plugin
 
 		private void shareWrapped(WrappedPeriod period)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
-			boolean year = period.isYear();
 			boolean showName = config.shareShowName();
-			clientThread.invokeLater(() ->
+			withTracker(tracker ->
 			{
 				Wrapped tracked = tracker.wrapped(period, showName);
-				SwingUtilities.invokeLater(() -> exportWrapped(tracked, year, period, trackerPanel, exporter));
+				SwingUtilities.invokeLater(() -> exportWrapped(tracked, period, trackerPanel, exporter));
 			});
 		}
 
 		@Override
 		public void shareAllTime()
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
-			clientThread.invokeLater(() ->
+			withTracker(tracker ->
 			{
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
@@ -494,26 +422,15 @@ public class BossTripTrackerPlugin extends Plugin
 		@Override
 		public void showTrip(String tripId)
 		{
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
-			clientThread.invokeLater(() -> tracker.showTrip(tripId));
+			withTracker(tracker -> tracker.showTrip(tripId));
 		}
 
 		@Override
 		public void exportCsv()
 		{
 			// Only the shown boss's trips
-			export("Export trips", panel.getBoss().getFileSlug() + "-trips-" + fileStamp() + ".csv", "CSV files", "csv",
-				TripTracker::exportCsv);
-		}
-
-		private String fileStamp()
-		{
-			return EXPORT_STAMP.format(LocalDateTime.now());
+			export("Export trips", panel.getBoss().getFileSlug() + "-trips-" + EXPORT_STAMP.format(LocalDateTime.now())
+				+ ".csv", "CSV files", "csv", TripTracker::exportCsv);
 		}
 
 		private void export(String title, String fileName, String filterName, String extension,
@@ -533,15 +450,9 @@ public class BossTripTrackerPlugin extends Plugin
 			}
 
 			Filepath file = chosen.get(0);
-			TripTracker tracker = tripTracker;
-			if (tracker == null)
-			{
-				// The plugin has stopped
-				return;
-			}
 			TrackerPanel trackerPanel = panel;
 			HistoryStore historyStore = store;
-			clientThread.invokeLater(() ->
+			withTracker(tracker ->
 			{
 				Supplier<String> data = content.apply(tracker);
 				if (data == null)
