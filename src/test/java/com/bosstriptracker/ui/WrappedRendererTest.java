@@ -79,16 +79,18 @@ public class WrappedRendererTest
 	public void onlyANotableDryStreakIsAHighlight()
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
-		Wrapped rare = full();
+		// The highlights alone, so the right column sets the height
+		Wrapped rare = bare(full()).toBuilder().driest(full().getDriest()).build();
 		Wrapped ordinary = rare.toBuilder().driest(new Wrapped.Streak("Vorkath", 84, KILLS, 1 / 1.5)).build();
 		Wrapped none = rare.toBuilder().driest(null).build();
 		int withStreak = drawn(renderer, rare, id -> null).getHeight();
 		assertEquals(drawn(renderer, none, id -> null).getHeight(), drawn(renderer, ordinary, id -> null).getHeight());
 		assertTrue(withStreak > drawn(renderer, ordinary, id -> null).getHeight());
 
-		Wrapped bare = bare(rare);
+		// A card with nothing in its sections is a fraction of a full one
+		Wrapped bare = bare(full());
 		assertTrue(bare.getLootByBoss().isEmpty());
-		assertTrue(drawn(renderer, bare, id -> null).getHeight() < withStreak / 3);
+		assertTrue(drawn(renderer, bare, id -> null).getHeight() < drawn(renderer, full(), id -> null).getHeight() / 3);
 		assertEquals(0, renderer.getTruncations());
 	}
 
@@ -218,7 +220,8 @@ public class WrappedRendererTest
 	public void eachHighlightFits()
 	{
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
-		Wrapped bare = full().toBuilder().bestBoss(null).bestTrip(null).biggestDrop(null).mostDeaths(null).driest(null).build();
+		// Nothing in the left column, so the highlight alone sets the height
+		Wrapped bare = bare(full());
 		int none = drawn(renderer, bare, WrappedRendererTest::placeholderIcon).getHeight();
 		List<Wrapped.Fact> facts = new ArrayList<>(everyFact());
 		// A month card's most profitable day, in the place of a year card's month
@@ -230,7 +233,8 @@ public class WrappedRendererTest
 			BufferedImage image = drawn(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
 				WrappedRendererTest::placeholderIcon);
 			assertEquals(fact.getSection().name(), 0, renderer.getTruncations());
-			assertEquals(fact.getSection().name(), none + 2 * (22 + 36 + 6), image.getHeight());
+			// The block alone: its heading and one highlight, with no gap above it
+			assertEquals(fact.getSection().name(), none + 2 * (22 + 36), image.getHeight());
 		}
 	}
 

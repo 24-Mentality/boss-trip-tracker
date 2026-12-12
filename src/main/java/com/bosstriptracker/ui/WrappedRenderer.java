@@ -74,14 +74,15 @@ final class WrappedRenderer extends CardRenderer
 		return draw(header(card, icons), measuring ->
 		{
 			List<Block> blocks = new ArrayList<>();
+			// Loot by boss opens the left column, the most valuable drops under it; the highlights and pets on the
+			// right (the all-time card holds its drops, highlights and pets to the same sides)
 			if (!card.getLootByBoss().isEmpty())
 			{
-				blocks.add(bossRows(LOOT_TITLE, card.getLootByBoss().stream()
+				Block loot = bossRows(LOOT_TITLE, card.getLootByBoss().stream()
 					.map(boss -> new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)))
-					.collect(Collectors.toList()), icons, sprites));
+					.collect(Collectors.toList()), icons, sprites);
+				blocks.add(new Block(loot.height, loot.painter, CardColumns.LEFT));
 			}
-			// The same sections on the same side of every card, the all-time card's too: the drops on the left,
-			// the highlights and pets on the right
 			if (!card.getTopDrops().isEmpty())
 			{
 				blocks.add(drops(measuring, card.getTopDrops().stream()
