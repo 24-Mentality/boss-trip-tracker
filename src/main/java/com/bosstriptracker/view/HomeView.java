@@ -18,6 +18,26 @@ public class HomeView
 {
 	public static final int RECENT_TRIPS = 5;
 
+	/**
+	 * The finished trips started in a stretch of days.
+	 */
+	@Value
+	public static class Period
+	{
+		int trips;
+		/**
+		 * Kills, raids and delves together.
+		 */
+		int kills;
+		long net;
+		long activeMs;
+
+		public long gpPerHour()
+		{
+			return TripMath.gpPerHour(net, activeMs);
+		}
+	}
+
 	@Value
 	public static class TripLine
 	{
@@ -91,6 +111,8 @@ public class HomeView
 	 * When the oldest loot record began; null if unknown.
 	 */
 	Long lootSince;
+	Period week;
+	Period month;
 	/**
 	 * The newest finished trips at any boss, newest first.
 	 */
@@ -150,6 +172,8 @@ public class HomeView
 		long now)
 	{
 		LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
+		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
 
 		int trips = 0;
 		int kills = 0;
@@ -157,6 +181,8 @@ public class HomeView
 		long net = 0;
 		int deaths = 0;
 		long since = Long.MAX_VALUE;
+		long[] week = new long[4];
+		long[] month = new long[4];
 		List<TripLine> recent = new ArrayList<>();
 		Map<YearMonth, Integer> tripsByMonth = new TreeMap<>(Comparator.reverseOrder());
 		Map<String, BossLine> bosses = new LinkedHashMap<>();
@@ -187,6 +213,16 @@ public class HomeView
 				deaths += trip.getDeaths().size();
 				since = Math.min(since, trip.getStartedAt());
 				tripsByMonth.merge(YearMonth.from(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), 1, Integer::sum);
+				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null})
+				{
+					if (period != null)
+					{
+						period[0]++;
+						period[1] += tripKills;
+						period[2] += tripNet;
+						period[3] += trip.getActiveMs();
+					}
+				}
 				recent.add(new TripLine(trip.getId(), boss.getId(), boss.getDisplayName(), boss.getIconItemId(), trip.getStartedAt(),
 					tripKills, words, trip.getActiveMs(), tripNet));
 			}
@@ -237,6 +273,8 @@ public class HomeView
 			.bosses(records == null ? null : records.getBosses())
 			.allLoot(records == null ? null : records.getLoot())
 			.lootSince(records == null ? null : records.getSince())
+			.week(new Period((int) week[0], (int) week[1], week[2], week[3]))
+			.month(new Period((int) month[0], (int) month[1], month[2], month[3]))
 			.recentTrips(Collections.unmodifiableList(new ArrayList<>(recent.subList(0, Math.min(RECENT_TRIPS, recent.size())))))
 			.trackedBosses(Collections.unmodifiableMap(bosses))
 			.bossIds(Collections.unmodifiableMap(bossIds))
