@@ -77,24 +77,6 @@ public class HomePanelTest
 	}
 
 	/**
-	 * Hovering a boss's icon names it and says whether it opens the panel.
-	 */
-	@Test
-	public void aBossesIconSaysWhetherItOpensThePanel()
-	{
-		BossOption archive = new BossOption("fractured_archive", "Fractured Archive", 0, true, true, true);
-		String opens = HomePanel.bossTip(archive, true, true);
-		assertTrue(opens.startsWith("Fractured Archive (beta)\nTrip in progress.\nOpens this panel on its Trip tab"));
-		BossOption vorkath = new BossOption("vorkath", "Vorkath", 0, false, false, false);
-		assertTrue(HomePanel.bossTip(vorkath, true, false).startsWith("Vorkath\nDoesn't open this panel when you enter its area"));
-		assertTrue(HomePanel.bossTip(vorkath, false, false).contains("\"Open panel on entry\" is off in the settings"));
-		// A click on the icon switches it, and the tip says which way
-		assertTrue(opens.endsWith("Click to stop it opening the panel."));
-		assertTrue(HomePanel.bossTip(vorkath, true, false).endsWith("Click to have it open the panel."));
-		assertTrue(!HomePanel.bossTip(vorkath, false, false).contains("Click"));
-	}
-
-	/**
 	 * The month button names the month its card is made of: this one unless another was picked, with the year when
 	 * it isn't this year's.
 	 */
@@ -175,25 +157,6 @@ public class HomePanelTest
 		HomeView.Luck dry = new HomeView.Luck("vorkath", "Vorkath", 0, 1, 9.0, 0.0001);
 		assertEquals("Driest 1%", HomePanel.share("Driest", dry));
 		assertEquals("1 unique, 9.0 expected", HomePanel.luckDetail(dry));
-	}
-
-	/**
-	 * The line under the bosses' icons says how many of them open the panel when their area is entered.
-	 */
-	@Test
-	public void theEntryLineCountsTheBossesThatOpenThePanel()
-	{
-		List<BossOption> bosses = Arrays.asList(new BossOption("vorkath", "Vorkath", 0, false, false, false),
-			new BossOption("fractured_archive", "Fractured Archive", 0, false, true, true),
-			new BossOption("doom", "Doom of Mokhaiotl", 0, true, false, false));
-		assertEquals("Opens on entry: every boss", HomePanel.entryNote(true, Collections.emptySet(), bosses));
-		assertEquals("Opens on entry: 2 of 3", HomePanel.entryNote(true, Collections.singleton("fractured_archive"), bosses));
-		// A boss switched off that is no longer listed doesn't count against the ones that are
-		assertEquals("Opens on entry: every boss", HomePanel.entryNote(true, Collections.singleton("gone"), bosses));
-		assertEquals("Opens on entry: 0 of 3", HomePanel.entryNote(true, new java.util.HashSet<>(Arrays.asList("vorkath",
-			"fractured_archive", "doom")), bosses));
-		// The setting itself off: no boss opens it, whatever is ticked
-		assertEquals("Opens on entry: off", HomePanel.entryNote(false, Collections.emptySet(), bosses));
 	}
 
 	/**

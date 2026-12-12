@@ -116,28 +116,19 @@ public class WrappedTest
 	}
 
 	/**
-	 * What the loot came to for each GP spent, and the unique received most often when one came more than once.
+	 * The drop of the month closes the card on a strip of its own, never as a highlight.
 	 */
 	@Test
-	public void theReturnOnSuppliesAndTheUniqueReceivedMost()
+	public void theDropOfTheMonthIsNoHighlight()
 	{
 		Trip mk1 = stomach(InsightsTest.trip("mk1", DEC_1 + 2 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
 		mk1.getKills().get(3).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 40_000_000));
 		Trip mk2 = stomach(InsightsTest.trip("mk2", DEC_1 + 3 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
+		mk2.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 41_000_000));
 		Trip mk3 = stomach(InsightsTest.trip("mk3", DEC_1 + 4 * DAY, HOUR, 10, 100_000, 200_000, 100_000L));
 		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))),
 			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
-		Wrapped.Fact back = fact(card, WrappedSection.RETURN_ON_SUPPLIES);
-		assertEquals(600_000, back.getAmount());
-		assertEquals(43_000_000, back.getOther());
-		assertEquals(43_000_000 / 600_000.0, back.getChance(), 1e-9);
-
-		mk2.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 41_000_000));
-		card = Wrapped.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(mk1, mk2, mk3))),
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, "Example Name", NOW, id -> "Item " + id);
-		// The drop of the month closes the card on a strip of its own: it is never one of the highlights
-		List<WrappedSection> listed = card.listed(EnumSet.of(WrappedSection.BIGGEST_DROP, WrappedSection.RETURN_ON_SUPPLIES));
-		assertEquals(Collections.singletonList(WrappedSection.RETURN_ON_SUPPLIES), listed);
+		// The drop of the month closes the card on a strip of its own
 		assertEquals(MaggotKingBoss.FANG, card.getBiggestDrop().getItemId());
 		// Dated and numbered, as a drop on a tracked trip is
 		assertNotNull(card.getBiggestDrop().getAt());

@@ -10,11 +10,6 @@ public interface BossTripTrackerConfig extends Config
 	 * Kept from when the plugin only tracked the Maggot King, so saved settings carry over.
 	 */
 	String GROUP = "bosstriptracker";
-	/**
-	 * The config group before the plugin became the Boss Trip Tracker; settings under it are copied over once
-	 * (see BossTripTrackerPlugin#migrateSettings).
-	 */
-	String LEGACY_GROUP = "maggotkingtriptracker";
 
 	@ConfigSection(
 		name = "Trips",
@@ -197,8 +192,7 @@ public interface BossTripTrackerConfig extends Config
 	@ConfigItem(
 		keyName = "openPanelOnEntry",
 		name = "Open panel on entry",
-		description = "Open this plugin's side panel on the boss's Trip tab when you enter a tracked boss's area."
-			+ " Which bosses do is chosen on the panel's Home page: click a boss's icon under Bosses.",
+		description = "Open this plugin's side panel on the boss's Trip tab when you enter a tracked boss's area.",
 		section = displaySection,
 		position = 0
 	)

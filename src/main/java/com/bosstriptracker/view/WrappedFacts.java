@@ -17,66 +17,32 @@ final class WrappedFacts
 	 * The detail of a {@link WrappedSection#BEST_MONTH} fact that is a month card's most profitable day.
 	 */
 	static final String DAY_OF_MONTH = "day";
-	/**
-	 * Kill counts worth a line when one is passed.
-	 */
-	static final int[] MILESTONES = {50, 100, 250, 500, 750, 1_000, 1_500, 2_000, 2_500, 3_000, 4_000, 5_000, 7_500, 10_000,
-		15_000, 20_000, 25_000, 50_000};
+;
 
 	private WrappedFacts()
 	{
 	}
 
-	static List<Wrapped.Fact> of(List<Wrapped.Source> sources, WrappedPeriod period, ZoneId zone, IntFunction<String> names,
-		IntPredicate food)
+	static List<Wrapped.Fact> of(List<Wrapped.Source> sources, WrappedPeriod period, ZoneId zone)
 	{
 		Map<LocalDate, Long> netByDay = new TreeMap<>();
 		Map<YearMonth, Long> netByMonth = new TreeMap<>();
 		Map<Double, Integer> chances = new HashMap<>();
 		int received = 0;
-		Map<Integer, long[]> eaten = new HashMap<>();
-		Map<Integer, Long> bills = new HashMap<>();
-		Map<Integer, Long> charges = new HashMap<>();
-		Wrapped.Fact milestone = null;
-		List<long[]> slots = new ArrayList<>();
 
 		for (Wrapped.Source source : sources)
 		{
 			BossDefinition boss = source.getBoss();
-			Words words = Words.of(boss);
-			String name = boss.getDisplayName();
-			List<Trip> all = new ArrayList<>();
 			for (Trip trip : source.getTrips())
 			{
-				if (!trip.isOpen())
-				{
-					all.add(trip);
-				}
-			}
-			all.sort(Comparator.comparingLong(Trip::getStartedAt));
-
-			slots.addAll(newSlots(source, all, period, zone));
-			int lowestKc = Integer.MAX_VALUE;
-			int highestKc = 0;
-			for (Trip trip : all)
-			{
 				LocalDate day = day(trip.getStartedAt(), zone);
-				if (!period.contains(day))
+				if (trip.isOpen() || !period.contains(day))
 				{
 					continue;
 				}
 				long net = TripMath.netProfit(trip);
-				int kills = trip.getKills().size();
 				netByDay.merge(day, net, Long::sum);
 				netByMonth.merge(YearMonth.from(day), net, Long::sum);
-				for (Kill kill : trip.getKills())
-				{
-					if (kill.getKillCount() != null && kill.getKillCount() > 0)
-					{
-						lowestKc = Math.min(lowestKc, kill.getKillCount());
-						highestKc = Math.max(highestKc, kill.getKillCount());
-					}
-				}
 				for (Kill kill : trip.getKills())
 				{
 					double rate = rate(boss, kill);
@@ -89,73 +55,19 @@ final class WrappedFacts
 						}
 					}
 				}
-				for (ItemEntry entry : trip.getSupplies())
-				{
-					if (entry.isPending() || entry.getQuantity() <= 0)
-					{
-						continue;
-					}
-					bills.merge(entry.getItemId(), entry.totalValue(), Long::sum);
-					if (entry.isCharges())
-					{
-						charges.merge(entry.getItemId(), entry.getQuantity(), Long::sum);
-					}
-					else if (entry.isPerDose() || food.test(entry.getItemId()))
-					{
-						long[] used = eaten.computeIfAbsent(entry.getItemId(), id -> new long[2]);
-						used[0] += entry.getQuantity();
-						used[1] = entry.isPerDose() ? 1 : 0;
-					}
-				}
-			}
-			// The highest round kill count a tracked kill of the period reached or passed
-			for (int at : MILESTONES)
-			{
-				if (at >= lowestKc && at <= highestKc && (milestone == null || at > milestone.getAmount()))
-				{
-					milestone = Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name(name).amount(at).words(words).build();
-				}
 			}
 		}
 
 		List<Wrapped.Fact> facts = new ArrayList<>();
 		Map.Entry<LocalDate, Long> bestDay = max(netByDay);
-		Map.Entry<Integer, long[]> most = null;
-		for (Map.Entry<Integer, long[]> e : eaten.entrySet())
-		{
-			if (most == null || e.getValue()[0] > most.getValue()[0])
-			{
-				most = e;
-			}
-		}
-		if (most != null)
-		{
-			// perDose: counted in doses, and named without the "(4)"
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).itemId(most.getKey())
-				.name(plain(names.apply(most.getKey()))).amount(most.getValue()[0]).detail(most.getValue()[1] == 1 ? "doses" : "eaten")
-				.build());
-		}
-		int received0 = received;
 		double expected = LuckOdds.expected(chances);
-		double atMost = LuckOdds.atMost(chances, received0);
-		double atLeast = LuckOdds.atLeast(chances, received0);
+		double atMost = LuckOdds.atMost(chances, received);
+		double atLeast = LuckOdds.atLeast(chances, received);
 		LuckTier tier = chances.isEmpty() ? LuckTier.TOO_EARLY : LuckTier.of(atMost, atLeast, expected, 0);
 		if (tier != LuckTier.TOO_EARLY)
 		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.LUCK).tier(tier).amount(received0).chance(expected)
+			facts.add(Wrapped.Fact.builder().section(WrappedSection.LUCK).tier(tier).amount(received).chance(expected)
 				.tail(tail(atMost, atLeast)).build());
-		}
-		add(facts, milestone);
-		if (!slots.isEmpty())
-		{
-			slots.sort(Comparator.comparingLong(slot -> slot[1]));
-			List<String> items = new ArrayList<>();
-			for (long[] slot : slots)
-			{
-				String item = names.apply((int) slot[0]);
-				items.add(item == null ? "Unknown item" : item);
-			}
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).names(items).amount(items.size()).build());
 		}
 		Map.Entry<YearMonth, Long> bestMonth = max(netByMonth);
 		if (period.isYear() && netByMonth.size() > 1 && bestMonth != null && bestMonth.getValue() > 0)
@@ -169,18 +81,6 @@ final class WrappedFacts
 			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail(DAY_OF_MONTH).day(bestDay.getKey())
 				.amount(bestDay.getValue()).build());
 		}
-		Map.Entry<Integer, Long> bill = max(bills);
-		if (bill != null && bill.getValue() > 0)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).itemId(bill.getKey())
-				.name(plain(names.apply(bill.getKey()))).amount(bill.getValue()).build());
-		}
-		Map.Entry<Integer, Long> charged = max(charges);
-		if (charged != null)
-		{
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(charged.getKey())
-				.name(names.apply(charged.getKey())).amount(charged.getValue()).build());
-		}
 		return facts;
 	}
 
@@ -190,50 +90,6 @@ final class WrappedFacts
 	static double tail(double atMost, double atLeast)
 	{
 		return atMost <= LuckTier.TAIL ? -atMost : atLeast <= LuckTier.TAIL ? atLeast : 0;
-	}
-
-	/**
-	 * The boss's uniques and pet first received in the period, when nothing says the account had one before: each as
-	 * {item id, when}. A drop counts when the account's all-time count of it (RuneLite's Loot Tracker and the
-	 * Collection Log page) is no more than the tracked trips hold, so none came before tracking. Nothing when the
-	 * all-time counts aren't known.
-	 */
-	private static List<long[]> newSlots(Wrapped.Source source, List<Trip> sorted, WrappedPeriod period, ZoneId zone)
-	{
-		List<long[]> slots = new ArrayList<>();
-		Map<Integer, Integer> ever = source.getEverReceived();
-		if (ever == null)
-		{
-			return slots;
-		}
-		BossDefinition boss = source.getBoss();
-		Map<Integer, long[]> tracked = new LinkedHashMap<>();
-		for (Trip trip : sorted)
-		{
-			for (Kill kill : trip.getKills())
-			{
-				for (ItemEntry entry : kill.getLoot())
-				{
-					if (boss.isUnique(entry.getItemId()))
-					{
-						long[] had = tracked.computeIfAbsent(entry.getItemId(), id -> new long[]{0, trip.getStartedAt()});
-						had[0] += entry.getQuantity();
-					}
-				}
-				if (kill.isPet() && boss.getPet() != null)
-				{
-					tracked.computeIfAbsent(boss.getPet().getItemId(), id -> new long[]{0, trip.getStartedAt()})[0]++;
-				}
-			}
-		}
-		tracked.forEach((itemId, had) ->
-		{
-			if (period.contains(day(had[1], zone)) && ever.getOrDefault(itemId, 0) <= had[0])
-			{
-				slots.add(new long[]{itemId, had[1]});
-			}
-		});
-		return slots;
 	}
 
 	/**
@@ -252,14 +108,6 @@ final class WrappedFacts
 	private static boolean hasUnique(BossDefinition boss, Kill kill)
 	{
 		return kill.getLoot().stream().anyMatch(e -> boss.isUnique(e.getItemId()));
-	}
-
-	/**
-	 * "Prayer potion(4)" is "Prayer potion".
-	 */
-	static String plain(String name)
-	{
-		return name == null ? null : name.replaceAll("\\s*\\(\\d\\)$", "");
 	}
 
 	private static void add(List<Wrapped.Fact> facts, Wrapped.Fact fact)

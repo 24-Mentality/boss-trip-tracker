@@ -93,12 +93,11 @@ class HistoryPanel extends JPanel
 		if (trips != shown)
 		{
 			shown = trips;
-			Map<String, List<String>> records = records(lifetime);
 			cards.removeAll();
 			for (TripView trip : trips)
 			{
 				TripCard card = new TripCard(itemManager, sectionStates, trip, expandedTrips.contains(trip.getId()),
-					this::toggled, onDelete, records.getOrDefault(trip.getId(), Collections.emptyList()));
+					this::toggled, onDelete);
 				card.setAlignmentX(LEFT_ALIGNMENT);
 				cards.add(card);
 			}
@@ -106,24 +105,6 @@ class HistoryPanel extends JPanel
 		revalidate();
 		repaint();
 		revealPending();
-	}
-
-	/**
-	 * Trip id to the records it holds, worded for the boss.
-	 */
-	static Map<String, List<String>> records(LifetimeView lifetime)
-	{
-		Map<String, List<String>> byTrip = new HashMap<>();
-		if (lifetime != null)
-		{
-			Words words = lifetime.getDryness() != null ? lifetime.getDryness().getWords() : Words.KILLS;
-			for (InsightsView.Record record : lifetime.getInsights().getRecords())
-			{
-				byTrip.computeIfAbsent(record.getTripId(), id -> new ArrayList<>())
-					.add(InsightRows.recordLabel(record.getKind(), words));
-			}
-		}
-		return byTrip;
 	}
 
 	/**

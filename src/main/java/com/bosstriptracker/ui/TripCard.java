@@ -25,10 +25,9 @@ class TripCard extends JPanel
 	private boolean expanded;
 
 	/**
-	 * @param records the records this trip holds, e.g. "Most profitable trip"; empty for most trips
 	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
-		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, List<String> records)
+		Consumer<TripCard> onToggle, Consumer<TripView> onDelete)
 	{
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
@@ -69,13 +68,6 @@ class TripCard extends JPanel
 			below.add(note(deathLine(trip), UiFormat.LOSS,
 				Texts.get("TripCard.1")
 					+ (trip.isDeathAttemptEstimated() ? Texts.get("TripCard.2") : ".")));
-		}
-		if (!records.isEmpty())
-		{
-			below.add(note(records.size() == 1 ? "Record: " + records.get(0).toLowerCase(Locale.ROOT)
-				: "Holds " + records.size() + " records", UiFormat.UNIQUE_BORDER,
-				"This trip's records for the boss (see Records on the Lifetime tab): "
-					+ String.join(", ", records).toLowerCase(Locale.ROOT) + "."));
 		}
 		header.add(below, BorderLayout.SOUTH);
 		add(header, BorderLayout.NORTH);

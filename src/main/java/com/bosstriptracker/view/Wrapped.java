@@ -31,11 +31,6 @@ public class Wrapped
 	 */
 	public static final double NOTABLE_DRY = 1 / 3.0;
 	/**
-	 * The most highlights a card lists: the first this many, in {@link WrappedSection}'s order, that are ticked and have
-	 * something to say. More would make the image too tall to read once shared.
-	 */
-	public static final int MAX_HIGHLIGHTS = 8;
-	/**
 	 * The drops a card lists among the most valuable: an even number, so they also sit as rows of tiles.
 	 */
 	public static final int TOP_DROPS = 6;
@@ -126,31 +121,19 @@ public class Wrapped
 	{
 		WrappedSection section;
 		/**
-		 * The boss, item or other thing it is about.
-		 */
-		String name;
-		/**
-		 * A second name, such as the boss an item came from, or a unit ("doses").
+		 * {@link WrappedFacts#DAY_OF_MONTH} when a month card's best month is its most profitable day.
 		 */
 		String detail;
-		int itemId;
-		Long at;
 		LocalDate day;
 		/**
 		 * Its figure: coins, a count or milliseconds.
 		 */
 		long amount;
-		Words words;
 		/**
 		 * A chance, a share or an expected count.
 		 */
 		double chance;
 		LuckTier tier;
-		List<String> names;
-		/**
-		 * A second figure, such as the loot a cost is set against.
-		 */
-		long other;
 		/**
 		 * For luck: the share of players this lucky or luckier, negative for the share this dry or drier; 0 in between.
 		 */
@@ -382,70 +365,17 @@ public class Wrapped
 	}
 
 	/**
-	 * What a highlight is about, as keys: two highlights that share one tell the same story (the trip that was the
-	 * best is also the day that was the best; the supply most was spent on is also the one with most charges used).
-	 */
-	Set<String> stories(WrappedSection section)
-	{
-		Set<String> keys = new HashSet<>();
-		Fact fact = fact(section);
-		switch (section)
-		{
-			case BEST_TRIP:
-				if (bestTrip != null)
-				{
-					keys.add("trip:" + bestTrip.getStartedAt());
-					keys.add("day:" + bestTrip.getDay());
-				}
-				break;
-			case BIGGEST_DROP:
-				if (biggestDrop != null)
-				{
-					keys.add("unique:" + biggestDrop.getItemId());
-				}
-				break;
-			case BEST_MONTH:
-				if (fact != null && WrappedFacts.DAY_OF_MONTH.equals(fact.getDetail()))
-				{
-					keys.add("day:" + fact.getDay());
-				}
-				break;
-			case MOST_USED_SUPPLY:
-			case SUPPLY_BILL:
-			case CHARGES_USED:
-				if (fact != null)
-				{
-					keys.add("item:" + fact.getItemId());
-				}
-				break;
-			default:
-				break;
-		}
-		return keys;
-	}
-
-	/**
-	 * The highlights a card lists: of those with something to say, in {@link WrappedSection}'s order, the first
-	 * {@link #MAX_HIGHLIGHTS} that don't tell a story an earlier one told. One that repeats gives its place to the next.
-	 *
-	 * @param available the highlights with something to say
+	 * The highlights a card lists, in {@link WrappedSection}'s order.
 	 */
 	public List<WrappedSection> listed(Collection<WrappedSection> available)
 	{
-		List<WrappedSection> ordered = new ArrayList<>(available);
-		Collections.sort(ordered);
-		List<WrappedSection> listed = new ArrayList<>();
-		// The drop of the period has its own place on the card: no highlight tells its story again
-		Set<String> told = new HashSet<>(stories(WrappedSection.BIGGEST_DROP));
-		for (WrappedSection section : ordered)
+		List<WrappedSection> listed = new ArrayList<>(available);
+		Collections.sort(listed);
+		// A month's most profitable day is often the best trip's: it isn't told twice
+		Fact day = fact(WrappedSection.BEST_MONTH);
+		if (bestTrip != null && day != null && WrappedFacts.DAY_OF_MONTH.equals(day.getDetail()) && day.getDay().equals(bestTrip.getDay()))
 		{
-			Set<String> stories = stories(section);
-			if (section == WrappedSection.BIGGEST_DROP || listed.size() >= MAX_HIGHLIGHTS || !Collections.disjoint(told, stories))
-			{
-				continue;
-			}
-			told.addAll(stories);
-			listed.add(section);
+			listed.remove(WrappedSection.BEST_MONTH);
 		}
 		return listed;
 	}
@@ -665,12 +595,7 @@ public class Wrapped
 			recordLoot += extraLoot;
 			recordKills += extraKills;
 		}
-		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone, itemNames, food));
-		if (costs > 0 && loot > 0)
-		{
-			facts.add(Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(costs).other(loot).chance((double) loot / costs)
-				.build());
-		}
+		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone));
 		facts.sort(Comparator.comparing(Fact::getSection));
 
 		// One list of the bosses: what each gave, and for those on tracked trips how long it took

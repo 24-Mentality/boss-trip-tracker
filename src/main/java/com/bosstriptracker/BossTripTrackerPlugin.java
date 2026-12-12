@@ -102,11 +102,6 @@ public class BossTripTrackerPlugin extends Plugin
 	@Override
 	protected void startUp() throws Exception
 	{
-		migrateSettings();
-		migrateOverlaySettings();
-		// The Classic luck card was removed: its setting does nothing now
-		configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, "luckCardStyle");
-		migrateMergeReentries();
 		BossRegistry registry = BossRegistry.standard();
 		executor = Executors.newSingleThreadScheduledExecutor(r ->
 		{
@@ -149,128 +144,6 @@ public class BossTripTrackerPlugin extends Plugin
 		clientToolbar.addNavigation(navigationButton);
 
 		log.debug("Boss Trip Tracker started");
-	}
-
-	/**
-	 * Copies settings saved under the plugin's former config group (Maggot King Trip Tracker) to the current one,
-	 * once, without overwriting anything already set here.
-	 */
-	private void migrateSettings()
-	{
-		String group = BossTripTrackerConfig.GROUP;
-		if (configManager.getConfiguration(group, "settingsMigrated") != null)
-		{
-			return;
-		}
-		String legacy = BossTripTrackerConfig.LEGACY_GROUP;
-		int copied = 0;
-		for (String fullKey : configManager.getConfigurationKeys(legacy + "."))
-		{
-			String key = fullKey.substring(legacy.length() + 1);
-			String value = configManager.getConfiguration(legacy, key);
-			if (value != null && configManager.getConfiguration(group, key) == null)
-			{
-				configManager.setConfiguration(group, key, value);
-				copied++;
-			}
-		}
-		configManager.setConfiguration(group, "settingsMigrated", "true");
-		if (copied > 0)
-		{
-			log.info("Copied {} settings from the {} config group", copied, legacy);
-		}
-	}
-
-	/**
-	 * "Merge re-entries" and its window were folded into the outside grace period: if they were on, the grace period
-	 * keeps at least that window.
-	 */
-	private void migrateMergeReentries()
-	{
-		String group = BossTripTrackerConfig.GROUP;
-		String merge = configManager.getConfiguration(group, "mergeReentries");
-		String window = configManager.getConfiguration(group, "mergeWindowMinutes");
-		if (merge == null && window == null)
-		{
-			return;
-		}
-		if (Boolean.parseBoolean(merge))
-		{
-			int minutes = window == null ? 5 : Integer.parseInt(window);
-			if (minutes > config.outsideGraceMinutes())
-			{
-				configManager.setConfiguration(group, "outsideGraceMinutes", Math.min(30, minutes));
-			}
-		}
-		configManager.unsetConfiguration(group, "mergeReentries");
-		configManager.unsetConfiguration(group, "mergeWindowMinutes");
-	}
-
-	/**
-	 * Converts the overlay settings from before the three-row layout (a Show toggle and a stat per goal, trip and
-	 * profit row), once: the rows that were shown keep their stats, in the same order.
-	 */
-	private void migrateOverlaySettings()
-	{
-		String group = BossTripTrackerConfig.GROUP;
-		String[][] oldRows = {{"overlayShowGoal", "overlayGoalRow"}, {"overlayShowTrip", "overlayTripRow"}, {"overlayShowLoot", "overlayLootRow"}};
-		boolean any = false;
-		List<OverlayStat> shown = new ArrayList<>();
-		for (String[] oldRow : oldRows)
-		{
-			String show = configManager.getConfiguration(group, oldRow[0]);
-			String stat = configManager.getConfiguration(group, oldRow[1]);
-			any |= show != null || stat != null;
-			if (Boolean.parseBoolean(show))
-			{
-				try
-				{
-					shown.add(stat == null ? OverlayStat.valueOf(defaultOldStat(oldRow[1])) : OverlayStat.valueOf(stat));
-				}
-				catch (IllegalArgumentException e)
-				{
-					log.warn("Unknown overlay stat {} for {}", stat, oldRow[1]);
-				}
-			}
-		}
-		if (!any)
-		{
-			return;
-		}
-		if (!shown.isEmpty())
-		{
-			saveOverlayRows(new OverlayRows(true, shown.get(0),
-				shown.size() > 1 ? OverlayOptionalStat.of(shown.get(1)) : OverlayOptionalStat.NOTHING,
-				shown.size() > 2 ? OverlayOptionalStat.of(shown.get(2)) : OverlayOptionalStat.NOTHING));
-		}
-		for (String[] oldRow : oldRows)
-		{
-			configManager.unsetConfiguration(group, oldRow[0]);
-			configManager.unsetConfiguration(group, oldRow[1]);
-		}
-		log.info("Converted the overlay settings to rows: {}", shown);
-	}
-
-	private static String defaultOldStat(String oldKey)
-	{
-		switch (oldKey)
-		{
-			case "overlayGoalRow":
-				return "KILLS_PER_HOUR";
-			case "overlayTripRow":
-				return "CURRENT_KILL";
-			default:
-				return "NET_PROFIT";
-		}
-	}
-
-	private void saveOverlayRows(OverlayRows rows)
-	{
-		String group = BossTripTrackerConfig.GROUP;
-		configManager.setConfiguration(group, "overlayEnabled", rows.isEnabled());
-		configManager.setConfiguration(group, "overlayRow1", rows.getRow1());
-		configManager.setConfiguration(group, "overlayRow2", rows.getRow2());
-		configManager.setConfiguration(group, "overlayRow3", rows.getRow3());
 	}
 
 	@Override
@@ -366,7 +239,7 @@ public class BossTripTrackerPlugin extends Plugin
 	 */
 	private void lairEntered(BossDefinition boss)
 	{
-		boolean open = PanelOnEntry.opens(config.openPanelOnEntry(), panelOnEntryOff(), boss.getId());
+		boolean open = config.openPanelOnEntry();
 		NavigationButton button = navigationButton;
 		TrackerPanel trackerPanel = panel;
 		SwingUtilities.invokeLater(() ->
@@ -382,11 +255,6 @@ public class BossTripTrackerPlugin extends Plugin
 				trackerPanel.showTripTab();
 			}
 		});
-	}
-
-	private Set<String> panelOnEntryOff()
-	{
-		return PanelOnEntry.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY));
 	}
 
 	/**
@@ -439,11 +307,6 @@ public class BossTripTrackerPlugin extends Plugin
 		exporter.share(read, message -> trackerPanel.showMessage(AllTimePvm.TITLE, message, false),
 			trackerPanel::showNotice);
 	}
-	/**
-	 * A hidden setting: the ids of the bosses that don't open the panel when their area is entered; unset when every
-	 * boss does.
-	 */
-	private static final String PANEL_ON_ENTRY_OFF_KEY = "panelOnEntryOff";
 
 	private class Actions implements PanelActions
 	{
@@ -517,32 +380,6 @@ public class BossTripTrackerPlugin extends Plugin
 				return;
 			}
 			clientThread.invokeLater(() -> tracker.selectBoss(bossId));
-		}
-
-		@Override
-		public boolean openPanelOnEntry()
-		{
-			return config.openPanelOnEntry();
-		}
-
-		@Override
-		public Set<String> panelOnEntryOff()
-		{
-			return BossTripTrackerPlugin.this.panelOnEntryOff();
-		}
-
-		@Override
-		public void setPanelOnEntryOff(Set<String> bossIds)
-		{
-			String saved = PanelOnEntry.save(bossIds);
-			if (saved.isEmpty())
-			{
-				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY);
-			}
-			else
-			{
-				configManager.setConfiguration(BossTripTrackerConfig.GROUP, PANEL_ON_ENTRY_OFF_KEY, saved);
-			}
 		}
 
 		@Override

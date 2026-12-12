@@ -19,9 +19,7 @@ public class InsightsView
 	{
 		MOST_PROFIT("Most profitable trip"),
 		BEST_GP_HOUR("Highest net GP/hr on a trip"),
-		CHEAPEST("Cheapest per %s"),
 		MOST_KILLS("Most %s in one trip"),
-		DEATHLESS("Longest run without dying"),
 		FASTEST("Fastest %s");
 
 		private final String label;
@@ -59,10 +57,6 @@ public class InsightsView
 		 */
 		long attemptSupplies;
 		boolean attemptEstimated;
-		/**
-		 * Net profit of every trip, deaths included, to set the cost against.
-		 */
-		long netProfit;
 
 		public long total()
 		{

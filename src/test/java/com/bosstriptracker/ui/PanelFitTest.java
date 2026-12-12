@@ -752,7 +752,7 @@ public class PanelFitTest
 		{
 			records.add(new InsightsView.Record(kind, "trip", 1_790_000_000_000L,
 				kind == InsightsView.RecordKind.FASTEST ? 599_900L
-					: kind == InsightsView.RecordKind.MOST_KILLS || kind == InsightsView.RecordKind.DEATHLESS ? 99_999L : -12_400_000_000L));
+					: kind == InsightsView.RecordKind.MOST_KILLS ? 99_999L : -12_400_000_000L));
 		}
 		List<InsightsView.Month> months = new ArrayList<>();
 		for (int month = 1; month <= 12; month++)
@@ -760,7 +760,7 @@ public class PanelFitTest
 			months.add(new InsightsView.Month(java.time.YearMonth.of(2026, month), 999, 99_999_000L * month, -12_400_000L * (month - 6)));
 		}
 		InsightsView insights = new InsightsView(records,
-			new InsightsView.DeathCosts(9_999, 9_999_999_000L, 9_999_999_000L, true, 123_456_789_000L), months);
+			new InsightsView.DeathCosts(9_999, 9_999_999_000L, 9_999_999_000L, true), months);
 
 		LifetimeView lifetime = LifetimeView.builder()
 			.insights(insights)

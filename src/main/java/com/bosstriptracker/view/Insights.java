@@ -36,7 +36,6 @@ public final class Insights
 		int withKills = 0;
 		Trip profit = null;
 		Trip rate = null;
-		Trip cheapest = null;
 		Trip most = null;
 		Trip fastestTrip = null;
 		long fastest = Long.MAX_VALUE;
@@ -56,10 +55,6 @@ public final class Insights
 			if (trip.getActiveMs() >= MIN_RATE_TRIP_MS && (rate == null || gpPerHour(trip) > gpPerHour(rate)))
 			{
 				rate = trip;
-			}
-			if (cheapest == null || costPerKill(trip) < costPerKill(cheapest))
-			{
-				cheapest = trip;
 			}
 			if (most == null || kills > most.getKills().size())
 			{
@@ -84,16 +79,10 @@ public final class Insights
 		{
 			records.add(record(InsightsView.RecordKind.BEST_GP_HOUR, rate, gpPerHour(rate)));
 		}
-		records.add(record(InsightsView.RecordKind.CHEAPEST, cheapest, costPerKill(cheapest)));
 		// One raid or run a trip: nothing to compare
 		if (most.getKills().size() > 1)
 		{
 			records.add(record(InsightsView.RecordKind.MOST_KILLS, most, most.getKills().size()));
-		}
-		InsightsView.Record deathless = deathless(trips);
-		if (deathless != null)
-		{
-			records.add(deathless);
 		}
 		if (fastestTrip != null)
 		{
@@ -112,65 +101,14 @@ public final class Insights
 		return TripMath.gpPerHour(TripMath.netProfit(trip), trip.getActiveMs());
 	}
 
-	private static long costPerKill(Trip trip)
-	{
-		return TripMath.totalCost(trip) / trip.getKills().size();
-	}
-
-	/**
-	 * The longest run of kills with no death between them, across trips; the trip is the one the run's last kill was
-	 * on. Null without kills.
-	 */
-	static InsightsView.Record deathless(List<Trip> trips)
-	{
-		// Kills and deaths in the order they happened: +kill, -death
-		TreeMap<Long, List<Object[]>> events = new TreeMap<>();
-		for (Trip trip : trips)
-		{
-			for (Kill kill : trip.getKills())
-			{
-				events.computeIfAbsent(kill.getEndedAt(), t -> new ArrayList<>()).add(new Object[]{trip, true});
-			}
-			for (DeathRecord death : trip.getDeaths())
-			{
-				events.computeIfAbsent(death.getAt(), t -> new ArrayList<>()).add(new Object[]{trip, false});
-			}
-		}
-		int run = 0;
-		int best = 0;
-		Trip bestTrip = null;
-		for (List<Object[]> sameTime : events.values())
-		{
-			for (Object[] event : sameTime)
-			{
-				if ((boolean) event[1])
-				{
-					run++;
-					if (run > best)
-					{
-						best = run;
-						bestTrip = (Trip) event[0];
-					}
-				}
-				else
-				{
-					run = 0;
-				}
-			}
-		}
-		return bestTrip == null ? null : record(InsightsView.RecordKind.DEATHLESS, bestTrip, best);
-	}
-
 	static InsightsView.DeathCosts deathCosts(List<Trip> trips)
 	{
 		int deaths = 0;
 		long fees = 0;
 		long attempts = 0;
-		long net = 0;
 		boolean estimated = false;
 		for (Trip trip : trips)
 		{
-			net += TripMath.netProfit(trip);
 			for (int i = 0; i < trip.getDeaths().size(); i++)
 			{
 				DeathRecord death = trip.getDeaths().get(i);
@@ -180,7 +118,7 @@ public final class Insights
 				estimated |= death.getAttemptSupplyCost() == null;
 			}
 		}
-		return deaths == 0 ? null : new InsightsView.DeathCosts(deaths, fees, attempts, estimated, net);
+		return deaths == 0 ? null : new InsightsView.DeathCosts(deaths, fees, attempts, estimated);
 	}
 
 	/**

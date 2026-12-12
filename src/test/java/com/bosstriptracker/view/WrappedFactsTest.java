@@ -75,8 +75,7 @@ public class WrappedFactsTest
 
 	private List<Wrapped.Fact> december()
 	{
-		return WrappedFacts.of(sources, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC,
-			id -> id == PRAYER ? "Prayer potion(4)" : "Item " + id, id -> id == SHARK);
+		return WrappedFacts.of(sources, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC);
 	}
 
 	private static Wrapped.Fact fact(List<Wrapped.Fact> facts, WrappedSection section)
@@ -116,61 +115,12 @@ public class WrappedFactsTest
 		Trip november = stomach(InsightsTest.trip("nov", DEC_1 - 5 * DAY, HOUR, 5, 100_000, 0, null));
 		List<Wrapped.Fact> facts = WrappedFacts.of(
 			Arrays.asList(new Wrapped.Source(maggotKing, Arrays.asList(november, first, second)), sources.get(1)),
-			WrappedPeriod.year(2026), ZoneOffset.UTC, id -> null, id -> false);
+			WrappedPeriod.year(2026), ZoneOffset.UTC);
 		Wrapped.Fact month = fact(facts, WrappedSection.BEST_MONTH);
 		assertNull(month.getDetail());
 		assertEquals(LocalDate.of(2026, 12, 1), month.getDay());
 		assertEquals(TripMath.netProfit(first) + TripMath.netProfit(second) + TripMath.netProfit(dragon), month.getAmount());
 	}
-
-	@Test
-	public void supplies()
-	{
-		List<Wrapped.Fact> facts = december();
-		// Runes and bolts are neither food nor potion; 30 doses beat 12 sharks
-		Wrapped.Fact most = fact(facts, WrappedSection.MOST_USED_SUPPLY);
-		assertEquals("Prayer potion", most.getName());
-		assertEquals(30, most.getAmount());
-		assertEquals("doses", most.getDetail());
-		Wrapped.Fact bill = fact(facts, WrappedSection.SUPPLY_BILL);
-		assertEquals(BOLTS, bill.getItemId());
-		assertEquals(400_000L, bill.getAmount());
-		Wrapped.Fact charges = fact(facts, WrappedSection.CHARGES_USED);
-		assertEquals(SCYTHE, charges.getItemId());
-		assertEquals(500, charges.getAmount());
-	}
-
-
-	/**
-	 * The highest round kill count a tracked kill of the period reached or passed, at whichever boss it was.
-	 */
-	@Test
-	public void aRoundKillCountPassedIsAMilestone()
-	{
-		// No kill counts were read: nothing to say
-		assertNull(fact(december(), WrappedSection.KC_MILESTONE));
-		// The Maggot King from 995 to 1,004 and then on to 1,014; Vorkath from 40 to 59
-		count(first, 995);
-		count(second, 1_005);
-		count(dragon, 40);
-		Wrapped.Fact milestone = fact(december(), WrappedSection.KC_MILESTONE);
-		assertEquals("Maggot King", milestone.getName());
-		assertEquals(1_000, milestone.getAmount());
-		assertEquals("kills", milestone.getWords().units());
-		// Starting past the thousand, the Maggot King passes none: Vorkath's 50 is left
-		count(first, 1_001);
-		count(second, 1_011);
-		milestone = fact(december(), WrappedSection.KC_MILESTONE);
-		assertEquals("Vorkath", milestone.getName());
-		assertEquals(50, milestone.getAmount());
-		// A kill that lands on the number counts
-		count(dragon, 31);
-		assertEquals(50, fact(december(), WrappedSection.KC_MILESTONE).getAmount());
-		count(dragon, 51);
-		assertNull(fact(december(), WrappedSection.KC_MILESTONE));
-	}
-
-
 
 	@Test
 	public void luckSaysWhichTailItIsIn()
@@ -184,42 +134,6 @@ public class WrappedFactsTest
 	}
 
 	/**
-	 * A unique first received on a tracked trip in the period is a new Collection Log slot when the account's all-time
-	 * count holds no more of it than the tracked trips do.
-	 */
-	@Test
-	public void aUniqueNeverHadBeforeIsANewLogSlot()
-	{
-		// Nothing known of the account's all-time counts: nothing said
-		assertNull(fact(december(), WrappedSection.NEW_LOG_SLOTS));
-		Wrapped.Fact slots = fact(slots(ImmutableMap.of(MaggotKingBoss.FANG, 2), first, second), WrappedSection.NEW_LOG_SLOTS);
-		assertEquals(1, slots.getAmount());
-		assertEquals(Collections.singletonList("Item " + MaggotKingBoss.FANG), slots.getNames());
-		// No record at all of the item counts the same
-		assertEquals(1, fact(slots(Collections.emptyMap(), first, second), WrappedSection.NEW_LOG_SLOTS).getAmount());
-		// A third fang somewhere before tracking: the slot was already filled
-		assertNull(fact(slots(ImmutableMap.of(MaggotKingBoss.FANG, 3), first, second), WrappedSection.NEW_LOG_SLOTS));
-		// The first of them came in November: not this month's slot
-		Trip november = stomach(InsightsTest.trip("nov", DEC_1 - 5 * DAY, HOUR, 5, 100_000, 0, null));
-		november.getKills().get(0).getLoot().add(new ItemEntry(MaggotKingBoss.FANG, 1, 40_000_000));
-		assertNull(fact(slots(ImmutableMap.of(MaggotKingBoss.FANG, 3), november, first, second), WrappedSection.NEW_LOG_SLOTS));
-	}
-
-	private List<Wrapped.Fact> slots(java.util.Map<Integer, Integer> everReceived, Trip... trips)
-	{
-		return WrappedFacts.of(Collections.singletonList(new Wrapped.Source(maggotKing, Arrays.asList(trips), everReceived)),
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, id -> "Item " + id, id -> id == SHARK);
-	}
-
-	private static void count(Trip trip, int from)
-	{
-		for (int i = 0; i < trip.getKills().size(); i++)
-		{
-			trip.getKills().get(i).setKillCount(from + i);
-		}
-	}
-
-	/**
 	 * A fact with nothing behind it is left out: no supplies, uniques or weapons here.
 	 */
 	@Test
@@ -227,15 +141,10 @@ public class WrappedFactsTest
 	{
 		Trip plain = InsightsTest.trip("p", DEC_1 + DAY, HOUR, 3, 100_000, 0, null);
 		List<Wrapped.Fact> facts = WrappedFacts.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.singletonList(plain))),
-			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, id -> null, id -> false);
-		for (WrappedSection section : new WrappedSection[]{WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL,
-			WrappedSection.CHARGES_USED, WrappedSection.LUCK, WrappedSection.KC_MILESTONE, WrappedSection.NEW_LOG_SLOTS})
-		{
-			assertNull(section.name(), fact(facts, section));
-		}
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC);
+		// Too few kills to say anything about luck; the month's best day is there
+		assertNull(fact(facts, WrappedSection.LUCK));
 		assertNotNull(fact(facts, WrappedSection.BEST_MONTH));
-		assertEquals("Prayer potion", WrappedFacts.plain("Prayer potion(4)"));
-		assertEquals("Shark", WrappedFacts.plain("Shark"));
 	}
 
 	private static Trip stomach(Trip trip)

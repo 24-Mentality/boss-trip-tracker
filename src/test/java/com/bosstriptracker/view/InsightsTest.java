@@ -36,14 +36,9 @@ public class InsightsTest
 		assertEquals(840_000, record(records, InsightsView.RecordKind.MOST_PROFIT).getValue());
 		assertEquals("b", record(records, InsightsView.RecordKind.BEST_GP_HOUR).getTripId());
 		assertEquals(460_000, record(records, InsightsView.RecordKind.BEST_GP_HOUR).getValue());
-		assertEquals("b", record(records, InsightsView.RecordKind.CHEAPEST).getTripId());
-		assertEquals(4_000, record(records, InsightsView.RecordKind.CHEAPEST).getValue());
 		assertEquals("b", record(records, InsightsView.RecordKind.MOST_KILLS).getTripId());
 		assertEquals("b", record(records, InsightsView.RecordKind.FASTEST).getTripId());
 		assertEquals(90_000, record(records, InsightsView.RecordKind.FASTEST).getValue());
-		// Nobody died: every kill is one run, ending on the last trip
-		assertEquals(9, record(records, InsightsView.RecordKind.DEATHLESS).getValue());
-		assertEquals("c", record(records, InsightsView.RecordKind.DEATHLESS).getTripId());
 	}
 
 	@Test
@@ -51,12 +46,12 @@ public class InsightsTest
 	{
 		Trip a = trip("a", T0, HOUR, 2, 100_000, 10_000, 100_000L);
 		Trip b = trip("b", T0 + 2 * HOUR, HOUR, 2, 100_000, 10_000, 100_000L);
-		// Supplies but no kill: cheapest and most profitable of nothing
+		// Supplies but no kill: the most profitable of nothing
 		Trip none = trip("none", T0 + 3 * HOUR, HOUR, 0, 0, 500, null);
 		Trip c = trip("c", T0 + 4 * HOUR, HOUR, 2, 100_000, 10_000, 100_000L);
 		List<InsightsView.Record> records = Insights.records(Arrays.asList(a, b, none, c));
 		for (InsightsView.RecordKind kind : new InsightsView.RecordKind[]{InsightsView.RecordKind.MOST_PROFIT,
-			InsightsView.RecordKind.BEST_GP_HOUR, InsightsView.RecordKind.CHEAPEST, InsightsView.RecordKind.MOST_KILLS,
+			InsightsView.RecordKind.BEST_GP_HOUR, InsightsView.RecordKind.MOST_KILLS,
 			InsightsView.RecordKind.FASTEST})
 		{
 			assertEquals(kind.name(), "a", record(records, kind).getTripId());
@@ -80,20 +75,6 @@ public class InsightsTest
 	}
 
 	@Test
-	public void aDeathEndsTheRunOfKills()
-	{
-		Trip a = trip("a", T0, HOUR, 4, 1, 1, null);
-		// Dies after its second kill
-		Trip b = trip("b", T0 + 2 * HOUR, HOUR, 3, 1, 1, null);
-		death(b, b.getKills().get(1).getEndedAt() + 1_000, 60_000);
-		Trip c = trip("c", T0 + 4 * HOUR, HOUR, 2, 1, 1, null);
-		InsightsView.Record run = Insights.deathless(Arrays.asList(a, b, c));
-		// a's four and b's first two
-		assertEquals(6, run.getValue());
-		assertEquals("b", run.getTripId());
-	}
-
-	@Test
 	public void deathCostIsFeesAndTheAttemptsShareOfSupplies()
 	{
 		// An hour long, kills at 20, 40 and 60 minutes, 30k of supplies; a death at 50 minutes
@@ -112,7 +93,6 @@ public class InsightsTest
 		assertEquals(60_000, costs.getFees());
 		assertEquals(6_000, costs.getAttemptSupplies());
 		assertEquals(66_000, costs.total());
-		assertEquals(300_000 - 30_000 - 60_000 + 50_000, costs.getNetProfit());
 		assertNull(Insights.deathCosts(Arrays.asList(trip("c", T0, HOUR, 1, 1, 1, null))));
 		assertTrue(costs.isAttemptEstimated());
 		assertTrue(Insights.attemptEstimated(trip));

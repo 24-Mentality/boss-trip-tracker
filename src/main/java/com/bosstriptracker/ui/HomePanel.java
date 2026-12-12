@@ -21,7 +21,7 @@ import net.runelite.client.util.*;
  * The Home page: the account across every boss, laid out like the all-time card. The share card buttons and the
  * account's totals, then two tabs. All-time (shown first): the all-time card's own lists from RuneLite's records
  * (bosses by loot and by kills, the most valuable drops, the highlights with the drop of all-time and the luckiest and
- * driest boss, pets) and every boss's icon, ticked when it opens the panel on entry. Recent, from now outward: this
+ * driest boss, pets) and every boss's icon. Recent, from now outward: this
  * week and month, the newest trips and the best drops. Figures that only cover what this
  * plugin tracked are marked with an asterisk.
  */
@@ -86,7 +86,6 @@ class HomePanel extends JPanel
 	private final Section recentCard;
 	private final JPanel recentRows = column();
 	private final JPanel bossGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
-	private final JLabel entryNote = new JLabel();
 	private final JLabel trackedFoot = new JLabel();
 	private final JLabel recordsFoot = new JLabel("The rest: RuneLite's all-time records");
 	private final JButton wrappedYear = new CardButton();
@@ -97,8 +96,6 @@ class HomePanel extends JPanel
 	 */
 	private HomeView shown;
 	private List<BossOption> shownBosses;
-	private Set<String> shownOff;
-	private boolean shownEnabled;
 	private List<BossOption> bosses = Collections.emptyList();
 	/**
 	 * The month the month button makes a card of; null for the current one.
@@ -163,7 +160,7 @@ class HomePanel extends JPanel
 		content.add(homeTabs);
 		content.add(tabDisplay);
 
-		// All-time: the all-time card's own lists, then the bosses (and which open the panel on entry)
+		// All-time: the all-time card's own lists, then the bosses
 		addSection(allTimePage, lootCard, lootRows);
 		addSection(allTimePage, killedCard, killedRows);
 		addSection(allTimePage, dropsCard, dropRows);
@@ -428,7 +425,7 @@ class HomePanel extends JPanel
 	}
 
 	/**
-	 * Every boss's icon, ticked when it opens the panel on entry: a click switches that.
+	 * Every boss's icon, with a green dot on any with a trip in progress.
 	 */
 	private JPanel bossesCard()
 	{
@@ -436,24 +433,6 @@ class HomePanel extends JPanel
 		bossGrid.setOpaque(false);
 		bossGrid.setAlignmentX(LEFT_ALIGNMENT);
 		card.body.add(bossGrid);
-		entryNote.setFont(FontManager.getRunescapeSmallFont());
-		entryNote.setForeground(UiFormat.MUTED_TEXT);
-		entryNote.setIcon(new CheckIcon());
-		entryNote.setIconTextGap(4);
-		entryNote.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.6")));
-		JPanel entry = new JPanel(new BorderLayout(4, 0))
-		{
-			@Override
-			public Dimension getMaximumSize()
-			{
-				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-			}
-		};
-		entry.setOpaque(false);
-		entry.setAlignmentX(LEFT_ALIGNMENT);
-		entry.setBorder(BorderFactory.createEmptyBorder(5, 0, 0, 0));
-		entry.add(entryNote, BorderLayout.CENTER);
-		card.body.add(entry);
 		return card;
 	}
 
@@ -543,16 +522,11 @@ class HomePanel extends JPanel
 			updatePets(home);
 			updateRecent(home);
 		}
-		boolean enabled = actions.openPanelOnEntry();
-		Set<String> off = actions.panelOnEntryOff();
-		if (!bosses.equals(shownBosses) || !off.equals(shownOff) || enabled != shownEnabled)
+		if (!bosses.equals(shownBosses))
 		{
 			shownBosses = bosses;
-			shownOff = off;
-			shownEnabled = enabled;
-			updateGrid(enabled, off);
+			updateGrid();
 		}
-		UiFormat.setText(entryNote, entryNote(enabled, off, bosses));
 		revalidate();
 		repaint();
 	}
@@ -897,52 +871,18 @@ class HomePanel extends JPanel
 		return trip.getWords().count(trip.getKills()) + " · " + hours(trip.getActiveMs());
 	}
 
-	private void updateGrid(boolean enabled, Set<String> off)
+	private void updateGrid()
 	{
 		bossGrid.removeAll();
 		for (BossOption boss : bosses)
 		{
-			boolean opens = PanelOnEntry.opens(enabled, off, boss.getId());
 			IconBox icon = new IconBox(GRID_W, GRID_H);
 			icon.live = boss.isLive();
-			icon.opens = opens;
 			icon.set(icons, boss.getIconItemId(), 0, 1);
-			icon.setToolTipText(UiFormat.tooltip(bossTip(boss, enabled, opens)));
-			if (enabled)
-			{
-				icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			}
-			icon.addMouseListener(new MouseAdapter()
-			{
-				@Override
-				public void mousePressed(MouseEvent e)
-				{
-					// With the setting off no boss opens the panel: there is nothing to switch
-					if (e.getButton() == MouseEvent.BUTTON1 && actions.openPanelOnEntry())
-					{
-						Set<String> changed = new TreeSet<>(actions.panelOnEntryOff());
-						if (!changed.remove(boss.getId()))
-						{
-							changed.add(boss.getId());
-						}
-						setEntryOff(changed);
-					}
-				}
-			});
+			icon.setToolTipText(UiFormat.tooltip(boss.getName() + (boss.isBeta() ? " (beta)" : "")
+				+ (boss.isLive() ? "\nTrip in progress." : "")));
 			bossGrid.add(icon);
 		}
-	}
-
-	/**
-	 * What hovering a boss's icon says: its name, whether a trip is running, whether it opens the panel, and what a
-	 * click does.
-	 */
-	static String bossTip(BossOption boss, boolean enabled, boolean opens)
-	{
-		return boss.getName() + (boss.isBeta() ? " (beta)" : "") + (boss.isLive() ? "\nTrip in progress." : "")
-			+ "\n" + (opens ? Texts.get("HomePanel.20")
-			: enabled ? Texts.get("HomePanel.21")
-			: Texts.get("HomePanel.22"));
 	}
 
 	/**
@@ -1000,35 +940,6 @@ class HomePanel extends JPanel
 	{
 		String name = month.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
 		return current != null && current.getYear() == month.getYear() ? name : name + " " + month.getYear();
-	}
-
-	private void setEntryOff(Set<String> off)
-	{
-		actions.setPanelOnEntryOff(off);
-		boolean enabled = actions.openPanelOnEntry();
-		shownOff = off;
-		shownEnabled = enabled;
-		updateGrid(enabled, off);
-		UiFormat.setText(entryNote, entryNote(enabled, off, bosses));
-		bossGrid.revalidate();
-		bossGrid.repaint();
-	}
-
-	/**
-	 * "Opens on entry: 12 of 13": how many bosses open the panel when their area is entered.
-	 */
-	static String entryNote(boolean enabled, Set<String> off, List<BossOption> bosses)
-	{
-		if (!enabled)
-		{
-			return "Opens on entry: off";
-		}
-		int open = 0;
-		for (BossOption boss : bosses)
-		{
-			open += off.contains(boss.getId()) ? 0 : 1;
-		}
-		return "Opens on entry: " + (open == bosses.size() ? "every boss" : open + " of " + bosses.size());
 	}
 
 	/**
@@ -1134,14 +1045,13 @@ class HomePanel extends JPanel
 
 	/**
 	 * Room for an icon, kept whether or not it has loaded: an item's, or a hiscore sprite. On a boss's it can carry
-	 * a green dot (a trip in progress) and a green tick (opens the panel on entry).
+	 * a green dot (a trip in progress).
 	 */
 	static class IconBox extends JLabel
 	{
 		private final int width;
 		private final int height;
 		private boolean live;
-		private boolean opens;
 		private long shownKey = -1;
 
 		IconBox(int width, int height)
@@ -1211,7 +1121,7 @@ class HomePanel extends JPanel
 		protected void paintComponent(Graphics g)
 		{
 			super.paintComponent(g);
-			if (!live && !opens)
+			if (!live)
 			{
 				return;
 			}
@@ -1222,52 +1132,7 @@ class HomePanel extends JPanel
 				g2.setColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
 				g2.fillOval(getWidth() - 9, 1, 7, 7);
 			}
-			if (opens)
-			{
-				CheckIcon.paint(g2, getWidth() - CheckIcon.SIZE - 1, getHeight() - CheckIcon.SIZE - 1);
-			}
 			g2.dispose();
-		}
-	}
-
-	/**
-	 * The green tick of a boss that opens the panel on entry, with a dark edge so it reads on any icon.
-	 */
-	private static class CheckIcon implements Icon
-	{
-		static final int SIZE = 9;
-
-		static void paint(Graphics2D g, int x, int y)
-		{
-			int[] xs = {x + 1, x + 3, x + 8};
-			int[] ys = {y + 5, y + 7, y + 1};
-			g.setStroke(new BasicStroke(3.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-			g.setColor(new Color(0, 0, 0, 200));
-			g.drawPolyline(xs, ys, 3);
-			g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-			g.setColor(OPENS);
-			g.drawPolyline(xs, ys, 3);
-		}
-
-		@Override
-		public void paintIcon(Component c, Graphics g, int x, int y)
-		{
-			Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			paint(g2, x, y);
-			g2.dispose();
-		}
-
-		@Override
-		public int getIconWidth()
-		{
-			return SIZE;
-		}
-
-		@Override
-		public int getIconHeight()
-		{
-			return SIZE;
 		}
 	}
 

@@ -294,23 +294,13 @@ public class AllTimePvmTest
 	}
 
 	/**
-	 * More highlights than a card lists: those past the first eight are in reserve, for a card where one of the first has
-	 * nothing to say or would repeat another.
+	 * The highlights in the order a card lists them; the drop of the period is no highlight, it closes the card.
 	 */
 	@Test
-	public void theHighlightsOnToStartWithFillACardWithSomeInReserve()
+	public void theHighlightsInTheirOrder()
 	{
-		List<WrappedSection> on = Arrays.stream(WrappedSection.values())
-			.filter(section -> section.getKind() == WrappedSection.Kind.HIGHLIGHT)
-			.collect(Collectors.toList());
-		// The most valuable drop is no highlight: it closes the card as the drop of the month or year
-		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP,
-			WrappedSection.BEST_MONTH, WrappedSection.MOST_USED_SUPPLY, WrappedSection.SUPPLY_BILL, WrappedSection.CHARGES_USED,
-			WrappedSection.LUCK, WrappedSection.MOST_DEATHS), on.subList(0, Wrapped.MAX_HIGHLIGHTS));
-		assertEquals(8, Wrapped.MAX_HIGHLIGHTS);
-		assertEquals(WrappedSection.Kind.SECTION, WrappedSection.BIGGEST_DROP.getKind());
-		assertEquals(Arrays.asList(WrappedSection.DRIEST_STREAK, WrappedSection.NEW_LOG_SLOTS,
-			WrappedSection.RETURN_ON_SUPPLIES, WrappedSection.KC_MILESTONE), on.subList(Wrapped.MAX_HIGHLIGHTS, on.size()));
+		assertEquals(Arrays.asList(WrappedSection.BEST_BOSS, WrappedSection.BEST_TRIP, WrappedSection.BEST_MONTH, WrappedSection.LUCK,
+			WrappedSection.MOST_DEATHS, WrappedSection.DRIEST_STREAK), Arrays.asList(WrappedSection.values()));
 	}
 
 	/**

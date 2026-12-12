@@ -279,13 +279,9 @@ final class WrappedRenderer extends CardRenderer
 
 	private Highlight highlight(Graphics2D g, Wrapped card, Wrapped.Fact fact)
 	{
-		String name = fact.getName() != null ? fact.getName() : "Unknown item";
 		long n = fact.getAmount();
 		switch (fact.getSection())
 		{
-			case MOST_USED_SUPPLY:
-				return new Highlight("Most used food or potion", name, String.format(Locale.ROOT, "%,d %s", n, fact.getDetail()),
-					Color.WHITE);
 			case LUCK:
 				return new Highlight(String.format(Locale.ROOT, "Luck on uniques · %.1f expected", fact.getChance()) + standing(fact.getTail()),
 					String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "unique" : "uniques"), fact.getTier().getLabel(),
@@ -295,20 +291,6 @@ final class WrappedRenderer extends CardRenderer
 				return fact.getDetail() != null
 					? new Highlight("Most profitable day", WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n))
 					: new Highlight("Most profitable month", MONTH.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
-			case SUPPLY_BILL:
-				return new Highlight("Most spent on one supply", name, UiFormat.gp(-n), UiFormat.LOSS);
-			case CHARGES_USED:
-				return new Highlight("Most charges used", name, String.format(Locale.ROOT, "%,d %s", n, n == 1 ? "charge" : "charges"),
-					Color.WHITE);
-			case KC_MILESTONE:
-				return new Highlight("KC milestone passed", name, fact.getWords().count(n), Color.WHITE);
-			case NEW_LOG_SLOTS:
-				return new Highlight(String.format(Locale.ROOT, "New collection log slots · %,d", n),
-					listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
-			case RETURN_ON_SUPPLIES:
-				return new Highlight("Loot for every GP spent",
-					UiFormat.gp(fact.getOther()) + " loot on " + UiFormat.gp(n) + " costs", times(fact.getChance()),
-					fact.getChance() >= 1 ? UiFormat.profitColor(1) : UiFormat.LOSS);
 			default:
 				return null;
 		}
@@ -324,33 +306,6 @@ final class WrappedRenderer extends CardRenderer
 			return "";
 		}
 		return String.format(Locale.ROOT, " · %s %d%%", tail > 0 ? "top" : "driest", Math.max(1, Math.round(Math.abs(tail) * 100)));
-	}
-
-	/**
-	 * "14x", or "2.4x" under ten.
-	 */
-	static String times(double ratio)
-	{
-		return ratio >= 10 ? String.format(Locale.ROOT, "%,dx", Math.round(ratio)) : String.format(Locale.ROOT, "%.1fx", ratio);
-	}
-
-	/**
-	 * As many of the names as fit, most important first, then how many more: "Maggot King, Yama +3".
-	 */
-	private String listed(Graphics2D g, List<String> names, int maxWidth)
-	{
-		String text = "";
-		for (int i = 0; i < names.size(); i++)
-		{
-			String next = text.isEmpty() ? names.get(i) : text + ", " + names.get(i);
-			int left = names.size() - i - 1;
-			if (i > 0 && CardPaint.width(g, regular, next + (left > 0 ? " +" + left : "")) > maxWidth)
-			{
-				return text + " +" + (names.size() - i);
-			}
-			text = next;
-		}
-		return text;
 	}
 
 	/**

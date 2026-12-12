@@ -28,7 +28,6 @@ final class InsightRows
 			case BEST_GP_HOUR:
 				return UiFormat.gp(record.getValue()) + "/hr";
 			case MOST_KILLS:
-			case DEATHLESS:
 				return String.format(Locale.ROOT, "%,d", record.getValue());
 			case FASTEST:
 				return UiFormat.killTime(record.getValue());
@@ -47,13 +46,6 @@ final class InsightRows
 			{
 				case BEST_GP_HOUR:
 					help = "Net profit per hour of fighting, among trips of 15 minutes or more.";
-					break;
-				case CHEAPEST:
-					help = "Supplies, items left behind and death costs, divided by the trip's " + words.units() + ".";
-					break;
-				case DEATHLESS:
-					help = "The most " + words.units() + Texts.get("InsightRows.1")
-						+ words.getUnit() + " was on.";
 					break;
 				default:
 					help = "";
@@ -84,12 +76,6 @@ final class InsightRows
 			+ UiFormat.gp(deaths.getAttemptSupplies())),
 			Texts.get("InsightRows.2")
 				+ (deaths.isAttemptEstimated() ? Texts.get("InsightRows.3") : "")});
-		if (deaths.getNetProfit() > 0)
-		{
-			double share = 100.0 * deaths.total() / (deaths.getNetProfit() + deaths.total());
-			rows.add(new String[]{UiFormat.pair("Of profit before deaths", String.format(Locale.ROOT, share < 10 ? "%.1f%%" : "%.0f%%", share)),
-				"Fees and failed attempts (" + UiFormat.fullGp(deaths.total()) + Texts.get("InsightRows.4")});
-		}
 		return rows;
 	}
 

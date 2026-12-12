@@ -206,24 +206,13 @@ public class WrappedRendererTest
 		LocalDate day = LocalDate.of(2026, 9, 23);
 		String boss = "Thermonuclear Smoke Devil";
 		return Arrays.asList(
-			Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).itemId(11).name("Extended super antifire").amount(123_456)
-				.detail("doses").build(),
 			Wrapped.Fact.builder().section(WrappedSection.LUCK).amount(1_234).chance(1_234.5).tier(LuckTier.LUCKY_AS_RUCK).tail(0.004)
 				.build(),
-			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build(),
-			Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).itemId(12).name("Extended super antifire").amount(1_234_500_000L)
-				.build(),
-			Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(13).name("Scythe of vitur").amount(1_234_567).build(),
-			Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name(boss).amount(50_000).words(DELVES).build(),
-			Wrapped.Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).amount(12).names(Arrays.asList("Tumeken's shadow (uncharged)",
-				"Elder venator fang", "Crimson kisten", "Smolcano", "Jar of dreams", "Ancient hilt", "Nihil horn", "Zaryte vambraces",
-				"Torva full helm (damaged)", "Scythe of vitur (uncharged)", "Avernic defender hilt", "Lil' zik")).build(),
-			Wrapped.Fact.builder().section(WrappedSection.RETURN_ON_SUPPLIES).amount(1_234_500_000L).other(12_345_600_000L)
-				.chance(1_234.5).build());
+			Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(day.withDayOfMonth(1)).amount(-1_234_500_000L).build());
 	}
 
 	/**
-	 * Every optional highlight, alone on a card with the longest names and figures it could carry, fits.
+	 * Every highlight drawn from the facts, alone on a card with the longest names and figures it could carry, fits.
 	 */
 	@Test
 	public void eachHighlightFits()
@@ -235,7 +224,7 @@ public class WrappedRendererTest
 		// A month card's most profitable day, in the place of a year card's month
 		facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail("day").day(LocalDate.of(2026, 9, 23))
 			.amount(-1_234_500_000L).build());
-		assertEquals(9, facts.size());
+		assertEquals(3, facts.size());
 		for (Wrapped.Fact fact : facts)
 		{
 			BufferedImage image = drawn(renderer, bare.toBuilder().facts(Collections.singletonList(fact)).build(),
@@ -311,8 +300,6 @@ public class WrappedRendererTest
 		assertEquals(" · top 1%", WrappedRenderer.standing(0.0004));
 		assertEquals(" · driest 12%", WrappedRenderer.standing(-0.12));
 		assertEquals("", WrappedRenderer.standing(0));
-		assertEquals("14x", WrappedRenderer.times(14.47));
-		assertEquals("2.4x", WrappedRenderer.times(2.44));
 	}
 
 	@Test
