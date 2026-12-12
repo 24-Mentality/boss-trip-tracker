@@ -22,7 +22,6 @@ class HistoryPanel extends JPanel
 	private final Consumer<TripView> onDelete;
 	private final TripCard.SplitMenu splitMenu;
 	private final Set<String> expandedTrips = new HashSet<>();
-	private final KillChartsPanel killCharts = new KillChartsPanel(LocalDate::now);
 	private final JLabel chartTitle = new JLabel();
 	private final ProfitTrendChart chart = new ProfitTrendChart();
 	private final JLabel monthTitle = new JLabel("By month");
@@ -75,8 +74,6 @@ class HistoryPanel extends JPanel
 		showMore.setVisible(false);
 		showMore.addActionListener(e -> onShowMore.run());
 
-		killCharts.setAlignmentX(LEFT_ALIGNMENT);
-		add(killCharts);
 		add(chartTitle);
 		add(chart);
 		add(monthTitle);
@@ -93,8 +90,6 @@ class HistoryPanel extends JPanel
 	 */
 	void update(List<TripView> trips, int total, LifetimeView lifetime)
 	{
-		killCharts.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
-			lifetime == null ? Words.KILLS : lifetime.getDryness().getWords());
 		boolean charted = lifetime != null && !trips.isEmpty();
 		chartTitle.setVisible(charted);
 		chart.setVisible(charted);
