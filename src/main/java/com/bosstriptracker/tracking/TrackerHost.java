@@ -6,8 +6,7 @@ import com.bosstriptracker.model.*;
 /**
  * What the boss feature trackers (eggs, polishing) need from the trip tracker. Client thread only.
  */
-interface TrackerHost
-{
+interface TrackerHost {
 	/**
 	 * @return this boss's saved data, or null when no history is loaded or it is read-only
 	 */

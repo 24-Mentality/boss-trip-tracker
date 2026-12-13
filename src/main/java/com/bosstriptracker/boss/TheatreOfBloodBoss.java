@@ -13,8 +13,7 @@ import net.runelite.http.api.loottracker.*;
  * from the Normal Mode diagnostic raid of 2026-09-29 (PROJECT_BRIEF.md, "Observed in-game"); Entry and Hard Mode
  * texts and keys follow the same pattern but are unverified. Rates are from the OSRS Wiki.
  */
-public final class TheatreOfBloodBoss extends BossDefinition
-{
+public final class TheatreOfBloodBoss extends BossDefinition {
 	public static final String ID = "theatre_of_blood";
 	public static final String ENTRY = "entry";
 	public static final String NORMAL = "normal";
@@ -99,59 +98,49 @@ public final class TheatreOfBloodBoss extends BossDefinition
 		.luckApproximate(true)
 		.build();
 
-	public TheatreOfBloodBoss()
-	{
+	public TheatreOfBloodBoss() {
 		super(DATA);
 	}
 
 	@Override
-	public boolean isRaidLootEvent(String name, LootRecordType type)
-	{
+	public boolean isRaidLootEvent(String name, LootRecordType type) {
 		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
 	}
 
 	@Override
-	public boolean countsForLuck(Kill kill)
-	{
+	public boolean countsForLuck(Kill kill) {
 		return !ENTRY.equals(kill.getVariant());
 	}
 
 	@Override
-	public boolean countsTowardKillCount(Kill kill)
-	{
+	public boolean countsTowardKillCount(Kill kill) {
 		return !ENTRY.equals(kill.getVariant());
 	}
 
 	@Override
-	public KillContext pastKillContext(String variant, int pastTeamSize)
-	{
+	public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(variant == null ? NORMAL : variant, pastTeamSize);
 	}
 
 	@Override
-	public String raidMode(String text)
-	{
+	public String raidMode(String text) {
 		return TobMessages.mode(text);
 	}
 
 	@Override
-	public boolean isRaidRoomComplete(String text)
-	{
+	public boolean isRaidRoomComplete(String text) {
 		return TobMessages.isRoomComplete(text);
 	}
 
 	@Override
-	public RaidCompletion raidCompletion(String text)
-	{
+	public RaidCompletion raidCompletion(String text) {
 		return TobMessages.completion(text);
 	}
 
 	@Override
-	public Integer raidKillCount(RaidCompletion completion, Function<String, Integer> killCounts)
-	{
+	public Integer raidKillCount(RaidCompletion completion, Function<String, Integer> killCounts) {
 		// Normal and Hard raids on one scale, like the all-time kill count; Entry Mode has its own
-		if (ENTRY.equals(completion.getVariant()))
-		{
+		if (ENTRY.equals(completion.getVariant())) {
 			return null;
 		}
 		String other = HARD.equals(completion.getVariant()) ? NORMAL : HARD;
@@ -160,38 +149,32 @@ public final class TheatreOfBloodBoss extends BossDefinition
 	}
 
 	@Override
-	public Long raidTimeMs(String text)
-	{
+	public Long raidTimeMs(String text) {
 		return TobMessages.totalTimeMs(text);
 	}
 
 	@Override
-	public boolean isOwnRaidDeath(String text)
-	{
+	public boolean isOwnRaidDeath(String text) {
 		return TobMessages.isOwnDeath(text);
 	}
 
 	@Override
-	public String teamUniqueName(String text)
-	{
+	public String teamUniqueName(String text) {
 		return TobMessages.specialLootItem(text);
 	}
 
 	@Override
-	public Integer gameDryStreak(String text)
-	{
+	public Integer gameDryStreak(String text) {
 		return TobMessages.dryStreak(text);
 	}
 
 	@Override
-	public Integer gameTeamDryStreak(String text)
-	{
+	public Integer gameTeamDryStreak(String text) {
 		return TobMessages.teamDryStreak(text);
 	}
 
 	@Override
-	public boolean hasTeamDryStreak()
-	{
+	public boolean hasTeamDryStreak() {
 		return true;
 	}
 
@@ -199,8 +182,7 @@ public final class TheatreOfBloodBoss extends BossDefinition
 	 * Items are reclaimed from the chest for 100,000 coins after a wipe (OSRS Wiki; no wipe logged yet).
 	 */
 	@Override
-	public long getWipeFee()
-	{
+	public long getWipeFee() {
 		return 100_000;
 	}
 
@@ -209,21 +191,18 @@ public final class TheatreOfBloodBoss extends BossDefinition
 	 * (leaving: seen in the vault), in an instance outside Ver Sinhaza. Unverified while dead or after a wipe.
 	 */
 	@Override
-	public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced)
-	{
+	public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced) {
 		int status = varbits.applyAsInt(VarbitID.TOB_CLIENT_PARTYSTATUS);
 		return instanced && region != VER_SINHAZA_REGION_ID && (status == PARTY_IN_RAID || status == PARTY_LEAVING);
 	}
 
 	@Override
-	public List<Integer> getTeamSlotVarbits()
-	{
+	public List<Integer> getTeamSlotVarbits() {
 		return TEAM_SLOTS;
 	}
 
 	@Override
-	public List<TripStat> getCsvColumns()
-	{
+	public List<TripStat> getCsvColumns() {
 		return ImmutableList.of(
 			new TripStat("Mode", "Raid mode.", trip -> mode(trip) == null ? "" : MODE_LABELS.get(mode(trip))),
 			TEAM,
@@ -231,14 +210,12 @@ public final class TheatreOfBloodBoss extends BossDefinition
 	}
 
 	@Override
-	public String tripDetail(Trip trip)
-	{
+	public String tripDetail(Trip trip) {
 		List<String> parts = new ArrayList<>();
 		String mode = mode(trip);
 		parts.add(mode == null ? "Raid" : MODE_LABELS.getOrDefault(mode, mode));
 		Integer team = first(trip, Kill::getPartySize);
-		if (team != null)
-		{
+		if (team != null) {
 			parts.add(team == 1 ? "solo" : "team of " + team);
 		}
 		// Deaths are in the card's Deaths cell: with them this line wouldn't fit the sidebar
@@ -248,24 +225,19 @@ public final class TheatreOfBloodBoss extends BossDefinition
 	/**
 	 * The team's chance of a purple per raid without deaths, whatever the team size (OSRS Wiki); none in Entry Mode.
 	 */
-	static double teamChance(String variant)
-	{
-		if (ENTRY.equals(variant))
-		{
+	static double teamChance(String variant) {
+		if (ENTRY.equals(variant)) {
 			return 0;
 		}
 		return HARD.equals(variant) ? 1 / 7.7 : 1 / 9.1;
 	}
 
-	private static List<ExpectedDrop> drops()
-	{
+	private static List<ExpectedDrop> drops() {
 		ImmutableList.Builder<ExpectedDrop> drops = ImmutableList.builder();
-		for (int i = 0; i < PURPLES.length; i++)
-		{
+		for (int i = 0; i < PURPLES.length; i++) {
 			int normalWeight = NORMAL_WEIGHTS[i];
 			int hardWeight = HARD_WEIGHTS[i];
-			drops.add(new ExpectedDrop(PURPLES[i], DropKind.UNIQUE, context ->
-			{
+			drops.add(new ExpectedDrop(PURPLES[i], DropKind.UNIQUE, context -> {
 				double share = HARD.equals(context.getVariant()) ? hardWeight / 18.0 : normalWeight / 19.0;
 				return teamChance(context.getVariant()) * share / context.teamSize(TYPICAL_TEAM_SIZE);
 			}));
@@ -280,25 +252,21 @@ public final class TheatreOfBloodBoss extends BossDefinition
 		return drops.build();
 	}
 
-	private static ExpectedDrop hardOnly(int itemId, double rate)
-	{
+	private static ExpectedDrop hardOnly(int itemId, double rate) {
 		return new ExpectedDrop(itemId, DropKind.TERTIARY, context -> HARD.equals(context.getVariant()) ? rate : 0);
 	}
 
-	private static String mode(Trip trip)
-	{
+	private static String mode(Trip trip) {
 		return first(trip, Kill::getVariant);
 	}
 
-	private static int countMine(Trip trip)
-	{
+	private static int countMine(Trip trip) {
 		return (int) trip.getKills().stream().flatMap(kill -> kill.getLoot().stream())
 			.filter(entry -> Arrays.stream(PURPLES).anyMatch(purple -> purple == entry.getItemId()))
 			.mapToLong(ItemEntry::getQuantity).sum();
 	}
 
-	private static int countTeam(Trip trip)
-	{
+	private static int countTeam(Trip trip) {
 		int team = trip.getKills().stream().mapToInt(kill -> kill.getTeamUniques() == null ? 0 : kill.getTeamUniques().size()).sum();
 		// A missed broadcast still leaves your own
 		return Math.max(team, countMine(trip));
@@ -309,20 +277,16 @@ public final class TheatreOfBloodBoss extends BossDefinition
 	 * "Theatre of Blood (Hard) completions". Entry raids have no uniques, so they never count.
 	 */
 	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant)
-	{
+	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		Integer normal = counts.get("Theatre of Blood completions");
 		Integer hard = counts.get("Theatre of Blood (Hard) completions");
-		if (NORMAL.equals(variant))
-		{
+		if (NORMAL.equals(variant)) {
 			return normal;
 		}
-		if (HARD.equals(variant))
-		{
+		if (HARD.equals(variant)) {
 			return hard;
 		}
-		if (ENTRY.equals(variant))
-		{
+		if (ENTRY.equals(variant)) {
 			return null;
 		}
 		return sum(normal, hard);

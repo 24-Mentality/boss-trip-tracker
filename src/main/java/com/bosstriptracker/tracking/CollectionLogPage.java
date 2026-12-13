@@ -13,8 +13,7 @@ import net.runelite.client.util.*;
  * Doom of Mokhaiotl's has "Deepest delve", "Deep delves" and "Total delves".
  */
 @Value
-public class CollectionLogPage
-{
+public class CollectionLogPage {
 	/**
 	 * "Label: 4,340" header lines; "Obtained: 6/6" and "Personal Best: 1:08.40" don't match.
 	 */
@@ -38,8 +37,7 @@ public class CollectionLogPage
 	 * One item slot of the page.
 	 */
 	@Value
-	public static class Slot
-	{
+	public static class Slot {
 		int itemId;
 		int quantity;
 		boolean obtained;
@@ -49,46 +47,36 @@ public class CollectionLogPage
 	 * @param headerTexts the header's lines, colour tags allowed
 	 * @return the page, or null without a name
 	 */
-	public static CollectionLogPage parse(List<String> headerTexts, List<Slot> slots)
-	{
+	public static CollectionLogPage parse(List<String> headerTexts, List<Slot> slots) {
 		String name = null;
 		Map<String, Integer> counts = new LinkedHashMap<>();
-		for (String raw : headerTexts)
-		{
-			if (raw == null)
-			{
+		for (String raw : headerTexts) {
+			if (raw == null) {
 				continue;
 			}
 			String text = Text.removeTags(raw).trim();
-			if (text.isEmpty())
-			{
+			if (text.isEmpty()) {
 				continue;
 			}
-			if (name == null)
-			{
+			if (name == null) {
 				name = text;
 				continue;
 			}
 			Matcher m = COUNT.matcher(text);
-			if (m.matches())
-			{
+			if (m.matches()) {
 				counts.put(m.group(1).trim(), Integer.parseInt(m.group(2).replace(",", "")));
 			}
 		}
-		if (name == null)
-		{
+		if (name == null) {
 			return null;
 		}
 		Map<Integer, Integer> items = new LinkedHashMap<>();
 		List<Integer> missing = new ArrayList<>();
-		for (Slot slot : slots)
-		{
-			if (slot.getItemId() > 0 && slot.isObtained())
-			{
+		for (Slot slot : slots) {
+			if (slot.getItemId() > 0 && slot.isObtained()) {
 				items.merge(slot.getItemId(), Math.max(1, slot.getQuantity()), Integer::sum);
 			}
-			else if (slot.getItemId() > 0 && !missing.contains(slot.getItemId()))
-			{
+			else if (slot.getItemId() > 0 && !missing.contains(slot.getItemId())) {
 				missing.add(slot.getItemId());
 			}
 		}

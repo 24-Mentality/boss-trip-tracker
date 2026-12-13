@@ -9,14 +9,12 @@ import lombok.*;
  */
 @Value
 @Builder(toBuilder = true)
-public class DrynessView
-{
+public class DrynessView {
 	/**
 	 * A drop followed on the Expected / Received card.
 	 */
 	@Value
-	public static class Drop
-	{
+	public static class Drop {
 		int itemId;
 		String name;
 		/**
@@ -33,8 +31,7 @@ public class DrynessView
 	}
 
 	@Value
-	public static class EggTier
-	{
+	public static class EggTier {
 		int itemId;
 		String name;
 		int popped;
@@ -161,8 +158,7 @@ public class DrynessView
 
 	@Value
 	@Builder(toBuilder = true)
-	public static class AllTime
-	{
+	public static class AllTime {
 		@Builder.Default
 		Map<Double, Integer> uniqueChances = Collections.emptyMap();
 		/**

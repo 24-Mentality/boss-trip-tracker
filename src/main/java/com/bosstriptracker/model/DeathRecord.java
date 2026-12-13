@@ -5,8 +5,7 @@ import lombok.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class DeathRecord
-{
+public class DeathRecord {
 	private long at;
 	private long reclaimFee;
 	/**
@@ -19,13 +18,11 @@ public class DeathRecord
 	 */
 	private Long attemptSupplyCost;
 
-	public long totalCost()
-	{
+	public long totalCost() {
 		return reclaimFee + graveMoveCost;
 	}
 
-	public DeathRecord copy()
-	{
+	public DeathRecord copy() {
 		return new DeathRecord(at, reclaimFee, graveMoveCost, attemptSupplyCost);
 	}
 }

@@ -11,10 +11,8 @@ import java.util.*;
  * Tracker's: the log only lists its own items, and caps stacks. So does a drop that several bosses' pages list, since
  * the log has one count for it.
  */
-public final class CollectionLogMerge
-{
-	private CollectionLogMerge()
-	{
+public final class CollectionLogMerge {
+	private CollectionLogMerge() {
 	}
 
 	/**
@@ -23,31 +21,24 @@ public final class CollectionLogMerge
 	 * @param variant  the variant shown, or null for all of the boss
 	 * @return the records with the log added, or null when there is neither
 	 */
-	public static AllTimeCounts merge(AllTimeCounts counts, CollectionLogSnapshot snapshot, BossDefinition boss, String variant)
-	{
-		if (snapshot == null)
-		{
+	public static AllTimeCounts merge(AllTimeCounts counts, CollectionLogSnapshot snapshot, BossDefinition boss, String variant) {
+		if (snapshot == null) {
 			return counts;
 		}
 		Integer logKills = boss.collectionLogKills(snapshot.getCounts(), variant);
 		Map<Integer, Integer> drops = new LinkedHashMap<>(counts == null ? Collections.emptyMap() : counts.getDrops());
-		for (ExpectedDrop drop : boss.getDrops())
-		{
-			if (boss.isCollectionLogShared(drop.getItemId()))
-			{
+		for (ExpectedDrop drop : boss.getDrops()) {
+			if (boss.isCollectionLogShared(drop.getItemId())) {
 				// The log's count is several bosses' together: this boss's own stays the Loot Tracker's
 				continue;
 			}
 			int fromLog = snapshot.count(drop.getItemId());
-			if (fromLog > drops.getOrDefault(drop.getItemId(), 0))
-			{
+			if (fromLog > drops.getOrDefault(drop.getItemId(), 0)) {
 				drops.put(drop.getItemId(), fromLog);
 			}
 		}
-		if (counts == null)
-		{
-			if (logKills == null && drops.isEmpty())
-			{
+		if (counts == null) {
+			if (logKills == null && drops.isEmpty()) {
 				return null;
 			}
 			int kills = logKills == null ? 0 : logKills;

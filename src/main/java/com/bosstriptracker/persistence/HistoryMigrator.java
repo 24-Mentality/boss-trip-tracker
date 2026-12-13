@@ -8,25 +8,21 @@ import com.google.gson.*;
  * Upgrades saved history JSON to the current schema, one version at a time. Works on the JSON tree so fields
  * that moved can be carried over exactly.
  */
-public final class HistoryMigrator
-{
+public final class HistoryMigrator {
 	/**
 	 * Schema 1 fields that belonged to the Maggot King, the only boss at the time.
 	 */
 	private static final String[] V1_BOSS_FIELDS = {"trips", "goal", "eggPops", "polishOutcomes"};
 
-	private HistoryMigrator()
-	{
+	private HistoryMigrator() {
 	}
 
 	/**
 	 * @return the file's schema version; files from before versioning count as 1
 	 */
-	public static int version(JsonObject root)
-	{
+	public static int version(JsonObject root) {
 		JsonElement version = root.get("schemaVersion");
-		if (version instanceof JsonPrimitive && ((JsonPrimitive) version).isNumber())
-		{
+		if (version instanceof JsonPrimitive && ((JsonPrimitive) version).isNumber()) {
 			return Math.max(1, version.getAsInt());
 		}
 		return 1;
@@ -37,11 +33,9 @@ public final class HistoryMigrator
 	 *
 	 * @return the version the file had before
 	 */
-	public static int migrate(JsonObject root)
-	{
+	public static int migrate(JsonObject root) {
 		int from = version(root);
-		if (from < 2)
-		{
+		if (from < 2) {
 			v1ToV2(root);
 		}
 		// 2 to 3 changes no layout: the scythe prices it corrects need GE prices, so the tracker fixes them after
@@ -55,8 +49,7 @@ public final class HistoryMigrator
 		// the same for two optional kill fields (Kill.lootShare and mvp), copying the schema 8 folder aside first. 9 to 10
 		// does the same for uniques lost to a death (Kill.lostUniques, BossHistory.pastLostUniques), copying the schema 9
 		// folder aside first
-		if (from < AccountHistory.CURRENT_SCHEMA_VERSION || !root.has("schemaVersion"))
-		{
+		if (from < AccountHistory.CURRENT_SCHEMA_VERSION || !root.has("schemaVersion")) {
 			root.addProperty("schemaVersion", Math.max(from, AccountHistory.CURRENT_SCHEMA_VERSION));
 		}
 		return from;
@@ -65,14 +58,11 @@ public final class HistoryMigrator
 	/**
 	 * Moves the top-level Maggot King data under bosses.maggot_king.
 	 */
-	private static void v1ToV2(JsonObject root)
-	{
+	private static void v1ToV2(JsonObject root) {
 		JsonObject boss = new JsonObject();
-		for (String field : V1_BOSS_FIELDS)
-		{
+		for (String field : V1_BOSS_FIELDS) {
 			JsonElement value = root.remove(field);
-			if (value != null && !value.isJsonNull())
-			{
+			if (value != null && !value.isJsonNull()) {
 				boss.add(field, value);
 			}
 		}

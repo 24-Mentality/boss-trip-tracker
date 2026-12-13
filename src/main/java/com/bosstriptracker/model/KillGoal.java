@@ -10,8 +10,7 @@ import lombok.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class KillGoal
-{
+public class KillGoal {
 	private int target;
 	private long startedAt;
 	/**
@@ -23,14 +22,12 @@ public class KillGoal
 	 * A goal starting at {@code startedAt}, the start of one of {@code trips}: the fighting time already logged by
 	 * the trips from then on is credited to it. A running segment is added when the trip clock stops.
 	 */
-	public static KillGoal startingAt(int target, long startedAt, List<Trip> trips)
-	{
+	public static KillGoal startingAt(int target, long startedAt, List<Trip> trips) {
 		return new KillGoal(target, startedAt,
 			trips.stream().filter(trip -> trip.getStartedAt() >= startedAt).mapToLong(Trip::getActiveMs).sum());
 	}
 
-	public KillGoal copy()
-	{
+	public KillGoal copy() {
 		return new KillGoal(target, startedAt, activeMs);
 	}
 }

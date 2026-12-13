@@ -15,8 +15,7 @@ import net.runelite.client.ui.*;
  * One completed trip in the History tab. Click to expand; right-click to split its uniques, add or remove a
  * teammate's drop, or delete it.
  */
-class TripCard extends JPanel
-{
+class TripCard extends JPanel {
 	private final ItemManager itemManager;
 	private final SectionStates sectionStates;
 	private final TripView trip;
@@ -29,8 +28,7 @@ class TripCard extends JPanel
 	 * @param splitMenu asks for a trip's split and teammates' drops
 	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
-		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, SplitMenu splitMenu)
-	{
+		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, SplitMenu splitMenu) {
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.trip = trip;
@@ -61,14 +59,12 @@ class TripCard extends JPanel
 		header.add(net, BorderLayout.EAST);
 		JPanel below = UiFormat.transparent(new GridLayout(0, 1));
 		below.add(summary);
-		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0)
-		{
+		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0) {
 			below.add(note(deathLine(trip), UiFormat.LOSS,
 				Texts.get("TripCard.1")
 					+ (trip.isDeathAttemptEstimated() ? Texts.get("TripCard.2") : ".")));
 		}
-		if (trip.getSplitSize() > 0)
-		{
+		if (trip.getSplitSize() > 0) {
 			long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
 			below.add(note(splitLine(trip), moved < 0 ? UiFormat.LOSS : UiFormat.PROFIT,
 				"This trip's uniques are split " + trip.getSplitSize() + " ways: yours count for your share ("
@@ -82,38 +78,31 @@ class TripCard extends JPanel
 
 		JPopupMenu menu = new JPopupMenu();
 		menuItem(menu, trip.getSplitSize() > 0 ? "Change split..." : "Split uniques...", () -> splitMenu.split(trip));
-		if (trip.getKills() > 0)
-		{
+		if (trip.getKills() > 0) {
 			menuItem(menu, "Add a teammate's drop...", () -> splitMenu.addTeamDrop(trip));
 		}
-		if (!trip.getTeamDrops().isEmpty())
-		{
+		if (!trip.getTeamDrops().isEmpty()) {
 			menuItem(menu, "Remove a teammate's drop...", () -> splitMenu.removeTeamDrop(trip));
 		}
 		menuItem(menu, "Delete trip", () -> onDelete.accept(trip));
 		header.setComponentPopupMenu(menu);
 
-		header.addMouseListener(new MouseAdapter()
-		{
+		header.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1)
-				{
+			public void mousePressed(MouseEvent e) {
+				if (e.getButton() == MouseEvent.BUTTON1) {
 					setExpanded(!TripCard.this.expanded);
 					onToggle.accept(TripCard.this);
 				}
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
+			public void mouseEntered(MouseEvent e) {
 				setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
+			public void mouseExited(MouseEvent e) {
 				setBackground(ColorScheme.DARKER_GRAY_COLOR);
 			}
 		});
@@ -124,8 +113,7 @@ class TripCard extends JPanel
 	/**
 	 * Adds an entry to the trip's right-click menu.
 	 */
-	private static void menuItem(JPopupMenu menu, String text, Runnable action)
-	{
+	private static void menuItem(JPopupMenu menu, String text, Runnable action) {
 		JMenuItem item = new JMenuItem(text);
 		item.addActionListener(e -> action.run());
 		menu.add(item);
@@ -134,8 +122,7 @@ class TripCard extends JPanel
 	/**
 	 * What a trip's menu asks about its split.
 	 */
-	interface SplitMenu
-	{
+	interface SplitMenu {
 		void split(TripView trip);
 
 		void addTeamDrop(TripView trip);
@@ -146,21 +133,18 @@ class TripCard extends JPanel
 	/**
 	 * "Split 4 ways: +3.0M": what the split moved, your share of the team's uniques less what you gave of yours.
 	 */
-	static String splitLine(TripView trip)
-	{
+	static String splitLine(TripView trip) {
 		long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
 		return "Split " + trip.getSplitSize() + " ways: " + (moved > 0 ? "+" : "") + UiFormat.gp(moved);
 	}
 
-	static String deathLine(TripView trip)
-	{
+	static String deathLine(TripView trip) {
 		return (trip.getDeaths() == 1 ? "Death cost " : "Deaths cost ") + UiFormat.gp(trip.getDeathCost())
 			+ (trip.getDeathAttemptCost() > 0 ? " + " + (trip.isDeathAttemptEstimated() ? "about " : "")
 			+ UiFormat.gp(trip.getDeathAttemptCost()) + " supplies" : "");
 	}
 
-	private static JLabel note(String text, Color color, String tooltip)
-	{
+	private static JLabel note(String text, Color color, String tooltip) {
 		JLabel label = UiFormat.small(new JLabel(text), color);
 		label.setToolTipText(UiFormat.tooltip(tooltip));
 		return label;
@@ -169,24 +153,19 @@ class TripCard extends JPanel
 	/**
 	 * Opens the card if it's closed.
 	 */
-	void expand()
-	{
-		if (!expanded)
-		{
+	void expand() {
+		if (!expanded) {
 			setExpanded(true);
 		}
 	}
 
-	String getTripId()
-	{
+	String getTripId() {
 		return trip.getId();
 	}
 
-	private void setExpanded(boolean expanded)
-	{
+	private void setExpanded(boolean expanded) {
 		this.expanded = expanded;
-		if (expanded && body == null)
-		{
+		if (expanded && body == null) {
 			// Built on first expand so long histories stay cheap
 			body = new JPanel(new BorderLayout(0, 4));
 			body.setOpaque(false);
@@ -198,8 +177,7 @@ class TripCard extends JPanel
 			body.add(new TripDetails(itemManager, sectionStates, "history", trip), BorderLayout.CENTER);
 			add(body, BorderLayout.CENTER);
 		}
-		if (body != null)
-		{
+		if (body != null) {
 			body.setVisible(expanded);
 		}
 		revalidate();

@@ -6,10 +6,8 @@ import java.util.*;
 /**
  * Adds one history's trips to another without losing any of either. No IO, so it can be tested.
  */
-final class HistoryMerge
-{
-	private HistoryMerge()
-	{
+final class HistoryMerge {
+	private HistoryMerge() {
 	}
 
 	/**
@@ -20,14 +18,11 @@ final class HistoryMerge
 	 * @param targetBosses the bosses the target has that other data for
 	 * @return the ids of the trips added
 	 */
-	static Set<String> addMissing(AccountHistory target, AccountHistory source, Set<String> targetBosses)
-	{
+	static Set<String> addMissing(AccountHistory target, AccountHistory source, Set<String> targetBosses) {
 		Set<String> added = new LinkedHashSet<>();
-		source.getBosses().forEach((bossId, theirs) ->
-		{
+		source.getBosses().forEach((bossId, theirs) -> {
 			BossHistory mine = target.getBosses().get(bossId);
-			if (mine == null || !targetBosses.contains(bossId))
-			{
+			if (mine == null || !targetBosses.contains(bossId)) {
 				BossHistory copy = theirs.withoutTrips();
 				copy.setTrips(mine == null ? new ArrayList<>() : mine.getTrips());
 				target.getBosses().put(bossId, copy);
@@ -35,27 +30,22 @@ final class HistoryMerge
 			}
 
 			Set<String> ids = new HashSet<>();
-			for (Trip trip : mine.getTrips())
-			{
+			for (Trip trip : mine.getTrips()) {
 				ids.add(trip.getId());
 			}
-			for (Trip trip : theirs.getTrips())
-			{
+			for (Trip trip : theirs.getTrips()) {
 				// A trip without an id can't be kept in the folder layout
-				if (trip != null && trip.getId() != null && ids.add(trip.getId()))
-				{
+				if (trip != null && trip.getId() != null && ids.add(trip.getId())) {
 					mine.getTrips().add(trip);
 					added.add(trip.getId());
 				}
 			}
 			mine.getTrips().sort(Comparator.comparingLong(Trip::getStartedAt));
 		});
-		if (target.getLastDisplayName() == null)
-		{
+		if (target.getLastDisplayName() == null) {
 			target.setLastDisplayName(source.getLastDisplayName());
 		}
-		if (target.getProfitGoal() == null && source.getProfitGoal() != null)
-		{
+		if (target.getProfitGoal() == null && source.getProfitGoal() != null) {
 			target.setProfitGoal(source.getProfitGoal().copy());
 		}
 		return added;

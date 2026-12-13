@@ -11,8 +11,7 @@ import net.runelite.api.gameval.*;
  * message in the click's tick or the next ("You drink some of your Menaphite remedy.", "You drink some of the foul
  * liquid."): one message, one dose. Seen on every barrel drink in the diagnostic logs (2026-10-22 and 2026-12-09).
  */
-public final class ChuggingBarrel
-{
+public final class ChuggingBarrel {
 	public static final int ITEM_ID = ItemID.MM_PREPOT_DEVICE;
 	/**
 	 * The drink messages come in the click's tick or the next.
@@ -48,15 +47,13 @@ public final class ChuggingBarrel
 		.put("antipoison potion", ItemID._4DOSEANTIPOISON)
 		.build();
 
-	private ChuggingBarrel()
-	{
+	private ChuggingBarrel() {
 	}
 
 	/**
 	 * @return the name of the potion a drink message is about ("super restore potion", "foul liquid"), or null
 	 */
-	public static String drunk(String text)
-	{
+	public static String drunk(String text) {
 		Matcher m = DRINK.matcher(text);
 		return m.matches() ? m.group(1) : null;
 	}
@@ -64,8 +61,7 @@ public final class ChuggingBarrel
 	/**
 	 * @return the 4-dose item of a potion named in a drink message, or null if it isn't known
 	 */
-	public static Integer potion(String name)
-	{
+	public static Integer potion(String name) {
 		return name == null ? null : POTIONS.get(name.toLowerCase());
 	}
 }

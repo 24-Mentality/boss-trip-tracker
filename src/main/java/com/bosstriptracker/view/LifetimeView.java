@@ -6,8 +6,7 @@ import lombok.*;
 
 @Value
 @Builder(toBuilder = true)
-public class LifetimeView
-{
+public class LifetimeView {
 	int trips;
 	/**
 	 * When the first tracked trip began (this plugin only knows trips since it was installed); 0 without trips.

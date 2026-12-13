@@ -9,8 +9,7 @@ import net.runelite.client.game.*;
 /**
  * Loot, supplies and dropped items for one trip, each as a loot-tracker style box.
  */
-class TripDetails extends JPanel
-{
+class TripDetails extends JPanel {
 	/**
 	 * Most items listed in a loot category's tooltip.
 	 */
@@ -23,8 +22,7 @@ class TripDetails extends JPanel
 	/**
 	 * @param statePrefix "trip" for the Trip tab, "history" for History cards (which all share one state per box)
 	 */
-	TripDetails(ItemManager itemManager, SectionStates states, String statePrefix, TripView trip)
-	{
+	TripDetails(ItemManager itemManager, SectionStates states, String statePrefix, TripView trip) {
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 
@@ -34,14 +32,12 @@ class TripDetails extends JPanel
 		supplies = new ItemSection(itemManager, states, statePrefix + ".supplies", false, "Supplies", trip.getSupplies(),
 			"No supplies used yet", supplyStats(trip));
 		add(section(supplies));
-		if (!trip.getDropped().isEmpty())
-		{
+		if (!trip.getDropped().isEmpty()) {
 			dropped = new ItemSection(itemManager, states, statePrefix + ".dropped", false, "Dropped", trip.getDropped(),
 				null, droppedStats(trip));
 			add(section(dropped));
 		}
-		else
-		{
+		else {
 			dropped = null;
 		}
 	}
@@ -51,10 +47,8 @@ class TripDetails extends JPanel
 	 *
 	 * @return false if the boxes changed (a Dropped box appearing, a new loot category): build new details instead
 	 */
-	boolean update(TripView trip)
-	{
-		if ((dropped == null) != trip.getDropped().isEmpty())
-		{
+	boolean update(TripView trip) {
+		if ((dropped == null) != trip.getDropped().isEmpty()) {
 			return false;
 		}
 		return loot.update(trip.getLoot(), lootStats(trip))
@@ -62,8 +56,7 @@ class TripDetails extends JPanel
 			&& (dropped == null || dropped.update(trip.getDropped(), droppedStats(trip)));
 	}
 
-	private static List<SectionStat> lootStats(TripView trip)
-	{
+	private static List<SectionStat> lootStats(TripView trip) {
 		long lootPerKill = trip.getKills() > 0 ? trip.getLootValue() / trip.getKills() : 0;
 		List<SectionStat> lootStats = new ArrayList<>();
 		lootStats.add(SectionStat.of("Loot", UiFormat.gp(trip.getLootValue()),
@@ -75,20 +68,17 @@ class TripDetails extends JPanel
 		return lootStats;
 	}
 
-	private static List<SectionStat> supplyStats(TripView trip)
-	{
+	private static List<SectionStat> supplyStats(TripView trip) {
 		List<SectionStat> supplyStats = new ArrayList<>();
 		supplyStats.add(SectionStat.of("Supplies", UiFormat.gp(trip.getSupplyCost()),
 			"Everything used up in the " + trip.getWords().getArea() + Texts.get("TripDetails.2")));
-		for (SupplyCategory category : trip.getSupplyCategories())
-		{
+		for (SupplyCategory category : trip.getSupplyCategories()) {
 			supplyStats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), categoryHelp(category.getName())));
 		}
 		return supplyStats;
 	}
 
-	private static List<SectionStat> droppedStats(TripView trip)
-	{
+	private static List<SectionStat> droppedStats(TripView trip) {
 		List<SectionStat> droppedStats = new ArrayList<>();
 		droppedStats.add(SectionStat.of("Dropped", UiFormat.gp(trip.getDroppedCost()),
 			"Items dropped in the " + trip.getWords().getArea() + Texts.get("TripDetails.3")));
@@ -98,11 +88,9 @@ class TripDetails extends JPanel
 	/**
 	 * One stat per loot category, each listing its items in the tooltip.
 	 */
-	static List<SectionStat> categoryStats(List<LootCategory> categories)
-	{
+	static List<SectionStat> categoryStats(List<LootCategory> categories) {
 		List<SectionStat> stats = new ArrayList<>();
-		for (LootCategory category : categories)
-		{
+		for (LootCategory category : categories) {
 			stats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), categoryTooltip(category)));
 		}
 		return stats;
@@ -111,27 +99,22 @@ class TripDetails extends JPanel
 	/**
 	 * "Elder venator fang x 1: 41.2M" per item, highest value first, at most {@link #MAX_TOOLTIP_ITEMS} lines.
 	 */
-	static String categoryTooltip(LootCategory category)
-	{
+	static String categoryTooltip(LootCategory category) {
 		StringBuilder sb = new StringBuilder(category.getName()).append(": ").append(UiFormat.fullGp(category.getValue()));
 		List<ItemView> items = category.getItems();
-		for (int i = 0; i < items.size() && i < MAX_TOOLTIP_ITEMS; i++)
-		{
+		for (int i = 0; i < items.size() && i < MAX_TOOLTIP_ITEMS; i++) {
 			ItemView item = items.get(i);
 			sb.append('\n').append(item.getName()).append(" x").append(UiFormat.number(item.getQuantity())).append(": ")
 				.append(UiFormat.gp(item.getTotalValue()));
 		}
-		if (items.size() > MAX_TOOLTIP_ITEMS)
-		{
+		if (items.size() > MAX_TOOLTIP_ITEMS) {
 			sb.append("\nand ").append(items.size() - MAX_TOOLTIP_ITEMS).append(" more");
 		}
 		return sb.toString();
 	}
 
-	static String categoryHelp(String category)
-	{
-		switch (category)
-		{
+	static String categoryHelp(String category) {
+		switch (category) {
 			case "Charges":
 				return Texts.get("TripDetails.4");
 			case "Runes":
@@ -145,8 +128,7 @@ class TripDetails extends JPanel
 		}
 	}
 
-	private static ItemSection section(ItemSection section)
-	{
+	private static ItemSection section(ItemSection section) {
 		section.setAlignmentX(LEFT_ALIGNMENT);
 		return section;
 	}

@@ -9,17 +9,14 @@ import java.awt.*;
  * If the row is too narrow, cells shrink in proportion to their preferred widths.
  */
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
-class FitRowLayout implements LayoutManager
-{
+class FitRowLayout implements LayoutManager {
 	private final int gap;
 
 	@Override
-	public void layoutContainer(Container parent)
-	{
+	public void layoutContainer(Container parent) {
 		Insets insets = parent.getInsets();
 		Component[] cells = parent.getComponents();
-		if (cells.length == 0)
-		{
+		if (cells.length == 0) {
 			return;
 		}
 		int available = parent.getWidth() - insets.left - insets.right - gap * (cells.length - 1);
@@ -27,15 +24,13 @@ class FitRowLayout implements LayoutManager
 
 		int[] widths = new int[cells.length];
 		int preferred = 0;
-		for (int i = 0; i < cells.length; i++)
-		{
+		for (int i = 0; i < cells.length; i++) {
 			widths[i] = cells[i].getPreferredSize().width;
 			preferred += widths[i];
 		}
 
 		int used = 0;
-		for (int i = 0; i < cells.length; i++)
-		{
+		for (int i = 0; i < cells.length; i++) {
 			widths[i] = preferred <= available
 				? widths[i] + (available - preferred) / cells.length
 				: (int) ((long) widths[i] * available / Math.max(1, preferred));
@@ -45,21 +40,18 @@ class FitRowLayout implements LayoutManager
 		widths[cells.length - 1] += available - used;
 
 		int x = insets.left;
-		for (int i = 0; i < cells.length; i++)
-		{
+		for (int i = 0; i < cells.length; i++) {
 			cells[i].setBounds(x, insets.top, widths[i], height);
 			x += widths[i] + gap;
 		}
 	}
 
 	@Override
-	public Dimension preferredLayoutSize(Container parent)
-	{
+	public Dimension preferredLayoutSize(Container parent) {
 		Insets insets = parent.getInsets();
 		int width = 0;
 		int height = 0;
-		for (Component cell : parent.getComponents())
-		{
+		for (Component cell : parent.getComponents()) {
 			Dimension size = cell.getPreferredSize();
 			width += size.width;
 			height = Math.max(height, size.height);
@@ -69,19 +61,16 @@ class FitRowLayout implements LayoutManager
 	}
 
 	@Override
-	public Dimension minimumLayoutSize(Container parent)
-	{
+	public Dimension minimumLayoutSize(Container parent) {
 		Dimension preferred = preferredLayoutSize(parent);
 		return new Dimension(0, preferred.height);
 	}
 
 	@Override
-	public void addLayoutComponent(String name, Component comp)
-	{
+	public void addLayoutComponent(String name, Component comp) {
 	}
 
 	@Override
-	public void removeLayoutComponent(Component comp)
-	{
+	public void removeLayoutComponent(Component comp) {
 	}
 }

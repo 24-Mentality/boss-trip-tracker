@@ -11,8 +11,7 @@ import lombok.*;
  * from the kills this plugin tracked. Shared by the Luck card, the share card and the overlay so they always agree.
  */
 @Value
-class LuckSummary
-{
+class LuckSummary {
 	int received;
 	double expected;
 	/**
@@ -59,13 +58,11 @@ class LuckSummary
 	/**
 	 * How many of an item were lost to a death before claiming.
 	 */
-	int lost(int itemId)
-	{
+	int lost(int itemId) {
 		return lostByItem == null ? 0 : lostByItem.getOrDefault(itemId, 0);
 	}
 
-	static LuckSummary of(DrynessView dryness)
-	{
+	static LuckSummary of(DrynessView dryness) {
 		DrynessView.AllTime allTime = dryness.getAllTime();
 		int received = allTime != null ? allTime.getUniquesReceived() : dryness.getUniquesReceived();
 		int lost = allTime != null ? allTime.getUniquesLost() : dryness.getUniquesLost();
@@ -73,8 +70,7 @@ class LuckSummary
 		double expected = allTime != null ? allTime.getExpectedUniques() : dryness.getExpectedUniques();
 		int basisKills = allTime != null ? allTime.getLootKills() : dryness.getLuckKills();
 		Map<Double, Integer> chances = allTime != null ? allTime.getUniqueChances() : dryness.getUniqueChances();
-		if (chances == null || chances.isEmpty())
-		{
+		if (chances == null || chances.isEmpty()) {
 			// Without each kill's chance, every kill at the average rate
 			chances = basisKills == 0 ? Collections.emptyMap()
 				: Collections.singletonMap(expected / basisKills, basisKills);
@@ -94,37 +90,29 @@ class LuckSummary
 	/**
 	 * Hover text for the tier: where you stand and what each tier means.
 	 */
-	String tierHelp()
-	{
+	String tierHelp() {
 		StringBuilder help = new StringBuilder();
-		if (ratesPending)
-		{
+		if (ratesPending) {
 			return UiFormat.tooltip(Texts.get("LuckSummary.1"));
 		}
-		if (tier == LuckTier.TOO_EARLY)
-		{
+		if (tier == LuckTier.TOO_EARLY) {
 			help.append("Under one unique is expected so far, so it's too early to tell.");
 		}
-		else if (atMost <= LuckTier.TAIL)
-		{
+		else if (atMost <= LuckTier.TAIL) {
 			help.append(String.format(Locale.ROOT, "1 in %s players with as many " + words.units() + " is this dry or drier.", oneIn(atMost)));
 		}
-		else if (atLeast <= LuckTier.TAIL)
-		{
+		else if (atLeast <= LuckTier.TAIL) {
 			help.append(String.format(Locale.ROOT, "Only 1 in %s players with as many " + words.units() + " is this lucky or luckier.",
 				oneIn(atLeast)));
 		}
-		else
-		{
+		else {
 			help.append("Most players with as many " + words.units() + " have about as many uniques as you.");
 		}
 		help.append(Texts.get("LuckSummary.2"));
-		if (approximate)
-		{
+		if (approximate) {
 			help.append(Texts.get("LuckSummary.3"));
 		}
-		if (lost > 0)
-		{
+		if (lost > 0) {
 			help.append("\n\nIncludes ").append(lost).append(lost == 1 ? " unique" : " uniques")
 				.append(Texts.get("LuckSummary.4"));
 		}
@@ -134,28 +122,23 @@ class LuckSummary
 	/**
 	 * Kills until the average number of kills between uniques; negative when past it by that many.
 	 */
-	int dueInKills(int killsSinceUnique)
-	{
+	int dueInKills(int killsSinceUnique) {
 		return rate <= 0 ? 0 : (int) Math.ceil(1 / rate) - killsSinceUnique;
 	}
 
-	private static String oneIn(double chance)
-	{
+	private static String oneIn(double chance) {
 		return UiFormat.number(Math.max(1, Math.round(1 / Math.max(chance, 1e-9))));
 	}
 
 	/**
 	 * Pets from kills (and eggs, for the Maggot King), from the same source; null if the boss has no pet.
 	 */
-	static DrynessView.Drop pet(DrynessView dryness)
-	{
-		if (dryness.getAllTime() != null)
-		{
+	static DrynessView.Drop pet(DrynessView dryness) {
+		if (dryness.getAllTime() != null) {
 			return dryness.getAllTime().getPet();
 		}
 		DrynessView.Drop pet = dryness.getPet();
-		if (pet == null)
-		{
+		if (pet == null) {
 			return null;
 		}
 		return new DrynessView.Drop(pet.getItemId(), pet.getName(), pet.getRate(),

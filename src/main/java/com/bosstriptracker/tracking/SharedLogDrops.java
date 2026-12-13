@@ -14,18 +14,15 @@ import lombok.*;
  * It can't be known where, so the rest is put down to the boss it most likely came from: the one with the most kills
  * missing from its Loot Tracker record, weighed by its chance of the drop per kill.
  */
-public final class SharedLogDrops
-{
-	private SharedLogDrops()
-	{
+public final class SharedLogDrops {
+	private SharedLogDrops() {
 	}
 
 	/**
 	 * One boss that has such drops.
 	 */
 	@Value
-	public static class Page
-	{
+	public static class Page {
 		BossDefinition boss;
 		/**
 		 * The Loot Tracker's own record of the boss, every mode together; null if it has none.
@@ -43,13 +40,11 @@ public final class SharedLogDrops
 		/**
 		 * Kills the Loot Tracker's record doesn't hold: the kill count (the game's or the log's) beyond its own.
 		 */
-		int missingKills()
-		{
+		int missingKills() {
 			int recorded = record == null ? 0 : record.getLootKills();
 			int kills = killCount == null ? 0 : killCount;
 			Integer logKills = log == null ? null : boss.collectionLogKills(log.getCounts(), null);
-			if (logKills != null)
-			{
+			if (logKills != null) {
 				kills = Math.max(kills, logKills);
 			}
 			return Math.max(0, kills - recorded);
@@ -58,8 +53,7 @@ public final class SharedLogDrops
 		/**
 		 * @return the boss's chance of the drop on an ordinary kill; 0 if it doesn't drop there
 		 */
-		double chance(int itemId)
-		{
+		double chance(int itemId) {
 			return boss.getDrops().stream().filter(drop -> drop.getItemId() == itemId).findFirst()
 				.map(drop -> drop.chance(KillContext.DEFAULT)).orElse(0.0);
 		}
@@ -69,8 +63,7 @@ public final class SharedLogDrops
 	 * @param boss a boss
 	 * @return whether any of its drops is on other bosses' pages too
 	 */
-	public static boolean hasShared(BossDefinition boss)
-	{
+	public static boolean hasShared(BossDefinition boss) {
 		return boss.getDrops().stream().anyMatch(drop -> boss.isCollectionLogShared(drop.getItemId()));
 	}
 
@@ -78,45 +71,36 @@ public final class SharedLogDrops
 	 * @param pages every boss with drops shared between pages
 	 * @return boss id to the drops put down to it, item id to how many; bosses with none are left out
 	 */
-	public static Map<String, Map<Integer, Integer>> credit(List<Page> pages)
-	{
+	public static Map<String, Map<Integer, Integer>> credit(List<Page> pages) {
 		Set<Integer> items = new LinkedHashSet<>();
-		for (Page page : pages)
-		{
-			for (ExpectedDrop drop : page.getBoss().getDrops())
-			{
-				if (page.getBoss().isCollectionLogShared(drop.getItemId()))
-				{
+		for (Page page : pages) {
+			for (ExpectedDrop drop : page.getBoss().getDrops()) {
+				if (page.getBoss().isCollectionLogShared(drop.getItemId())) {
 					items.add(drop.getItemId());
 				}
 			}
 		}
 		Map<String, Map<Integer, Integer>> credited = new LinkedHashMap<>();
-		for (int itemId : items)
-		{
+		for (int itemId : items) {
 			List<Page> sharing = pages.stream().filter(page -> page.getBoss().isCollectionLogShared(itemId) && page.chance(itemId) > 0)
 				.collect(Collectors.toList());
 			// The pages were read at different times: the largest count is the newest
 			int inLog = 0;
 			int recorded = 0;
-			for (Page page : sharing)
-			{
+			for (Page page : sharing) {
 				inLog = Math.max(inLog, page.getLog() == null ? 0 : page.getLog().count(itemId));
 				recorded += page.getRecord() == null ? 0 : page.getRecord().dropped(itemId);
 			}
 			Page likeliest = null;
 			double most = 0;
-			for (Page page : sharing)
-			{
+			for (Page page : sharing) {
 				double weight = page.missingKills() * page.chance(itemId);
-				if (weight > most)
-				{
+				if (weight > most) {
 					most = weight;
 					likeliest = page;
 				}
 			}
-			if (sharing.size() < 2 || inLog <= recorded || likeliest == null)
-			{
+			if (sharing.size() < 2 || inLog <= recorded || likeliest == null) {
 				continue;
 			}
 			credited.computeIfAbsent(likeliest.getBoss().getId(), id -> new LinkedHashMap<>()).put(itemId, inLog - recorded);
@@ -129,10 +113,8 @@ public final class SharedLogDrops
 	 * @param credited the drops put down to the boss, or null
 	 * @return the records with those drops added; the records themselves when there are none to add or no records
 	 */
-	public static AllTimeCounts add(AllTimeCounts counts, Map<Integer, Integer> credited)
-	{
-		if (counts == null || credited == null || credited.isEmpty())
-		{
+	public static AllTimeCounts add(AllTimeCounts counts, Map<Integer, Integer> credited) {
+		if (counts == null || credited == null || credited.isEmpty()) {
 			return counts;
 		}
 		Map<Integer, Integer> drops = new LinkedHashMap<>(counts.getDrops());

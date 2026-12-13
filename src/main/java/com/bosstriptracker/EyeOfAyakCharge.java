@@ -7,16 +7,14 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum EyeOfAyakCharge
-{
+public enum EyeOfAyakCharge {
 	DEMON_TEARS("Demon tears"),
 	RUNES("Death and chaos runes");
 
 	private final String label;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return label;
 	}
 }

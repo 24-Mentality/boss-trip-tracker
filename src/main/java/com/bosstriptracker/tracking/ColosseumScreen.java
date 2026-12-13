@@ -11,8 +11,7 @@ import net.runelite.api.widgets.*;
  * the run's chest holds ("Total:"), and the next wave's loot, already rolled, with its value. Read only to show what's
  * at stake on the Trip tab; nothing here is ever saved as loot. Texts from the diagnostic log of 2026-12-09 (run 2).
  */
-public final class ColosseumScreen
-{
+public final class ColosseumScreen {
 	/**
 	 * "Wave 7 Completed!" after a wave; "Fortis Colosseum" before wave 1.
 	 */
@@ -27,32 +26,26 @@ public final class ColosseumScreen
 	 */
 	private static final Pattern VALUE = Pattern.compile("^([\\d,]+) GP$");
 
-	private ColosseumScreen()
-	{
+	private ColosseumScreen() {
 	}
 
 	/**
 	 * @return what the screen's texts say, or null when there's no total (the screen isn't the between-waves one, or
 	 * its texts haven't been filled in yet)
 	 */
-	public static StakeReading parse(List<String> titleTexts, List<String> leftTexts, String nextValueText)
-	{
+	public static StakeReading parse(List<String> titleTexts, List<String> leftTexts, String nextValueText) {
 		Long total = leftTexts.stream().map(text -> number(TOTAL, text)).filter(Objects::nonNull).findFirst().orElse(null);
-		if (total == null)
-		{
+		if (total == null) {
 			return null;
 		}
 		int wavesDone = -1;
-		for (String text : titleTexts)
-		{
+		for (String text : titleTexts) {
 			Long wave = number(TITLE_WAVE, text);
-			if (wave != null)
-			{
+			if (wave != null) {
 				wavesDone = wave.intValue();
 				break;
 			}
-			if (text != null && TITLE_START.equals(text.trim()))
-			{
+			if (text != null && TITLE_START.equals(text.trim())) {
 				wavesDone = 0;
 				break;
 			}
@@ -63,23 +56,18 @@ public final class ColosseumScreen
 	/**
 	 * The number in a match's group 1, commas allowed; null for no match.
 	 */
-	static Long number(Pattern pattern, String text)
-	{
-		if (text == null)
-		{
+	static Long number(Pattern pattern, String text) {
+		if (text == null) {
 			return null;
 		}
 		Matcher m = pattern.matcher(text.trim());
-		if (!m.matches())
-		{
+		if (!m.matches()) {
 			return null;
 		}
-		try
-		{
+		try {
 			return Long.parseLong(m.group(1).replace(",", ""));
 		}
-		catch (NumberFormatException e)
-		{
+		catch (NumberFormatException e) {
 			return null;
 		}
 	}
@@ -89,10 +77,8 @@ public final class ColosseumScreen
 	 *
 	 * @return the reading, or null if the screen isn't open or not filled in yet
 	 */
-	public static StakeReading read(Client client)
-	{
-		if (!isOpen(client, InterfaceID.ColosseumIntermission2.INFINITY))
-		{
+	public static StakeReading read(Client client) {
+		if (!isOpen(client, InterfaceID.ColosseumIntermission2.INFINITY)) {
 			return null;
 		}
 		return parse(texts(client.getWidget(InterfaceID.ColosseumIntermission2.FRAME)),
@@ -104,8 +90,7 @@ public final class ColosseumScreen
 	 * The last wave's loot ("Last wave:", LEFT_LOOT) while the screen is open: item id to quantity. Null if the screen
 	 * isn't open. Client thread only.
 	 */
-	public static Map<Integer, Integer> lastWaveItems(Client client)
-	{
+	public static Map<Integer, Integer> lastWaveItems(Client client) {
 		return isOpen(client, InterfaceID.ColosseumIntermission2.INFINITY)
 			? items(client.getWidget(InterfaceID.ColosseumIntermission2.LEFT_LOOT)) : null;
 	}
@@ -113,8 +98,7 @@ public final class ColosseumScreen
 	/**
 	 * Whether an interface is open: its root component is there and shown.
 	 */
-	static boolean isOpen(Client client, int rootId)
-	{
+	static boolean isOpen(Client client, int rootId) {
 		Widget root = client.getWidget(rootId);
 		return root != null && !root.isHidden();
 	}
@@ -122,8 +106,7 @@ public final class ColosseumScreen
 	/**
 	 * A component's text, or null if it isn't there or is hidden.
 	 */
-	static String visibleText(Widget widget)
-	{
+	static String visibleText(Widget widget) {
 		return widget == null || widget.isHidden() ? null : widget.getText();
 	}
 
@@ -131,23 +114,17 @@ public final class ColosseumScreen
 	 * The items shown in a widget's children: item id to quantity (the diagnostic logs show them as the children of
 	 * the loot component, e.g. "8.0" to "8.x").
 	 */
-	static Map<Integer, Integer> items(Widget widget)
-	{
+	static Map<Integer, Integer> items(Widget widget) {
 		Map<Integer, Integer> items = new LinkedHashMap<>();
-		if (widget == null || widget.isHidden())
-		{
+		if (widget == null || widget.isHidden()) {
 			return items;
 		}
-		for (Widget[] children : new Widget[][]{widget.getDynamicChildren(), widget.getStaticChildren()})
-		{
-			if (children == null)
-			{
+		for (Widget[] children : new Widget[][]{widget.getDynamicChildren(), widget.getStaticChildren()}) {
+			if (children == null) {
 				continue;
 			}
-			for (Widget child : children)
-			{
-				if (child != null && !child.isHidden() && child.getItemId() > 0 && child.getItemQuantity() > 0)
-				{
+			for (Widget child : children) {
+				if (child != null && !child.isHidden() && child.getItemId() > 0 && child.getItemQuantity() > 0) {
 					items.merge(child.getItemId(), child.getItemQuantity(), Integer::sum);
 				}
 			}
@@ -158,30 +135,23 @@ public final class ColosseumScreen
 	/**
 	 * The texts of a widget and everything under it.
 	 */
-	static List<String> texts(Widget widget)
-	{
+	static List<String> texts(Widget widget) {
 		List<String> out = new ArrayList<>();
 		collect(widget, out, 0);
 		return out;
 	}
 
-	private static void collect(Widget widget, List<String> out, int depth)
-	{
-		if (widget == null || widget.isHidden() || depth > 6)
-		{
+	private static void collect(Widget widget, List<String> out, int depth) {
+		if (widget == null || widget.isHidden() || depth > 6) {
 			return;
 		}
 		String text = widget.getText();
-		if (text != null && !text.isEmpty())
-		{
+		if (text != null && !text.isEmpty()) {
 			out.add(text);
 		}
-		for (Widget[] children : new Widget[][]{widget.getStaticChildren(), widget.getDynamicChildren(), widget.getNestedChildren()})
-		{
-			if (children != null)
-			{
-				for (Widget child : children)
-				{
+		for (Widget[] children : new Widget[][]{widget.getStaticChildren(), widget.getDynamicChildren(), widget.getNestedChildren()}) {
+			if (children != null) {
+				for (Widget child : children) {
 					collect(child, out, depth + 1);
 				}
 			}

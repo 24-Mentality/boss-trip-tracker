@@ -27,8 +27,7 @@ import net.runelite.client.util.*;
  */
 @Slf4j
 @RequiredArgsConstructor
-public class ShareCardExporter
-{
+public class ShareCardExporter {
 	private static final String SCREENSHOT_FOLDER = "Boss Trip Tracker";
 	/**
 	 * The folder of the cards that cover every boss.
@@ -56,11 +55,9 @@ public class ShareCardExporter
 	 * @param onNotice  shows a short confirmation in the panel: once the image is on the clipboard, and again once it
 	 *                  is saved, with the folder it went to
 	 */
-	public void share(PanelState state, boolean showName, boolean detailed, Consumer<String> onMessage, Consumer<String> onNotice)
-	{
+	public void share(PanelState state, boolean showName, boolean detailed, Consumer<String> onMessage, Consumer<String> onNotice) {
 		ShareCard card = state == null ? null : ShareCard.from(state, showName, System.currentTimeMillis());
-		if (card == null)
-		{
+		if (card == null) {
 			onMessage.accept("Log in first so there is something to share.");
 			return;
 		}
@@ -71,8 +68,7 @@ public class ShareCardExporter
 	/**
 	 * Copies and saves a Wrapped card. Call on the Swing thread.
 	 */
-	public void share(Wrapped card, Consumer<String> onMessage, Consumer<String> onNotice)
-	{
+	public void share(Wrapped card, Consumer<String> onMessage, Consumer<String> onNotice) {
 		// The renderer says which icons it draws, so none it draws goes unloaded
 		withIcons(WrappedRenderer.itemIcons(card), WrappedRenderer.spriteIcons(card), icons ->
 			export(wrappedRenderer.render(card, icons.items::get, icons.sprites::get), card.getTitle(), WRAPPED_FOLDER,
@@ -82,8 +78,7 @@ public class ShareCardExporter
 	/**
 	 * Copies and saves the all-time card. Call on the Swing thread.
 	 */
-	public void share(AllTimePvm card, Consumer<String> onMessage, Consumer<String> onNotice)
-	{
+	public void share(AllTimePvm card, Consumer<String> onMessage, Consumer<String> onNotice) {
 		withIcons(AllTimePvmRenderer.itemIcons(card), AllTimePvmRenderer.spriteIcons(card), icons ->
 			export(allTimeRenderer.render(card, icons.items::get, icons.sprites::get), AllTimePvm.TITLE, WRAPPED_FOLDER,
 				icons.missing, onMessage, onNotice));
@@ -93,20 +88,17 @@ public class ShareCardExporter
 	 * @param name a boss's name, or {@link #WRAPPED_FOLDER}
 	 * @return its folder inside the player's screenshots folder: "Boss Trip Tracker/Maggot King"
 	 */
-	static String folder(String name)
-	{
+	static String folder(String name) {
 		// Nothing a file system refuses in a folder's name, and no way out of the folder
 		String safe = name == null ? "" : name.replaceAll(Texts.get("ShareCardExporter.1"), " ").replaceAll("\\s+", " ")
 			.replaceAll("^[. ]+|[. ]+$", "");
 		return safe.isEmpty() ? SCREENSHOT_FOLDER : SCREENSHOT_FOLDER + "/" + safe;
 	}
 
-	private static Set<Integer> iconIds(ShareCard card)
-	{
+	private static Set<Integer> iconIds(ShareCard card) {
 		Set<Integer> ids = new LinkedHashSet<>();
 		ids.add(card.getIconItemId());
-		for (ShareCard.Drop drop : card.getDrops())
-		{
+		for (ShareCard.Drop drop : card.getDrops()) {
 			ids.add(drop.getItemId());
 		}
 		return ids;
@@ -115,8 +107,7 @@ public class ShareCardExporter
 	/**
 	 * The icons a card is drawn with.
 	 */
-	private static final class Icons
-	{
+	private static final class Icons {
 		final Map<Integer, Image> items = new ConcurrentHashMap<>();
 		/**
 		 * By sprite id: the hiscores' icons of bosses.
@@ -133,11 +124,9 @@ public class ShareCardExporter
 	 * @param sprites sprite ids
 	 * @param then    called on the Swing thread once every icon has loaded, or after a short wait
 	 */
-	private void withIcons(Set<Integer> items, Set<Integer> sprites, Consumer<Icons> then)
-	{
+	private void withIcons(Set<Integer> items, Set<Integer> sprites, Consumer<Icons> then) {
 		Icons icons = new Icons();
-		if (items.isEmpty() && sprites.isEmpty())
-		{
+		if (items.isEmpty() && sprites.isEmpty()) {
 			then.accept(icons);
 			return;
 		}
@@ -145,31 +134,24 @@ public class ShareCardExporter
 		// Icons load asynchronously, on the client thread
 		AtomicInteger pending = new AtomicInteger(items.size() + sprites.size());
 		AtomicBoolean done = new AtomicBoolean();
-		Runnable finish = () ->
-		{
-			if (done.compareAndSet(false, true))
-			{
+		Runnable finish = () -> {
+			if (done.compareAndSet(false, true)) {
 				icons.missing = pending.get();
 				then.accept(icons);
 			}
 		};
-		Runnable loaded = () ->
-		{
-			if (pending.decrementAndGet() == 0)
-			{
+		Runnable loaded = () -> {
+			if (pending.decrementAndGet() == 0) {
 				SwingUtilities.invokeLater(finish);
 			}
 		};
-		for (int id : items)
-		{
+		for (int id : items) {
 			AsyncBufferedImage image = itemManager.getImage(id);
 			icons.items.put(id, image);
 			image.onLoaded(loaded);
 		}
-		for (int id : sprites)
-		{
-			spriteManager.getSpriteAsync(id, 0, image ->
-			{
+		for (int id : sprites) {
+			spriteManager.getSpriteAsync(id, 0, image -> {
 				icons.sprites.put(id, image);
 				loaded.run();
 			});
@@ -185,33 +167,26 @@ public class ShareCardExporter
 	 * @param missingIcons how many of its icons hadn't loaded when it was drawn
 	 */
 	private void export(BufferedImage image, String what, String folderName, int missingIcons, Consumer<String> onMessage,
-		Consumer<String> onNotice)
-	{
+		Consumer<String> onNotice) {
 		String folder = folder(folderName);
-		try
-		{
+		try {
 			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new ImageSelection(image), null);
 		}
-		catch (IllegalStateException e)
-		{
+		catch (IllegalStateException e) {
 			log.warn("Clipboard unavailable for the share card", e);
 			onMessage.accept("The clipboard is busy; try again.");
 			return;
 		}
 		onNotice.accept("Copied to the clipboard");
-		if (missingIcons > 0)
-		{
+		if (missingIcons > 0) {
 			onMessage.accept(missingIcons + (missingIcons == 1 ? " icon hadn't" : " icons hadn't") + Texts.get("ShareCardExporter.2"));
 		}
 
 		String fileName = what;
-		try
-		{
-			executor.execute(() ->
-			{
+		try {
+			executor.execute(() -> {
 				// The screenshot utility refuses on the login screen, and the chat isn't visible there either
-				if (client.getGameState() != GameState.LOGGED_IN)
-				{
+				if (client.getGameState() != GameState.LOGGED_IN) {
 					SwingUtilities.invokeLater(() -> onMessage.accept(Texts.get("ShareCardExporter.3")));
 					return;
 				}
@@ -228,8 +203,7 @@ public class ShareCardExporter
 					.build());
 			});
 		}
-		catch (RejectedExecutionException e)
-		{
+		catch (RejectedExecutionException e) {
 			// Plugin is shutting down; the clipboard copy still happened
 		}
 	}
@@ -238,27 +212,22 @@ public class ShareCardExporter
 	 * An image on the clipboard.
 	 */
 	@AllArgsConstructor(access = AccessLevel.PACKAGE)
-	private static class ImageSelection implements Transferable
-	{
+	private static class ImageSelection implements Transferable {
 		private final Image image;
 
 		@Override
-		public DataFlavor[] getTransferDataFlavors()
-		{
+		public DataFlavor[] getTransferDataFlavors() {
 			return new DataFlavor[]{DataFlavor.imageFlavor};
 		}
 
 		@Override
-		public boolean isDataFlavorSupported(DataFlavor flavor)
-		{
+		public boolean isDataFlavorSupported(DataFlavor flavor) {
 			return DataFlavor.imageFlavor.equals(flavor);
 		}
 
 		@Override
-		public Object getTransferData(DataFlavor flavor) throws UnsupportedFlavorException
-		{
-			if (!isDataFlavorSupported(flavor))
-			{
+		public Object getTransferData(DataFlavor flavor) throws UnsupportedFlavorException {
+			if (!isDataFlavorSupported(flavor)) {
 				throw new UnsupportedFlavorException(flavor);
 			}
 			return image;

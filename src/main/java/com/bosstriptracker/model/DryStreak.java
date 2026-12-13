@@ -10,15 +10,12 @@ import lombok.*;
  * latest tracked kill, whichever is higher). Kills done without the plugin count too. Without a known unique kill
  * count, it's the tracked kills since tracking began.
  */
-public final class DryStreak
-{
-	private DryStreak()
-	{
+public final class DryStreak {
+	private DryStreak() {
 	}
 
 	@Value
-	public static class Result
-	{
+	public static class Result {
 		int since;
 		/**
 		 * Kill count of the unique the streak counts from; null if unknown.
@@ -37,21 +34,17 @@ public final class DryStreak
 	 * @param allKnown   every unique you've had is among these (RuneLite's record has no more): the kills before the
 	 *                   first of them, from your first kill, were a dry streak too
 	 */
-	public static int longest(List<Integer> uniqueKcs, Integer enteredKc, int current, boolean allKnown)
-	{
+	public static int longest(List<Integer> uniqueKcs, Integer enteredKc, int current, boolean allKnown) {
 		List<Integer> kcs = new ArrayList<>(uniqueKcs);
-		if (enteredKc != null && !kcs.contains(enteredKc))
-		{
+		if (enteredKc != null && !kcs.contains(enteredKc)) {
 			kcs.add(enteredKc);
 		}
 		Collections.sort(kcs);
-		if (allKnown && !kcs.isEmpty())
-		{
+		if (allKnown && !kcs.isEmpty()) {
 			kcs.add(0, 0);
 		}
 		int longest = current;
-		for (int i = 1; i < kcs.size(); i++)
-		{
+		for (int i = 1; i < kcs.size(); i++) {
 			longest = Math.max(longest, kcs.get(i) - kcs.get(i - 1));
 		}
 		return longest;
@@ -60,8 +53,7 @@ public final class DryStreak
 	/**
 	 * How many uniques have a known kill count: the tracked ones and the one you entered, counted once.
 	 */
-	public static int knownUniques(List<Integer> uniqueKcs, Integer enteredKc)
-	{
+	public static int knownUniques(List<Integer> uniqueKcs, Integer enteredKc) {
 		return uniqueKcs.size() + (enteredKc != null && !uniqueKcs.contains(enteredKc) ? 1 : 0);
 	}
 
@@ -74,26 +66,21 @@ public final class DryStreak
 	 *                null if unknown
 	 */
 	public static Result compute(List<Kill> kills, Predicate<Kill> countsForLuck, Predicate<Kill> hasUnique,
-		Integer enteredKc, Integer knownKc)
-	{
+		Integer enteredKc, Integer knownKc) {
 		int since = 0;
 		Integer lastUniqueKc = null;
 		boolean trackedUnique = false;
 		boolean trackedUniqueKcUnknown = false;
-		for (Kill kill : kills)
-		{
-			if (!countsForLuck.test(kill))
-			{
+		for (Kill kill : kills) {
+			if (!countsForLuck.test(kill)) {
 				continue;
 			}
 			since++;
-			if (hasUnique.test(kill))
-			{
+			if (hasUnique.test(kill)) {
 				since = 0;
 				trackedUnique = true;
 				trackedUniqueKcUnknown = kill.getKillCount() == null;
-				if (kill.getKillCount() != null)
-				{
+				if (kill.getKillCount() != null) {
 					lastUniqueKc = kill.getKillCount();
 				}
 			}
@@ -103,8 +90,7 @@ public final class DryStreak
 		boolean fromEntered = enteredKc != null
 			&& !(trackedUnique && (trackedUniqueKcUnknown || lastUniqueKc > enteredKc));
 		Integer fromKc = fromEntered ? enteredKc : lastUniqueKc;
-		if (fromKc == null || (!fromEntered && trackedUniqueKcUnknown))
-		{
+		if (fromKc == null || (!fromEntered && trackedUniqueKcUnknown)) {
 			// Nothing to count from by kill count: the tracked kills since the last tracked unique (or since tracking began)
 			return new Result(since, lastUniqueKc, false);
 		}
@@ -115,17 +101,14 @@ public final class DryStreak
 		int currentKc = knownKc == null ? fromKc : Math.max(fromKc, knownKc);
 		int notForLuck = 0;
 		Integer effectiveKc = null;
-		for (Kill kill : kills)
-		{
+		for (Kill kill : kills) {
 			// A kill whose kill count was missed is taken to be one after the previous kill
 			effectiveKc = kill.getKillCount() != null ? kill.getKillCount() : effectiveKc == null ? null : effectiveKc + 1;
-			if (effectiveKc == null)
-			{
+			if (effectiveKc == null) {
 				continue;
 			}
 			currentKc = Math.max(currentKc, effectiveKc);
-			if (effectiveKc > fromKc && !countsForLuck.test(kill))
-			{
+			if (effectiveKc > fromKc && !countsForLuck.test(kill)) {
 				notForLuck++;
 			}
 		}

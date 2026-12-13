@@ -7,8 +7,7 @@ import lombok.*;
  * Everything stored for one boss on one account.
  */
 @Data
-public class BossHistory
-{
+public class BossHistory {
 	private List<Trip> trips = new ArrayList<>();
 	/**
 	 * Kill goal shown on the Trip tab; null if none is set.
@@ -52,18 +51,14 @@ public class BossHistory
 	/**
 	 * Fills in lists and maps missing from a file (older versions, hand edits), so callers never see null.
 	 */
-	public void fillMissing()
-	{
-		if (trips == null)
-		{
+	public void fillMissing() {
+		if (trips == null) {
 			trips = new ArrayList<>();
 		}
-		if (eggPops == null)
-		{
+		if (eggPops == null) {
 			eggPops = new ArrayList<>();
 		}
-		if (polishOutcomes == null)
-		{
+		if (polishOutcomes == null) {
 			polishOutcomes = new HashMap<>();
 		}
 	}
@@ -71,8 +66,7 @@ public class BossHistory
 	/**
 	 * Everything but the trips (left null), copied: what account.json keeps for this boss.
 	 */
-	public BossHistory withoutTrips()
-	{
+	public BossHistory withoutTrips() {
 		BossHistory copy = new BossHistory();
 		copy.trips = null;
 		copy.goal = goal == null ? null : goal.copy();
@@ -83,8 +77,7 @@ public class BossHistory
 		copy.gameTeamDryStreakAt = gameTeamDryStreakAt;
 		copy.collectionLog = collectionLog == null ? null : collectionLog.copy();
 		copy.pastLostUniques = pastLostUniques == null ? null : new HashMap<>(pastLostUniques);
-		for (EggPop pop : eggPops)
-		{
+		for (EggPop pop : eggPops) {
 			copy.eggPops.add(pop.copy());
 		}
 		polishOutcomes.forEach((tarnished, outcomes) -> copy.polishOutcomes.put(tarnished, new HashMap<>(outcomes)));

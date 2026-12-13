@@ -17,8 +17,7 @@ import net.runelite.client.plugins.loottracker.*;
  */
 @Slf4j
 @RequiredArgsConstructor
-class PolishTracker
-{
+class PolishTracker {
 	static final String OPTION_POLISH = "Polish";
 	static final String OPTION_OPEN = "Open";
 
@@ -27,13 +26,11 @@ class PolishTracker
 	private final TrackerHost host;
 	private final List<PendingPolish> pendingPolishes = new ArrayList<>();
 
-	boolean isTarnished(int itemId)
-	{
+	boolean isTarnished(int itemId) {
 		return registry.forTarnished(itemId) != null;
 	}
 
-	private boolean isOpened(int itemId)
-	{
+	private boolean isOpened(int itemId) {
 		BossDefinition boss = registry.forPendingDrop(itemId);
 		return boss != null && boss.getOpenedItems().contains(itemId);
 	}
@@ -41,15 +38,12 @@ class PolishTracker
 	/**
 	 * Forgets polishes in progress, e.g. on logout.
 	 */
-	void reset()
-	{
+	void reset() {
 		pendingPolishes.clear();
 	}
 
-	void menuClicked(String option, int itemId, int tick)
-	{
-		if (OPTION_POLISH.equals(option) && isTarnished(itemId) || OPTION_OPEN.equals(option) && isOpened(itemId))
-		{
+	void menuClicked(String option, int itemId, int tick) {
+		if (OPTION_POLISH.equals(option) && isTarnished(itemId) || OPTION_OPEN.equals(option) && isOpened(itemId)) {
 			pendingPolishes.add(new PendingPolish(itemId, tick));
 		}
 	}
@@ -58,25 +52,20 @@ class PolishTracker
 	 * The Loot Tracker's polish event lists every inventory change in that tick, which can include a potion sip
 	 * or gear that was just equipped. Its items are only candidates; see {@link #tick}.
 	 */
-	void lootEvent(LootReceived event, int tick)
-	{
+	void lootEvent(LootReceived event, int tick) {
 		int tarnishedId = tarnishedIdForName(event.getName());
-		if (tarnishedId < 0)
-		{
+		if (tarnishedId < 0) {
 			return;
 		}
 
 		PendingPolish polish = pendingPolishes.stream()
 			.filter(pending -> pending.tarnishedId == tarnishedId && pending.eventItems.isEmpty()).findFirst().orElse(null);
-		if (polish == null)
-		{
+		if (polish == null) {
 			polish = new PendingPolish(tarnishedId, tick);
 			pendingPolishes.add(polish);
 		}
-		for (ItemStack stack : event.getItems())
-		{
-			if (isResultCandidate(stack.getId()))
-			{
+		for (ItemStack stack : event.getItems()) {
+			if (isResultCandidate(stack.getId())) {
 				polish.eventItems.merge(stack.getId(), (long) stack.getQuantity(), Long::sum);
 			}
 		}
@@ -86,16 +75,11 @@ class PolishTracker
 	 * Net gains across inventory, equipment and rune pouch just after a Polish click. Equipping gear in the same
 	 * tick nets out here, so it can't be mistaken for the result.
 	 */
-	void gained(Map<Integer, Long> gained, int tick)
-	{
-		for (PendingPolish polish : pendingPolishes)
-		{
-			if (tick - polish.tick <= RecentClicks.MATCH_TICKS)
-			{
-				for (int itemId : gained.keySet())
-				{
-					if (isResultCandidate(itemId))
-					{
+	void gained(Map<Integer, Long> gained, int tick) {
+		for (PendingPolish polish : pendingPolishes) {
+			if (tick - polish.tick <= RecentClicks.MATCH_TICKS) {
+				for (int itemId : gained.keySet()) {
+					if (isResultCandidate(itemId)) {
 						polish.netGains.merge(itemId, gained.get(itemId), Long::sum);
 					}
 				}
@@ -106,25 +90,20 @@ class PolishTracker
 	/**
 	 * Resolves polishes whose results have all arrived.
 	 */
-	void tick(int tick)
-	{
-		for (Iterator<PendingPolish> it = pendingPolishes.iterator(); it.hasNext(); )
-		{
+	void tick(int tick) {
+		for (Iterator<PendingPolish> it = pendingPolishes.iterator(); it.hasNext(); ) {
 			PendingPolish polish = it.next();
-			if (tick - polish.tick <= RecentClicks.MATCH_TICKS + 1)
-			{
+			if (tick - polish.tick <= RecentClicks.MATCH_TICKS + 1) {
 				continue;
 			}
 			it.remove();
 
 			Integer result = choosePolishResult(polish.eventItems.keySet(), polish.netGains.keySet());
-			if (result != null)
-			{
+			if (result != null) {
 				Long quantity = polish.eventItems.containsKey(result) ? polish.eventItems.get(result) : polish.netGains.get(result);
 				resolve(polish.tarnishedId, result, quantity == null || quantity < 1 ? 1 : quantity);
 			}
-			else if (!polish.eventItems.isEmpty() || !polish.netGains.isEmpty())
-			{
+			else if (!polish.eventItems.isEmpty() || !polish.netGains.isEmpty()) {
 				// Leave the drop pending rather than guess
 				log.debug("Ambiguous polish result for {}: event {} gains {}", polish.tarnishedId, polish.eventItems, polish.netGains);
 			}
@@ -135,19 +114,15 @@ class PolishTracker
 	 * Picks the polished item: one the Loot Tracker reported that is also a real net gain; otherwise the only
 	 * net gain; otherwise the only reported item if nothing was gained. Returns null when ambiguous.
 	 */
-	static Integer choosePolishResult(Set<Integer> eventItems, Set<Integer> netGains)
-	{
+	static Integer choosePolishResult(Set<Integer> eventItems, Set<Integer> netGains) {
 		Integer reported = eventItems.stream().filter(netGains::contains).findFirst().orElse(null);
-		if (reported != null)
-		{
+		if (reported != null) {
 			return reported;
 		}
-		if (netGains.size() == 1)
-		{
+		if (netGains.size() == 1) {
 			return netGains.iterator().next();
 		}
-		if (netGains.isEmpty() && eventItems.size() == 1)
-		{
+		if (netGains.isEmpty() && eventItems.size() == 1) {
 			return eventItems.iterator().next();
 		}
 		return null;
@@ -157,24 +132,20 @@ class PolishTracker
 	 * Gives the oldest pending drop of this type its real item, quantity and value; a polish's outcome is also
 	 * tallied (a tarnished item always polishes into one item).
 	 */
-	private void resolve(int tarnishedId, int resultId, long quantity)
-	{
+	private void resolve(int tarnishedId, int resultId, long quantity) {
 		BossDefinition boss = registry.forPendingDrop(tarnishedId);
 		BossHistory history = boss == null ? null : host.writableHistory(boss);
-		if (history == null)
-		{
+		if (history == null) {
 			return;
 		}
 
 		boolean polished = boss.getTarnishedItems().contains(tarnishedId);
-		if (polished)
-		{
+		if (polished) {
 			history.getPolishOutcomes().computeIfAbsent(tarnishedId, k -> new HashMap<>()).merge(resultId, 1, Integer::sum);
 		}
 
 		ItemEntry pending = oldestPending(history, tarnishedId);
-		if (pending != null)
-		{
+		if (pending != null) {
 			long count = polished ? 1 : quantity;
 			pending.setItemId(resultId);
 			pending.setQuantity(count);
@@ -188,17 +159,12 @@ class PolishTracker
 	/**
 	 * The oldest unpolished drop of this type, in a trip that may be changed (a finished trip is replaced by a copy).
 	 */
-	private ItemEntry oldestPending(BossHistory history, int tarnishedId)
-	{
-		for (Trip trip : history.getTrips())
-		{
-			for (int k = 0; k < trip.getKills().size(); k++)
-			{
+	private ItemEntry oldestPending(BossHistory history, int tarnishedId) {
+		for (Trip trip : history.getTrips()) {
+			for (int k = 0; k < trip.getKills().size(); k++) {
 				List<ItemEntry> loot = trip.getKills().get(k).getLoot();
-				for (int i = 0; i < loot.size(); i++)
-				{
-					if (loot.get(i).isPending() && loot.get(i).getItemId() == tarnishedId)
-					{
+				for (int i = 0; i < loot.size(); i++) {
+					if (loot.get(i).isPending() && loot.get(i).getItemId() == tarnishedId) {
 						Trip editable = host.editable(trip);
 						return editable == null ? null : editable.getKills().get(k).getLoot().get(i);
 					}
@@ -208,16 +174,11 @@ class PolishTracker
 		return null;
 	}
 
-	private int tarnishedIdForName(String name)
-	{
-		for (BossDefinition boss : registry.all())
-		{
-			for (Set<Integer> ids : Arrays.asList(boss.getTarnishedItems(), boss.getOpenedItems()))
-			{
-				for (int id : ids)
-				{
-					if (prices.name(id).equalsIgnoreCase(name))
-					{
+	private int tarnishedIdForName(String name) {
+		for (BossDefinition boss : registry.all()) {
+			for (Set<Integer> ids : Arrays.asList(boss.getTarnishedItems(), boss.getOpenedItems())) {
+				for (int id : ids) {
+					if (prices.name(id).equalsIgnoreCase(name)) {
 						return id;
 					}
 				}
@@ -226,15 +187,13 @@ class PolishTracker
 		return -1;
 	}
 
-	private boolean isResultCandidate(int itemId)
-	{
+	private boolean isResultCandidate(int itemId) {
 		return itemId != ItemID.VIAL_EMPTY && itemId != ItemID.COINS && registry.forPendingDrop(itemId) == null
 			&& prices.doseInfo(itemId) == null;
 	}
 
 	@RequiredArgsConstructor
-	private static class PendingPolish
-	{
+	private static class PendingPolish {
 		final int tarnishedId;
 		final int tick;
 		final Map<Integer, Long> eventItems = new LinkedHashMap<>();

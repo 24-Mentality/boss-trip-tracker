@@ -12,8 +12,7 @@ import java.util.*;
  * three Stymphike tartare on the floor were left out), so both cases are handled.</li>
  * </ul>
  */
-class KillLootSources
-{
+class KillLootSources {
 	private Map<Integer, Long> fallback = Collections.emptyMap();
 	private final Map<Integer, Long> eventItems = new HashMap<>();
 	/**
@@ -25,8 +24,7 @@ class KillLootSources
 	 */
 	private final Map<Integer, Long> pickupsCovered = new HashMap<>();
 
-	void clear()
-	{
+	void clear() {
 		fallback = Collections.emptyMap();
 		eventItems.clear();
 		inventoryGains.clear();
@@ -36,8 +34,7 @@ class KillLootSources
 	/**
 	 * The inventory gains were recorded as the kill's loot.
 	 */
-	void fallbackUsed(Map<Integer, Long> gains)
-	{
+	void fallbackUsed(Map<Integer, Long> gains) {
 		fallback = new HashMap<>(gains);
 	}
 
@@ -46,16 +43,14 @@ class KillLootSources
 	 *
 	 * @return loot recorded from the inventory fallback, to take back off the kill (empty if none)
 	 */
-	Map<Integer, Long> eventReceived(Map<Integer, Long> items)
-	{
+	Map<Integer, Long> eventReceived(Map<Integer, Long> items) {
 		items.forEach((id, q) -> eventItems.merge(id, q, Long::sum));
 		Map<Integer, Long> replaced = fallback;
 		fallback = Collections.emptyMap();
 		return replaced;
 	}
 
-	void inventoryGained(int itemId, long quantity)
-	{
+	void inventoryGained(int itemId, long quantity) {
 		inventoryGains.merge(itemId, quantity, Long::sum);
 	}
 
@@ -64,13 +59,11 @@ class KillLootSources
 	 *
 	 * @return how much of it is new loot: what goes beyond the event's items that never reached the inventory
 	 */
-	long overflowPickedUp(int itemId, long quantity)
-	{
+	long overflowPickedUp(int itemId, long quantity) {
 		long onFloor = eventItems.getOrDefault(itemId, 0L) - inventoryGains.getOrDefault(itemId, 0L)
 			- pickupsCovered.getOrDefault(itemId, 0L);
 		long covered = Math.max(0, Math.min(onFloor, quantity));
-		if (covered > 0)
-		{
+		if (covered > 0) {
 			pickupsCovered.merge(itemId, covered, Long::sum);
 		}
 		return quantity - covered;

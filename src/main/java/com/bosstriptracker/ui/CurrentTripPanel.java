@@ -7,8 +7,7 @@ import javax.swing.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 
-class CurrentTripPanel extends JPanel
-{
+class CurrentTripPanel extends JPanel {
 	private final ItemManager itemManager;
 	private final SectionStates sectionStates;
 	private final GoalCard goalCard;
@@ -29,8 +28,7 @@ class CurrentTripPanel extends JPanel
 	private TripDetails details;
 
 	CurrentTripPanel(ItemManager itemManager, SectionStates sectionStates, Runnable onSetGoal,
-		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, Runnable onLostUniques)
-	{
+		Runnable onPause, Runnable onResetGoal, Runnable onSetLastUniqueKc, Runnable onLostUniques) {
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.goalCard = new GoalCard(itemManager, onSetGoal, onPause,
@@ -71,8 +69,7 @@ class CurrentTripPanel extends JPanel
 		summary.attachStates(sectionStates);
 	}
 
-	void update(PanelState state, long now)
-	{
+	void update(PanelState state, long now) {
 		TripView trip = state.getCurrentTrip();
 		goalCard.setBoss(state.getBoss());
 		goalCard.setVisible(state.getLifetime() != null);
@@ -81,8 +78,7 @@ class CurrentTripPanel extends JPanel
 		summary.setPaused(state.getPauseText() != null);
 		summary.setKillStartedAt(state.getKillStartedAt());
 		luckHolder.setVisible(state.getLifetime() != null);
-		if (state.getLifetime() != null)
-		{
+		if (state.getLifetime() != null) {
 			luckOverview.update(state.getLifetime().getDryness(), state.getBoss());
 		}
 		UiFormat.setText(status, statusText(state));
@@ -91,23 +87,19 @@ class CurrentTripPanel extends JPanel
 		stakeHolder.setVisible(state.getRunStake() != null);
 
 		summary.setVisible(trip != null);
-		if (trip != null)
-		{
+		if (trip != null) {
 			summary.setTrip(trip, now);
 		}
 
 		// Rebuilding icon grids resets hovered tooltips, so only when the items changed, and then in place if it can be
-		if (!sameItems(trip, shownDetails))
-		{
+		if (!sameItems(trip, shownDetails)) {
 			boolean updated = trip != null && shownDetails != null && details != null
 				&& shownDetails.getId().equals(trip.getId()) && details.update(trip);
 			shownDetails = trip;
-			if (!updated)
-			{
+			if (!updated) {
 				detailsHolder.removeAll();
 				details = trip == null ? null : new TripDetails(itemManager, sectionStates, "trip", trip);
-				if (details != null)
-				{
+				if (details != null) {
 					detailsHolder.add(details);
 				}
 			}
@@ -116,17 +108,14 @@ class CurrentTripPanel extends JPanel
 		repaint();
 	}
 
-	void tick(long now)
-	{
+	void tick(long now) {
 		goalCard.tick(now);
 		// The kill timer runs even while the trip clock is paused (e.g. idle before the boss is attacked)
 		summary.tick(now);
 	}
 
-	private static boolean sameItems(TripView a, TripView b)
-	{
-		if (a == null || b == null)
-		{
+	private static boolean sameItems(TripView a, TripView b) {
+		if (a == null || b == null) {
 			return a == b;
 		}
 		return a.getKills() == b.getKills()
@@ -135,10 +124,8 @@ class CurrentTripPanel extends JPanel
 			&& a.getDropped().equals(b.getDropped());
 	}
 
-	private static String statusText(PanelState state)
-	{
-		switch (state.getStatus())
-		{
+	private static String statusText(PanelState state) {
+		switch (state.getStatus()) {
 			case LOGGED_OUT:
 				return "Log in to track your trips.";
 			case LOADING:
@@ -152,16 +139,14 @@ class CurrentTripPanel extends JPanel
 				return state.getPauseText();
 			default:
 				TripView last = state.getCurrentTrip();
-				if (last == null)
-				{
+				if (last == null) {
 					return state.getBoss().getEmptyStateText();
 				}
 				return "Last trip · " + UiFormat.dateTime(last.getStartedAt()) + " · " + endReason(last.getEndReason(), last.getWords());
 		}
 	}
 
-	static String endReason(TripEndReason reason)
-	{
+	static String endReason(TripEndReason reason) {
 		return endReason(reason, Words.KILLS);
 	}
 
@@ -169,15 +154,12 @@ class CurrentTripPanel extends JPanel
 	 * @param words the boss's wording: a raid isn't walked out of or teleported from, it's left (abandoned, or the
 	 *              Theatre of Blood's vault crystal)
 	 */
-	static String endReason(TripEndReason reason, Words words)
-	{
-		if (reason == null)
-		{
+	static String endReason(TripEndReason reason, Words words) {
+		if (reason == null) {
 			return "in progress";
 		}
 		boolean raid = "raid".equals(words.getUnit());
-		switch (reason)
-		{
+		switch (reason) {
 			case WALKED_OUT:
 				return raid ? "left" : "walked out";
 			case TELEPORT:

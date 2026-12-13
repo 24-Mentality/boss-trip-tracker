@@ -27,8 +27,7 @@ import net.runelite.client.util.*;
  * The layout and spacing constants follow RuneLite's XpInfoBoxOverlay, Copyright (c) 2018 Jasper Ketelaar and
  * (c) 2020 Anthony (https://github.com/while-loop), BSD-2-Clause; see the RuneLite repository for its licence.
  */
-public class TrackerOverlay extends OverlayPanel
-{
+public class TrackerOverlay extends OverlayPanel {
 	/**
 	 * RuneLite's skill icons are 25 x 23; the 36 x 32 item icon is scaled to the same height.
 	 */
@@ -61,16 +60,14 @@ public class TrackerOverlay extends OverlayPanel
 	static final String NET_GP_PER_HOUR = "Net GP/hr:";
 	static final String LUCK = "Luck:";
 
-	static String killsPerHour(Words words)
-	{
+	static String killsPerHour(Words words) {
 		return "kill".equals(words.getUnit()) ? "KPH:" : words.unitsTitle() + "/hr:";
 	}
 
 	/**
 	 * A label naming the boss's unit in place of "kill": "Avg kill:" becomes "Avg wave:" at the Fortis Colosseum.
 	 */
-	static String inUnits(String label, Words words)
-	{
+	static String inUnits(String label, Words words) {
 		return label.replace("Kills", words.unitsTitle()).replace("kill", words.getUnit());
 	}
 
@@ -78,8 +75,7 @@ public class TrackerOverlay extends OverlayPanel
 	 * The live timer's label, and between kills the last one's: "Current kill:" / "Last kill:", or for waves, delves
 	 * and raids "Wave time:" both ways ("Current wave:" doesn't fit the standard width), greyed once it has stopped.
 	 */
-	static String unitTimer(boolean live, Words words)
-	{
+	static String unitTimer(boolean live, Words words) {
 		return "kill".equals(words.getUnit()) ? (live ? CURRENT_KC : LAST_KC) : words.unitTitle() + " time:";
 	}
 
@@ -87,8 +83,7 @@ public class TrackerOverlay extends OverlayPanel
 	 * The last kill's time to the tenth, as the game gives it; a wave's, delve's or raid's to the second, since "Wave
 	 * time: 9:59.9" is wider than the standard box.
 	 */
-	static String lastUnitTime(Long ms, Words words)
-	{
+	static String lastUnitTime(Long ms, Words words) {
 		return "kill".equals(words.getUnit()) || ms == null ? UiFormat.killTime(ms) : UiFormat.duration(ms);
 	}
 
@@ -118,8 +113,7 @@ public class TrackerOverlay extends OverlayPanel
 	 * @param icons item icon by id (the boss icon); may return null
 	 */
 	public TrackerOverlay(Plugin plugin, BossTripTrackerConfig config, Supplier<PanelState> state,
-		IntFunction<BufferedImage> icons)
-	{
+		IntFunction<BufferedImage> icons) {
 		super(plugin);
 		this.config = config;
 		this.state = state;
@@ -132,22 +126,18 @@ public class TrackerOverlay extends OverlayPanel
 	}
 
 	@Override
-	public String getName()
-	{
+	public String getName() {
 		return "BossTripTrackerOverlay";
 	}
 
 	@Override
-	public Dimension render(Graphics2D graphics)
-	{
+	public Dimension render(Graphics2D graphics) {
 		PanelState s = state.get();
-		if (s == null || s.getLifetime() == null || s.getBoss() == null)
-		{
+		if (s == null || s.getLifetime() == null || s.getBoss() == null) {
 			return null;
 		}
 		boolean onTrip = s.getStatus() == PanelState.Status.IN_TRIP || s.getStatus() == PanelState.Status.AFK_PAUSED;
-		if (config.overlayOnlyOnTrip() && !onTrip)
-		{
+		if (config.overlayOnlyOnTrip() && !onTrip) {
 			return null;
 		}
 
@@ -156,17 +146,14 @@ public class TrackerOverlay extends OverlayPanel
 		GoalView goal = s.getGoal();
 		TripView trip = s.getCurrentTrip();
 		List<Row> rows = new ArrayList<>(3);
-		for (OverlayStat stat : settings.stats())
-		{
+		for (OverlayStat stat : settings.stats()) {
 			Row row = row(stat, s, goal, trip, now);
-			if (row != null)
-			{
+			if (row != null) {
 				rows.add(row);
 			}
 		}
 		boolean bar = settings.isEnabled() && goal != null && config.overlayProgressBar();
-		if (rows.isEmpty() && !bar)
-		{
+		if (rows.isEmpty() && !bar) {
 			return null;
 		}
 
@@ -174,8 +161,7 @@ public class TrackerOverlay extends OverlayPanel
 		panelComponent.setPreferredSize(new Dimension(boxWidth(graphics.getFontMetrics(), rows), 0));
 		iconRowsPanel.getChildren().clear();
 		LayoutableRenderableEntity lines = stack(rows);
-		if (lines != null)
-		{
+		if (lines != null) {
 			BufferedImage icon = icon(s.getBoss().getIconItemId());
 			iconRowsPanel.getChildren().add(icon == null ? lines : SplitComponent.builder()
 				.first(new ImageComponent(icon))
@@ -185,8 +171,7 @@ public class TrackerOverlay extends OverlayPanel
 				.build());
 			panelComponent.getChildren().add(iconRowsPanel);
 		}
-		if (bar)
-		{
+		if (bar) {
 			panelComponent.getChildren().add(progressBar(goal));
 		}
 		return super.render(graphics);
@@ -195,20 +180,16 @@ public class TrackerOverlay extends OverlayPanel
 	/**
 	 * The item icon scaled to the skill icon's size, redone once the icon has loaded.
 	 */
-	private BufferedImage icon(int itemId)
-	{
+	private BufferedImage icon(int itemId) {
 		BufferedImage scaled = scaledIcons.get(itemId);
-		if (scaled == null)
-		{
+		if (scaled == null) {
 			BufferedImage raw = icons.apply(itemId);
-			if (raw == null)
-			{
+			if (raw == null) {
 				return null;
 			}
 			scaled = ImageUtil.resizeImage(raw, ICON_WIDTH, ICON_HEIGHT);
 			scaledIcons.put(itemId, scaled);
-			if (raw instanceof AsyncBufferedImage)
-			{
+			if (raw instanceof AsyncBufferedImage) {
 				((AsyncBufferedImage) raw).onLoaded(() -> scaledIcons.put(itemId, ImageUtil.resizeImage(raw, ICON_WIDTH, ICON_HEIGHT)));
 			}
 		}
@@ -218,19 +199,16 @@ public class TrackerOverlay extends OverlayPanel
 	/**
 	 * Trip time as h:mm:ss; from 10 hours of fighting time on, "10h+" so the row still fits the box.
 	 */
-	static String tripTime(long ms)
-	{
+	static String tripTime(long ms) {
 		return ms >= TEN_HOURS_MS ? "10h+" : UiFormat.duration(ms);
 	}
 
 	/**
 	 * The rows one above the other, beside the icon.
 	 */
-	private static LayoutableRenderableEntity stack(List<Row> rows)
-	{
+	private static LayoutableRenderableEntity stack(List<Row> rows) {
 		LayoutableRenderableEntity stacked = null;
-		for (int i = rows.size() - 1; i >= 0; i--)
-		{
+		for (int i = rows.size() - 1; i >= 0; i--) {
 			LineComponent line = rows.get(i).component();
 			stacked = stacked == null ? line : SplitComponent.builder()
 				.first(line)
@@ -244,11 +222,9 @@ public class TrackerOverlay extends OverlayPanel
 	/**
 	 * The standard width, or wider when a row wouldn't fit beside the icon (it would wrap otherwise).
 	 */
-	static int boxWidth(FontMetrics metrics, List<Row> rows)
-	{
+	static int boxWidth(FontMetrics metrics, List<Row> rows) {
 		int width = ComponentConstants.STANDARD_WIDTH;
-		for (Row row : rows)
-		{
+		for (Row row : rows) {
 			int needed = metrics.stringWidth(row.left) + SIDES_GAP + metrics.stringWidth(row.right);
 			width = Math.max(width, needed + ComponentConstants.STANDARD_WIDTH - ROW_WIDTH);
 		}
@@ -258,23 +234,19 @@ public class TrackerOverlay extends OverlayPanel
 	/**
 	 * The row for a stat, or null when what it shows isn't there (no goal, no trip).
 	 */
-	private Row row(OverlayStat stat, PanelState s, GoalView goal, TripView trip, long now)
-	{
+	private Row row(OverlayStat stat, PanelState s, GoalView goal, TripView trip, long now) {
 		Words words = Words.of(s.getBoss());
 		// Time-based numbers are greyed while the clocks are stopped, as in the panel
 		Color goalClock = goal != null && goal.isRunning() ? Color.WHITE : MUTED;
-		switch (stat)
-		{
+		switch (stat) {
 			case KILLS_PER_HOUR:
-				if (goal == null)
-				{
+				if (goal == null) {
 					return null;
 				}
 				double killsPerHour = goal.killsPerHourAt(now);
 				return line(killsPerHour(words), killsPerHour > 0 ? String.format(Locale.ROOT, "%.1f", killsPerHour) : GoalCard.NOT_AVAILABLE, goalClock);
 			case TIME_TO_GOAL:
-				if (goal == null)
-				{
+				if (goal == null) {
 					return null;
 				}
 				Long toGoal = goal.msToGoalAt(now);
@@ -285,8 +257,7 @@ public class TrackerOverlay extends OverlayPanel
 			case KILLS_LEFT:
 				return goal == null ? null : line(KC_LEFT, GoalCard.count(goal.getRemaining()), Color.WHITE);
 			case CURRENT_KILL:
-				if (trip == null)
-				{
+				if (trip == null) {
 					return null;
 				}
 				Long start = s.getKillStartedAt();
@@ -304,8 +275,7 @@ public class TrackerOverlay extends OverlayPanel
 			case NET_PROFIT:
 				return trip == null ? null : line(NET_PROFIT, UiFormat.gp(trip.getNetProfit()), UiFormat.profitColor(trip.getNetProfit()));
 			case NET_GP_PER_HOUR:
-				if (trip == null)
-				{
+				if (trip == null) {
 					return null;
 				}
 				long rate = TripMath.gpPerHour(trip.getNetProfit(), trip.activeMsAt(now));
@@ -331,11 +301,9 @@ public class TrackerOverlay extends OverlayPanel
 	/**
 	 * Worked out once per change in kills or day rather than every frame.
 	 */
-	private KillCalendar.Totals totals(Map<LocalDate, Integer> killsByDay)
-	{
+	private KillCalendar.Totals totals(Map<LocalDate, Integer> killsByDay) {
 		LocalDate today = LocalDate.now();
-		if (killsByDay != totalsFor || !today.equals(totalsDay))
-		{
+		if (killsByDay != totalsFor || !today.equals(totalsDay)) {
 			totalsFor = killsByDay;
 			totalsDay = today;
 			totals = KillCalendar.totals(killsByDay, today);
@@ -346,10 +314,8 @@ public class TrackerOverlay extends OverlayPanel
 	/**
 	 * Worked out once per luck view rather than every frame.
 	 */
-	private LuckTier luckTier(DrynessView dryness)
-	{
-		if (dryness != luckFor)
-		{
+	private LuckTier luckTier(DrynessView dryness) {
+		if (dryness != luckFor) {
 			luckFor = dryness;
 			luckTier = dryness == null ? null : LuckSummary.of(dryness).getTier();
 		}
@@ -359,8 +325,7 @@ public class TrackerOverlay extends OverlayPanel
 	/**
 	 * Like the XP tracker's bar: kills done on the left, the goal on the right and the percentage in the middle.
 	 */
-	private static ProgressBarComponent progressBar(GoalView goal)
-	{
+	private static ProgressBarComponent progressBar(GoalView goal) {
 		ProgressBarComponent bar = new ProgressBarComponent();
 		bar.setBackgroundColor(GoalCard.BAR_BACKGROUND);
 		bar.setForegroundColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
@@ -370,8 +335,7 @@ public class TrackerOverlay extends OverlayPanel
 		return bar;
 	}
 
-	private static Row line(String left, String right, Color rightColor)
-	{
+	private static Row line(String left, String right, Color rightColor) {
 		return new Row(left, right, rightColor);
 	}
 
@@ -379,14 +343,12 @@ public class TrackerOverlay extends OverlayPanel
 	 * A label and its value, kept as text so the box can be sized to fit before the components are built.
 	 */
 	@Value
-	static class Row
-	{
+	static class Row {
 		String left;
 		String right;
 		Color rightColor;
 
-		LineComponent component()
-		{
+		LineComponent component() {
 			return LineComponent.builder()
 				.left(left)
 				.right(right)

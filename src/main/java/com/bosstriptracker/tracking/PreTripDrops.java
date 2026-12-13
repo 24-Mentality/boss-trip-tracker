@@ -9,13 +9,11 @@ import java.util.*;
  * at the Doom of Mokhaiotl the lobby is where a run starts. A run that starts within the window takes them on as its
  * own drops (settled like any other: picked back up, or left on the floor); otherwise they're forgotten.
  */
-final class PreTripDrops
-{
+final class PreTripDrops {
 	static final long WINDOW_MS = 60_000;
 
 	@AllArgsConstructor
-	private static final class Drop
-	{
+	private static final class Drop {
 		final long at;
 		final int itemId;
 		long quantity;
@@ -24,12 +22,9 @@ final class PreTripDrops
 
 	private final Deque<Drop> drops = new ArrayDeque<>();
 
-	void dropped(long at, Map<Integer, Long> items)
-	{
-		items.forEach((itemId, quantity) ->
-		{
-			if (quantity > 0)
-			{
+	void dropped(long at, Map<Integer, Long> items) {
+		items.forEach((itemId, quantity) -> {
+			if (quantity > 0) {
 				drops.addLast(new Drop(at, itemId, quantity));
 			}
 		});
@@ -38,20 +33,16 @@ final class PreTripDrops
 	/**
 	 * Picked back up before the run started: the newest drops of the item first.
 	 */
-	void pickedUp(int itemId, long quantity)
-	{
+	void pickedUp(int itemId, long quantity) {
 		long left = quantity;
 		Iterator<Drop> it = drops.descendingIterator();
-		while (left > 0 && it.hasNext())
-		{
+		while (left > 0 && it.hasNext()) {
 			Drop drop = it.next();
-			if (drop.itemId == itemId)
-			{
+			if (drop.itemId == itemId) {
 				long taken = Math.min(left, drop.quantity);
 				drop.quantity -= taken;
 				left -= taken;
-				if (drop.quantity == 0)
-				{
+				if (drop.quantity == 0) {
 					it.remove();
 				}
 			}
@@ -61,13 +52,10 @@ final class PreTripDrops
 	/**
 	 * A run starts: what was dropped in the window before it, by item. Empties the list.
 	 */
-	Map<Integer, Long> take(long now)
-	{
+	Map<Integer, Long> take(long now) {
 		Map<Integer, Long> taken = new HashMap<>();
-		for (Drop drop : drops)
-		{
-			if (now - drop.at <= WINDOW_MS)
-			{
+		for (Drop drop : drops) {
+			if (now - drop.at <= WINDOW_MS) {
 				taken.merge(drop.itemId, drop.quantity, Long::sum);
 			}
 		}
@@ -75,16 +63,13 @@ final class PreTripDrops
 		return taken;
 	}
 
-	void prune(long now)
-	{
-		while (!drops.isEmpty() && now - drops.peekFirst().at > WINDOW_MS)
-		{
+	void prune(long now) {
+		while (!drops.isEmpty() && now - drops.peekFirst().at > WINDOW_MS) {
 			drops.removeFirst();
 		}
 	}
 
-	void clear()
-	{
+	void clear() {
 		drops.clear();
 	}
 }

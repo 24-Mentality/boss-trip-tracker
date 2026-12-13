@@ -12,8 +12,7 @@ import lombok.*;
  */
 @Value
 @Builder
-public class BossData
-{
+public class BossData {
 	String id;
 	String displayName;
 	/**

@@ -10,8 +10,7 @@ import lombok.*;
  * completion-count and total-time messages haven't been seen: they follow RuneLite's Chat Commands patterns
  * ("The Fractured Archive: Total completion time:" is in its personal-best regex) and are unverified.
  */
-public final class TfaMessages
-{
+public final class TfaMessages {
 	/**
 	 * "Challenge started: Archive Guardian."
 	 */
@@ -40,16 +39,14 @@ public final class TfaMessages
 	 */
 	private static final Pattern TOTAL_TIME = Pattern.compile("^The Fractured Archive: Total completion time: (\\d[\\d:.]*\\d)");
 
-	private TfaMessages()
-	{
+	private TfaMessages() {
 	}
 
 	/**
 	 * A challenge (room) cleared, with the challenge's time and the raid's running total.
 	 */
 	@Value
-	public static class ChallengeComplete
-	{
+	public static class ChallengeComplete {
 		String challenge;
 		long durationMs;
 		long totalMs;
@@ -58,8 +55,7 @@ public final class TfaMessages
 	/**
 	 * @return the challenge named by "Challenge started: ...", or null
 	 */
-	public static String challengeStarted(String text)
-	{
+	public static String challengeStarted(String text) {
 		Matcher m = CHALLENGE_STARTED.matcher(text);
 		return m.matches() ? m.group(1) : null;
 	}
@@ -67,42 +63,35 @@ public final class TfaMessages
 	/**
 	 * @return the completed challenge and its times, or null
 	 */
-	public static ChallengeComplete challengeComplete(String text)
-	{
+	public static ChallengeComplete challengeComplete(String text) {
 		Matcher m = CHALLENGE_COMPLETE.matcher(text);
-		if (!m.find())
-		{
+		if (!m.find()) {
 			return null;
 		}
 		Long duration = ChatPatterns.timeMs(m.group(2));
 		Long total = ChatPatterns.timeMs(m.group(3));
-		if (duration == null || total == null)
-		{
+		if (duration == null || total == null) {
 			return null;
 		}
 		return new ChallengeComplete(m.group(1), duration, total);
 	}
 
-	public static boolean isOwnDeath(String text)
-	{
+	public static boolean isOwnDeath(String text) {
 		return OWN_DEATH.matcher(text).matches();
 	}
 
-	public static boolean isWipe(String text)
-	{
+	public static boolean isWipe(String text) {
 		return WIPE.equals(text);
 	}
 
-	public static boolean isAbandon(String text)
-	{
+	public static boolean isAbandon(String text) {
 		return ABANDON.equals(text);
 	}
 
 	/**
 	 * @return the completion count from the (unverified) completion-count message, or null
 	 */
-	public static RaidCompletion completion(String text)
-	{
+	public static RaidCompletion completion(String text) {
 		Matcher m = COMPLETION.matcher(text);
 		return m.matches() ? new RaidCompletion(null, Integer.parseInt(m.group(1).replace(",", ""))) : null;
 	}
@@ -113,11 +102,9 @@ public final class TfaMessages
 	 *
 	 * @return the time in milliseconds, or null
 	 */
-	public static Long totalTimeMs(String text)
-	{
+	public static Long totalTimeMs(String text) {
 		Matcher m = TOTAL_TIME.matcher(text);
-		if (m.find())
-		{
+		if (m.find()) {
 			return ChatPatterns.timeMs(m.group(1));
 		}
 		ChallengeComplete challenge = challengeComplete(text);

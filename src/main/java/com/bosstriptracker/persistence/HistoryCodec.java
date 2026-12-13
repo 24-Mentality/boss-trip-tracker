@@ -8,15 +8,12 @@ import lombok.*;
 /**
  * Turns saved history JSON (any schema version) into an {@link AccountHistory}. No IO, so it can be tested.
  */
-public final class HistoryCodec
-{
-	private HistoryCodec()
-	{
+public final class HistoryCodec {
+	private HistoryCodec() {
 	}
 
 	@Value
-	public static class Decoded
-	{
+	public static class Decoded {
 		AccountHistory history;
 		/**
 		 * Schema version of the JSON as read, before migration.
@@ -26,8 +23,7 @@ public final class HistoryCodec
 		/**
 		 * From a newer plugin version: it may hold data this version doesn't understand.
 		 */
-		public boolean isNewer()
-		{
+		public boolean isNewer() {
 			return sourceVersion > AccountHistory.CURRENT_SCHEMA_VERSION;
 		}
 	}
@@ -36,8 +32,7 @@ public final class HistoryCodec
 	 * @return the decoded history, or null if the JSON is empty
 	 * @throws JsonParseException if it isn't a history file
 	 */
-	public static Decoded decode(Gson gson, String json)
-	{
+	public static Decoded decode(Gson gson, String json) {
 		return decode(gson, gson.fromJson(json, JsonObject.class));
 	}
 
@@ -46,10 +41,8 @@ public final class HistoryCodec
 	 *
 	 * @return the decoded history, or null for no JSON
 	 */
-	public static Decoded decode(Gson gson, JsonObject root)
-	{
-		if (root == null)
-		{
+	public static Decoded decode(Gson gson, JsonObject root) {
+		if (root == null) {
 			return null;
 		}
 		int from = HistoryMigrator.migrate(root);
@@ -63,10 +56,8 @@ public final class HistoryCodec
 	 * Gives a history read from JSON a boss map, without empty entries. A file without one can only be from a newer
 	 * format (read-only anyway) or a damaged account file.
 	 */
-	static void fillBosses(AccountHistory history)
-	{
-		if (history.getBosses() == null)
-		{
+	static void fillBosses(AccountHistory history) {
+		if (history.getBosses() == null) {
 			history.setBosses(new LinkedHashMap<>());
 		}
 		history.getBosses().values().removeIf(Objects::isNull);

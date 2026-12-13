@@ -10,35 +10,27 @@ import lombok.extern.slf4j.*;
  * startUp waits.
  */
 @Slf4j
-public final class IoHandover
-{
+public final class IoHandover {
 	static final long WAIT_SECONDS = 10;
 
-	private IoHandover()
-	{
+	private IoHandover() {
 	}
 
 	/**
 	 * @param previous the last session's executor, already shut down or about to be; null for none
 	 * @param next     the new session's executor, before anything else is queued on it
 	 */
-	public static void after(ExecutorService previous, Executor next)
-	{
-		if (previous == null)
-		{
+	public static void after(ExecutorService previous, Executor next) {
+		if (previous == null) {
 			return;
 		}
-		next.execute(() ->
-		{
-			try
-			{
-				if (!previous.awaitTermination(WAIT_SECONDS, TimeUnit.SECONDS))
-				{
+		next.execute(() -> {
+			try {
+				if (!previous.awaitTermination(WAIT_SECONDS, TimeUnit.SECONDS)) {
 					log.warn("The last session's saves were still running after {} s", WAIT_SECONDS);
 				}
 			}
-			catch (InterruptedException e)
-			{
+			catch (InterruptedException e) {
 				// Only the plugin stopping again interrupts this wait; the new executor is being shut down then
 				log.debug("Stopped waiting for the last session's saves");
 			}

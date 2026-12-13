@@ -9,8 +9,7 @@ import lombok.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProfitGoal
-{
+public class ProfitGoal {
 	/**
 	 * Coins to make; for an item goal, its price when the goal was set (the price today is used when it's known).
 	 */
@@ -21,8 +20,7 @@ public class ProfitGoal
 	private int itemId;
 	private long startedAt;
 
-	public ProfitGoal copy()
-	{
+	public ProfitGoal copy() {
 		return new ProfitGoal(targetGp, itemId, startedAt);
 	}
 }

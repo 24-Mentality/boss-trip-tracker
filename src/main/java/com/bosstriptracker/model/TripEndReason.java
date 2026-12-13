@@ -1,7 +1,6 @@
 package com.bosstriptracker.model;
 
-public enum TripEndReason
-{
+public enum TripEndReason {
 	WALKED_OUT,
 	TELEPORT,
 	DEATH,

@@ -15,8 +15,7 @@ import net.runelite.http.api.item.*;
  * Must be used on the client thread.
  */
 @RequiredArgsConstructor
-public class PriceService implements ItemInfo
-{
+public class PriceService implements ItemInfo {
 	private static final Pattern DOSE_NAME = Pattern.compile("^(.+)\\((\\d)\\)$");
 
 	private final ItemManager itemManager;
@@ -29,8 +28,7 @@ public class PriceService implements ItemInfo
 	private final Map<Integer, Boolean> stackableCache = new HashMap<>();
 
 	@Override
-	public long price(int itemId)
-	{
+	public long price(int itemId) {
 		return itemManager.getItemPrice(itemId);
 	}
 
@@ -38,36 +36,31 @@ public class PriceService implements ItemInfo
 	 * A shark always has a GE price, so 0 means the price list hasn't loaded (or failed to fetch).
 	 */
 	@Override
-	public boolean pricesLoaded()
-	{
+	public boolean pricesLoaded() {
 		return itemManager.getItemPrice(ItemID.SHARK) > 0;
 	}
 
-	public boolean isTradeable(int itemId)
-	{
+	public boolean isTradeable(int itemId) {
 		return itemManager.getItemComposition(itemId).isTradeable();
 	}
 
 	/**
 	 * @return the id of the Grand Exchange item with exactly this name, any case; 0 if there is none
 	 */
-	public int idOf(String name)
-	{
+	public int idOf(String name) {
 		return itemManager.search(name).stream().filter(item -> item.getName().equalsIgnoreCase(name)).mapToInt(ItemPrice::getId)
 			.findFirst().orElse(0);
 	}
 
 	@Override
-	public String name(int itemId)
-	{
+	public String name(int itemId) {
 		return itemManager.getItemComposition(itemId).getName();
 	}
 
 	/**
 	 * The unnoted item for a bank note (noted drops are saved under the note's id); other items unchanged.
 	 */
-	public int canonicalize(int itemId)
-	{
+	public int canonicalize(int itemId) {
 		return itemManager.canonicalize(itemId);
 	}
 
@@ -75,21 +68,18 @@ public class PriceService implements ItemInfo
 	 * Food is anything with an Eat option.
 	 */
 	@Override
-	public boolean isFood(int itemId)
-	{
+	public boolean isFood(int itemId) {
 		return foodCache.computeIfAbsent(itemId, id -> hasAction(id, "Eat"));
 	}
 
 	/**
 	 * Anything with a Drink option, such as potions.
 	 */
-	public boolean isDrinkable(int itemId)
-	{
+	public boolean isDrinkable(int itemId) {
 		return drinkCache.computeIfAbsent(itemId, id -> hasAction(id, "Drink"));
 	}
 
-	private boolean hasAction(int itemId, String option)
-	{
+	private boolean hasAction(int itemId, String option) {
 		return Arrays.stream(itemManager.getItemComposition(itemId).getInventoryActions()).anyMatch(option::equalsIgnoreCase);
 	}
 
@@ -97,10 +87,8 @@ public class PriceService implements ItemInfo
 	 * A weapon counts as melee when its best melee attack bonus is at least its ranged and magic bonus.
 	 * No weapon (unarmed) is melee.
 	 */
-	public boolean isMeleeWeapon(int itemId)
-	{
-		if (itemId <= 0)
-		{
+	public boolean isMeleeWeapon(int itemId) {
+		if (itemId <= 0) {
 			return true;
 		}
 		return cachedWhenKnown(meleeWeaponCache, itemId, id -> meleeWeapon(itemManager.getItemStats(id)));
@@ -109,15 +97,12 @@ public class PriceService implements ItemInfo
 	/**
 	 * @return whether stats are a melee weapon's, or null without stats (RuneLite loads them after startup)
 	 */
-	static Boolean meleeWeapon(ItemStats stats)
-	{
-		if (stats == null)
-		{
+	static Boolean meleeWeapon(ItemStats stats) {
+		if (stats == null) {
 			return null;
 		}
 		ItemEquipmentStats equipment = stats.getEquipment();
-		if (equipment == null)
-		{
+		if (equipment == null) {
 			return false;
 		}
 		int melee = Math.max(equipment.getAstab(), Math.max(equipment.getAslash(), equipment.getAcrush()));
@@ -127,8 +112,7 @@ public class PriceService implements ItemInfo
 	/**
 	 * @return whether stats are wearable gear's, or null without stats
 	 */
-	static Boolean equipable(ItemStats stats)
-	{
+	static Boolean equipable(ItemStats stats) {
 		return stats == null ? null : stats.isEquipable();
 	}
 
@@ -136,16 +120,13 @@ public class PriceService implements ItemInfo
 	 * An answer from the item's stats, kept once known. Without stats (not loaded yet, or none for the item) the answer
 	 * is false and isn't kept, so an item looked up before RuneLite's stats loaded is asked about again.
 	 */
-	static boolean cachedWhenKnown(Map<Integer, Boolean> cache, int itemId, IntFunction<Boolean> lookup)
-	{
+	static boolean cachedWhenKnown(Map<Integer, Boolean> cache, int itemId, IntFunction<Boolean> lookup) {
 		Boolean known = cache.get(itemId);
-		if (known != null)
-		{
+		if (known != null) {
 			return known;
 		}
 		Boolean found = lookup.apply(itemId);
-		if (found == null)
-		{
+		if (found == null) {
 			return false;
 		}
 		cache.put(itemId, found);
@@ -156,8 +137,7 @@ public class PriceService implements ItemInfo
 	 * Gear that can be worn, such as a salve amulet dropped mid-raid (never a supply cost when dropped).
 	 */
 	@Override
-	public boolean isEquipable(int itemId)
-	{
+	public boolean isEquipable(int itemId) {
 		return cachedWhenKnown(equipableCache, itemId, id -> equipable(itemManager.getItemStats(id)));
 	}
 
@@ -165,13 +145,10 @@ public class PriceService implements ItemInfo
 	 * @return the potion family and dose count for a dosed item such as "Prayer potion(3)", or null
 	 */
 	@Override
-	public DoseInfo doseInfo(int itemId)
-	{
-		return doseInfoCache.computeIfAbsent(itemId, id ->
-		{
+	public DoseInfo doseInfo(int itemId) {
+		return doseInfoCache.computeIfAbsent(itemId, id -> {
 			Matcher m = DOSE_NAME.matcher(name(id));
-			if (!m.matches())
-			{
+			if (!m.matches()) {
 				return DoseInfo.NONE;
 			}
 			int doses = Integer.parseInt(m.group(2));
@@ -184,31 +161,25 @@ public class PriceService implements ItemInfo
 	 * Falls back to the variant that was seen if the family can't be found in the price list.
 	 */
 	@Override
-	public FullDose fullDose(String family, int seenItemId, int seenDoses)
-	{
+	public FullDose fullDose(String family, int seenItemId, int seenDoses) {
 		FullDose cached = fullDoseCache.get(family);
-		if (cached != null)
-		{
+		if (cached != null) {
 			return cached;
 		}
 
 		FullDose best = null;
-		for (ItemPrice candidate : itemManager.search(family))
-		{
+		for (ItemPrice candidate : itemManager.search(family)) {
 			Matcher m = DOSE_NAME.matcher(candidate.getName());
-			if (!m.matches() || !m.group(1).equalsIgnoreCase(family))
-			{
+			if (!m.matches() || !m.group(1).equalsIgnoreCase(family)) {
 				continue;
 			}
 			int doses = Integer.parseInt(m.group(2));
-			if (doses > 0 && (best == null || doses > best.getDoses()))
-			{
+			if (doses > 0 && (best == null || doses > best.getDoses())) {
 				best = new FullDose(candidate.getId(), doses);
 			}
 		}
 
-		if (best == null)
-		{
+		if (best == null) {
 			// Not cached: the search finds nothing until the price list has loaded
 			return new FullDose(seenItemId, seenDoses);
 		}
@@ -220,28 +191,24 @@ public class PriceService implements ItemInfo
 	 * Items that stack in one inventory slot, such as runes, ammo and coins.
 	 */
 	@Override
-	public boolean isStackable(int itemId)
-	{
+	public boolean isStackable(int itemId) {
 		return stackableCache.computeIfAbsent(itemId, id -> itemManager.getItemComposition(id).isStackable());
 	}
 
 	@Value
-	public static class DoseInfo
-	{
+	public static class DoseInfo {
 		static final DoseInfo NONE = new DoseInfo(null, 0);
 
 		String family;
 		int doses;
 
-		DoseInfo orNull()
-		{
+		DoseInfo orNull() {
 			return family == null ? null : this;
 		}
 	}
 
 	@Value
-	public static class FullDose
-	{
+	public static class FullDose {
 		int itemId;
 		int doses;
 	}

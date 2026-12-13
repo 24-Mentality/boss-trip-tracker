@@ -10,8 +10,7 @@ import net.runelite.client.ui.*;
  * received mode grows from the centre, green to the right when ahead of expectation and red to the left when behind,
  * with a + or − difference.
  */
-class DropBar extends JComponent
-{
+class DropBar extends JComponent {
 	private static final Color BACKGROUND = new Color(30, 30, 30);
 	private static final Color BORDER = new Color(165, 165, 165);
 	private static final Color CENTRE_LINE = new Color(192, 192, 192);
@@ -23,14 +22,12 @@ class DropBar extends JComponent
 	private double difference;
 	private double scale = 1;
 
-	DropBar()
-	{
+	DropBar() {
 		setPreferredSize(new Dimension(0, 20));
 		setFont(FontManager.getRunescapeSmallFont());
 	}
 
-	void showExpected(double fraction)
-	{
+	void showExpected(double fraction) {
 		this.received = false;
 		this.fraction = Math.max(0, Math.min(1, fraction));
 		repaint();
@@ -39,8 +36,7 @@ class DropBar extends JComponent
 	/**
 	 * @param scale the largest difference among the rows (at least 1), which fills half the bar
 	 */
-	void showReceived(double difference, double scale)
-	{
+	void showReceived(double difference, double scale) {
 		this.received = true;
 		this.difference = difference;
 		this.scale = Math.max(1, scale);
@@ -48,16 +44,13 @@ class DropBar extends JComponent
 	}
 
 	@Override
-	protected void paintComponent(Graphics g)
-	{
+	protected void paintComponent(Graphics g) {
 		Graphics2D g2 = (Graphics2D) g.create();
 		g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-		if (received)
-		{
+		if (received) {
 			paintReceived(g2, getFont(), 0, 0, getWidth(), getHeight(), difference, scale);
 		}
-		else
-		{
+		else {
 			paintExpected(g2, getFont(), 0, 0, getWidth(), getHeight(), fraction);
 		}
 		g2.dispose();
@@ -66,8 +59,7 @@ class DropBar extends JComponent
 	/**
 	 * An Expected bar: filled to {@code fraction} (0 to 1) with its percentage. Also drawn on the share card.
 	 */
-	static void paintExpected(Graphics2D g, Font font, int x, int y, int width, int height, double fraction)
-	{
+	static void paintExpected(Graphics2D g, Font font, int x, int y, int width, int height, double fraction) {
 		fraction = Math.max(0, Math.min(1, fraction));
 		g.setColor(BACKGROUND);
 		g.fillRect(x, y, width, height);
@@ -88,8 +80,7 @@ class DropBar extends JComponent
 	 *
 	 * @param scale the largest difference among the rows (at least 1), which fills half the bar
 	 */
-	static void paintReceived(Graphics2D g, Font font, int x, int y, int width, int height, double difference, double scale)
-	{
+	static void paintReceived(Graphics2D g, Font font, int x, int y, int width, int height, double difference, double scale) {
 		scale = Math.max(1, scale);
 		g.setColor(BACKGROUND);
 		g.fillRect(x, y, width, height);
@@ -97,12 +88,10 @@ class DropBar extends JComponent
 		int half = (width - 2) / 2;
 		int length = (int) Math.round(half * Math.min(1, Math.abs(difference) / scale));
 		g.setColor(difference >= 0 ? AHEAD : BEHIND);
-		if (difference >= 0)
-		{
+		if (difference >= 0) {
 			g.fillRect(centre, y + 1, length, height - 2);
 		}
-		else
-		{
+		else {
 			g.fillRect(centre - length, y + 1, length, height - 2);
 		}
 		g.setColor(CENTRE_LINE);
@@ -119,16 +108,14 @@ class DropBar extends JComponent
 		g.drawRect(x, y, width - 1, height - 1);
 	}
 
-	private static int textY(FontMetrics metrics, int y, int height)
-	{
+	private static int textY(FontMetrics metrics, int y, int height) {
 		return y + (height - metrics.getHeight()) / 2 + metrics.getAscent();
 	}
 
 	/**
 	 * Red at 0%, amber at 50%, green at 100%.
 	 */
-	static Color expectedColor(double fraction)
-	{
+	static Color expectedColor(double fraction) {
 		fraction = Math.max(0, Math.min(1, fraction));
 		int red = (int) Math.round(Math.min(100, 200 * (1 - fraction)));
 		int green = (int) Math.round(Math.min(100, 200 * fraction));

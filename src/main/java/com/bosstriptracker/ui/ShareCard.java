@@ -11,21 +11,18 @@ import lombok.*;
  */
 @Value
 @Builder
-class ShareCard
-{
+class ShareCard {
 	static final int RECENT_TRIPS = 5;
 
 	@Value
-	static class Drop
-	{
+	static class Drop {
 		int itemId;
 		String name;
 		int count;
 	}
 
 	@Value
-	static class TripLine
-	{
+	static class TripLine {
 		long startedAt;
 		int kills;
 		/**
@@ -129,11 +126,9 @@ class ShareCard
 	/**
 	 * @return the card, or null if there is nothing to show (not logged in)
 	 */
-	static ShareCard from(PanelState state, boolean showName, long now)
-	{
+	static ShareCard from(PanelState state, boolean showName, long now) {
 		LifetimeView lifetime = state.getLifetime();
-		if (lifetime == null)
-		{
+		if (lifetime == null) {
 			return null;
 		}
 		BossDefinition boss = state.getBoss();
@@ -141,31 +136,25 @@ class ShareCard
 		LuckSummary luck = LuckSummary.of(dryness);
 
 		List<Drop> drops = new ArrayList<>();
-		for (DrynessView.Drop unique : luck.getUniques())
-		{
+		for (DrynessView.Drop unique : luck.getUniques()) {
 			drops.add(new Drop(unique.getItemId(), unique.getName(), unique.getReceived()));
 		}
 		DrynessView.Drop pet = LuckSummary.pet(dryness);
-		if (pet != null)
-		{
+		if (pet != null) {
 			drops.add(new Drop(pet.getItemId(), pet.getName(), pet.getReceived()));
 		}
 
 		List<TripLine> recent = new ArrayList<>();
-		for (TripView trip : state.getHistory())
-		{
-			if (recent.size() == RECENT_TRIPS)
-			{
+		for (TripView trip : state.getHistory()) {
+			if (recent.size() == RECENT_TRIPS) {
 				break;
 			}
 			recent.add(new TripLine(trip.getStartedAt(), trip.getKills(), trip.getDetail(), trip.getNetProfit()));
 		}
 
 		String variant = null;
-		for (BossVariant v : boss.getVariants())
-		{
-			if (v.getId().equals(state.getVariant()))
-			{
+		for (BossVariant v : boss.getVariants()) {
+			if (v.getId().equals(state.getVariant())) {
 				variant = v.getLabel();
 			}
 		}

@@ -17,8 +17,7 @@ import net.runelite.client.util.*;
  * dropdown has no room for it beside its arrow: the panel shows a note under it instead). Choosing an entry only
  * changes what the panel shows.
  */
-class BossSelector extends JComboBox<BossOption>
-{
+class BossSelector extends JComboBox<BossOption> {
 	static final int ICON_WIDTH = 22;
 	private static final int ICON_HEIGHT = 20;
 	private static final Color LIVE = ColorScheme.PROGRESS_COMPLETE_COLOR;
@@ -37,8 +36,7 @@ class BossSelector extends JComboBox<BossOption>
 	/**
 	 * @param sprites where game sprites come from (the Home entry's house); null to draw item icons only
 	 */
-	BossSelector(ItemManager itemManager, ItemIcons sprites, Consumer<String> onSelect)
-	{
+	BossSelector(ItemManager itemManager, ItemIcons sprites, Consumer<String> onSelect) {
 		this.itemManager = itemManager;
 		this.sprites = sprites;
 		setFont(FontManager.getRunescapeFont());
@@ -48,23 +46,18 @@ class BossSelector extends JComboBox<BossOption>
 		setMaximumRowCount(16);
 		setRenderer(new Renderer());
 		setToolTipText(UiFormat.tooltip(Texts.get("BossSelector.1")));
-		addActionListener(e ->
-		{
+		addActionListener(e -> {
 			BossOption option = (BossOption) getSelectedItem();
-			if (updating || option == null)
-			{
+			if (updating || option == null) {
 				return;
 			}
-			if (option.isHeader())
-			{
+			if (option.isHeader()) {
 				// A section header can't be chosen: back to the boss that was
 				updating = true;
-				try
-				{
+				try {
 					setSelectedItem(chosen);
 				}
-				finally
-				{
+				finally {
 					updating = false;
 				}
 				return;
@@ -76,28 +69,22 @@ class BossSelector extends JComboBox<BossOption>
 		update(java.util.Collections.emptyList(), BossOption.HOME_ID);
 	}
 
-	void update(List<BossOption> options, String selectedId)
-	{
+	void update(List<BossOption> options, String selectedId) {
 		updating = true;
-		try
-		{
-			if (!Objects.equals(options, shown))
-			{
+		try {
+			if (!Objects.equals(options, shown)) {
 				shown = options;
 				setModel(new DefaultComboBoxModel<>(withHeaders(options).toArray(new BossOption[0])));
 			}
-			for (int i = 0; i < getItemCount(); i++)
-			{
+			for (int i = 0; i < getItemCount(); i++) {
 				BossOption option = getItemAt(i);
-				if (!option.isHeader() && option.getId().equals(selectedId) && getSelectedItem() != option)
-				{
+				if (!option.isHeader() && option.getId().equals(selectedId) && getSelectedItem() != option) {
 					setSelectedItem(option);
 					chosen = option;
 				}
 			}
 		}
-		finally
-		{
+		finally {
 			updating = false;
 		}
 	}
@@ -105,17 +92,14 @@ class BossSelector extends JComboBox<BossOption>
 	/**
 	 * Home first, then the bosses and raids, under their own headers when there are both.
 	 */
-	static List<BossOption> withHeaders(List<BossOption> options)
-	{
+	static List<BossOption> withHeaders(List<BossOption> options) {
 		boolean anyRaid = options.stream().anyMatch(BossOption::isRaid);
 		boolean anyBoss = options.stream().anyMatch(o -> !o.isRaid());
 		List<BossOption> rows = new ArrayList<>();
 		rows.add(BossOption.home());
 		Boolean lastRaid = null;
-		for (BossOption option : options)
-		{
-			if (anyRaid && anyBoss && (lastRaid == null || lastRaid != option.isRaid()))
-			{
+		for (BossOption option : options) {
+			if (anyRaid && anyBoss && (lastRaid == null || lastRaid != option.isRaid())) {
 				rows.add(BossOption.header(option.isRaid() ? "Raids" : "Bosses", option.isRaid()));
 				lastRaid = option.isRaid();
 			}
@@ -127,21 +111,16 @@ class BossSelector extends JComboBox<BossOption>
 	/**
 	 * An entry's icon: its sprite where it has one, and until that has loaded its item's.
 	 */
-	private Icon icon(BossOption option)
-	{
+	private Icon icon(BossOption option) {
 		Icon item = icon(option.getIconItemId());
 		int spriteId = option.getIconSpriteId();
-		if (spriteId <= 0 || sprites == null || !(item instanceof ImageIcon) || ((ImageIcon) item).getImage() == null)
-		{
+		if (spriteId <= 0 || sprites == null || !(item instanceof ImageIcon) || ((ImageIcon) item).getImage() == null) {
 			return item;
 		}
-		return icons.computeIfAbsent(-spriteId, id ->
-		{
+		return icons.computeIfAbsent(-spriteId, id -> {
 			ImageIcon icon = new ImageIcon(((ImageIcon) item).getImage());
-			sprites.loadSprite(spriteId, image ->
-			{
-				if (image != null && image.getWidth() > 0 && image.getHeight() > 0)
-				{
+			sprites.loadSprite(spriteId, image -> {
+				if (image != null && image.getWidth() > 0 && image.getHeight() > 0) {
 					icon.setImage(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT, true));
 					repaint();
 				}
@@ -150,18 +129,14 @@ class BossSelector extends JComboBox<BossOption>
 		});
 	}
 
-	private Icon icon(int itemId)
-	{
-		if (itemManager == null)
-		{
+	private Icon icon(int itemId) {
+		if (itemManager == null) {
 			return null;
 		}
-		return icons.computeIfAbsent(itemId, id ->
-		{
+		return icons.computeIfAbsent(itemId, id -> {
 			ImageIcon icon = new ImageIcon();
 			AsyncBufferedImage image = itemManager.getImage(id);
-			Runnable scaled = () ->
-			{
+			Runnable scaled = () -> {
 				icon.setImage(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT));
 				repaint();
 			};
@@ -171,15 +146,13 @@ class BossSelector extends JComboBox<BossOption>
 		});
 	}
 
-	private class Renderer implements ListCellRenderer<BossOption>
-	{
+	private class Renderer implements ListCellRenderer<BossOption> {
 		private final JPanel panel = new JPanel(new BorderLayout(5, 0));
 		private final JLabel name = new JLabel();
 		private final JLabel beta = new JLabel(BETA_TAG);
 		private final JLabel dot = new JLabel(new LiveDot());
 
-		Renderer()
-		{
+		Renderer() {
 			panel.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
 			name.setFont(FontManager.getRunescapeFont());
 			name.setIconTextGap(5);
@@ -193,8 +166,7 @@ class BossSelector extends JComboBox<BossOption>
 
 		@Override
 		public Component getListCellRendererComponent(JList<? extends BossOption> list, BossOption option, int index,
-			boolean selected, boolean focused)
-		{
+			boolean selected, boolean focused) {
 			// A section header is never highlighted; an empty entry (no list yet) and a header have no icon or marks
 			boolean header = option != null && option.isHeader();
 			boolean entry = option != null && !header;
@@ -214,11 +186,9 @@ class BossSelector extends JComboBox<BossOption>
 	/**
 	 * A small green circle marking the boss with a trip in progress.
 	 */
-	private static class LiveDot implements Icon
-	{
+	private static class LiveDot implements Icon {
 		@Override
-		public void paintIcon(Component c, Graphics g, int x, int y)
-		{
+		public void paintIcon(Component c, Graphics g, int x, int y) {
 			Graphics2D g2 = (Graphics2D) g.create();
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setColor(LIVE);
@@ -227,21 +197,18 @@ class BossSelector extends JComboBox<BossOption>
 		}
 
 		@Override
-		public int getIconWidth()
-		{
+		public int getIconWidth() {
 			return 9;
 		}
 
 		@Override
-		public int getIconHeight()
-		{
+		public int getIconHeight() {
 			return 9;
 		}
 	}
 
 	@Override
-	public Dimension getPreferredSize()
-	{
+	public Dimension getPreferredSize() {
 		// Room for the icon without the row growing past the tab height
 		Dimension size = super.getPreferredSize();
 		return new Dimension(size.width, Math.max(size.height, ICON_HEIGHT + 8));

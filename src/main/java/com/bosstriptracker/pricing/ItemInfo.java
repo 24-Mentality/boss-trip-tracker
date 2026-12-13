@@ -4,8 +4,7 @@ package com.bosstriptracker.pricing;
  * What supply accounting needs to know about an item. {@link PriceService} answers from ItemManager; tests use a
  * fixed table.
  */
-public interface ItemInfo
-{
+public interface ItemInfo {
 	long price(int itemId);
 
 	/**
@@ -25,8 +24,7 @@ public interface ItemInfo
 	 */
 	PriceService.FullDose fullDose(String family, int seenItemId, int seenDoses);
 
-	default long pricePerDose(PriceService.FullDose fullDose)
-	{
+	default long pricePerDose(PriceService.FullDose fullDose) {
 		return Math.round((double) price(fullDose.getItemId()) / fullDose.getDoses());
 	}
 

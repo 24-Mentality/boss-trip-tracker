@@ -3,28 +3,22 @@ package com.bosstriptracker.tracking;
 import com.bosstriptracker.model.*;
 import java.util.*;
 
-final class ItemEntries
-{
-	private ItemEntries()
-	{
+final class ItemEntries {
+	private ItemEntries() {
 	}
 
 	/**
 	 * Adds to an existing line for the same item, keeping a quantity-weighted recorded price. A line recorded at 0 gp
 	 * while prices weren't loaded is kept apart from a priced one, so {@link ZeroPrices} can reprice it.
 	 */
-	static void merge(List<ItemEntry> entries, int itemId, long quantity, long priceEach, boolean perDose)
-	{
-		if (quantity <= 0)
-		{
+	static void merge(List<ItemEntry> entries, int itemId, long quantity, long priceEach, boolean perDose) {
+		if (quantity <= 0) {
 			return;
 		}
 
-		for (ItemEntry entry : entries)
-		{
+		for (ItemEntry entry : entries) {
 			if (entry.getItemId() == itemId && entry.isPerDose() == perDose && !entry.isPending() && !entry.isCharges()
-				&& entry.getPolishedFrom() == 0 && (entry.getPriceEach() == 0) == (priceEach == 0))
-			{
+				&& entry.getPolishedFrom() == 0 && (entry.getPriceEach() == 0) == (priceEach == 0)) {
 				add(entry, quantity, priceEach);
 				return;
 			}
@@ -38,8 +32,7 @@ final class ItemEntries
 	/**
 	 * Adds to a line, its recorded price becoming the quantity-weighted average.
 	 */
-	private static void add(ItemEntry entry, long quantity, long priceEach)
-	{
+	private static void add(ItemEntry entry, long quantity, long priceEach) {
 		long total = entry.getQuantity() + quantity;
 		double value = (double) entry.getQuantity() * entry.getPriceEach() + (double) quantity * priceEach;
 		entry.setQuantity(total);
@@ -49,18 +42,14 @@ final class ItemEntries
 	/**
 	 * Takes quantity off the line for this item (not charges), removing it when nothing is left.
 	 */
-	static void reduce(List<ItemEntry> entries, int itemId, boolean perDose, long quantity)
-	{
-		for (Iterator<ItemEntry> it = entries.iterator(); it.hasNext() && quantity > 0; )
-		{
+	static void reduce(List<ItemEntry> entries, int itemId, boolean perDose, long quantity) {
+		for (Iterator<ItemEntry> it = entries.iterator(); it.hasNext() && quantity > 0; ) {
 			ItemEntry entry = it.next();
-			if (entry.getItemId() == itemId && entry.isPerDose() == perDose && !entry.isPending() && !entry.isCharges())
-			{
+			if (entry.getItemId() == itemId && entry.isPerDose() == perDose && !entry.isPending() && !entry.isCharges()) {
 				long taken = Math.min(quantity, entry.getQuantity());
 				entry.setQuantity(entry.getQuantity() - taken);
 				quantity -= taken;
-				if (entry.getQuantity() <= 0)
-				{
+				if (entry.getQuantity() <= 0) {
 					it.remove();
 				}
 			}
@@ -70,42 +59,33 @@ final class ItemEntries
 	/**
 	 * Takes loot back off a kill: unpolished tarnished drops of this item first (one entry each), then its line.
 	 */
-	static void removeLoot(List<ItemEntry> loot, int itemId, long quantity)
-	{
-		for (Iterator<ItemEntry> it = loot.iterator(); it.hasNext() && quantity > 0; )
-		{
+	static void removeLoot(List<ItemEntry> loot, int itemId, long quantity) {
+		for (Iterator<ItemEntry> it = loot.iterator(); it.hasNext() && quantity > 0; ) {
 			ItemEntry entry = it.next();
-			if (entry.isPending() && entry.getItemId() == itemId)
-			{
+			if (entry.isPending() && entry.getItemId() == itemId) {
 				it.remove();
 				quantity -= entry.getQuantity();
 			}
 		}
-		if (quantity > 0)
-		{
+		if (quantity > 0) {
 			reduce(loot, itemId, false, quantity);
 		}
 	}
 
-	static void merge(List<ItemEntry> entries, ItemEntry added)
-	{
-		if (!added.isCharges())
-		{
+	static void merge(List<ItemEntry> entries, ItemEntry added) {
+		if (!added.isCharges()) {
 			merge(entries, added.getItemId(), added.getQuantity(), added.getPriceEach(), added.isPerDose());
 			return;
 		}
-		if (added.getQuantity() <= 0)
-		{
+		if (added.getQuantity() <= 0) {
 			return;
 		}
 
-		for (ItemEntry entry : entries)
-		{
+		for (ItemEntry entry : entries) {
 			// Blowpipe dart lines for different capes share an item and dart but not the darts lost per 25 shots
 			if (entry.getItemId() == added.getItemId() && entry.getChargeItemId() == added.getChargeItemId()
 				&& entry.getChargesPerItem() == added.getChargesPerItem()
-				&& (entry.getPriceEach() == 0) == (added.getPriceEach() == 0))
-			{
+				&& (entry.getPriceEach() == 0) == (added.getPriceEach() == 0)) {
 				add(entry, added.getQuantity(), added.getPriceEach());
 				return;
 			}

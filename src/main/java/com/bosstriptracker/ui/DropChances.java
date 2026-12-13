@@ -8,20 +8,17 @@ import lombok.*;
  * The drop chances numbers: any unique, each unique, then the pet, from RuneLite's all-time record when there is
  * one, otherwise the kills this plugin tracked. Shared by the panel's card and the share card so they always agree.
  */
-final class DropChances
-{
+final class DropChances {
 	/**
 	 * Item id of the "any unique" row, which has no item.
 	 */
 	static final int ANY = -1;
 
-	private DropChances()
-	{
+	private DropChances() {
 	}
 
 	@Value
-	static class Row
-	{
+	static class Row {
 		int itemId;
 		double expected;
 		int received;
@@ -29,33 +26,28 @@ final class DropChances
 		/**
 		 * Expected tab: the part of the expected count after the whole drops (1.62 expected fills 0.62 of the bar).
 		 */
-		double fraction()
-		{
+		double fraction() {
 			return expected - Math.floor(expected);
 		}
 
 		/**
 		 * Received tab: drops ahead of (or behind) expectation.
 		 */
-		double luck()
-		{
+		double luck() {
 			return received - expected;
 		}
 	}
 
-	static List<Row> rows(DrynessView dryness)
-	{
+	static List<Row> rows(DrynessView dryness) {
 		List<Row> rows = new ArrayList<>();
 		DrynessView.AllTime allTime = dryness.getAllTime();
 		LuckSummary luck = LuckSummary.of(dryness);
 		rows.add(new Row(ANY, luck.getExpected(), luck.getReceived()));
-		for (DrynessView.Drop unique : allTime != null ? allTime.getUniques() : dryness.getUniques())
-		{
+		for (DrynessView.Drop unique : allTime != null ? allTime.getUniques() : dryness.getUniques()) {
 			rows.add(new Row(unique.getItemId(), unique.getExpected(), unique.getReceived()));
 		}
 		DrynessView.Drop pet = dryness.getPet();
-		if (pet != null)
-		{
+		if (pet != null) {
 			// Eggs popped add to the pet (the Maggot King); the all-time figures already include them
 			double expected = allTime != null ? allTime.getPet().getExpected() : pet.getExpected() + dryness.getEggPetExpected();
 			int received = allTime != null ? allTime.getPet().getReceived() : pet.getReceived() + dryness.getPetsFromEggs();
@@ -67,11 +59,9 @@ final class DropChances
 	/**
 	 * The largest difference from expectation among the rows (at least 1), which fills half a Received bar.
 	 */
-	static double luckScale(List<Row> rows)
-	{
+	static double luckScale(List<Row> rows) {
 		double scale = 1;
-		for (Row row : rows)
-		{
+		for (Row row : rows) {
 			scale = Math.max(scale, Math.abs(row.luck()));
 		}
 		return scale;
@@ -80,11 +70,9 @@ final class DropChances
 	/**
 	 * E.g. "All-time · 2,630 kills · KC 2,752", or "Tracked · 172 kills".
 	 */
-	static String source(DrynessView dryness)
-	{
+	static String source(DrynessView dryness) {
 		DrynessView.AllTime allTime = dryness.getAllTime();
-		if (allTime != null)
-		{
+		if (allTime != null) {
 			return "All-time · " + dryness.getWords().count(allTime.getLootKills())
 				+ (allTime.getKillCount() != null ? " · KC " + UiFormat.number(allTime.getKillCount()) : "");
 		}

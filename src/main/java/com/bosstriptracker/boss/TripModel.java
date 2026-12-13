@@ -3,8 +3,7 @@ package com.bosstriptracker.boss;
 /**
  * How a boss's trips are shaped.
  */
-public enum TripModel
-{
+public enum TripModel {
 	/**
 	 * Several kills inside an area or instance per trip, from entering it until leaving (Maggot King, Nightmare).
 	 */

@@ -8,8 +8,7 @@ import lombok.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ItemEntry
-{
+public class ItemEntry {
 	private int itemId;
 	private long quantity;
 	/**
@@ -36,36 +35,29 @@ public class ItemEntry
 	 */
 	private int polishedFrom;
 
-	public ItemEntry(int itemId, long quantity, long priceEach)
-	{
+	public ItemEntry(int itemId, long quantity, long priceEach) {
 		this(itemId, quantity, priceEach, false, false, null, 0, 0, 0);
 	}
 
-	public static ItemEntry charges(int chargedItemId, long charges, int chargeItemId, long chargeItemPrice, int chargesPerItem)
-	{
+	public static ItemEntry charges(int chargedItemId, long charges, int chargeItemId, long chargeItemPrice, int chargesPerItem) {
 		return new ItemEntry(chargedItemId, charges, chargeItemPrice, false, false, null, chargeItemId, chargesPerItem, 0);
 	}
 
-	public boolean isCharges()
-	{
+	public boolean isCharges() {
 		return chargeItemId > 0 && chargesPerItem > 0;
 	}
 
-	public long totalValue()
-	{
-		if (pending)
-		{
+	public long totalValue() {
+		if (pending) {
 			return 0;
 		}
-		if (isCharges())
-		{
+		if (isCharges()) {
 			return Math.round((double) quantity * priceEach / chargesPerItem);
 		}
 		return quantity * priceEach;
 	}
 
-	public ItemEntry copy()
-	{
+	public ItemEntry copy() {
 		return new ItemEntry(itemId, quantity, priceEach, perDose, pending, pendingId, chargeItemId, chargesPerItem,
 			polishedFrom);
 	}

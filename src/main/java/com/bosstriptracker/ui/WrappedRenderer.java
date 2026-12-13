@@ -15,8 +15,7 @@ import java.util.stream.*;
  * Draws a {@link Wrapped} card in the side panel's style, its sections 300 wide and drawn at twice the size so the
  * pixel fonts stay sharp, side by side in two columns. Sections with nothing to say are left out.
  */
-final class WrappedRenderer extends CardRenderer
-{
+final class WrappedRenderer extends CardRenderer {
 	/**
 	 * The same on every card, whether or not the Loot Tracker adds anything to it, so a year's card and a month's read alike.
 	 */
@@ -24,22 +23,19 @@ final class WrappedRenderer extends CardRenderer
 	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH);
 	private static final int PET_ROW = 28;
 
-	WrappedRenderer(ZoneId zone)
-	{
+	WrappedRenderer(ZoneId zone) {
 		super(zone);
 	}
 
 	/**
 	 * @return the items whose icons {@link #render} draws
 	 */
-	static Set<Integer> itemIcons(Wrapped card)
-	{
+	static Set<Integer> itemIcons(Wrapped card) {
 		Set<Integer> ids = new LinkedHashSet<>();
 		ids.add(card.getIconItemId());
 		card.getLootByBoss().forEach(boss -> ids.add(boss.getIconItemId()));
 		card.getTopDrops().forEach(drop -> ids.add(drop.getItemId()));
-		if (card.getBiggestDrop() != null)
-		{
+		if (card.getBiggestDrop() != null) {
 			ids.add(card.getBiggestDrop().getItemId());
 		}
 		card.getPets().forEach(pet -> ids.add(pet.getItemId()));
@@ -51,8 +47,7 @@ final class WrappedRenderer extends CardRenderer
 	/**
 	 * @return the hiscore icons {@link #render} draws: those of bosses this plugin doesn't track
 	 */
-	static Set<Integer> spriteIcons(Wrapped card)
-	{
+	static Set<Integer> spriteIcons(Wrapped card) {
 		Set<Integer> ids = new LinkedHashSet<>();
 		card.getLootByBoss().forEach(boss -> ids.add(boss.getIconSpriteId()));
 		ids.remove(0);
@@ -63,49 +58,40 @@ final class WrappedRenderer extends CardRenderer
 	 * @param icons   item id to its icon; may return null for an icon that isn't available
 	 * @param sprites a boss's hiscore sprite id to its icon; may return null likewise
 	 */
-	BufferedImage render(Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites)
-	{
+	BufferedImage render(Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites) {
 		truncations = 0;
 		Wrapped.DropLine drop = card.getBiggestDrop();
 		List<String> notes = new ArrayList<>(List.of(RECORDS_NOTE));
-		if (card.getScreenshotKills() + card.getScreenshotPets() + card.getTasksGained() > 0)
-		{
+		if (card.getScreenshotKills() + card.getScreenshotPets() + card.getTasksGained() > 0) {
 			notes.add(Texts.get("WrappedRenderer.shots"));
 		}
-		if (!basis(card).isEmpty())
-		{
+		if (!basis(card).isEmpty()) {
 			notes.add(basis(card));
 		}
-		return draw(header(card, icons), measuring ->
-		{
+		return draw(header(card, icons), measuring -> {
 			List<Block> blocks = new ArrayList<>();
 			// Loot by boss, the most valuable drops and pets on the left; the new log slots open the right column, the
 			// highlights under them
-			if (!card.getLootByBoss().isEmpty())
-			{
+			if (!card.getLootByBoss().isEmpty()) {
 				Block loot = bossRows(LOOT_TITLE, card.getLootByBoss().stream()
 					.map(boss -> new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)))
 					.collect(Collectors.toList()), icons, sprites);
 				blocks.add(new Block(loot.height, loot.painter, CardColumns.LEFT));
 			}
-			if (!card.getTopDrops().isEmpty())
-			{
+			if (!card.getTopDrops().isEmpty()) {
 				blocks.add(drops(measuring, tiles(card.getTopDrops()), icons));
 			}
-			if (!card.getPets().isEmpty())
-			{
+			if (!card.getPets().isEmpty()) {
 				Block pets = pets("Pets: " + card.petCount(), card.getPets().stream().map(Wrapped.Drop::getItemId).collect(Collectors.toList()),
 					PET_ROW, icons);
 				blocks.add(new Block(pets.height, pets.painter, CardColumns.LEFT));
 			}
-			if (!card.getLogSlots().isEmpty())
-			{
+			if (!card.getLogSlots().isEmpty()) {
 				blocks.add(drops("New collection log slots: " + card.getLogSlotCount(), CardColumns.RIGHT, measuring,
 					tiles(card.getLogSlots()), icons));
 			}
 			List<Highlight> highlights = highlights(measuring, card);
-			if (!highlights.isEmpty())
-			{
+			if (!highlights.isEmpty()) {
 				blocks.add(highlights(highlights));
 			}
 			return blocks;
@@ -116,15 +102,12 @@ final class WrappedRenderer extends CardRenderer
 	/**
 	 * "Tracked since 30 Sep 2026. Tracked loot at today's GE prices."; empty when the card has neither to say.
 	 */
-	String basis(Wrapped card)
-	{
+	String basis(Wrapped card) {
 		StringBuilder line = new StringBuilder();
-		if (card.getTrackedSince() != null)
-		{
+		if (card.getTrackedSince() != null) {
 			line.append("Tracked since ").append(date(card.getTrackedSince())).append('.');
 		}
-		if (card.getValuedAt() != null)
-		{
+		if (card.getValuedAt() != null) {
 			line.append(line.length() > 0 ? " " : "").append(card.getValuedAt()).append('.');
 		}
 		return line.toString();
@@ -133,8 +116,7 @@ final class WrappedRenderer extends CardRenderer
 	/**
 	 * The header: the boss fought longest, the period and the player, and the card's totals.
 	 */
-	private CardHeader.Content header(Wrapped card, IntFunction<Image> icons)
-	{
+	private CardHeader.Content header(Wrapped card, IntFunction<Image> icons) {
 		CardHeader.Content content = new CardHeader.Content();
 		content.picture = card.getIconItemId() > 0 ? icons.apply(card.getIconItemId()) : null;
 		content.title = CardPaint.TITLE_PREFIX + card.getTitle();
@@ -166,8 +148,7 @@ final class WrappedRenderer extends CardRenderer
 		return content;
 	}
 
-	private static List<DropTiles.Tile> tiles(List<Wrapped.Drop> drops)
-	{
+	private static List<DropTiles.Tile> tiles(List<Wrapped.Drop> drops) {
 		return drops.stream().map(top -> new DropTiles.Tile(top.getItemId(), top.getCount(), top.getValue(), top.getItemName(),
 			top.getBossName())).collect(Collectors.toList());
 	}
@@ -175,19 +156,15 @@ final class WrappedRenderer extends CardRenderer
 	/**
 	 * "Dec 2026 Wrapped" from "December 2026 Wrapped"; null for a title that isn't a month's or is short already.
 	 */
-	static String shortTitle(String title)
-	{
+	static String shortTitle(String title) {
 		String[] words = title.split(" ");
-		if (words.length != 3 || words[0].length() <= 3)
-		{
+		if (words.length != 3 || words[0].length() <= 3) {
 			return null;
 		}
-		try
-		{
+		try {
 			Month.valueOf(words[0].toUpperCase(Locale.ROOT));
 		}
-		catch (IllegalArgumentException e)
-		{
+		catch (IllegalArgumentException e) {
 			return null;
 		}
 		return words[0].substring(0, 3) + " " + words[1] + " " + words[2];
@@ -203,63 +180,52 @@ final class WrappedRenderer extends CardRenderer
 	 * "1,060 kills · 11h 16m · 42.6M/hr": what was done there, and for a boss on tracked trips the time it took and
 	 * the net profit an hour.
 	 */
-	static String detail(Wrapped.LootLine boss)
-	{
+	static String detail(Wrapped.LootLine boss) {
 		return (boss.getKills() == 0 ? "none completed" : boss.getWords().count(boss.getKills()))
 			+ (boss.getActiveMs() > 0 ? " · " + UiFormat.hours(boss.getActiveMs()) : "")
 			+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + UiFormat.gp(boss.gpPerHour()) + "/hr" : "");
 	}
 
-	private List<Highlight> highlights(Graphics2D g, Wrapped card)
-	{
+	private List<Highlight> highlights(Graphics2D g, Wrapped card) {
 		Map<WrappedSection, Highlight> lines = highlightLines(g, card);
 		return card.listed(lines.keySet()).stream().map(lines::get).collect(Collectors.toList());
 	}
 
-	private Map<WrappedSection, Highlight> highlightLines(Graphics2D g, Wrapped card)
-	{
+	private Map<WrappedSection, Highlight> highlightLines(Graphics2D g, Wrapped card) {
 		Map<WrappedSection, Highlight> lines = new EnumMap<>(WrappedSection.class);
-		if (card.getBestBoss() != null)
-		{
+		if (card.getBestBoss() != null) {
 			lines.put(WrappedSection.BEST_BOSS, new Highlight("Most profitable boss per hour", card.getBestBoss().getName(),
 				UiFormat.gp(card.getBestBoss().gpPerHour()) + "/hr", UiFormat.profitColor(card.getBestBoss().gpPerHour())));
 		}
-		if (card.getBestTrip() != null)
-		{
+		if (card.getBestTrip() != null) {
 			lines.put(WrappedSection.BEST_TRIP, new Highlight("Most profitable trip",
 				card.getBestTrip().getBossName() + ", " + day(card.getBestTrip().getStartedAt()),
 				UiFormat.gp(card.getBestTrip().getNet()), UiFormat.profitColor(card.getBestTrip().getNet())));
 		}
-		if (card.getMostDeaths() != null)
-		{
+		if (card.getMostDeaths() != null) {
 			lines.put(WrappedSection.MOST_DEATHS, new Highlight("Most deaths at one boss", card.getMostDeaths().getBossName(),
 				count(card.getMostDeaths().getDeaths(), "death"), Color.WHITE));
 		}
 		// An ordinary run without a unique is no highlight
-		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY)
-		{
+		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY) {
 			Wrapped.Streak streak = card.getDriest();
 			lines.put(WrappedSection.DRIEST_STREAK, new Highlight(
 				"Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",
 				streak.getBossName(), streak.getWords().count(streak.getKills()), Color.WHITE));
 		}
-		for (Wrapped.Fact fact : card.getFacts())
-		{
+		for (Wrapped.Fact fact : card.getFacts()) {
 			Highlight line = highlight(g, card, fact);
-			if (line != null)
-			{
+			if (line != null) {
 				lines.put(fact.getSection(), line);
 			}
 		}
 		return lines;
 	}
 
-	private Highlight highlight(Graphics2D g, Wrapped card, Wrapped.Fact fact)
-	{
+	private Highlight highlight(Graphics2D g, Wrapped card, Wrapped.Fact fact) {
 		String name = fact.getName() != null ? fact.getName() : "Unknown item";
 		long n = fact.getAmount();
-		switch (fact.getSection())
-		{
+		switch (fact.getSection()) {
 			case DEATHLESS_RUN:
 				return new Highlight("Longest run without dying", name, fact.getWords().count(n), Color.WHITE);
 			case BEST_DAY:
@@ -314,31 +280,26 @@ final class WrappedRenderer extends CardRenderer
 	/**
 	 * "1 charge", "1,234 charges".
 	 */
-	private static String count(long n, String unit)
-	{
+	private static String count(long n, String unit) {
 		return new Words(unit, "").count(n);
 	}
 
 	/**
 	 * "14x", or "2.4x" under ten.
 	 */
-	static String times(double ratio)
-	{
+	static String times(double ratio) {
 		return ratio >= 10 ? UiFormat.number(Math.round(ratio)) + "x" : String.format(Locale.ROOT, "%.1fx", ratio);
 	}
 
 	/**
 	 * As many of the names as fit, most important first, then how many more: "Maggot King, Yama +3".
 	 */
-	private String listed(Graphics2D g, List<String> names, int maxWidth)
-	{
+	private String listed(Graphics2D g, List<String> names, int maxWidth) {
 		String text = "";
-		for (int i = 0; i < names.size(); i++)
-		{
+		for (int i = 0; i < names.size(); i++) {
 			String next = text.isEmpty() ? names.get(i) : text + ", " + names.get(i);
 			int left = names.size() - i - 1;
-			if (i > 0 && CardPaint.width(g, regular, next + (left > 0 ? " +" + left : "")) > maxWidth)
-			{
+			if (i > 0 && CardPaint.width(g, regular, next + (left > 0 ? " +" + left : "")) > maxWidth) {
 				return text + " +" + (names.size() - i);
 			}
 			text = next;
@@ -349,10 +310,8 @@ final class WrappedRenderer extends CardRenderer
 	/**
 	 * " · top 3%" for luck that few players have, " · driest 12%" for the other end; nothing in between.
 	 */
-	static String standing(double tail)
-	{
-		if (tail == 0)
-		{
+	static String standing(double tail) {
+		if (tail == 0) {
 			return "";
 		}
 		return (tail > 0 ? " · top " : " · driest ") + UiFormat.tailPercent(Math.abs(tail)) + "%";
@@ -362,35 +321,29 @@ final class WrappedRenderer extends CardRenderer
 	 * "Drop of the year*" or "Drop of the month*": it may be one only RuneLite's Loot Tracker has, so it is marked as the
 	 * other such figures are.
 	 */
-	static String dropCaption(Wrapped card)
-	{
+	static String dropCaption(Wrapped card) {
 		return card.isYear() ? "Drop of the year" : "Drop of the month";
 	}
 
 	/**
 	 * "Maggot King · KC 1,043 · 7 Dec"; the boss alone for a drop RuneLite's Loot Tracker has no date for.
 	 */
-	String dropDetail(Wrapped.DropLine drop)
-	{
+	String dropDetail(Wrapped.DropLine drop) {
 		StringBuilder detail = new StringBuilder(drop.getBossName() == null ? "" : drop.getBossName());
-		if (drop.getKillCount() != null)
-		{
+		if (drop.getKillCount() != null) {
 			detail.append(detail.length() > 0 ? " · " : "").append("KC ").append(UiFormat.number(drop.getKillCount()));
 		}
-		if (drop.getAt() != null)
-		{
+		if (drop.getAt() != null) {
 			detail.append(detail.length() > 0 ? " · " : "").append(day(drop.getAt()));
 		}
 		return detail.length() == 0 ? null : detail.toString();
 	}
 
-	private String day(long at)
-	{
+	private String day(long at) {
 		return UiFormat.DAY.format(Instant.ofEpochMilli(at).atZone(zone));
 	}
 
-	static String odds(double chance)
-	{
+	static String odds(double chance) {
 		double n = 1 / chance;
 		return n < 10 ? String.format(Locale.ROOT, "%.1f", n) : UiFormat.number(Math.round(n));
 	}

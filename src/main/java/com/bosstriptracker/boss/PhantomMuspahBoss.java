@@ -8,8 +8,7 @@ import net.runelite.api.gameval.*;
  * diagnostic log of 2026-10-23 (2 kills, KC 916 and 917), checked against a tracked trip on 2026-12-07 (KC 918 and
  * 919); rates are from the OSRS Wiki.
  */
-public final class PhantomMuspahBoss extends BossDefinition
-{
+public final class PhantomMuspahBoss extends BossDefinition {
 	public static final String ID = "phantom_muspah";
 
 	/**
@@ -52,8 +51,7 @@ public final class PhantomMuspahBoss extends BossDefinition
 		.gravestoneFeeEstimated(true)
 		.build();
 
-	public PhantomMuspahBoss()
-	{
+	public PhantomMuspahBoss() {
 		super(DATA);
 	}
 }

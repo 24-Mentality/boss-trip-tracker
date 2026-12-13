@@ -25,8 +25,7 @@ import net.runelite.client.util.*;
  * week and month, the newest trips and the best drops. Figures that only cover what this
  * plugin tracked are marked with an asterisk.
  */
-class HomePanel extends JPanel
-{
+class HomePanel extends JPanel {
 	private static final String NOT_READ = "-";
 	/**
 	 * Marks a figure that covers tracked trips only; explained once at the foot of the page.
@@ -103,8 +102,7 @@ class HomePanel extends JPanel
 	 * @param onShowBoss shows a boss (id) on its Lifetime tab
 	 */
 	HomePanel(ItemIcons icons, PanelActions actions,
-		BiConsumer<String, String> onShowTrip, Consumer<String> onShowBoss)
-	{
+		BiConsumer<String, String> onShowTrip, Consumer<String> onShowBoss) {
 		this.icons = icons;
 		this.actions = actions;
 		this.onShowTrip = onShowTrip;
@@ -130,8 +128,7 @@ class HomePanel extends JPanel
 		homeTabs.setAlignmentX(LEFT_ALIGNMENT);
 		String[] names = {"All-time", "Recent"};
 		JPanel[] pages = {allTimePage, recentPage};
-		for (int i = 0; i < names.length; i++)
-		{
+		for (int i = 0; i < names.length; i++) {
 			MaterialTab tab = new MaterialTab(names[i], homeTabs, pages[i]);
 			tab.setHorizontalAlignment(SwingConstants.CENTER);
 			tab.setToolTipText(Texts.get(i == 0 ? "HomePanel.1" : "HomePanel.2"));
@@ -160,8 +157,7 @@ class HomePanel extends JPanel
 		addSection(recentPage, recentCard, recentRows);
 		addSection(recentPage, bestCard, bestRows);
 
-		for (JLabel foot : new JLabel[]{trackedFoot, recordsFoot})
-		{
+		for (JLabel foot : new JLabel[]{trackedFoot, recordsFoot}) {
 			UiFormat.muted(foot).setAlignmentX(LEFT_ALIGNMENT);
 			foot.setToolTipText(UiFormat.tooltip("Figures marked " + TRACKED + Texts.get("HomePanel.3")));
 			content.add(foot);
@@ -170,8 +166,7 @@ class HomePanel extends JPanel
 		recordsFoot.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 0));
 	}
 
-	private void addSection(JPanel page, Section card, JPanel rows)
-	{
+	private void addSection(JPanel page, Section card, JPanel rows) {
 		// The gap goes with the card: see show()
 		JPanel gap = UiFormat.spacer(2);
 		card.putClientProperty("gap", gap);
@@ -183,13 +178,11 @@ class HomePanel extends JPanel
 	/**
 	 * One of the page's cards: its heading, and its contents under it.
 	 */
-	private final class Section extends WidePanel
-	{
+	private final class Section extends WidePanel {
 		private final JLabel title;
 		private final JPanel body = UiFormat.column();
 
-		Section(String text)
-		{
+		Section(String text) {
 			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 			UiFormat.card(this);
 			title = UiFormat.heading(text);
@@ -206,12 +199,10 @@ class HomePanel extends JPanel
 	/**
 	 * Shows or hides a section together with the gap above it.
 	 */
-	private static void show(JPanel card, boolean visible)
-	{
+	private static void show(JPanel card, boolean visible) {
 		card.setVisible(visible);
 		Object gap = card.getClientProperty("gap");
-		if (gap instanceof JComponent)
-		{
+		if (gap instanceof JComponent) {
 			((JComponent) gap).setVisible(visible);
 		}
 	}
@@ -224,8 +215,7 @@ class HomePanel extends JPanel
 	/**
 	 * The Wrapped and all-time cards, first on the page.
 	 */
-	private JPanel shareCard()
-	{
+	private JPanel shareCard() {
 		JPanel card = UiFormat.card(new WidePanel());
 		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 		JLabel title = UiFormat.heading(SHARE_TITLE);
@@ -239,24 +229,18 @@ class HomePanel extends JPanel
 		wrappedAllTime.setText("All-time");
 		wrappedCustomise.setText("Customize...");
 		wrappedYear.addActionListener(e -> actions.shareWrapped(true));
-		wrappedMonth.addActionListener(e ->
-		{
-			if (chosenMonth == null)
-			{
+		wrappedMonth.addActionListener(e -> {
+			if (chosenMonth == null) {
 				actions.shareWrapped(false);
 			}
-			else
-			{
+			else {
 				actions.shareWrappedMonth(chosenMonth);
 			}
 		});
-		wrappedMonth.addMouseListener(new MouseAdapter()
-		{
+		wrappedMonth.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3)
-				{
+			public void mousePressed(MouseEvent e) {
+				if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3) {
 					monthMenu().show(wrappedMonth, e.getX(), e.getY());
 				}
 			}
@@ -265,8 +249,7 @@ class HomePanel extends JPanel
 		wrappedAllTime.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.4")));
 		wrappedCustomise.addActionListener(e -> customiseWrapped());
 		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose what goes on the three cards."));
-		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise})
-		{
+		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise}) {
 			buttons.add(button);
 		}
 		card.add(buttons);
@@ -277,10 +260,8 @@ class HomePanel extends JPanel
 	 * A button in the panel's own colours, whatever the look and feel draws buttons as: a dark tile with a thin
 	 * outline that lightens under the mouse.
 	 */
-	private static class CardButton extends JButton
-	{
-		CardButton()
-		{
+	private static class CardButton extends JButton {
+		CardButton() {
 			setFont(FontManager.getRunescapeSmallFont());
 			setForeground(Color.WHITE);
 			setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -289,18 +270,15 @@ class HomePanel extends JPanel
 			setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ColorScheme.MEDIUM_GRAY_COLOR),
 				BorderFactory.createEmptyBorder(4, 2, 4, 2)));
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			addMouseListener(new MouseAdapter()
-			{
+			addMouseListener(new MouseAdapter() {
 				@Override
-				public void mouseEntered(MouseEvent e)
-				{
+				public void mouseEntered(MouseEvent e) {
 					setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
 					setForeground(ColorScheme.BRAND_ORANGE);
 				}
 
 				@Override
-				public void mouseExited(MouseEvent e)
-				{
+				public void mouseExited(MouseEvent e) {
 					setBackground(ColorScheme.DARK_GRAY_COLOR);
 					setForeground(Color.WHITE);
 				}
@@ -308,8 +286,7 @@ class HomePanel extends JPanel
 		}
 
 		@Override
-		public void updateUI()
-		{
+		public void updateUI() {
 			// Never the look and feel's own button, which is light on some systems
 			setUI(new BasicButtonUI());
 		}
@@ -318,8 +295,7 @@ class HomePanel extends JPanel
 	/**
 	 * The account's totals, set off by the orange bar the cards begin with.
 	 */
-	private JPanel header()
-	{
+	private JPanel header() {
 		JPanel header = new WidePanel(new BorderLayout(0, 5));
 		header.setBackground(CARD);
 		header.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, ColorScheme.BRAND_ORANGE),
@@ -335,8 +311,7 @@ class HomePanel extends JPanel
 		top.add(headerIcon, BorderLayout.WEST);
 		top.add(names, BorderLayout.CENTER);
 		JPanel grid = UiFormat.transparent(new GridLayout(2, 3, 4, 4));
-		for (StatCell cell : new StatCell[]{time, trips, deaths, net, bossKills, allLoot})
-		{
+		for (StatCell cell : new StatCell[]{time, trips, deaths, net, bossKills, allLoot}) {
 			grid.add(cell);
 		}
 		// The game's own counts, two to the row: "1,045/1,699" needs more than a third of the width
@@ -355,8 +330,7 @@ class HomePanel extends JPanel
 		return header;
 	}
 
-	void update(PanelState state)
-	{
+	void update(PanelState state) {
 		HomeView home = state.getHome();
 		UiFormat.setText(status, statusText(state));
 		status.setVisible(!status.getText().isEmpty());
@@ -370,8 +344,7 @@ class HomePanel extends JPanel
 		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
 		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")
 			+ " Right-click to pick another month."));
-		if (home == null)
-		{
+		if (home == null) {
 			revalidate();
 			repaint();
 			return;
@@ -410,17 +383,14 @@ class HomePanel extends JPanel
 		month.setTitle(today.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + TRACKED);
 		month.set(home.getMonth(), "this calendar month");
 
-		if (!home.equals(shown))
-		{
+		if (!home.equals(shown)) {
 			shown = home;
 			AllTimePvm.Boss most = game == null ? null : AllTimePvmRenderer.headerBoss(game);
 			// The boss killed most stands for the account, as on the all-time card
-			if (most != null)
-			{
+			if (most != null) {
 				headerIcon.set(icons, most.getIconItemId(), most.getIconSpriteId(), 1);
 			}
-			else
-			{
+			else {
 				boolean none = home.getTrackedBosses().isEmpty();
 				headerIcon.set(icons, none ? BossOption.home().getIconItemId() : home.getTrackedBosses().values().iterator().next().getIconItemId(),
 					none ? BossOption.HOME_SPRITE : 0, 1);
@@ -440,15 +410,12 @@ class HomePanel extends JPanel
 	/**
 	 * "* Tracked trips only (since 30 Sep 2026)": what the asterisk on a figure means.
 	 */
-	static String trackedFoot(Long trackedSince)
-	{
+	static String trackedFoot(Long trackedSince) {
 		return TRACKED + " Tracked trips only" + (trackedSince == null ? "" : " (since " + UiFormat.date(trackedSince) + ")");
 	}
 
-	private static String statusText(PanelState state)
-	{
-		switch (state.getStatus())
-		{
+	private static String statusText(PanelState state) {
+		switch (state.getStatus()) {
 			case LOGGED_OUT:
 				return "Log in to see your account.";
 			case LOADING:
@@ -463,14 +430,12 @@ class HomePanel extends JPanel
 	/**
 	 * The all-time card's "Top bosses by loot": what RuneLite's Loot Tracker has, most first.
 	 */
-	private void updateLoot(HomeView home)
-	{
+	private void updateLoot(HomeView home) {
 		lootRows.removeAll();
 		List<AllTimePvm.Boss> top = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getTopLoot();
 		show(lootCard, !top.isEmpty());
 		long most = Math.max(1, top.stream().mapToLong(AllTimePvm.Boss::getLoot).max().orElse(1));
-		for (AllTimePvm.Boss boss : top)
-		{
+		for (AllTimePvm.Boss boss : top) {
 			lootRows.add(new IconRow(bossIcon(boss), boss.getName(), true, lootDetail(boss), UiFormat.gp(boss.getLoot()),
 				UiFormat.profitColor(boss.getLoot()), boss.getLoot() / (double) most, bossHelp(home, boss), bossClick(home, boss.getName())));
 		}
@@ -479,26 +444,21 @@ class HomePanel extends JPanel
 	/**
 	 * "4,342 kills · 10K a kill", as the all-time card says it.
 	 */
-	static String lootDetail(AllTimePvm.Boss boss)
-	{
+	static String lootDetail(AllTimePvm.Boss boss) {
 		return UiFormat.number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " · " + UiFormat.gp(boss.lootPerKill()) + " per kill";
 	}
 
-	private static String bossHelp(HomeView home, AllTimePvm.Boss boss)
-	{
+	private static String bossHelp(HomeView home, AllTimePvm.Boss boss) {
 		String help = boss.getName() + ": " + UiFormat.number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " all-time";
-		if (boss.getLootKills() > 0)
-		{
+		if (boss.getLootKills() > 0) {
 			help += ". RuneLite's Loot Tracker has the loot of " + (AllTimePvmRenderer.partial(boss) ? "only " : "")
 				+ UiFormat.number(boss.getLootKills()) + " of them: " + UiFormat.fullGp(boss.getLoot()) + " at today's prices, before costs";
 		}
-		if (boss.getPersonalBest() != null)
-		{
+		if (boss.getPersonalBest() != null) {
 			help += ". Best time " + AllTimePvmRenderer.time(boss.getPersonalBest());
 		}
 		HomeView.BossLine tracked = home.getTrackedBosses().get(boss.getName());
-		if (tracked != null)
-		{
+		if (tracked != null) {
 			help += ".\nTracked here" + TRACKED + ": " + UiFormat.number(tracked.getTrips()) + (tracked.getTrips() == 1 ? " trip" : " trips") + ", "
 				+ tracked.getWords().count(tracked.getKills()) + ", net " + UiFormat.gp(tracked.getNet()) + " (" + UiFormat.gp(tracked.gpPerHour())
 				+ " an hour)";
@@ -506,21 +466,18 @@ class HomePanel extends JPanel
 		return help + (home.getBossIds().containsKey(boss.getName()) ? ".\nClick to show this boss." : ".\nNot a boss this plugin tracks.");
 	}
 
-	private Runnable bossClick(HomeView home, String bossName)
-	{
+	private Runnable bossClick(HomeView home, String bossName) {
 		String id = home.getBossIds().get(bossName);
 		return id == null ? null : () -> onShowBoss.accept(id);
 	}
 
-	private IconBox bossIcon(AllTimePvm.Boss boss)
-	{
+	private IconBox bossIcon(AllTimePvm.Boss boss) {
 		IconBox icon = new IconBox(ICON_W, ICON_H);
 		icon.set(icons, boss.getIconItemId(), boss.getIconSpriteId(), 1);
 		return icon;
 	}
 
-	private IconBox itemIcon(int itemId)
-	{
+	private IconBox itemIcon(int itemId) {
 		IconBox icon = new IconBox(ICON_W, ICON_H);
 		icon.set(icons, itemId, 0, 1);
 		return icon;
@@ -529,13 +486,11 @@ class HomePanel extends JPanel
 	/**
 	 * The all-time card's "Most killed": the game's own kill counts, with the best time where one is saved.
 	 */
-	private void updateKilled(HomeView home)
-	{
+	private void updateKilled(HomeView home) {
 		killedRows.removeAll();
 		List<AllTimePvm.Boss> top = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getMostKilled();
 		show(killedCard, !top.isEmpty());
-		for (AllTimePvm.Boss boss : top)
-		{
+		for (AllTimePvm.Boss boss : top) {
 			killedRows.add(new IconRow(bossIcon(boss), boss.getName(), true,
 				boss.getPersonalBest() == null ? "No best time saved" : "PB " + AllTimePvmRenderer.time(boss.getPersonalBest()),
 				UiFormat.number(boss.kills()), ColorScheme.LIGHT_GRAY_COLOR, -1, bossHelp(home, boss), bossClick(home, boss.getName())));
@@ -545,18 +500,15 @@ class HomePanel extends JPanel
 	/**
 	 * The drop of the month, of the year and of all-time, as the cards close with them.
 	 */
-	private void updateBest(HomeView home)
-	{
+	private void updateBest(HomeView home) {
 		bestRows.removeAll();
 		addBest(home, "Drop of the month", home.getDropOfMonth(), "this calendar month");
 		addBest(home, "Drop of the year", home.getDropOfYear(), "this calendar year");
 		show(bestCard, bestRows.getComponentCount() > 0);
 	}
 
-	private void addBest(HomeView home, String caption, Wrapped.DropLine drop, String when)
-	{
-		if (drop == null)
-		{
+	private void addBest(HomeView home, String caption, Wrapped.DropLine drop, String when) {
+		if (drop == null) {
 			return;
 		}
 		String name = drop.getItemName() == null ? "Item" : drop.getItemName();
@@ -571,8 +523,7 @@ class HomePanel extends JPanel
 	/**
 	 * "Maggot King · KC 1,043 · 7 Dec"; the boss alone for a drop RuneLite's Loot Tracker has no date for.
 	 */
-	static String bestDetail(Wrapped.DropLine drop)
-	{
+	static String bestDetail(Wrapped.DropLine drop) {
 		return (drop.getBossName() == null ? "" : drop.getBossName())
 			+ (drop.getKillCount() != null ? " · KC " + UiFormat.number(drop.getKillCount()) : "")
 			+ (drop.getAt() != null ? " · " + UiFormat.DAY.format(Instant.ofEpochMilli(drop.getAt()).atZone(ZoneId.systemDefault())) : "");
@@ -581,13 +532,11 @@ class HomePanel extends JPanel
 	/**
 	 * The all-time card's "Most valuable drops": by what all of an item came to, at today's prices.
 	 */
-	private void updateDrops(HomeView home)
-	{
+	private void updateDrops(HomeView home) {
 		dropRows.removeAll();
 		List<AllTimePvm.DropLine> drops = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getBiggestDrops();
 		show(dropsCard, !drops.isEmpty());
-		for (AllTimePvm.DropLine drop : drops)
-		{
+		for (AllTimePvm.DropLine drop : drops) {
 			String name = drop.getItemName() == null ? "Item" : drop.getItemName();
 			String help = name + (drop.getCount() > 1 ? " x" + UiFormat.number(drop.getCount()) + ", " + UiFormat.fullGp(drop.getPriceEach()) + " each" : "")
 				+ ": " + UiFormat.fullGp(drop.total()) + " at today's prices. From " + drop.getBossName()
@@ -600,8 +549,7 @@ class HomePanel extends JPanel
 	/**
 	 * "x6 · 92M each · Maggot King", or the boss alone for a single drop.
 	 */
-	static String dropDetail(AllTimePvm.DropLine drop)
-	{
+	static String dropDetail(AllTimePvm.DropLine drop) {
 		return (drop.getCount() > 1 ? "x" + UiFormat.number(drop.getCount()) + " · " + UiFormat.gp(drop.getPriceEach()) + " each · " : "")
 			+ drop.getBossName();
 	}
@@ -609,13 +557,11 @@ class HomePanel extends JPanel
 	/**
 	 * The drop of all-time, then the all-time card's highlights in its order: your luckiest and driest boss, then the rest.
 	 */
-	private void updateHighlights(HomeView home)
-	{
+	private void updateHighlights(HomeView home) {
 		highlightRows.removeAll();
 		// The drop of all-time first: the all-time card closes with it
 		AllTimePvm.DropLine ever = home.getAllTime() == null ? null : home.getAllTime().getTopDrop();
-		if (ever != null)
-		{
+		if (ever != null) {
 			String name = ever.getItemName() == null ? "Item" : ever.getItemName();
 			addHighlight(highlightRows, AllTimePvmRenderer.TOP_DROP_CAPTION, UiFormat.gp(ever.getPriceEach()),
 				UiFormat.profitColor(ever.getPriceEach()), itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
@@ -624,13 +570,10 @@ class HomePanel extends JPanel
 		}
 		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
 		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
-		if (home.getAllTime() != null)
-		{
-			for (AllTimePvm.Highlight line : home.getAllTime().getHighlights())
-			{
+		if (home.getAllTime() != null) {
+			for (AllTimePvm.Highlight line : home.getAllTime().getHighlights()) {
 				// Luck is above, from this plugin's own lines (they carry the boss's id for a click)
-				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST || line.getKind() == AllTimePvm.Highlight.Kind.DRIEST)
-				{
+				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST || line.getKind() == AllTimePvm.Highlight.Kind.DRIEST) {
 					continue;
 				}
 				IconBox icon = new IconBox(ICON_W, ICON_H);
@@ -644,10 +587,8 @@ class HomePanel extends JPanel
 		show(highlightsCard, highlightRows.getComponentCount() > 0);
 	}
 
-	private static String highlightHelp(AllTimePvm.Highlight line)
-	{
-		switch (line.getKind())
-		{
+	private static String highlightHelp(AllTimePvm.Highlight line) {
+		switch (line.getKind()) {
 			case LOOT_PER_KILL:
 				return line.getName() + " gave the most loot a kill, " + UiFormat.fullGp(line.getAmount()) + Texts.get("HomePanel.16") + AllTimePvm.MIN_RATED_KILLS + " kills of.";
 			case MOST_OF_ONE:
@@ -662,8 +603,7 @@ class HomePanel extends JPanel
 	 * One highlight as the cards draw theirs: its caption in orange with the figure beside it, then what it is about.
 	 */
 	private void addHighlight(JPanel rows, String caption, String figure, Color color, IconBox icon, String name, String detail,
-		String help, Runnable click)
-	{
+		String help, Runnable click) {
 		JLabel label = UiFormat.small(new ClippedLabel(), ColorScheme.BRAND_ORANGE);
 		label.setText(caption);
 		JLabel value = new JLabel(figure);
@@ -682,10 +622,8 @@ class HomePanel extends JPanel
 		rows.add(new IconRow(icon, name, true, detail, null, color, -1, help, click));
 	}
 
-	private void addLuck(String caption, HomeView.Luck luck, String end, Color color, String than)
-	{
-		if (luck == null)
-		{
+	private void addLuck(String caption, HomeView.Luck luck, String end, Color color, String than) {
+		if (luck == null) {
 			return;
 		}
 		addHighlight(highlightRows, caption, share(end, luck), color, itemIcon(luck.getIconItemId()), luck.getBossName(), luckDetail(luck),
@@ -695,8 +633,7 @@ class HomePanel extends JPanel
 	/**
 	 * "4 uniques, 1.6 expected".
 	 */
-	static String luckDetail(HomeView.Luck luck)
-	{
+	static String luckDetail(HomeView.Luck luck) {
 		return String.format(Locale.ROOT, "%,d %s, %.1f expected", luck.getReceived(), luck.getReceived() == 1 ? "unique" : "uniques",
 			luck.getExpected());
 	}
@@ -704,13 +641,11 @@ class HomePanel extends JPanel
 	/**
 	 * "Top 8%": the share of players with that luck or more of it, never shown as less than 1%.
 	 */
-	static String share(String end, HomeView.Luck luck)
-	{
+	static String share(String end, HomeView.Luck luck) {
 		return end + " " + UiFormat.tailPercent(luck.getTail()) + "%";
 	}
 
-	private static String luckHelp(HomeView.Luck luck, String than)
-	{
+	private static String luckHelp(HomeView.Luck luck, String than) {
 		return String.format(Locale.ROOT, Texts.get("HomePanel.18"),
 			luck.getReceived(), luck.getReceived() == 1 ? "unique" : "uniques", luck.getExpected(),
 			UiFormat.tailPercent(luck.getTail()), than);
@@ -719,33 +654,28 @@ class HomePanel extends JPanel
 	/**
 	 * The all-time card's pets: the ones Chat Commands has saved from your Collection Log.
 	 */
-	private void updatePets(HomeView home)
-	{
+	private void updatePets(HomeView home) {
 		petGrid.removeAll();
 		List<Integer> pets = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getPets();
 		show(petsCard, !pets.isEmpty());
 		UiFormat.setText(petsCard.title, "Pets: " + UiFormat.number(pets.size()));
 		UiFormat.setToolTip(petsCard.title, UiFormat.tooltip(Texts.get("HomePanel.19")));
 		Map<Integer, String> names = home.getAllTime() == null ? Collections.emptyMap() : home.getAllTime().getPetNames();
-		for (int pet : pets)
-		{
+		for (int pet : pets) {
 			IconBox icon = new IconBox(GRID_W, GRID_H);
 			icon.set(icons, pet, 0, 1);
 			String name = names.get(pet);
-			if (name != null)
-			{
+			if (name != null) {
 				icon.setToolTipText(name);
 			}
 			petGrid.add(icon);
 		}
 	}
 
-	private void updateRecent(HomeView home)
-	{
+	private void updateRecent(HomeView home) {
 		recentRows.removeAll();
 		show(recentCard, !home.getRecentTrips().isEmpty());
-		for (HomeView.TripLine trip : home.getRecentTrips())
-		{
+		for (HomeView.TripLine trip : home.getRecentTrips()) {
 			String day = UiFormat.DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
 			recentRows.add(new IconRow(itemIcon(trip.getIconItemId()), trip.getBossName(), false, day + " · " + tripDetail(trip),
 				UiFormat.gp(trip.getNet()), UiFormat.profitColor(trip.getNet()), -1,
@@ -759,16 +689,14 @@ class HomePanel extends JPanel
 	/**
 	 * "3 kills · 25m": what a trip was, under its boss's name.
 	 */
-	static String tripDetail(HomeView.TripLine trip)
-	{
+	static String tripDetail(HomeView.TripLine trip) {
 		return trip.getWords().count(trip.getKills()) + " · " + UiFormat.hours(trip.getActiveMs());
 	}
 
 	/**
 	 * The month button's months to pick from: this one, and every other with enough finished trips for a card.
 	 */
-	private JPopupMenu monthMenu()
-	{
+	private JPopupMenu monthMenu() {
 		JPopupMenu menu = new JPopupMenu();
 		YearMonth current = YearMonth.now();
 		ButtonGroup group = new ButtonGroup();
@@ -777,10 +705,8 @@ class HomePanel extends JPanel
 		group.add(now);
 		menu.add(now);
 		int others = 0;
-		for (YearMonth month : months)
-		{
-			if (month.equals(current))
-			{
+		for (YearMonth month : months) {
+			if (month.equals(current)) {
 				continue;
 			}
 			JRadioButtonMenuItem item = new JRadioButtonMenuItem(monthName(month, null), month.equals(chosenMonth));
@@ -789,8 +715,7 @@ class HomePanel extends JPanel
 			menu.add(item);
 			others++;
 		}
-		if (others == 0)
-		{
+		if (others == 0) {
 			JMenuItem none = new JMenuItem("No other month has " + WrappedPeriod.MIN_MONTH_TRIPS + " finished trips");
 			none.setEnabled(false);
 			menu.add(none);
@@ -798,8 +723,7 @@ class HomePanel extends JPanel
 		return menu;
 	}
 
-	private void chooseMonth(YearMonth month)
-	{
+	private void chooseMonth(YearMonth month) {
 		chosenMonth = month;
 		UiFormat.setText(wrappedMonth, monthButton(chosenMonth, YearMonth.now()));
 	}
@@ -807,16 +731,14 @@ class HomePanel extends JPanel
 	/**
 	 * What the month button reads: "December", or "November 2025" for a chosen month of another year.
 	 */
-	static String monthButton(YearMonth chosen, YearMonth current)
-	{
+	static String monthButton(YearMonth chosen, YearMonth current) {
 		return monthName(chosen == null ? current : chosen, current);
 	}
 
 	/**
 	 * @param current the month whose year needn't be said; null to always say the year
 	 */
-	private static String monthName(YearMonth month, YearMonth current)
-	{
+	private static String monthName(YearMonth month, YearMonth current) {
 		String name = month.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
 		return current != null && current.getYear() == month.getYear() ? name : name + " " + month.getYear();
 	}
@@ -824,23 +746,20 @@ class HomePanel extends JPanel
 	/**
 	 * A caption over a figure at the size the cards draw their totals.
 	 */
-	private static StatCell figure(String caption)
-	{
+	private static StatCell figure(String caption) {
 		return new StatCell(caption, FontManager.getRunescapeFont());
 	}
 
 	/**
 	 * A stretch of days as one tile: what it made, over how many kills and at what rate.
 	 */
-	private static class PeriodTile extends JPanel
-	{
+	private static class PeriodTile extends JPanel {
 		private final JLabel heading = new JLabel();
 		private final JLabel net = new JLabel();
 		private final JLabel kills = new JLabel();
 		private final JLabel rate = new JLabel();
 
-		PeriodTile(String title)
-		{
+		PeriodTile(String title) {
 			setLayout(new GridLayout(0, 1));
 			setBackground(ColorScheme.DARK_GRAY_COLOR);
 			setBorder(BorderFactory.createEmptyBorder(3, 5, 3, 5));
@@ -854,13 +773,11 @@ class HomePanel extends JPanel
 			add(rate);
 		}
 
-		void setTitle(String title)
-		{
+		void setTitle(String title) {
 			UiFormat.setText(heading, title);
 		}
 
-		void set(HomeView.Period period, String when)
-		{
+		void set(HomeView.Period period, String when) {
 			UiFormat.setText(net, UiFormat.gp(period.getNet()));
 			UiFormat.setForeground(net, UiFormat.profitColor(period.getNet()));
 			UiFormat.setToolTip(net, UiFormat.tooltip("Net profit of the " + UiFormat.number(period.getTrips())
@@ -878,20 +795,17 @@ class HomePanel extends JPanel
 	 * A label for text that may not fit (an item's name, a boss this plugin doesn't track): it asks for little
 	 * room and is cut with an ellipsis where it runs out, as the cards cut theirs.
 	 */
-	static class ClippedLabel extends JLabel
-	{
+	static class ClippedLabel extends JLabel {
 		private static final int ASKED = 20;
 
 		@Override
-		public Dimension getPreferredSize()
-		{
+		public Dimension getPreferredSize() {
 			Dimension size = super.getPreferredSize();
 			return new Dimension(Math.min(size.width, ASKED), size.height);
 		}
 
 		@Override
-		public Dimension getMinimumSize()
-		{
+		public Dimension getMinimumSize() {
 			return getPreferredSize();
 		}
 	}
@@ -899,14 +813,12 @@ class HomePanel extends JPanel
 	/**
 	 * Room for an icon, kept whether or not it has loaded: an item's, or a hiscore sprite.
 	 */
-	static class IconBox extends JLabel
-	{
+	static class IconBox extends JLabel {
 		private final int width;
 		private final int height;
 		private long shownKey = -1;
 
-		IconBox(int width, int height)
-		{
+		IconBox(int width, int height) {
 			this.width = width;
 			this.height = height;
 			setHorizontalAlignment(CENTER);
@@ -915,38 +827,30 @@ class HomePanel extends JPanel
 		/**
 		 * @param spriteId the hiscore sprite drawn in place of the item's icon when there is one; 0 for none
 		 */
-		void set(ItemIcons icons, int itemId, int spriteId, int quantity)
-		{
+		void set(ItemIcons icons, int itemId, int spriteId, int quantity) {
 			long key = spriteId > 0 ? -2L - spriteId : itemId;
-			if (key == shownKey)
-			{
+			if (key == shownKey) {
 				return;
 			}
 			shownKey = key;
 			setIcon(null);
-			if (icons == null)
-			{
+			if (icons == null) {
 				return;
 			}
-			if (itemId > 0)
-			{
+			if (itemId > 0) {
 				icons.load(itemId, quantity, image -> show(key, image, false));
 			}
-			if (spriteId > 0)
-			{
+			if (spriteId > 0) {
 				icons.loadSprite(spriteId, image -> show(key, image, true));
 			}
 		}
 
-		private void show(long key, BufferedImage image, boolean sprite)
-		{
-			if (shownKey != key || image == null || image.getWidth() <= 0 || image.getHeight() <= 0)
-			{
+		private void show(long key, BufferedImage image, boolean sprite) {
+			if (shownKey != key || image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
 				return;
 			}
 			// A sprite that has arrived is never replaced by the item's icon loading after it
-			if (!sprite && Boolean.TRUE.equals(getClientProperty("sprite")))
-			{
+			if (!sprite && Boolean.TRUE.equals(getClientProperty("sprite"))) {
 				return;
 			}
 			putClientProperty("sprite", sprite);
@@ -957,14 +861,12 @@ class HomePanel extends JPanel
 		}
 
 		@Override
-		public Dimension getPreferredSize()
-		{
+		public Dimension getPreferredSize() {
 			return new Dimension(width, height);
 		}
 
 		@Override
-		public Dimension getMinimumSize()
-		{
+		public Dimension getMinimumSize() {
 			return getPreferredSize();
 		}
 	}
@@ -973,8 +875,7 @@ class HomePanel extends JPanel
 	 * One line of a list, as the cards draw theirs: an icon, a name over a quieter line of detail, and a figure on
 	 * the right; under the top bosses, a bar for how each compares with the first.
 	 */
-	private static class IconRow extends WidePanel
-	{
+	private static class IconRow extends WidePanel {
 		/**
 		 * @param clip   whether the name and detail are cut where they run out (names that aren't this plugin's own)
 		 * @param detail the quieter line under the name; null for none
@@ -983,8 +884,7 @@ class HomePanel extends JPanel
 		 * @param click  what a click does; null for a line that isn't a link
 		 */
 		IconRow(IconBox icon, String name, boolean clip, String detail, String value, Color valueColor, double share,
-			String tooltip, Runnable click)
-		{
+			String tooltip, Runnable click) {
 			super(new BorderLayout(5, 0));
 			setBackground(CARD);
 			setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
@@ -1003,51 +903,41 @@ class HomePanel extends JPanel
 			top.add(valueLabel, BorderLayout.EAST);
 			JPanel text = UiFormat.transparent(new BorderLayout());
 			text.add(top, detail == null ? BorderLayout.CENTER : BorderLayout.NORTH);
-			if (detail != null)
-			{
+			if (detail != null) {
 				text.add(detailLabel, BorderLayout.CENTER);
 			}
-			if (share >= 0)
-			{
+			if (share >= 0) {
 				text.add(new ShareBar(share, valueColor), BorderLayout.SOUTH);
 			}
 			add(icon, BorderLayout.WEST);
 			add(text, BorderLayout.CENTER);
 
 			String help = tooltip == null ? null : UiFormat.tooltip(tooltip);
-			MouseAdapter mouse = new MouseAdapter()
-			{
+			MouseAdapter mouse = new MouseAdapter() {
 				@Override
-				public void mousePressed(MouseEvent e)
-				{
-					if (click != null && e.getButton() == MouseEvent.BUTTON1)
-					{
+				public void mousePressed(MouseEvent e) {
+					if (click != null && e.getButton() == MouseEvent.BUTTON1) {
 						click.run();
 					}
 				}
 
 				@Override
-				public void mouseEntered(MouseEvent e)
-				{
-					if (click != null)
-					{
+				public void mouseEntered(MouseEvent e) {
+					if (click != null) {
 						setBackground(ColorScheme.DARK_GRAY_HOVER_COLOR);
 					}
 				}
 
 				@Override
-				public void mouseExited(MouseEvent e)
-				{
+				public void mouseExited(MouseEvent e) {
 					setBackground(CARD);
 				}
 			};
 			// Each part has the tooltip, so each takes the mouse itself: the same listener on all of them
-			for (JComponent part : new JComponent[]{this, icon, nameLabel, valueLabel, detailLabel})
-			{
+			for (JComponent part : new JComponent[]{this, icon, nameLabel, valueLabel, detailLabel}) {
 				part.setToolTipText(help);
 				part.addMouseListener(mouse);
-				if (click != null)
-				{
+				if (click != null) {
 					part.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 				}
 			}
@@ -1057,10 +947,8 @@ class HomePanel extends JPanel
 	/**
 	 * Opens the window where the cards' sections and highlights are chosen, or brings it to the front.
 	 */
-	private void customiseWrapped()
-	{
-		if (customizer != null && customizer.isDisplayable())
-		{
+	private void customiseWrapped() {
+		if (customizer != null && customizer.isDisplayable()) {
 			customizer.toFront();
 			return;
 		}
@@ -1071,10 +959,8 @@ class HomePanel extends JPanel
 	/**
 	 * Closes the Customize window, if it is open: when the plugin is switched off.
 	 */
-	void shutDown()
-	{
-		if (customizer != null)
-		{
+	void shutDown() {
+		if (customizer != null) {
 			customizer.dispose();
 			customizer = null;
 		}
@@ -1083,26 +969,22 @@ class HomePanel extends JPanel
 	/**
 	 * A thin bar under a boss's line: its loot against the largest in the list.
 	 */
-	private static class ShareBar extends JComponent
-	{
+	private static class ShareBar extends JComponent {
 		private final double share;
 		private final Color color;
 
-		ShareBar(double share, Color color)
-		{
+		ShareBar(double share, Color color) {
 			this.share = Math.max(0, Math.min(1, share));
 			this.color = color;
 		}
 
 		@Override
-		public Dimension getPreferredSize()
-		{
+		public Dimension getPreferredSize() {
 			return new Dimension(0, 5);
 		}
 
 		@Override
-		protected void paintComponent(Graphics g)
-		{
+		protected void paintComponent(Graphics g) {
 			g.setColor(ColorScheme.DARK_GRAY_COLOR);
 			g.fillRect(0, 2, getWidth(), 3);
 			g.setColor(color);

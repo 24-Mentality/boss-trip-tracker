@@ -17,8 +17,7 @@ import net.runelite.api.coords.*;
  */
 @Slf4j
 @RequiredArgsConstructor
-class LootRecorder
-{
+class LootRecorder {
 	/**
 	 * After a corpse click, ground spawns count as loot overflow and pet messages count for this kill.
 	 */
@@ -32,8 +31,7 @@ class LootRecorder
 	/**
 	 * What kills and loot need from the rest of the tracker.
 	 */
-	interface Host
-	{
+	interface Host {
 
 		/**
 		 * Your own drop picked back up: no longer lost.
@@ -46,16 +44,14 @@ class LootRecorder
 		void ownAmmoPickedUp(int itemId, long quantity);
 	}
 
-	private enum GroundKind
-	{
+	private enum GroundKind {
 		OWN_DROP,
 		OWN_AMMO,
 		LOOT_OVERFLOW,
 	}
 
 	@AllArgsConstructor
-	private static class GroundEntry
-	{
+	private static class GroundEntry {
 		final int itemId;
 		long quantity;
 		final WorldPoint location;
@@ -103,40 +99,35 @@ class LootRecorder
 	private final List<GroundEntry> groundItems = new ArrayList<>();
 	private final List<GroundEntry> recentDespawns = new ArrayList<>();
 
-	void fightEnded()
-	{
+	void fightEnded() {
 		fightStartedAt = null;
 	}
 
 	/**
 	 * The trip in progress was deleted: its kill can't take loot any more.
 	 */
-	void forgetKill()
-	{
+	void forgetKill() {
 		lootKill = null;
 	}
 
 	/**
 	 * The boss spawned (or its fight clock starts): the kill timer counts from here.
 	 */
-	void fightStarts(long at)
-	{
+	void fightStarts(long at) {
 		fightStartedAt = at;
 		bossSpawnedAt = at;
 		bossDiedAt = null;
 		s.viewDirty = true;
 	}
 
-	void bossDied(long at)
-	{
+	void bossDied(long at) {
 		bossDiedAt = at;
 	}
 
 	/**
 	 * Forgets the fight in progress, e.g. on logout.
 	 */
-	void resetFight()
-	{
+	void resetFight() {
 		fightStartedAt = null;
 		bossSpawnedAt = null;
 		bossDiedAt = null;
@@ -145,10 +136,8 @@ class LootRecorder
 	/**
 	 * The game's "Fight duration", just after the kill-count message.
 	 */
-	void fightDuration(long duration, int tick)
-	{
-		if (lootKill != null && tick - lastKillTick <= 2)
-		{
+	void fightDuration(long duration, int tick) {
+		if (lootKill != null && tick - lastKillTick <= 2) {
 			lootKill.setDurationMs(duration);
 			s.viewDirty = true;
 		}
@@ -159,33 +148,27 @@ class LootRecorder
 	 *
 	 * @param choice the option's loot choice; null for a boss without choices
 	 */
-	void corpseClicked(LootChoice choice, int tick)
-	{
-		if (tick - lastCorpseClickTick <= CORPSE_WINDOW_TICKS)
-		{
+	void corpseClicked(LootChoice choice, int tick) {
+		if (tick - lastCorpseClickTick <= CORPSE_WINDOW_TICKS) {
 			// Repeated clicks on the same corpse
 			return;
 		}
 
 		// Kills come from the kill-count message or a loot event, never a click: a corpse clicked again after an
 		// interruption is the same kill
-		if (choice != null)
-		{
+		if (choice != null) {
 			Kill kill = unchosenKill();
-			if (kill != null)
-			{
+			if (kill != null) {
 				kill.setChoice(choice.getKey());
 			}
-			else if (lootKill == null)
-			{
+			else if (lootKill == null) {
 				pendingChoice = choice.getKey();
 				pendingChoiceTick = tick;
 			}
 		}
 		s.viewDirty = true;
 		lastCorpseClickTick = tick;
-		if (!lootReceived)
-		{
+		if (!lootReceived) {
 			fallbackEndTick = tick + LOOT_FALLBACK_TICKS;
 			fallbackGains.clear();
 		}
@@ -194,8 +177,7 @@ class LootRecorder
 	/**
 	 * The Loot Tracker reported this kill's loot.
 	 */
-	void lootEvent(Map<Integer, Long> items)
-	{
+	void lootEvent(Map<Integer, Long> items) {
 		Kill kill = lootKillOrCreate();
 		// Arrived after the inventory fallback recorded this kill's loot: the event replaces it
 		Map<Integer, Long> replaced = lootSources.eventReceived(items);
@@ -213,37 +195,29 @@ class LootRecorder
 	 * @param ownDrop dropped by you (or thrown and usually picked back up, like blisterwood stakes)
 	 * @param ownAmmo your own ammo, costed when fired
 	 */
-	void itemSpawned(int itemId, int quantity, WorldPoint location, boolean ownDrop, boolean ownAmmo, int tick)
-	{
+	void itemSpawned(int itemId, int quantity, WorldPoint location, boolean ownDrop, boolean ownAmmo, int tick) {
 		GroundKind kind;
 		Kill kill = null;
-		if (ownDrop)
-		{
+		if (ownDrop) {
 			kind = GroundKind.OWN_DROP;
 		}
-		else if (ownAmmo)
-		{
+		else if (ownAmmo) {
 			kind = GroundKind.OWN_AMMO;
 		}
-		else if (s.tripBoss.isGroundOverflowLoot() && lootKill != null && tick - lastCorpseClickTick <= CORPSE_WINDOW_TICKS)
-		{
+		else if (s.tripBoss.isGroundOverflowLoot() && lootKill != null && tick - lastCorpseClickTick <= CORPSE_WINDOW_TICKS) {
 			kind = GroundKind.LOOT_OVERFLOW;
 			kill = lootKill;
 		}
-		else
-		{
+		else {
 			return;
 		}
 		groundItems.add(new GroundEntry(itemId, quantity, location, kind, kill, tick));
 	}
 
-	void itemDespawned(int itemId, int quantity, WorldPoint location, int tick)
-	{
-		for (Iterator<GroundEntry> it = groundItems.iterator(); it.hasNext(); )
-		{
+	void itemDespawned(int itemId, int quantity, WorldPoint location, int tick) {
+		for (Iterator<GroundEntry> it = groundItems.iterator(); it.hasNext(); ) {
 			GroundEntry entry = it.next();
-			if (entry.itemId == itemId && entry.quantity == quantity && entry.location.equals(location))
-			{
+			if (entry.itemId == itemId && entry.quantity == quantity && entry.location.equals(location)) {
 				it.remove();
 				entry.tick = tick;
 				recentDespawns.add(entry);
@@ -256,46 +230,37 @@ class LootRecorder
 	 * Items gained on a trip (not picked up from the floor, not polished): kept for the inventory fallback while no
 	 * loot event has come, and as what reached the inventory after a corpse click.
 	 */
-	void inventoryGained(Map<Integer, Long> gained, int tick)
-	{
+	void inventoryGained(Map<Integer, Long> gained, int tick) {
 		boolean afterCorpseClick = lootKill != null && tick - lastCorpseClickTick <= CORPSE_WINDOW_TICKS;
-		if (!afterCorpseClick && fallbackEndTick < 0)
-		{
+		if (!afterCorpseClick && fallbackEndTick < 0) {
 			return;
 		}
-		for (Map.Entry<Integer, Long> e : gained.entrySet())
-		{
-			if (e.getKey() == ItemID.VIAL_EMPTY || prices.doseInfo(e.getKey()) != null)
-			{
+		for (Map.Entry<Integer, Long> e : gained.entrySet()) {
+			if (e.getKey() == ItemID.VIAL_EMPTY || prices.doseInfo(e.getKey()) != null) {
 				continue;
 			}
-			if (fallbackEndTick >= 0 && !lootReceived)
-			{
+			if (fallbackEndTick >= 0 && !lootReceived) {
 				fallbackGains.merge(e.getKey(), e.getValue(), Long::sum);
 			}
-			if (afterCorpseClick)
-			{
+			if (afterCorpseClick) {
 				lootSources.inventoryGained(e.getKey(), e.getValue());
 			}
 		}
 	}
 
-	void prune(int tick)
-	{
+	void prune(int tick) {
 		recentDespawns.removeIf(d -> tick - d.tick > RecentClicks.MATCH_TICKS);
 	}
 
 	/**
 	 * @param killCount the game's kill count, or null if the kill isn't on the boss's kill-count scale
 	 */
-	void recordKill(Integer killCount, String variant, int tick, long now)
-	{
+	void recordKill(Integer killCount, String variant, int tick, long now) {
 		Kill kill = new Kill();
 		kill.setKillCount(killCount);
 		kill.setVariant(variant);
 		kill.setEndedAt(now);
-		if (bossSpawnedAt != null)
-		{
+		if (bossSpawnedAt != null) {
 			long end = bossDiedAt != null ? bossDiedAt : now;
 			kill.setDurationMs(Math.max(0, end - bossSpawnedAt));
 		}
@@ -309,20 +274,17 @@ class LootRecorder
 	/**
 	 * The kill that loot should be attached to. Creates one if the kill-count message was missed.
 	 */
-	private Kill lootKillOrCreate()
-	{
+	private Kill lootKillOrCreate() {
 		return lootKill != null ? lootKill : newKill();
 	}
 
 	/**
 	 * A kill from a loot event whose kill-count message was missed, so the loot still has somewhere to go.
 	 */
-	private Kill newKill()
-	{
+	private Kill newKill() {
 		Kill kill = new Kill();
 		kill.setEndedAt(System.currentTimeMillis());
-		if (pendingChoice != null && client.getTickCount() - pendingChoiceTick <= CORPSE_WINDOW_TICKS)
-		{
+		if (pendingChoice != null && client.getTickCount() - pendingChoiceTick <= CORPSE_WINDOW_TICKS) {
 			kill.setChoice(pendingChoice);
 		}
 		pendingChoice = null;
@@ -334,8 +296,7 @@ class LootRecorder
 	/**
 	 * Loot goes to this kill from now on (none for null), with nothing received for it yet.
 	 */
-	private void startLoot(Kill kill)
-	{
+	private void startLoot(Kill kill) {
 		lootKill = kill;
 		lootReceived = false;
 		fallbackEndTick = -1;
@@ -346,47 +307,37 @@ class LootRecorder
 	/**
 	 * The most recent kill of this trip without a corpse choice yet, or null.
 	 */
-	private Kill unchosenKill()
-	{
+	private Kill unchosenKill() {
 		List<Kill> kills = s.currentTrip.getKills();
-		for (int i = kills.size() - 1; i >= 0; i--)
-		{
-			if (kills.get(i).getChoice() == null)
-			{
+		for (int i = kills.size() - 1; i >= 0; i--) {
+			if (kills.get(i).getChoice() == null) {
 				return kills.get(i);
 			}
 		}
 		return null;
 	}
 
-	private void addLoot(Kill kill, int itemId, long quantity)
-	{
-		if (s.tripBoss.isPendingDrop(itemId))
-		{
+	private void addLoot(Kill kill, int itemId, long quantity) {
+		if (s.tripBoss.isPendingDrop(itemId)) {
 			// Real value is only known once polished or opened; see PolishTracker
-			for (long i = 0; i < quantity; i++)
-			{
+			for (long i = 0; i < quantity; i++) {
 				ItemEntry pending = new ItemEntry(itemId, 1, 0);
 				pending.setPending(true);
 				pending.setPendingId(UUID.randomUUID().toString());
 				kill.getLoot().add(pending);
 			}
 		}
-		else
-		{
+		else {
 			ItemEntries.merge(kill.getLoot(), itemId, quantity, prices.price(itemId), false);
 		}
 	}
 
-	void applyLootFallback(int tick)
-	{
-		if (fallbackEndTick < 0 || tick <= fallbackEndTick)
-		{
+	void applyLootFallback(int tick) {
+		if (fallbackEndTick < 0 || tick <= fallbackEndTick) {
 			return;
 		}
 
-		if (!lootReceived && lootKill != null && s.currentTrip != null && !fallbackGains.isEmpty())
-		{
+		if (!lootReceived && lootKill != null && s.currentTrip != null && !fallbackGains.isEmpty()) {
 			log.debug("No Loot Tracker event for this kill; using inventory changes");
 			fallbackGains.forEach((itemId, quantity) -> addLoot(lootKill, itemId, quantity));
 			lootSources.fallbackUsed(fallbackGains);
@@ -397,8 +348,7 @@ class LootRecorder
 		fallbackGains.clear();
 	}
 
-	void resetKillState()
-	{
+	void resetKillState() {
 		startLoot(null);
 		pendingChoice = null;
 		lastCorpseClickTick = -100;
@@ -409,17 +359,14 @@ class LootRecorder
 	/**
 	 * Pet messages are shared by every pet, so they only count right after a corpse or egg interaction.
 	 */
-	void petMessage(int tick)
-	{
+	void petMessage(int tick) {
 		// Right after the corpse click, or for bosses without a corpse, right after the kill
 		int lootTick = s.currentTrip != null && s.tripBoss.getLootTriggerNpcs().isEmpty() ? lastKillTick : lastCorpseClickTick;
-		if (s.tripInArea() && lootKill != null && tick - lootTick <= CORPSE_WINDOW_TICKS)
-		{
+		if (s.tripInArea() && lootKill != null && tick - lootTick <= CORPSE_WINDOW_TICKS) {
 			markPet(lootKill, s.tripBoss);
 			keeper.viewChanged();
 		}
-		else if (eggTracker.recentlyClicked(tick))
-		{
+		else if (eggTracker.recentlyClicked(tick)) {
 			eggTracker.petMessage(tick);
 		}
 	}
@@ -427,12 +374,10 @@ class LootRecorder
 	/**
 	 * The kill gave the boss's pet: it goes in the kill's loot too, unless already listed there.
 	 */
-	static void markPet(Kill kill, BossDefinition boss)
-	{
+	static void markPet(Kill kill, BossDefinition boss) {
 		kill.setPet(true);
 		ExpectedDrop petDrop = boss.getPet();
-		if (petDrop != null && kill.getLoot().stream().noneMatch(e -> e.getItemId() == petDrop.getItemId()))
-		{
+		if (petDrop != null && kill.getLoot().stream().noneMatch(e -> e.getItemId() == petDrop.getItemId())) {
 			kill.getLoot().add(new ItemEntry(petDrop.getItemId(), 1, 0));
 		}
 	}
@@ -442,38 +387,31 @@ class LootRecorder
 	 * your own ammo comes off the supply line it was costed on.
 	 * Matched quantities are removed from {@code gained}.
 	 */
-	void matchPickups(Map<Integer, Long> gained, int tick)
-	{
-		for (Iterator<GroundEntry> it = recentDespawns.iterator(); it.hasNext(); )
-		{
+	void matchPickups(Map<Integer, Long> gained, int tick) {
+		for (Iterator<GroundEntry> it = recentDespawns.iterator(); it.hasNext(); ) {
 			GroundEntry entry = it.next();
 			Long available = gained.get(entry.itemId);
-			if (available == null || tick - entry.tick > RecentClicks.MATCH_TICKS)
-			{
+			if (available == null || tick - entry.tick > RecentClicks.MATCH_TICKS) {
 				continue;
 			}
 
 			long taken = Math.min(available, entry.quantity);
-			if (entry.kind == GroundKind.LOOT_OVERFLOW)
-			{
+			if (entry.kind == GroundKind.LOOT_OVERFLOW) {
 				// Not what this kill's loot event already listed
 				long added = entry.kill == lootKill ? lootSources.overflowPickedUp(entry.itemId, taken) : taken;
 				addLoot(entry.kill, entry.itemId, added);
 				keeper.viewChanged();
 			}
-			else if (entry.kind == GroundKind.OWN_AMMO)
-			{
+			else if (entry.kind == GroundKind.OWN_AMMO) {
 				host.ownAmmoPickedUp(entry.itemId, taken);
 			}
-			else
-			{
+			else {
 				host.ownDropPickedUp(entry.itemId, taken);
 			}
 
 			gained.computeIfPresent(entry.itemId, (id, left) -> left - taken > 0 ? left - taken : null);
 			entry.quantity -= taken;
-			if (entry.quantity <= 0)
-			{
+			if (entry.quantity <= 0) {
 				it.remove();
 			}
 		}

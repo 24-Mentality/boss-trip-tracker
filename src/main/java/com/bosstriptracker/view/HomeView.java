@@ -14,16 +14,14 @@ import lombok.*;
  */
 @Value
 @Builder
-public class HomeView
-{
+public class HomeView {
 	public static final int RECENT_TRIPS = 5;
 
 	/**
 	 * The finished trips started in a stretch of days.
 	 */
 	@Value
-	public static class Period
-	{
+	public static class Period {
 		int trips;
 		/**
 		 * Kills, raids and delves together.
@@ -32,15 +30,13 @@ public class HomeView
 		long net;
 		long activeMs;
 
-		public long gpPerHour()
-		{
+		public long gpPerHour() {
 			return TripMath.gpPerHour(net, activeMs);
 		}
 	}
 
 	@Value
-	public static class TripLine
-	{
+	public static class TripLine {
 		String tripId;
 		String bossId;
 		String bossName;
@@ -56,8 +52,7 @@ public class HomeView
 	 * A boss's tracked trips together.
 	 */
 	@Value
-	public static class BossLine
-	{
+	public static class BossLine {
 		String bossId;
 		String name;
 		int iconItemId;
@@ -67,8 +62,7 @@ public class HomeView
 		long activeMs;
 		long net;
 
-		public long gpPerHour()
-		{
+		public long gpPerHour() {
 			return TripMath.gpPerHour(net, activeMs);
 		}
 	}
@@ -78,8 +72,7 @@ public class HomeView
 	 * that lucky (or that dry) or more so.
 	 */
 	@Value
-	public static class Luck
-	{
+	public static class Luck {
 		/**
 		 * Null (and no icon) when the boss isn't one tracked here.
 		 */
@@ -155,8 +148,7 @@ public class HomeView
 	 * @param now       epoch milliseconds: the week (from Monday) and month are the ones it falls in
 	 */
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
-		long now)
-	{
+		long now) {
 		LocalDate today = Wrapped.day(now, zone);
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
@@ -174,8 +166,7 @@ public class HomeView
 		Map<String, BossLine> bosses = new LinkedHashMap<>();
 		Map<String, String> bossIds = new LinkedHashMap<>();
 		Map<String, BossDefinition> byName = new HashMap<>();
-		for (Wrapped.Source source : sources)
-		{
+		for (Wrapped.Source source : sources) {
 			BossDefinition boss = source.getBoss();
 			byName.put(boss.getDisplayName(), boss);
 			bossIds.put(boss.getDisplayName(), boss.getId());
@@ -184,10 +175,8 @@ public class HomeView
 			int bossKills = 0;
 			long bossMs = 0;
 			long bossNet = 0;
-			for (Trip trip : source.getTrips())
-			{
-				if (trip.isOpen())
-				{
+			for (Trip trip : source.getTrips()) {
+				if (trip.isOpen()) {
 					continue;
 				}
 				long tripNet = TripMath.netProfit(trip);
@@ -199,10 +188,8 @@ public class HomeView
 				deaths += trip.getDeaths().size();
 				since = Math.min(since, trip.getStartedAt());
 				tripsByMonth.merge(YearMonth.from(Wrapped.day(trip.getStartedAt(), zone)), 1, Integer::sum);
-				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null})
-				{
-					if (period != null)
-					{
+				for (long[] period : new long[][]{trip.getStartedAt() >= weekFrom ? week : null, trip.getStartedAt() >= monthFrom ? month : null}) {
+					if (period != null) {
 						period[0]++;
 						period[1] += tripKills;
 						period[2] += tripNet;
@@ -216,34 +203,27 @@ public class HomeView
 			kills += bossKills;
 			activeMs += bossMs;
 			net += bossNet;
-			if (bossTrips > 0)
-			{
+			if (bossTrips > 0) {
 				bosses.put(boss.getDisplayName(), new BossLine(boss.getId(), boss.getDisplayName(), boss.getIconItemId(), bossTrips,
 					bossKills, words, bossMs, bossNet));
 			}
 		}
 		recent.sort(Comparator.comparingLong(TripLine::getStartedAt).reversed());
 		List<YearMonth> months = new ArrayList<>();
-		tripsByMonth.forEach((tripMonth, count) ->
-		{
-			if (count >= WrappedPeriod.MIN_MONTH_TRIPS)
-			{
+		tripsByMonth.forEach((tripMonth, count) -> {
+			if (count >= WrappedPeriod.MIN_MONTH_TRIPS) {
 				months.add(tripMonth);
 			}
 		});
 
 		Luck luckiest = null;
 		Luck driest = null;
-		if (records != null)
-		{
-			for (AllTimePvm.Highlight line : records.getHighlights())
-			{
-				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST)
-				{
+		if (records != null) {
+			for (AllTimePvm.Highlight line : records.getHighlights()) {
+				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST) {
 					luckiest = luck(line, byName.get(line.getName()));
 				}
-				else if (line.getKind() == AllTimePvm.Highlight.Kind.DRIEST)
-				{
+				else if (line.getKind() == AllTimePvm.Highlight.Kind.DRIEST) {
 					driest = luck(line, byName.get(line.getName()));
 				}
 			}
@@ -277,13 +257,11 @@ public class HomeView
 	/**
 	 * Whether the card is this calendar year's (in January the year's card to share is still last year's).
 	 */
-	private static boolean inYear(Wrapped card, LocalDate today)
-	{
+	private static boolean inYear(Wrapped card, LocalDate today) {
 		return card != null && card.isYear() && card.getFrom() != null && card.getFrom().getYear() == today.getYear();
 	}
 
-	private static Luck luck(AllTimePvm.Highlight line, BossDefinition boss)
-	{
+	private static Luck luck(AllTimePvm.Highlight line, BossDefinition boss) {
 		return new Luck(boss == null ? null : boss.getId(), line.getName(), boss == null ? 0 : boss.getIconItemId(), line.getAmount(),
 			line.getExpected(), line.getTail());
 	}

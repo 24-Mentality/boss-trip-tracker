@@ -15,8 +15,7 @@ import net.runelite.client.ui.*;
  * drop, the footnote and the brand line.
  */
 @RequiredArgsConstructor
-abstract class CardRenderer
-{
+abstract class CardRenderer {
 	static final int SCALE = 2;
 	static final int WIDTH = 300;
 	static final int PAD = 8;
@@ -51,20 +50,17 @@ abstract class CardRenderer
 	 * ({@link CardColumns#ANY} for either).
 	 */
 	@AllArgsConstructor
-	static final class Block
-	{
+	static final class Block {
 		final int height;
 		final Painter painter;
 		final int side;
 
-		Block(int height, Painter painter)
-		{
+		Block(int height, Painter painter) {
 			this(height, painter, CardColumns.ANY);
 		}
 	}
 
-	interface Painter
-	{
+	interface Painter {
 		void paint(Graphics2D g, int y);
 	}
 
@@ -72,8 +68,7 @@ abstract class CardRenderer
 	 * The strip that closes the card with its best drop, across both columns.
 	 */
 	@AllArgsConstructor
-	static final class Strip
-	{
+	static final class Strip {
 		final int itemId;
 		final String caption;
 		final String name;
@@ -85,8 +80,7 @@ abstract class CardRenderer
 	 * One line of a list of bosses: its icon, name and loot, and what is under the name.
 	 */
 	@AllArgsConstructor
-	static final class BossRow
-	{
+	static final class BossRow {
 		final int iconItemId;
 		final int iconSpriteId;
 		final String name;
@@ -98,8 +92,7 @@ abstract class CardRenderer
 	 * One line of the highlights: a small caption, then what it was and its figure.
 	 */
 	@AllArgsConstructor
-	static final class Highlight
-	{
+	static final class Highlight {
 		final String caption;
 		final String what;
 		final String value;
@@ -114,8 +107,7 @@ abstract class CardRenderer
 	 * @param paragraphs the footnote, each paragraph wrapped to the card's width
 	 */
 	BufferedImage draw(CardHeader.Content top, Function<Graphics2D, List<Block>> blocks, Strip strip, List<String> paragraphs,
-		long createdAt, IntFunction<Image> icons)
-	{
+		long createdAt, IntFunction<Image> icons) {
 		BufferedImage measure = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
 		Graphics2D measuring = measure.createGraphics();
 		List<Block> sections;
@@ -123,20 +115,17 @@ abstract class CardRenderer
 		List<String> notes = new ArrayList<>();
 		int headerHeight;
 		int width;
-		try
-		{
+		try {
 			sections = blocks.apply(measuring);
 			layout = CardColumns.wide(sections.stream().mapToInt(block -> block.height).toArray(), GAP,
 				sections.stream().mapToInt(block -> block.side).toArray());
 			width = layout.getColumns() * (WIDTH - PAD) + PAD;
-			for (String paragraph : paragraphs)
-			{
+			for (String paragraph : paragraphs) {
 				notes.addAll(CardPaint.wrap(measuring, small, paragraph, width - 2 * PAD - 4));
 			}
 			headerHeight = header.height(measuring, top, width);
 		}
-		finally
-		{
+		finally {
 			measuring.dispose();
 		}
 		int stripHeight = strip == null ? 0 : DropTiles.STRIP_HEIGHT + GAP;
@@ -144,22 +133,18 @@ abstract class CardRenderer
 			+ CardPaint.BRAND_LINE + PAD;
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = CardPaint.canvas(image, SCALE, BACKGROUND);
-		try
-		{
+		try {
 			truncations += header.draw(g, top, PAD, width);
 			int first = PAD + headerHeight + GAP;
 			int[] y = new int[layout.getColumns()];
-			for (int i = 0; i < sections.size(); i++)
-			{
+			for (int i = 0; i < sections.size(); i++) {
 				int column = layout.columnOf(i);
 				Graphics2D inColumn = (Graphics2D) g.create();
-				try
-				{
+				try {
 					inColumn.translate(column * (WIDTH - PAD), 0);
 					sections.get(i).painter.paint(inColumn, first + y[column]);
 				}
-				finally
-				{
+				finally {
 					inColumn.dispose();
 				}
 				y[column] += sections.get(i).height + GAP;
@@ -167,14 +152,12 @@ abstract class CardRenderer
 			CardPaint.levelColumns(g, layout, CARD, PAD, WIDTH - PAD, WIDTH - 2 * PAD, first);
 
 			int foot = first + layout.getHeight() + GAP;
-			if (strip != null)
-			{
+			if (strip != null) {
 				truncations += DropTiles.strip(g, regular, bold, small, CARD, icons.apply(strip.itemId), strip.caption,
 					strip.name == null ? "Item" : strip.name, strip.detail, strip.value, PAD, width - PAD, INNER, foot);
 				foot += DropTiles.STRIP_HEIGHT + GAP;
 			}
-			for (String note : notes)
-			{
+			for (String note : notes) {
 				CardPaint.text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
 				foot += NOTE_LINE;
 			}
@@ -182,27 +165,22 @@ abstract class CardRenderer
 			CardPaint.brand(g, bold, small, PAD + 2, foot + 13);
 			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, date(createdAt), width - PAD - 2, foot + 13);
 		}
-		finally
-		{
+		finally {
 			g.dispose();
 		}
 		return image;
 	}
 
-	String date(long at)
-	{
+	String date(long at) {
 		return UiFormat.DATE.format(Instant.ofEpochMilli(at).atZone(zone));
 	}
 
-	Block bossRows(String title, List<BossRow> rows, IntFunction<Image> icons, IntFunction<Image> sprites)
-	{
-		return new Block(24 + rows.size() * BOSS_ROW, (g, y) ->
-		{
+	Block bossRows(String title, List<BossRow> rows, IntFunction<Image> icons, IntFunction<Image> sprites) {
+		return new Block(24 + rows.size() * BOSS_ROW, (g, y) -> {
 			card(g, y, 24 + rows.size() * BOSS_ROW);
 			CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
 			int row = y + 22;
-			for (BossRow boss : rows)
-			{
+			for (BossRow boss : rows) {
 				CardPaint.icon(g, CardPaint.bossIcon(icons, sprites, boss.iconItemId, boss.iconSpriteId), LEFT, row + 3, 25, 22);
 				int x = LEFT + 30;
 				// Kills from screenshots alone come with no loot
@@ -219,16 +197,13 @@ abstract class CardRenderer
 	/**
 	 * The most valuable drops as tiles, in the left column.
 	 */
-	Block drops(Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons)
-	{
+	Block drops(Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons) {
 		return drops(DROPS_TITLE, CardColumns.LEFT, measuring, tiles, icons);
 	}
 
-	Block drops(String title, int side, Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons)
-	{
+	Block drops(String title, int side, Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons) {
 		int height = 24 + DropTiles.height(measuring, small, tiles, LEFT, RIGHT) + 6;
-		return new Block(height, (g, y) ->
-		{
+		return new Block(height, (g, y) -> {
 			card(g, y, height);
 			CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
 			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, y + 24);
@@ -239,16 +214,13 @@ abstract class CardRenderer
 	 * The highlights, in the right column: each boxed off by a rule above it, its caption in colour over the name and
 	 * the figure.
 	 */
-	Block highlights(List<Highlight> lines)
-	{
+	Block highlights(List<Highlight> lines) {
 		int height = 22 + lines.size() * HIGHLIGHT_ROW;
-		return new Block(height, (g, y) ->
-		{
+		return new Block(height, (g, y) -> {
 			card(g, y, height);
 			CardPaint.text(g, bold, TEXT, "Highlights", LEFT, y + 17);
 			int row = y + 22;
-			for (Highlight line : lines)
-			{
+			for (Highlight line : lines) {
 				g.setColor(BACKGROUND);
 				g.fillRect(LEFT, row, RIGHT - LEFT, 1);
 				CardPaint.text(g, small, ColorScheme.BRAND_ORANGE, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 14);
@@ -265,33 +237,27 @@ abstract class CardRenderer
 	 *
 	 * @param rowHeight from one row of icons to the next
 	 */
-	Block pets(String title, List<Integer> itemIds, int rowHeight, IntFunction<Image> icons)
-	{
+	Block pets(String title, List<Integer> itemIds, int rowHeight, IntFunction<Image> icons) {
 		int height = 24 + ((itemIds.size() + PETS_PER_ROW - 1) / PETS_PER_ROW) * rowHeight;
-		return new Block(height, (g, y) ->
-		{
+		return new Block(height, (g, y) -> {
 			card(g, y, height);
 			CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
-			for (int i = 0; i < itemIds.size(); i++)
-			{
+			for (int i = 0; i < itemIds.size(); i++) {
 				CardPaint.icon(g, icons.apply(itemIds.get(i)), LEFT + (i % PETS_PER_ROW) * PET_CELL,
 					y + 22 + (i / PETS_PER_ROW) * rowHeight, 27, 24);
 			}
 		}, CardColumns.RIGHT);
 	}
 
-	String fit(Graphics2D g, Font font, String text, int maxWidth)
-	{
+	String fit(Graphics2D g, Font font, String text, int maxWidth) {
 		String fitted = CardPaint.fit(g, font, text, maxWidth);
-		if (!fitted.equals(text))
-		{
+		if (!fitted.equals(text)) {
 			truncations++;
 		}
 		return fitted;
 	}
 
-	static void card(Graphics2D g, int y, int h)
-	{
+	static void card(Graphics2D g, int y, int h) {
 		g.setColor(CARD);
 		g.fillRect(PAD, y, WIDTH - 2 * PAD, h);
 	}

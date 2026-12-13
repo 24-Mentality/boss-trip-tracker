@@ -9,8 +9,7 @@ import java.util.regex.*;
  * from the diagnostic log of 2026-09-29 (PROJECT_BRIEF.md, "Observed in-game"); Entry and Hard Mode are assumed to
  * follow the same wording with their mode name (unverified), and the purple broadcast hasn't been seen yet.
  */
-public final class TobMessages
-{
+public final class TobMessages {
 	/**
 	 * "You enter the Theatre of Blood (Normal Mode)..."
 	 */
@@ -49,18 +48,15 @@ public final class TobMessages
 	 */
 	private static final Pattern TEAM_DRY_STREAK = Pattern.compile("^You have completed ([\\d,]+) raids? since you've seen any purple");
 
-	private TobMessages()
-	{
+	private TobMessages() {
 	}
 
 	/**
 	 * @return the variant id of the mode named when entering the Theatre or completing a room, or null
 	 */
-	public static String mode(String text)
-	{
+	public static String mode(String text) {
 		Matcher m = ENTER.matcher(text);
-		if (m.find())
-		{
+		if (m.find()) {
 			return variant(m.group(1));
 		}
 		m = WAVE.matcher(text);
@@ -70,19 +66,16 @@ public final class TobMessages
 	/**
 	 * A room completed: "Wave 'Xarpus' (Normal Mode) complete!..."
 	 */
-	public static boolean isRoomComplete(String text)
-	{
+	public static boolean isRoomComplete(String text) {
 		return WAVE.matcher(text).find();
 	}
 
 	/**
 	 * @return the mode and completion count from the completion-count message, or null
 	 */
-	public static RaidCompletion completion(String text)
-	{
+	public static RaidCompletion completion(String text) {
 		Matcher m = COMPLETION.matcher(text);
-		if (!m.matches())
-		{
+		if (!m.matches()) {
 			return null;
 		}
 		String mode = m.group(1) == null ? "Normal" : m.group(1);
@@ -92,22 +85,19 @@ public final class TobMessages
 	/**
 	 * @return the raid's total completion time in milliseconds, or null
 	 */
-	public static Long totalTimeMs(String text)
-	{
+	public static Long totalTimeMs(String text) {
 		Matcher m = TOTAL_TIME.matcher(text);
 		return m.find() ? ChatPatterns.ms(m) : null;
 	}
 
-	public static boolean isOwnDeath(String text)
-	{
+	public static boolean isOwnDeath(String text) {
 		return OWN_DEATH.matcher(text).matches();
 	}
 
 	/**
 	 * @return the item name of a purple broadcast (anyone's), or null. The player's name is never returned.
 	 */
-	public static String specialLootItem(String text)
-	{
+	public static String specialLootItem(String text) {
 		Matcher m = SPECIAL_LOOT.matcher(text);
 		return m.matches() ? m.group(1) : null;
 	}
@@ -115,27 +105,23 @@ public final class TobMessages
 	/**
 	 * @return the game's count of raids since the player's last purple, or null
 	 */
-	public static Integer dryStreak(String text)
-	{
+	public static Integer dryStreak(String text) {
 		return count(DRY_STREAK, text);
 	}
 
 	/**
 	 * @return the game's count of raids since you last saw a purple (anyone's), or null
 	 */
-	public static Integer teamDryStreak(String text)
-	{
+	public static Integer teamDryStreak(String text) {
 		return count(TEAM_DRY_STREAK, text);
 	}
 
-	private static Integer count(Pattern pattern, String text)
-	{
+	private static Integer count(Pattern pattern, String text) {
 		Matcher m = pattern.matcher(text);
 		return m.find() ? Integer.valueOf(m.group(1).replace(",", "")) : null;
 	}
 
-	private static String variant(String mode)
-	{
+	private static String variant(String mode) {
 		return mode.toLowerCase(Locale.ROOT);
 	}
 }

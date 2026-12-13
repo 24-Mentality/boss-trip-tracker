@@ -9,8 +9,7 @@ import javax.swing.*;
  * A small eye, crossed out when the section's items are hidden. Drawn in code so no image resource is needed.
  */
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
-class EyeIcon implements Icon
-{
+class EyeIcon implements Icon {
 	private static final int WIDTH = 16;
 	private static final int HEIGHT = 12;
 	private static final Color COLOR = new Color(120, 120, 120);
@@ -18,8 +17,7 @@ class EyeIcon implements Icon
 	private final boolean crossed;
 
 	@Override
-	public void paintIcon(Component c, Graphics g, int x, int y)
-	{
+	public void paintIcon(Component c, Graphics g, int x, int y) {
 		Graphics2D g2 = (Graphics2D) g.create();
 		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g2.translate(x, y);
@@ -33,8 +31,7 @@ class EyeIcon implements Icon
 		g2.draw(eye);
 		g2.fill(new Ellipse2D.Double(WIDTH / 2.0 - 2.5, HEIGHT / 2.0 - 2.5, 5, 5));
 
-		if (crossed)
-		{
+		if (crossed) {
 			g2.setStroke(new BasicStroke(2f));
 			g2.drawLine(2, HEIGHT - 1, WIDTH - 2, 1);
 		}
@@ -42,14 +39,12 @@ class EyeIcon implements Icon
 	}
 
 	@Override
-	public int getIconWidth()
-	{
+	public int getIconWidth() {
 		return WIDTH;
 	}
 
 	@Override
-	public int getIconHeight()
-	{
+	public int getIconHeight() {
 		return HEIGHT;
 	}
 }

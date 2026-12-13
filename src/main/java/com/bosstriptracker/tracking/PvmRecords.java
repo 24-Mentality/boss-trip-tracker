@@ -17,8 +17,7 @@ import net.runelite.client.hiscore.*;
  */
 @Slf4j
 @AllArgsConstructor
-class PvmRecords
-{
+class PvmRecords {
 	private static final String PERSONAL_BEST_GROUP = "personalbest";
 	private static final String CHAT_COMMANDS_GROUP = "chatcommands";
 	private static final String PETS_KEY = "pets2";
@@ -35,8 +34,7 @@ class PvmRecords
 	/**
 	 * What the two plugins have saved for the account, as {@link AllTimePvm} takes it.
 	 */
-	private static final class Saved
-	{
+	private static final class Saved {
 		final Map<String, Integer> killCounts = new HashMap<>();
 		final Map<String, Double> personalBests = new HashMap<>();
 		final List<AllTimePvm.Record> records = new ArrayList<>();
@@ -48,19 +46,15 @@ class PvmRecords
 	/**
 	 * @return the all-time card, or null when no account is logged in or RuneLite has no boss records for it
 	 */
-	AllTimePvm read(List<BossDefinition> bosses, PriceService prices, String playerName, long now, List<AllTimePvm.Luck> luck)
-	{
+	AllTimePvm read(List<BossDefinition> bosses, PriceService prices, String playerName, long now, List<AllTimePvm.Luck> luck) {
 		Saved saved = load(bosses, prices);
-		if (saved == null)
-		{
+		if (saved == null) {
 			return null;
 		}
 		int[] pets = pets();
 		List<Integer> petIds = new ArrayList<>();
-		if (pets != null)
-		{
-			for (int pet : pets)
-			{
+		if (pets != null) {
+			for (int pet : pets) {
 				petIds.add(pet);
 			}
 		}
@@ -71,56 +65,45 @@ class PvmRecords
 	/**
 	 * @return the account's pets as RuneLite's Chat Commands saved them (item ids); null if it has none
 	 */
-	int[] pets()
-	{
+	int[] pets() {
 		return parse(configManager.getRSProfileConfiguration(CHAT_COMMANDS_GROUP, PETS_KEY), int[].class);
 	}
 
 	/**
 	 * @return each boss the Loot Tracker has loot for, tracked here or not; empty when no account is logged in
 	 */
-	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices)
-	{
+	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices) {
 		Saved saved = load(bosses, prices);
 		return saved == null ? Collections.emptyList()
 			: AllTimePvm.bossRecords(saved.killCounts, saved.records, saved.hiscoreBosses, saved.hiscoreSprites, saved.supportedIcons);
 	}
 
-	private Saved load(List<BossDefinition> bosses, PriceService prices)
-	{
+	private Saved load(List<BossDefinition> bosses, PriceService prices) {
 		String profile = configManager.getRSProfileKey();
-		if (profile == null)
-		{
+		if (profile == null) {
 			return null;
 		}
 		Saved out = new Saved();
-		for (String key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.KILL_COUNT_GROUP, profile, ""))
-		{
+		for (String key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.KILL_COUNT_GROUP, profile, "")) {
 			Integer count = parse(configManager.getRSProfileConfiguration(AllTimeRecords.KILL_COUNT_GROUP, key), Integer.class);
-			if (count != null)
-			{
+			if (count != null) {
 				out.killCounts.put(key, count);
 			}
 		}
-		for (String key : configManager.getRSProfileConfigurationKeys(PERSONAL_BEST_GROUP, profile, ""))
-		{
+		for (String key : configManager.getRSProfileConfigurationKeys(PERSONAL_BEST_GROUP, profile, "")) {
 			Double seconds = parse(configManager.getRSProfileConfiguration(PERSONAL_BEST_GROUP, key), Double.class);
-			if (seconds != null && seconds > 0)
-			{
+			if (seconds != null && seconds > 0) {
 				out.personalBests.put(key, seconds);
 			}
 		}
-		for (String key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.LOOT_TRACKER_GROUP, profile, "drops_"))
-		{
+		for (String key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.LOOT_TRACKER_GROUP, profile, "drops_")) {
 			boolean event = key.startsWith(EVENT_PREFIX);
-			if (!event && !key.startsWith(NPC_PREFIX))
-			{
+			if (!event && !key.startsWith(NPC_PREFIX)) {
 				continue;
 			}
 			AllTimeRecords.LootTrackerRecord saved = parse(
 				configManager.getRSProfileConfiguration(AllTimeRecords.LOOT_TRACKER_GROUP, key), AllTimeRecords.LootTrackerRecord.class);
-			if (saved == null || saved.kills <= 0)
-			{
+			if (saved == null || saved.kills <= 0) {
 				continue;
 			}
 			// A noted drop is the item itself
@@ -128,18 +111,14 @@ class PvmRecords
 				saved.first, saved.last, saved.dropMap(prices::canonicalize)));
 		}
 
-		for (HiscoreSkill skill : HiscoreSkill.values())
-		{
-			if (skill.getType() == HiscoreSkillType.BOSS && !SKILLING.contains(skill))
-			{
+		for (HiscoreSkill skill : HiscoreSkill.values()) {
+			if (skill.getType() == HiscoreSkillType.BOSS && !SKILLING.contains(skill)) {
 				out.hiscoreBosses.put(AllTimePvm.key(skill.getName()), skill.getName());
 				out.hiscoreSprites.put(AllTimePvm.key(skill.getName()), skill.getSpriteId());
 			}
 		}
-		for (BossDefinition boss : bosses)
-		{
-			for (AllTimeSource source : boss.getAllTimeSources())
-			{
+		for (BossDefinition boss : bosses) {
+			for (AllTimeSource source : boss.getAllTimeSources()) {
 				out.supportedIcons.putIfAbsent(source.getLootTrackerKey(), boss.getIconItemId());
 			}
 		}
@@ -149,18 +128,14 @@ class PvmRecords
 	/**
 	 * A saved value read as JSON (a number, a list, a record); null if there is none or it can't be read.
 	 */
-	private <T> T parse(String saved, Class<T> type)
-	{
-		if (saved == null || saved.isEmpty())
-		{
+	private <T> T parse(String saved, Class<T> type) {
+		if (saved == null || saved.isEmpty()) {
 			return null;
 		}
-		try
-		{
+		try {
 			return gson.fromJson(saved, type);
 		}
-		catch (JsonParseException | NumberFormatException e)
-		{
+		catch (JsonParseException | NumberFormatException e) {
 			log.debug("Unreadable saved record", e);
 			return null;
 		}

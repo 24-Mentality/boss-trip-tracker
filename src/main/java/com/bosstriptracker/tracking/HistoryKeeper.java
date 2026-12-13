@@ -21,8 +21,7 @@ import net.runelite.client.callback.*;
  */
 @Slf4j
 @RequiredArgsConstructor
-class HistoryKeeper
-{
+class HistoryKeeper {
 	private static final long SAVE_DELAY_MS = 1_000;
 	private static final long FIRST_RETRY_MS = 5_000;
 	private static final long MAX_RETRY_MS = 30_000;
@@ -43,23 +42,20 @@ class HistoryKeeper
 	/**
 	 * Forgets the months waiting to be written, e.g. when another account's history loads.
 	 */
-	void clearPending()
-	{
+	void clearPending() {
 		pending.clear();
 		retryDelayMs = FIRST_RETRY_MS;
 		s.unsaved = false;
 	}
 
-	void requestSave()
-	{
+	void requestSave() {
 		scheduleSave(SAVE_DELAY_MS);
 	}
 
 	/**
 	 * Something shown changed: the views are worked out again, and a save is requested.
 	 */
-	void viewChanged()
-	{
+	void viewChanged() {
 		s.viewDirty = true;
 		requestSave();
 	}
@@ -67,54 +63,42 @@ class HistoryKeeper
 	/**
 	 * The saved history changed: the views and cached totals are worked out again, and a save is requested.
 	 */
-	void historyChanged()
-	{
+	void historyChanged() {
 		s.historyChanged();
 		requestSave();
 	}
 
-	private void scheduleSave(long delayMs)
-	{
-		if (s.history == null || s.readOnly || (saveFuture != null && !saveFuture.isDone()))
-		{
+	private void scheduleSave(long delayMs) {
+		if (s.history == null || s.readOnly || (saveFuture != null && !saveFuture.isDone())) {
 			return;
 		}
-		try
-		{
+		try {
 			saveFuture = executor.schedule(() -> clientThread.invokeLater(() -> saveNow()), delayMs, TimeUnit.MILLISECONDS);
 		}
-		catch (RejectedExecutionException e)
-		{
+		catch (RejectedExecutionException e) {
 			// Plugin is shutting down
 		}
 	}
 
-	void saveNow()
-	{
+	void saveNow() {
 		saveNow(() -> { });
 	}
 
-	void saveNow(Runnable written)
-	{
-		if (s.history == null || s.readOnly)
-		{
+	void saveNow(Runnable written) {
+		if (s.history == null || s.readOnly) {
 			written.run();
 			return;
 		}
-		if (s.currentTrip != null && s.currentTrip.getSegmentStartedAt() != null)
-		{
+		if (s.currentTrip != null && s.currentTrip.getSegmentStartedAt() != null) {
 			s.currentTrip.setLastActiveAt(System.currentTimeMillis());
 		}
 		long hash = s.accountHash;
 		PendingMonths.Batch batch = pending.take();
-		store.save(hash, snapshot(batch), saved ->
-		{
-			try
-			{
+		store.save(hash, snapshot(batch), saved -> {
+			try {
 				clientThread.invokeLater(() -> saveFinished(hash, batch, saved));
 			}
-			finally
-			{
+			finally {
 				written.run();
 			}
 		});
@@ -124,33 +108,26 @@ class HistoryKeeper
 	 * A save was written, or couldn't be: then its months wait for the next save, which is tried again soon (the
 	 * account and the trip in progress are part of every save).
 	 */
-	private void saveFinished(long hash, PendingMonths.Batch batch, boolean saved)
-	{
-		if (hash != s.accountHash)
-		{
-			if (!saved)
-			{
+	private void saveFinished(long hash, PendingMonths.Batch batch, boolean saved) {
+		if (hash != s.accountHash) {
+			if (!saved) {
 				log.warn("The last save of the account just left couldn't be written");
 			}
 			return;
 		}
-		if (saved)
-		{
+		if (saved) {
 			pending.written(batch);
-			if (!pending.isUnsaved())
-			{
+			if (!pending.isUnsaved()) {
 				retryDelayMs = FIRST_RETRY_MS;
 			}
 		}
-		else
-		{
+		else {
 			pending.failed(batch);
 			long delay = retryDelayMs;
 			retryDelayMs = Math.min(retryDelayMs * 2, MAX_RETRY_MS);
 			scheduleSave(delay);
 		}
-		if (s.unsaved != pending.isUnsaved())
-		{
+		if (s.unsaved != pending.isUnsaved()) {
 			s.unsaved = pending.isUnsaved();
 			s.viewDirty = true;
 		}
@@ -161,10 +138,8 @@ class HistoryKeeper
 	 *
 	 * @param written runs once the file is written (or at once if there is nothing to save)
 	 */
-	public void finalSave(Runnable written)
-	{
-		if (saveFuture != null)
-		{
+	public void finalSave(Runnable written) {
+		if (saveFuture != null) {
 			saveFuture.cancel(false);
 			saveFuture = null;
 		}
@@ -176,35 +151,28 @@ class HistoryKeeper
 	 * that changed (finished trips are never changed in place, so they're shared, not copied) and a copy of the trip
 	 * in progress.
 	 */
-	private HistoryLayout.Snapshot snapshot(PendingMonths.Batch batch)
-	{
+	private HistoryLayout.Snapshot snapshot(PendingMonths.Batch batch) {
 		Map<String, Map<String, List<Trip>>> months = new LinkedHashMap<>();
-		for (String key : batch.getMonths())
-		{
+		for (String key : batch.getMonths()) {
 			int slash = key.lastIndexOf('/');
 			months.computeIfAbsent(key.substring(0, slash), k -> new LinkedHashMap<>()).put(key.substring(slash + 1),
 				new ArrayList<>());
 		}
-		months.forEach((bossId, byMonth) ->
-		{
+		months.forEach((bossId, byMonth) -> {
 			BossHistory boss = s.history.getBosses().get(bossId);
-			if (boss == null)
-			{
+			if (boss == null) {
 				return;
 			}
-			for (Trip trip : boss.getTrips())
-			{
+			for (Trip trip : boss.getTrips()) {
 				List<Trip> month = trip.isOpen() ? null : byMonth.get(HistoryLayout.month(trip));
-				if (month != null)
-				{
+				if (month != null) {
 					month.add(trip);
 				}
 			}
 		});
 
 		List<HistoryLayout.OpenTrip> open = new ArrayList<>();
-		if (s.currentTrip != null && s.tripBoss != null && s.history.boss(s.tripBoss.getId()).getTrips().contains(s.currentTrip))
-		{
+		if (s.currentTrip != null && s.tripBoss != null && s.history.boss(s.tripBoss.getId()).getTrips().contains(s.currentTrip)) {
 			open.add(new HistoryLayout.OpenTrip(s.tripBoss.getId(), s.currentTrip.copy()));
 		}
 		return new HistoryLayout.Snapshot(HistoryLayout.accountWithoutTrips(s.history), months, open);
@@ -213,20 +181,15 @@ class HistoryKeeper
 	/**
 	 * A finished trip was added, removed or replaced: its month is written again at the next save.
 	 */
-	void monthChanged(String bossId, Trip trip)
-	{
-		if (bossId != null)
-		{
+	void monthChanged(String bossId, Trip trip) {
+		if (bossId != null) {
 			pending.add(bossId, HistoryLayout.month(trip));
 		}
 	}
 
-	void allMonthsChanged()
-	{
-		s.history.getBosses().forEach((bossId, boss) ->
-		{
-			for (Trip trip : boss.getTrips())
-			{
+	void allMonthsChanged() {
+		s.history.getBosses().forEach((bossId, boss) -> {
+			for (Trip trip : boss.getTrips()) {
 				monthChanged(bossId, trip);
 			}
 		});
@@ -240,34 +203,26 @@ class HistoryKeeper
 	 * @param trip the trip, or an earlier copy of it (found by id)
 	 * @return the trip to change, or null if it's no longer in the history
 	 */
-	Trip editable(Trip trip)
-	{
-		if (trip == null || s.history == null)
-		{
+	Trip editable(Trip trip) {
+		if (trip == null || s.history == null) {
 			return null;
 		}
-		if (trip == s.currentTrip)
-		{
+		if (trip == s.currentTrip) {
 			return trip;
 		}
-		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet())
-		{
+		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet()) {
 			List<Trip> trips = e.getValue().getTrips();
-			for (int i = 0; i < trips.size(); i++)
-			{
+			for (int i = 0; i < trips.size(); i++) {
 				Trip found = trips.get(i);
-				if (!found.getId().equals(trip.getId()))
-				{
+				if (!found.getId().equals(trip.getId())) {
 					continue;
 				}
-				if (found == s.currentTrip || found.isOpen())
-				{
+				if (found == s.currentTrip || found.isOpen()) {
 					return found;
 				}
 				Trip copy = found.copy();
 				trips.set(i, copy);
-				if (s.lastEndedTrip == found)
-				{
+				if (s.lastEndedTrip == found) {
 					s.lastEndedTrip = copy;
 				}
 				monthChanged(e.getKey(), copy);
@@ -282,30 +237,24 @@ class HistoryKeeper
 	 * @param shown a saved trip as the panel shows it: at the prices chosen, with its split
 	 * @return the shown boss's completed trips as CSV (oldest first), or null if no history is loaded. Client thread.
 	 */
-	public Supplier<String> exportCsv(BiFunction<BossDefinition, Trip, Trip> shown)
-	{
-		if (s.history == null)
-		{
+	public Supplier<String> exportCsv(BiFunction<BossDefinition, Trip, Trip> shown) {
+		if (s.history == null) {
 			return null;
 		}
 		String csv = csv(shown);
 		return () -> csv;
 	}
 
-	private String csv(BiFunction<BossDefinition, Trip, Trip> shown)
-	{
+	private String csv(BiFunction<BossDefinition, Trip, Trip> shown) {
 		BossDefinition boss = s.selectedBoss;
 		StringBuilder csv = new StringBuilder("start,end,active_minutes,end_reason,kills,");
-		for (TripStat column : boss.getCsvColumns())
-		{
+		for (TripStat column : boss.getCsvColumns()) {
 			csv.append(column.getLabel()).append(',');
 		}
 		csv.append(Texts.get("HistoryKeeper.1"));
 		DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-		for (Trip saved : s.history.boss(boss.getId()).getTrips())
-		{
-			if (saved.isOpen())
-			{
+		for (Trip saved : s.history.boss(boss.getId()).getTrips()) {
+			if (saved.isOpen()) {
 				continue;
 			}
 			// Valued as the panel shows it (today's prices, and its split)
@@ -317,8 +266,7 @@ class HistoryKeeper
 				.append(String.format(Locale.ROOT, "%.1f", trip.getActiveMs() / 60_000.0)).append(',')
 				.append(trip.getEndReason()).append(',')
 				.append(trip.getKills().size()).append(',');
-			for (TripStat column : boss.getCsvColumns())
-			{
+			for (TripStat column : boss.getCsvColumns()) {
 				csv.append(column.valueOf(trip)).append(',');
 			}
 			csv.append(trip.getDeaths().size()).append(',')
@@ -336,12 +284,9 @@ class HistoryKeeper
 		return csv.toString();
 	}
 
-	static Trip findTrip(BossHistory boss, String id)
-	{
-		for (Trip trip : boss.getTrips())
-		{
-			if (trip.getId().equals(id))
-			{
+	static Trip findTrip(BossHistory boss, String id) {
+		for (Trip trip : boss.getTrips()) {
+			if (trip.getId().equals(id)) {
 				return trip;
 			}
 		}
@@ -351,11 +296,9 @@ class HistoryKeeper
 	/**
 	 * The bosses this version tracks, for checking an import. Any thread.
 	 */
-	public Set<String> knownBossIds()
-	{
+	public Set<String> knownBossIds() {
 		Set<String> ids = new HashSet<>();
-		for (BossDefinition boss : registry.all())
-		{
+		for (BossDefinition boss : registry.all()) {
 			ids.add(boss.getId());
 		}
 		return ids;

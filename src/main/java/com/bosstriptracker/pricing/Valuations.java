@@ -5,18 +5,15 @@ import com.bosstriptracker.model.*;
 /**
  * The ways a saved line can be valued other than at its recorded price.
  */
-public final class Valuations
-{
-	private Valuations()
-	{
+public final class Valuations {
+	private Valuations() {
 	}
 
 	/**
 	 * Loot and costs at today's Grand Exchange prices. A line whose item has no price today (an untradeable, or
 	 * the price list not loaded) keeps its recorded value.
 	 */
-	public static Valuation today(ItemInfo items)
-	{
+	public static Valuation today(ItemInfo items) {
 		return entry -> todayValue(items, entry);
 	}
 
@@ -26,30 +23,23 @@ public final class Valuations
 	 *
 	 * @return the trip itself when values are as recorded
 	 */
-	public static Trip reprice(Trip trip, Valuation valuation)
-	{
-		if (valuation == Valuation.RECORDED || trip == null)
-		{
+	public static Trip reprice(Trip trip, Valuation valuation) {
+		if (valuation == Valuation.RECORDED || trip == null) {
 			return trip;
 		}
 		Trip copy = trip.copy();
-		for (Kill kill : copy.getKills())
-		{
-			for (ItemEntry entry : kill.getLoot())
-			{
+		for (Kill kill : copy.getKills()) {
+			for (ItemEntry entry : kill.getLoot()) {
 				setValue(entry, valuation.loot(entry));
 			}
-			for (ItemEntry entry : kill.teamDrops())
-			{
+			for (ItemEntry entry : kill.teamDrops()) {
 				setValue(entry, valuation.loot(entry));
 			}
 		}
-		for (ItemEntry entry : copy.getSupplies())
-		{
+		for (ItemEntry entry : copy.getSupplies()) {
 			setValue(entry, valuation.cost(entry));
 		}
-		for (ItemEntry entry : copy.getDropped())
-		{
+		for (ItemEntry entry : copy.getDropped()) {
 			setValue(entry, valuation.cost(entry));
 		}
 		return copy;
@@ -58,10 +48,8 @@ public final class Valuations
 	/**
 	 * Gives a line the price each that makes its total the value asked for (to the nearest coin per item).
 	 */
-	private static void setValue(ItemEntry entry, long value)
-	{
-		if (entry.isPending() || entry.getQuantity() <= 0)
-		{
+	private static void setValue(ItemEntry entry, long value) {
+		if (entry.isPending() || entry.getQuantity() <= 0) {
 			return;
 		}
 		entry.setPriceEach(entry.isCharges()
@@ -73,22 +61,17 @@ public final class Valuations
 	 * A line at today's prices: potions per dose from their full-dose item, charges from everything one recharge
 	 * takes, as they were priced when recorded.
 	 */
-	static long todayValue(ItemInfo items, ItemEntry entry)
-	{
-		if (entry.isPending())
-		{
+	static long todayValue(ItemInfo items, ItemEntry entry) {
+		if (entry.isPending()) {
 			return 0;
 		}
-		if (entry.isCharges())
-		{
+		if (entry.isCharges()) {
 			ChargeType type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
-			if (type == null)
-			{
+			if (type == null) {
 				return entry.totalValue();
 			}
 			long recharge = 0;
-			for (ChargeType.Component component : type.getComponents())
-			{
+			for (ChargeType.Component component : type.getComponents()) {
 				// The first is the one saved on the line: the page or dart chosen in the settings
 				int itemId = component == type.getComponents().get(0) ? entry.getChargeItemId() : component.getItemId();
 				recharge += component.getQuantity() * items.price(itemId);
@@ -97,12 +80,10 @@ public final class Valuations
 				: Math.round((double) entry.getQuantity() * recharge / entry.getChargesPerItem());
 		}
 		long price = items.price(entry.getItemId());
-		if (price <= 0)
-		{
+		if (price <= 0) {
 			return entry.totalValue();
 		}
-		if (entry.isPerDose())
-		{
+		if (entry.isPerDose()) {
 			PriceService.DoseInfo dose = items.doseInfo(entry.getItemId());
 			int doses = dose == null ? 1 : Math.max(1, dose.getDoses());
 			return Math.round((double) entry.getQuantity() * price / doses);

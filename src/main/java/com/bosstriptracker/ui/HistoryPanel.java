@@ -14,8 +14,7 @@ import net.runelite.client.ui.*;
  * The History tab: the kill charts (bars, heatmap, net profit by week, totals and best days), then the trip count and
  * net for the selected chip, then one card per completed trip, newest first.
  */
-class HistoryPanel extends JPanel
-{
+class HistoryPanel extends JPanel {
 	private final ItemManager itemManager;
 	private final SectionStates sectionStates;
 	private final Consumer<TripView> onDelete;
@@ -34,8 +33,7 @@ class HistoryPanel extends JPanel
 	 * @param splitMenu asks for a trip's split and teammates' drops
 	 */
 	HistoryPanel(ItemManager itemManager, SectionStates sectionStates, Consumer<TripView> onDelete,
-		TripCard.SplitMenu splitMenu)
-	{
+		TripCard.SplitMenu splitMenu) {
 		this.splitMenu = splitMenu;
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
@@ -57,8 +55,7 @@ class HistoryPanel extends JPanel
 	 * @param total    completed trips in all, shown or not
 	 * @param lifetime the selected boss and chip's totals, for the chart and net; null before the history loads
 	 */
-	void update(List<TripView> trips, int total, LifetimeView lifetime)
-	{
+	void update(List<TripView> trips, int total, LifetimeView lifetime) {
 		charts.update(lifetime == null ? Collections.emptyMap() : lifetime.getKillsByDay(),
 			lifetime == null ? Collections.emptyMap() : lifetime.getNetByDay(),
 			lifetime == null || lifetime.getDryness() == null ? Words.KILLS : lifetime.getDryness().getWords());
@@ -73,12 +70,10 @@ class HistoryPanel extends JPanel
 			+ " are listed below. Right-click a trip to split its uniques or delete it."));
 
 		// Rebuilding the cards loses hover and scroll state, so only when the trips changed
-		if (trips != shown)
-		{
+		if (trips != shown) {
 			shown = trips;
 			cards.removeAll();
-			for (TripView trip : trips)
-			{
+			for (TripView trip : trips) {
 				TripCard card = new TripCard(itemManager, sectionStates, trip, expandedTrips.contains(trip.getId()),
 					this::toggled, onDelete, splitMenu);
 				card.setAlignmentX(LEFT_ALIGNMENT);
@@ -93,24 +88,19 @@ class HistoryPanel extends JPanel
 	/**
 	 * Opens a trip's card and scrolls to it, now or once the card is there (older trips are paged in on request).
 	 */
-	void reveal(String tripId)
-	{
+	void reveal(String tripId) {
 		revealTrip = tripId;
 		expandedTrips.add(tripId);
 		revealPending();
 	}
 
-	private void revealPending()
-	{
-		if (revealTrip == null)
-		{
+	private void revealPending() {
+		if (revealTrip == null) {
 			return;
 		}
-		for (Component component : cards.getComponents())
-		{
+		for (Component component : cards.getComponents()) {
 			TripCard card = (TripCard) component;
-			if (card.getTripId().equals(revealTrip))
-			{
+			if (card.getTripId().equals(revealTrip)) {
 				revealTrip = null;
 				card.expand();
 				// After the layout has made room for the opened card
@@ -120,14 +110,11 @@ class HistoryPanel extends JPanel
 		}
 	}
 
-	private void toggled(TripCard card)
-	{
-		if (card.isExpanded())
-		{
+	private void toggled(TripCard card) {
+		if (card.isExpanded()) {
 			expandedTrips.add(card.getTripId());
 		}
-		else
-		{
+		else {
 			expandedTrips.remove(card.getTripId());
 		}
 	}

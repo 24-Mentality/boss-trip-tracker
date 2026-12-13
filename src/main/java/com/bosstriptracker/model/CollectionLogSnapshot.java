@@ -10,8 +10,7 @@ import lombok.*;
  * schema 7.
  */
 @Data
-public class CollectionLogSnapshot
-{
+public class CollectionLogSnapshot {
 	/**
 	 * When the page was read (epoch milliseconds).
 	 */
@@ -30,14 +29,12 @@ public class CollectionLogSnapshot
 	 */
 	private List<Integer> missing;
 
-	public int count(int itemId)
-	{
+	public int count(int itemId) {
 		Integer count = items.get(itemId);
 		return count == null ? 0 : count;
 	}
 
-	public CollectionLogSnapshot copy()
-	{
+	public CollectionLogSnapshot copy() {
 		CollectionLogSnapshot copy = new CollectionLogSnapshot();
 		copy.readAt = readAt;
 		copy.items = new HashMap<>(items);

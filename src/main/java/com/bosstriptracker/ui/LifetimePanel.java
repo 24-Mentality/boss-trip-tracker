@@ -17,8 +17,7 @@ import net.runelite.client.ui.*;
  * The Lifetime tab: totals, then what they're made of (all loot and supplies), then drop chances, the boss's own
  * cards (eggs, polish results) and the data buttons.
  */
-class LifetimePanel extends JPanel
-{
+class LifetimePanel extends JPanel {
 	/**
 	 * Tracked loot rather than all-time (RuneLite's Loot Tracker record, when there is one); saved in the settings.
 	 */
@@ -68,8 +67,7 @@ class LifetimePanel extends JPanel
 	 * @param onShowSetup shows History with only one setup's trips (its tag)
 	 */
 	LifetimePanel(ItemManager itemManager, SectionStates sectionStates, PanelActions actions, Runnable onClear,
-		Consumer<String> onShowTrip)
-	{
+		Consumer<String> onShowTrip) {
 		this.actions = actions;
 		this.onShowTrip = onShowTrip;
 		this.itemManager = itemManager;
@@ -82,14 +80,12 @@ class LifetimePanel extends JPanel
 		JPanel card = UiFormat.card(new JPanel(new BorderLayout(0, 3)));
 
 		JPanel grid = UiFormat.transparent(new GridLayout(3, 3, 4, 3));
-		for (StatCell cell : new StatCell[]{trips, kills, time, loot, costs, net, gpPerHour, averageKill, deaths})
-		{
+		for (StatCell cell : new StatCell[]{trips, kills, time, loot, costs, net, gpPerHour, averageKill, deaths}) {
 			grid.add(cell);
 		}
 
 		JPanel footer = UiFormat.transparent(new GridLayout(0, 1, 0, 0));
-		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details})
-		{
+		for (JLabel label : new JLabel[]{trackedNote, allTimeNote, details}) {
 			footer.add(UiFormat.muted(label));
 		}
 
@@ -108,8 +104,7 @@ class LifetimePanel extends JPanel
 		add(lootHolder);
 		add(suppliesHolder);
 
-		for (InfoCard infoCard : new InfoCard[]{eggCard, polishCard, recordsCard, deathsCard})
-		{
+		for (InfoCard infoCard : new InfoCard[]{eggCard, polishCard, recordsCard, deathsCard}) {
 			add(UiFormat.spacer(2));
 			add(infoCard);
 		}
@@ -120,8 +115,7 @@ class LifetimePanel extends JPanel
 		exportCsvButton.addActionListener(e -> actions.exportCsv());
 		clearButton.setForeground(UiFormat.LOSS);
 		clearButton.addActionListener(e -> onClear.run());
-		for (JButton button : new JButton[]{exportCsvButton, clearButton})
-		{
+		for (JButton button : new JButton[]{exportCsvButton, clearButton}) {
 			button.setFocusPainted(false);
 			button.setFont(FontManager.getRunescapeSmallFont());
 			button.setMargin(new Insets(2, 2, 2, 2));
@@ -130,28 +124,23 @@ class LifetimePanel extends JPanel
 		add(buttons);
 	}
 
-	private static JLabel title(String text)
-	{
+	private static JLabel title(String text) {
 		JLabel title = UiFormat.heading(text);
 		title.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
 		return title;
 	}
 
-	private static JLabel switchLabel(String text)
-	{
+	private static JLabel switchLabel(String text) {
 		JLabel label = new JLabel(text, SwingConstants.CENTER);
 		label.setFont(FontManager.getRunescapeSmallFont());
 		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		return label;
 	}
 
-	private MouseAdapter selectLoot(boolean tracked)
-	{
-		return new MouseAdapter()
-		{
+	private MouseAdapter selectLoot(boolean tracked) {
+		return new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				trackedLoot = tracked;
 				sectionStates.setOpen(TRACKED_LOOT_KEY, tracked);
 				shownLoot = null;
@@ -162,10 +151,8 @@ class LifetimePanel extends JPanel
 		};
 	}
 
-	void update(LifetimeView view, boolean readOnly, BossDefinition boss)
-	{
-		if (view == null)
-		{
+	void update(LifetimeView view, boolean readOnly, BossDefinition boss) {
+		if (view == null) {
 			setVisible(false);
 			return;
 		}
@@ -201,8 +188,7 @@ class LifetimePanel extends JPanel
 
 		String allTime = allTime(view);
 		allTimeNote.setVisible(allTime != null);
-		if (allTime != null)
-		{
+		if (allTime != null) {
 			allTimeNote.setText(allTime);
 			allTimeNote.setToolTipText(UiFormat.tooltip(allTimeHelp(view, words)));
 		}
@@ -229,8 +215,7 @@ class LifetimePanel extends JPanel
 	 * All loot: RuneLite's Loot Tracker record at today's prices, or the loot of every tracked trip at the prices
 	 * today's. Net profit stays on tracked trips (the totals above), as costs are only known for those.
 	 */
-	private void updateLoot()
-	{
+	private void updateLoot() {
 		boolean hasAllTime = view.getAllTimeLoot() != null;
 		boolean allTime = hasAllTime && !trackedLoot;
 		style(trackedSwitch, !allTime);
@@ -247,16 +232,14 @@ class LifetimePanel extends JPanel
 		key.add(allTime);
 		key.add(categories);
 		key.add(view.getKills());
-		if (key.equals(shownLoot))
-		{
+		if (key.equals(shownLoot)) {
 			return;
 		}
 		shownLoot = key;
 
 		String killsName = boss.getLuckKillsName();
 		List<SectionStat> stats = new ArrayList<>();
-		if (allTime)
-		{
+		if (allTime) {
 			DrynessView.AllTime record = view.getDryness().getAllTime();
 			int recordKills = record == null ? 0 : record.getLootKills();
 			long value = view.getAllTimeLootValue();
@@ -265,14 +248,12 @@ class LifetimePanel extends JPanel
 			stats.add(SectionStat.of("GP/" + Words.of(boss).getUnit(), UiFormat.gp(recordKills > 0 ? value / recordKills : 0),
 				"All loot divided by the " + UiFormat.number(recordKills) + " " + killsName
 					+ " in the record."));
-			if (view.getAllTimeSince() > 0)
-			{
+			if (view.getAllTimeSince() > 0) {
 				stats.add(SectionStat.of("Since", UiFormat.date(view.getAllTimeSince()),
 					"When RuneLite's Loot Tracker started recording this boss on this account."));
 			}
 		}
-		else
-		{
+		else {
 			long value = view.getLootValue();
 			stats.add(SectionStat.of("Loot", UiFormat.gp(value),
 				UiFormat.fullGp(value) + " at today's GE prices."));
@@ -290,13 +271,11 @@ class LifetimePanel extends JPanel
 	 * Every tracked trip's supplies and items left behind. RuneLite doesn't record supplies anywhere, so these only
 	 * go back to when the plugin started tracking.
 	 */
-	private void updateSupplies()
-	{
+	private void updateSupplies() {
 		List<Object> key = new ArrayList<>(view.getSupplies());
 		key.add(view.getSupplyCategories());
 		key.addAll(view.getDropped());
-		if (key.equals(shownSupplies))
-		{
+		if (key.equals(shownSupplies)) {
 			return;
 		}
 		shownSupplies = key;
@@ -305,15 +284,13 @@ class LifetimePanel extends JPanel
 		stats.add(trackedStat(view));
 		stats.add(SectionStat.of("Supplies", UiFormat.gp(view.getSupplyCost()),
 			Texts.get("LifetimePanel.1")));
-		for (SupplyCategory category : view.getSupplyCategories())
-		{
+		for (SupplyCategory category : view.getSupplyCategories()) {
 			stats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), TripDetails.categoryHelp(category.getName())));
 		}
 		suppliesHolder.removeAll();
 		suppliesHolder.add(section(new ItemSection(itemManager, sectionStates, "lifetime.supplies", true, "All supplies",
 			view.getSupplies(), "No supplies tracked yet", stats)));
-		if (!view.getDropped().isEmpty())
-		{
+		if (!view.getDropped().isEmpty()) {
 			List<SectionStat> droppedStats = Arrays.asList(trackedStat(view), SectionStat.of("Dropped",
 				UiFormat.gp(view.getDroppedCost()), "Items dropped and left behind across all trips, at GE price."));
 			suppliesHolder.add(section(new ItemSection(itemManager, sectionStates, "lifetime.dropped", true, "All dropped",
@@ -324,10 +301,8 @@ class LifetimePanel extends JPanel
 	/**
 	 * "Tracked since 27 Sep 2026 (KC 2,565)": this plugin only knows the kills since it was installed.
 	 */
-	private static String trackedSince(LifetimeView view)
-	{
-		if (view.getTrackedSince() <= 0)
-		{
+	private static String trackedSince(LifetimeView view) {
+		if (view.getTrackedSince() <= 0) {
 			return "Nothing tracked yet";
 		}
 		Integer firstKc = view.getDryness().getFirstTrackedKc();
@@ -339,11 +314,9 @@ class LifetimePanel extends JPanel
 	 * "All-time: KC 2 · 1.24M loot": what RuneLite's own records have for the boss, which count every kill on the
 	 * account, tracked here or not. Null when it has none.
 	 */
-	static String allTime(LifetimeView view)
-	{
+	static String allTime(LifetimeView view) {
 		DrynessView.AllTime record = view.getDryness().getAllTime();
-		if (record == null || (record.getKillCount() == null && record.getLootKills() <= 0))
-		{
+		if (record == null || (record.getKillCount() == null && record.getLootKills() <= 0)) {
 			return null;
 		}
 		int kills = record.getKillCount() != null ? Math.max(record.getKillCount(), record.getLootKills()) : record.getLootKills();
@@ -351,8 +324,7 @@ class LifetimePanel extends JPanel
 			+ (view.getAllTimeLoot() != null ? " · " + UiFormat.gp(view.getAllTimeLootValue()) + " loot" : "");
 	}
 
-	private static String allTimeHelp(LifetimeView view, Words words)
-	{
+	private static String allTimeHelp(LifetimeView view, Words words) {
 		DrynessView.AllTime record = view.getDryness().getAllTime();
 		return "From RuneLite's own records for this account, which count every " + words.getUnit() + Texts.get("LifetimePanel.2")
 			+ (record.getKillCount() != null ? " (" + UiFormat.number(record.getKillCount()) + ", Chat Commands)" : "")
@@ -362,8 +334,7 @@ class LifetimePanel extends JPanel
 			+ ". The totals above only count the trips this plugin tracked.";
 	}
 
-	private static String trackedHelp(LifetimeView view, String what)
-	{
+	private static String trackedHelp(LifetimeView view, String what) {
 		Integer firstKc = view.getDryness().getFirstTrackedKc();
 		String units = view.getDryness().getWords().units();
 		return what + " only count " + units + " this plugin recorded after it was installed"
@@ -375,8 +346,7 @@ class LifetimePanel extends JPanel
 	/**
 	 * The same note as a section stat, for the cards that only have tracked trips (supplies, dropped items).
 	 */
-	private static SectionStat trackedStat(LifetimeView view)
-	{
+	private static SectionStat trackedStat(LifetimeView view) {
 		Integer firstKc = view.getDryness().getFirstTrackedKc();
 		String value = view.getTrackedSince() <= 0 ? "-" : firstKc != null ? "KC " + UiFormat.number(firstKc)
 			: UiFormat.date(view.getTrackedSince());
@@ -386,17 +356,14 @@ class LifetimePanel extends JPanel
 	/**
 	 * The cards under the item grids are only rebuilt on a change (rebuilding loses their hover).
 	 */
-	private void updateInsights(LifetimeView view, Words words)
-	{
+	private void updateInsights(LifetimeView view, Words words) {
 		InsightsView insights = view.getInsights();
-		if (insights == shownInsights)
-		{
+		if (insights == shownInsights) {
 			return;
 		}
 		shownInsights = insights;
 		List<Runnable> clicks = new ArrayList<>();
-		for (InsightsView.Record record : insights.getRecords())
-		{
+		for (InsightsView.Record record : insights.getRecords()) {
 			clicks.add(() -> onShowTrip.accept(record.getTripId()));
 		}
 		recordsCard.setRows(InsightRows.records(insights, words), clicks);
@@ -404,27 +371,22 @@ class LifetimePanel extends JPanel
 		deathsCard.setRows(InsightRows.deaths(insights.getDeaths()));
 	}
 
-	private static ItemSection section(ItemSection section)
-	{
+	private static ItemSection section(ItemSection section) {
 		section.setAlignmentX(LEFT_ALIGNMENT);
 		return section;
 	}
 
-	private static void style(JLabel label, boolean selected)
-	{
+	private static void style(JLabel label, boolean selected) {
 		label.setForeground(selected ? Color.WHITE : UiFormat.MUTED_TEXT);
 		label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, selected ? ColorScheme.BRAND_ORANGE : ColorScheme.DARKER_GRAY_COLOR));
 	}
 
-	private void updateEggs(DrynessView dryness)
-	{
+	private void updateEggs(DrynessView dryness) {
 		List<String[]> eggRows = new ArrayList<>();
 		int popped = 0;
-		for (DrynessView.EggTier tier : dryness.getEggTiers())
-		{
+		for (DrynessView.EggTier tier : dryness.getEggTiers()) {
 			// Only tiers you've popped, to keep the card short
-			if (tier.getPopped() == 0)
-			{
+			if (tier.getPopped() == 0) {
 				continue;
 			}
 			popped += tier.getPopped();
@@ -439,20 +401,16 @@ class LifetimePanel extends JPanel
 		eggCard.setRows(eggRows);
 	}
 
-	private void updatePolish(List<PolishView> polish)
-	{
+	private void updatePolish(List<PolishView> polish) {
 		// The type on one line, then one line per result
 		List<String> rows = new ArrayList<>();
-		for (PolishView polished : polish)
-		{
+		for (PolishView polished : polish) {
 			rows.add(polished.getTarnishedName() + " (" + polished.getTotal() + ")");
-			for (ItemView outcome : polished.getOutcomes())
-			{
+			for (ItemView outcome : polished.getOutcomes()) {
 				rows.add("  " + outcome.getName() + " x" + outcome.getQuantity());
 			}
 		}
-		if (rows.isEmpty())
-		{
+		if (rows.isEmpty()) {
 			rows.add("Nothing polished yet");
 		}
 		polishCard.setLines(rows);

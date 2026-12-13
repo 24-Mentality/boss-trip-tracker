@@ -6,8 +6,7 @@ import lombok.*;
  * out shortest.
  */
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-final class CardColumns
-{
+final class CardColumns {
 	/**
 	 * A wide card's columns: never more, so a card with a lot on it grows longer and not wider.
 	 */
@@ -26,16 +25,14 @@ final class CardColumns
 	/**
 	 * @return the column of a block, 0 for the first
 	 */
-	int columnOf(int block)
-	{
+	int columnOf(int block) {
 		return column[block];
 	}
 
 	/**
 	 * @return the height of one column, gaps between its blocks included; 0 for a column with nothing in it
 	 */
-	int heightOf(int col)
-	{
+	int heightOf(int col) {
 		return heights[col];
 	}
 
@@ -46,8 +43,7 @@ final class CardColumns
 	 * @param heights each block's height, in the order they read
 	 * @param gap     between two blocks of a column
 	 */
-	static CardColumns wide(int[] heights, int gap)
-	{
+	static CardColumns wide(int[] heights, int gap) {
 		int[] sides = new int[heights.length];
 		java.util.Arrays.fill(sides, ANY);
 		return wide(heights, gap, sides);
@@ -66,8 +62,7 @@ final class CardColumns
 	 *
 	 * @param sides each block's column ({@link #LEFT} or {@link #RIGHT}), or {@link #ANY}
 	 */
-	static CardColumns wide(int[] heights, int gap, int[] sides)
-	{
+	static CardColumns wide(int[] heights, int gap, int[] sides) {
 		int[] column = new int[heights.length];
 		int[] best = null;
 		int[] bestSums = null;
@@ -75,55 +70,44 @@ final class CardColumns
 		// Every way of numbering the blocks' columns, counted up like an odometer from 0, 0, .. 0: the first found of
 		// a height is the one earliest in reading order (with nothing held to a side, the first block in the first
 		// column, as its columns swapped come later)
-		while (true)
-		{
-			if (fits(column, sides))
-			{
+		while (true) {
+			if (fits(column, sides)) {
 				int[] sums = sums(heights, column, WIDE_COLUMNS, gap);
 				int height = Math.max(sums[0], sums[1]);
-				if (height < bestHeight)
-				{
+				if (height < bestHeight) {
 					best = column.clone();
 					bestSums = sums;
 					bestHeight = height;
 				}
 			}
 			int i = heights.length - 1;
-			while (i >= 0 && column[i] == WIDE_COLUMNS - 1)
-			{
+			while (i >= 0 && column[i] == WIDE_COLUMNS - 1) {
 				column[i--] = 0;
 			}
-			if (i < 0)
-			{
+			if (i < 0) {
 				break;
 			}
 			column[i]++;
 		}
-		if (best == null)
-		{
+		if (best == null) {
 			// Only when there are no blocks
 			return new CardColumns(WIDE_COLUMNS, column, new int[WIDE_COLUMNS], 0);
 		}
 		return new CardColumns(WIDE_COLUMNS, best, bestSums, bestHeight);
 	}
 
-	private static boolean fits(int[] column, int[] sides)
-	{
-		for (int i = 0; i < column.length; i++)
-		{
-			if (sides[i] != ANY && sides[i] != column[i])
-			{
+	private static boolean fits(int[] column, int[] sides) {
+		for (int i = 0; i < column.length; i++) {
+			if (sides[i] != ANY && sides[i] != column[i]) {
 				return false;
 			}
 		}
 		return true;
 	}
 
-	private static int[] sums(int[] heights, int[] column, int columns, int gap)
-	{
+	private static int[] sums(int[] heights, int[] column, int columns, int gap) {
 		int[] sums = new int[columns];
-		for (int i = 0; i < heights.length; i++)
-		{
+		for (int i = 0; i < heights.length; i++) {
 			sums[column[i]] += heights[i] + (sums[column[i]] > 0 ? gap : 0);
 		}
 		return sums;

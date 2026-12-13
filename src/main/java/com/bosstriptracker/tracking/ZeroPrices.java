@@ -9,10 +9,8 @@ import java.util.function.*;
  * at 0 gp is taken as one of those, and repriced at the current price once prices are loaded. Untradeable items
  * (pets, crystal shards) and tarnished drops waiting to be polished keep their 0.
  */
-final class ZeroPrices
-{
-	interface Pricing
-	{
+final class ZeroPrices {
+	interface Pricing {
 		/**
 		 * Whether the line's item (for charges, the item that recharges it) has a GE price.
 		 */
@@ -24,8 +22,7 @@ final class ZeroPrices
 		long price(ItemEntry entry);
 	}
 
-	private ZeroPrices()
-	{
+	private ZeroPrices() {
 	}
 
 	/**
@@ -34,22 +31,17 @@ final class ZeroPrices
 	 * @param junkPrice dropped items repriced below this each are junk and are removed
 	 * @return how many lines were repriced
 	 */
-	static int reprice(Iterable<Trip> trips, UnaryOperator<Trip> editable, Pricing pricing, long junkPrice)
-	{
+	static int reprice(Iterable<Trip> trips, UnaryOperator<Trip> editable, Pricing pricing, long junkPrice) {
 		int repriced = 0;
-		for (Trip original : trips)
-		{
-			if (!needsRepricing(original, pricing))
-			{
+		for (Trip original : trips) {
+			if (!needsRepricing(original, pricing)) {
 				continue;
 			}
 			Trip trip = editable.apply(original);
-			if (trip == null)
-			{
+			if (trip == null) {
 				continue;
 			}
-			for (Kill kill : trip.getKills())
-			{
+			for (Kill kill : trip.getKills()) {
 				repriced += reprice(kill.getLoot(), pricing, -1);
 			}
 			repriced += reprice(trip.getSupplies(), pricing, -1);
@@ -58,52 +50,41 @@ final class ZeroPrices
 		return repriced;
 	}
 
-	private static boolean needsRepricing(Trip trip, Pricing pricing)
-	{
+	private static boolean needsRepricing(Trip trip, Pricing pricing) {
 		return trip.getKills().stream().anyMatch(kill -> needsRepricing(kill.getLoot(), pricing))
 			|| needsRepricing(trip.getSupplies(), pricing) || needsRepricing(trip.getDropped(), pricing);
 	}
 
-	private static boolean needsRepricing(List<ItemEntry> lines, Pricing pricing)
-	{
+	private static boolean needsRepricing(List<ItemEntry> lines, Pricing pricing) {
 		return lines.stream().anyMatch(entry -> entry.getPriceEach() == 0 && !entry.isPending() && pricing.tradeable(entry)
 			&& pricing.price(entry) > 0);
 	}
 
-	private static int reprice(List<ItemEntry> lines, Pricing pricing, long junkPrice)
-	{
+	private static int reprice(List<ItemEntry> lines, Pricing pricing, long junkPrice) {
 		int repriced = 0;
-		for (Iterator<ItemEntry> it = lines.iterator(); it.hasNext(); )
-		{
+		for (Iterator<ItemEntry> it = lines.iterator(); it.hasNext(); ) {
 			ItemEntry entry = it.next();
-			if (entry.getPriceEach() != 0 || entry.isPending() || !pricing.tradeable(entry))
-			{
+			if (entry.getPriceEach() != 0 || entry.isPending() || !pricing.tradeable(entry)) {
 				continue;
 			}
 			long price = pricing.price(entry);
-			if (price <= 0)
-			{
+			if (price <= 0) {
 				continue;
 			}
 			entry.setPriceEach(price);
 			repriced++;
-			if (price < junkPrice)
-			{
+			if (price < junkPrice) {
 				it.remove();
 			}
 		}
-		if (repriced > 0)
-		{
+		if (repriced > 0) {
 			// A line recorded while prices were missing is kept apart from the priced one; join them again
 			List<ItemEntry> joined = new ArrayList<>();
-			for (ItemEntry entry : lines)
-			{
-				if (entry.isPending() || entry.getPolishedFrom() != 0)
-				{
+			for (ItemEntry entry : lines) {
+				if (entry.isPending() || entry.getPolishedFrom() != 0) {
 					joined.add(entry);
 				}
-				else
-				{
+				else {
 					ItemEntries.merge(joined, entry);
 				}
 			}

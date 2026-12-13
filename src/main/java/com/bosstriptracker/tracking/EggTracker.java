@@ -10,8 +10,7 @@ import java.util.*;
  * its Pop option is a pop; a pet message shortly after belongs to that egg. Client thread only.
  */
 @RequiredArgsConstructor
-class EggTracker
-{
+class EggTracker {
 	/**
 	 * A pet or dead-maggot message this soon after popping an egg belongs to that egg.
 	 */
@@ -29,18 +28,15 @@ class EggTracker
 	/**
 	 * Forgets recent clicks and pops, e.g. on logout.
 	 */
-	void reset()
-	{
+	void reset() {
 		lastEggPop = null;
 		lastEggPopTick = -100;
 		lastEggClickTick = -100;
 		unclaimedPetMessageTick = -100;
 	}
 
-	void menuClicked(String option, int itemId, int tick)
-	{
-		if (registry.forEgg(itemId) != null && isPopOption(option))
-		{
+	void menuClicked(String option, int itemId, int tick) {
+		if (registry.forEgg(itemId) != null && isPopOption(option)) {
 			lastEggClickTick = tick;
 		}
 	}
@@ -48,22 +44,18 @@ class EggTracker
 	/**
 	 * @return true if a pet message now is probably from an egg
 	 */
-	boolean recentlyClicked(int tick)
-	{
+	boolean recentlyClicked(int tick) {
 		return tick - lastEggClickTick <= EGG_WINDOW_TICKS;
 	}
 
 	/**
 	 * A pet message right after clicking an egg. Call only when {@link #recentlyClicked} is true.
 	 */
-	void petMessage(int tick)
-	{
-		if (lastEggPop != null && tick - lastEggPopTick <= EGG_WINDOW_TICKS)
-		{
+	void petMessage(int tick) {
+		if (lastEggPop != null && tick - lastEggPopTick <= EGG_WINDOW_TICKS) {
 			eggPet(lastEggPop);
 		}
-		else
-		{
+		else {
 			// The egg's removal hasn't been processed yet
 			unclaimedPetMessageTick = tick;
 		}
@@ -72,35 +64,28 @@ class EggTracker
 	/**
 	 * Records eggs that left the inventory right after a pop click.
 	 */
-	void itemsRemoved(Map<Integer, Long> removed, int tick, long now)
-	{
-		if (tick - lastEggClickTick > RecentClicks.MATCH_TICKS)
-		{
+	void itemsRemoved(Map<Integer, Long> removed, int tick, long now) {
+		if (tick - lastEggClickTick > RecentClicks.MATCH_TICKS) {
 			return;
 		}
 
-		for (Map.Entry<Integer, Long> e : removed.entrySet())
-		{
+		for (Map.Entry<Integer, Long> e : removed.entrySet()) {
 			int eggId = e.getKey();
 			BossDefinition boss = registry.forEgg(eggId);
-			if (boss == null || !clicks.has(eggId, tick, EggTracker::isPopOption))
-			{
+			if (boss == null || !clicks.has(eggId, tick, EggTracker::isPopOption)) {
 				continue;
 			}
 			BossHistory history = host.writableHistory(boss);
-			if (history == null)
-			{
+			if (history == null) {
 				continue;
 			}
-			for (long i = 0; i < e.getValue(); i++)
-			{
+			for (long i = 0; i < e.getValue(); i++) {
 				EggPop pop = new EggPop(eggId, now, false);
 				history.getEggPops().add(pop);
 				lastEggPop = pop;
 				lastEggPopTick = tick;
 			}
-			if (tick - unclaimedPetMessageTick <= EGG_WINDOW_TICKS)
-			{
+			if (tick - unclaimedPetMessageTick <= EGG_WINDOW_TICKS) {
 				unclaimedPetMessageTick = -100;
 				eggPet(lastEggPop);
 			}
@@ -108,10 +93,8 @@ class EggTracker
 		}
 	}
 
-	private void eggPet(EggPop pop)
-	{
-		if (pop.isPet())
-		{
+	private void eggPet(EggPop pop) {
+		if (pop.isPet()) {
 			return;
 		}
 		pop.setPet(true);
@@ -123,8 +106,7 @@ class EggTracker
 	 */
 	static final String OPTION_POP = "Pop";
 
-	static boolean isPopOption(String option)
-	{
+	static boolean isPopOption(String option) {
 		return OPTION_POP.equalsIgnoreCase(option);
 	}
 }

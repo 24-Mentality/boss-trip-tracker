@@ -10,8 +10,7 @@ import net.runelite.client.ui.*;
 /**
  * Drawing helpers shared by the images the plugin makes (the share card, the Wrapped card).
  */
-final class CardPaint
-{
+final class CardPaint {
 	static final String BRAND = "Boss Trip Tracker";
 	/**
 	 * Before the name of a Wrapped or all-time card where it is drawn, so the image says which game it is about wherever
@@ -24,8 +23,7 @@ final class CardPaint
 	 */
 	static final int BRAND_LINE = 16;
 
-	private CardPaint()
-	{
+	private CardPaint() {
 	}
 
 	/**
@@ -35,14 +33,11 @@ final class CardPaint
 	 * @param pitch from one column's left edge to the next's
 	 * @param top   where the columns begin
 	 */
-	static void levelColumns(Graphics2D g, CardColumns layout, Color card, int pad, int pitch, int sectionWidth, int top)
-	{
+	static void levelColumns(Graphics2D g, CardColumns layout, Color card, int pad, int pitch, int sectionWidth, int top) {
 		g.setColor(card);
-		for (int column = 0; column < layout.getColumns(); column++)
-		{
+		for (int column = 0; column < layout.getColumns(); column++) {
 			int used = layout.heightOf(column);
-			if (used > 0 && used < layout.getHeight())
-			{
+			if (used > 0 && used < layout.getHeight()) {
 				g.fillRect(pad + column * pitch, top + used, sectionWidth, layout.getHeight() - used);
 			}
 		}
@@ -52,8 +47,7 @@ final class CardPaint
 	 * Starts drawing on an image made at a whole-number scale, filled with the card's background. Pixel fonts and item
 	 * sprites look right unsmoothed at such a scale.
 	 */
-	static Graphics2D canvas(BufferedImage image, int scale, Color background)
-	{
+	static Graphics2D canvas(BufferedImage image, int scale, Color background) {
 		Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -63,16 +57,13 @@ final class CardPaint
 		return g;
 	}
 
-	static void icon(Graphics2D g, Image icon, int x, int y, int w, int h)
-	{
-		if (icon != null)
-		{
+	static void icon(Graphics2D g, Image icon, int x, int y, int w, int h) {
+		if (icon != null) {
 			g.drawImage(icon, x, y, w, h, null);
 		}
 	}
 
-	static void text(Graphics2D g, Font font, Color color, String text, int x, int baseline)
-	{
+	static void text(Graphics2D g, Font font, Color color, String text, int x, int baseline) {
 		g.setFont(font);
 		g.setColor(color);
 		g.drawString(text, x, baseline);
@@ -83,29 +74,25 @@ final class CardPaint
 	 *
 	 * @return how wide it was drawn
 	 */
-	static int brand(Graphics2D g, Font bold, Font small, int x, int baseline)
-	{
+	static int brand(Graphics2D g, Font bold, Font small, int x, int baseline) {
 		text(g, bold, ColorScheme.BRAND_ORANGE, BRAND, x, baseline);
 		int width = width(g, bold, BRAND) + 5;
 		text(g, small, UiFormat.MUTED_TEXT, BRAND_NOTE, x + width, baseline);
 		return width + width(g, small, BRAND_NOTE);
 	}
 
-	static void textRight(Graphics2D g, Font font, Color color, String text, int right, int baseline)
-	{
+	static void textRight(Graphics2D g, Font font, Color color, String text, int right, int baseline) {
 		text(g, font, color, text, right - width(g, font, text), baseline);
 	}
 
-	static int width(Graphics2D g, Font font, String text)
-	{
+	static int width(Graphics2D g, Font font, String text) {
 		return g.getFontMetrics(font).stringWidth(text);
 	}
 
 	/**
 	 * A boss's icon: its own from the hiscores when it has one and it is there, else an item's.
 	 */
-	static Image bossIcon(IntFunction<Image> items, IntFunction<Image> sprites, int itemId, int spriteId)
-	{
+	static Image bossIcon(IntFunction<Image> items, IntFunction<Image> sprites, int itemId, int spriteId) {
 		Image sprite = spriteId > 0 ? sprites.apply(spriteId) : null;
 		return sprite != null ? sprite : itemId > 0 ? items.apply(itemId) : null;
 	}
@@ -113,25 +100,20 @@ final class CardPaint
 	/**
 	 * @return the text broken into lines no wider than {@code maxWidth}, at its spaces
 	 */
-	static List<String> wrap(Graphics2D g, Font font, String text, int maxWidth)
-	{
+	static List<String> wrap(Graphics2D g, Font font, String text, int maxWidth) {
 		List<String> lines = new ArrayList<>();
 		String line = "";
-		for (String word : text.split(" "))
-		{
+		for (String word : text.split(" ")) {
 			String longer = line.isEmpty() ? word : line + " " + word;
-			if (!line.isEmpty() && width(g, font, longer) > maxWidth)
-			{
+			if (!line.isEmpty() && width(g, font, longer) > maxWidth) {
 				lines.add(line);
 				line = word;
 			}
-			else
-			{
+			else {
 				line = longer;
 			}
 		}
-		if (!line.isEmpty())
-		{
+		if (!line.isEmpty()) {
 			lines.add(line);
 		}
 		return lines;
@@ -140,15 +122,12 @@ final class CardPaint
 	/**
 	 * @return the text, cut short with ".." when it is wider than {@code maxWidth}
 	 */
-	static String fit(Graphics2D g, Font font, String text, int maxWidth)
-	{
-		if (width(g, font, text) <= maxWidth)
-		{
+	static String fit(Graphics2D g, Font font, String text, int maxWidth) {
+		if (width(g, font, text) <= maxWidth) {
 			return text;
 		}
 		String cut = text;
-		while (cut.length() > 1 && width(g, font, cut + "..") > maxWidth)
-		{
+		while (cut.length() > 1 && width(g, font, cut + "..") > maxWidth) {
 			cut = cut.substring(0, cut.length() - 1);
 		}
 		return cut + "..";

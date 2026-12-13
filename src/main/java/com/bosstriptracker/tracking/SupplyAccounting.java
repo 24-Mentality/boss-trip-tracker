@@ -14,8 +14,7 @@ import net.runelite.api.gameval.*;
  * into something else or obtained. Holds no trip state, so it can be tested by replaying diagnostic logs.
  */
 @AllArgsConstructor
-class SupplyAccounting
-{
+class SupplyAccounting {
 	/**
 	 * Dropped items worth less than this each (empty vials are 2 gp) are junk, not a cost.
 	 */
@@ -57,8 +56,7 @@ class SupplyAccounting
 	 */
 	static final Set<Integer> RECHARGE_ITEMS;
 
-	static
-	{
+	static {
 		Set<Integer> rechargeable = new HashSet<>(ImmutableSet.of(
 			ItemID.SCYTHE_OF_VITUR_UNCHARGED, ItemID.SCYTHE_OF_VITUR_OR, ItemID.SCYTHE_OF_VITUR_UNCHARGED_OR,
 			ItemID.SCYTHE_OF_VITUR_BL, ItemID.SCYTHE_OF_VITUR_UNCHARGED_BL,
@@ -72,20 +70,16 @@ class SupplyAccounting
 			ItemID.TUMEKENS_SHADOW_UNCHARGED, ItemID.EYE_OF_AYAK_UNCHARGED, ItemID.TOME_OF_FIRE_UNCHARGED,
 			ItemID.WILD_CAVE_WEBWEAVER_UNCHARGED, ItemID.ENCHANTED_ONYX_AMULET));
 		Set<Integer> materials = new HashSet<>();
-		for (ChargeType type : ChargeType.values())
-		{
+		for (ChargeType type : ChargeType.values()) {
 			rechargeable.add(type.getSourceItemId());
-			for (ChargeType.Component component : type.getComponents())
-			{
+			for (ChargeType.Component component : type.getComponents()) {
 				materials.add(component.getItemId());
 			}
 		}
-		for (TomePage page : TomePage.values())
-		{
+		for (TomePage page : TomePage.values()) {
 			materials.add(page.getItemId());
 		}
-		for (BlowpipeDart dart : BlowpipeDart.values())
-		{
+		for (BlowpipeDart dart : BlowpipeDart.values()) {
 			materials.add(dart.getItemId());
 		}
 		RECHARGEABLE = ImmutableSet.copyOf(rechargeable);
@@ -97,8 +91,7 @@ class SupplyAccounting
 	/**
 	 * One tick's change, split into what left and what arrived. The steps below take matched items out of it.
 	 */
-	static final class Change
-	{
+	static final class Change {
 		final Map<Integer, Long> removed = new HashMap<>();
 		final Map<Integer, Long> gained = new HashMap<>();
 		/**
@@ -106,17 +99,13 @@ class SupplyAccounting
 		 */
 		final List<ItemEntry> usedInConversions = new ArrayList<>();
 
-		static Change of(Map<Integer, Long> delta)
-		{
+		static Change of(Map<Integer, Long> delta) {
 			Change change = new Change();
-			for (Map.Entry<Integer, Long> e : delta.entrySet())
-			{
-				if (e.getValue() < 0)
-				{
+			for (Map.Entry<Integer, Long> e : delta.entrySet()) {
+				if (e.getValue() < 0) {
 					change.removed.put(e.getKey(), -e.getValue());
 				}
-				else if (e.getValue() > 0)
-				{
+				else if (e.getValue() > 0) {
 					change.gained.put(e.getKey(), e.getValue());
 				}
 			}
@@ -129,21 +118,16 @@ class SupplyAccounting
 	 *
 	 * @return the dropped items and quantities
 	 */
-	Map<Integer, Long> takeDrops(Change change, RecentClicks clicks, int tick, Set<Integer> convertedItems)
-	{
+	Map<Integer, Long> takeDrops(Change change, RecentClicks clicks, int tick, Set<Integer> convertedItems) {
 		Map<Integer, Long> dropped = new HashMap<>();
-		for (RecentClicks.Click click : clicks.all())
-		{
-			if (click.consumed || !OPTION_DROP.equals(click.option) || tick - click.tick > RecentClicks.MATCH_TICKS)
-			{
+		for (RecentClicks.Click click : clicks.all()) {
+			if (click.consumed || !OPTION_DROP.equals(click.option) || tick - click.tick > RecentClicks.MATCH_TICKS) {
 				continue;
 			}
 			Long quantity = change.removed.remove(click.itemId);
-			if (quantity != null)
-			{
+			if (quantity != null) {
 				click.consumed = true;
-				if (!convertedItems.contains(click.itemId))
-				{
+				if (!convertedItems.contains(click.itemId)) {
 					dropped.merge(click.itemId, quantity, Long::sum);
 				}
 			}
@@ -166,45 +150,36 @@ class SupplyAccounting
 	 *
 	 * @param convertedItems items some boss always converts, wherever it happens
 	 */
-	void removeConversions(Change change, RecentClicks clicks, int tick, Set<Integer> convertedItems)
-	{
+	void removeConversions(Change change, RecentClicks clicks, int tick, Set<Integer> convertedItems) {
 		change.removed.keySet().removeAll(convertedItems);
 		boolean recharged = false;
-		for (RecentClicks.Click click : clicks.all())
-		{
-			if (tick - click.tick > RecentClicks.MATCH_TICKS || click.itemId <= 0)
-			{
+		for (RecentClicks.Click click : clicks.all()) {
+			if (tick - click.tick > RecentClicks.MATCH_TICKS || click.itemId <= 0) {
 				continue;
 			}
-			if (PolishTracker.OPTION_POLISH.equals(click.option) || PolishTracker.OPTION_OPEN.equals(click.option) || OPTION_CAST.equals(click.option))
-			{
+			if (PolishTracker.OPTION_POLISH.equals(click.option) || PolishTracker.OPTION_OPEN.equals(click.option) || OPTION_CAST.equals(click.option)) {
 				change.removed.remove(click.itemId);
 			}
 			else if (RECHARGE_OPTIONS.contains(click.option)
-				&& (RECHARGEABLE.contains(click.itemId) || RECHARGE_ITEMS.contains(click.itemId)))
-			{
+				&& (RECHARGEABLE.contains(click.itemId) || RECHARGE_ITEMS.contains(click.itemId))) {
 				recharged = true;
 			}
 		}
-		if (recharged)
-		{
+		if (recharged) {
 			change.removed.keySet().removeAll(RECHARGE_ITEMS);
 		}
 
 		assemble(change, clicks, tick);
 
 		boolean gearChanged = false;
-		for (Iterator<Integer> it = change.removed.keySet().iterator(); it.hasNext(); )
-		{
+		for (Iterator<Integer> it = change.removed.keySet().iterator(); it.hasNext(); ) {
 			int itemId = it.next();
-			if (isGear(itemId) && !BREAKABLE_JEWELLERY.contains(itemId))
-			{
+			if (isGear(itemId) && !BREAKABLE_JEWELLERY.contains(itemId)) {
 				it.remove();
 				gearChanged = true;
 			}
 		}
-		if (gearChanged || recharged)
-		{
+		if (gearChanged || recharged) {
 			// What it became (an uncharged scythe, a degraded helm, a loaded blowpipe)
 			change.gained.keySet().removeIf(this::isGear);
 		}
@@ -217,67 +192,54 @@ class SupplyAccounting
 	 * dragonfire ward): the inputs went into the gear, so they cost only what they were worth beyond the gear made (a
 	 * conversion, as for split food). Nothing eaten or drunk in the same ticks is counted as an input.
 	 */
-	private void assemble(Change change, RecentClicks clicks, int tick)
-	{
+	private void assemble(Change change, RecentClicks clicks, int tick) {
 		boolean used = false;
 		Set<Integer> consumed = new HashSet<>();
-		for (RecentClicks.Click click : clicks.all())
-		{
+		for (RecentClicks.Click click : clicks.all()) {
 			// An item used on something (not the special attack bar's "Use", which has no item)
-			if (OPTION_USE.equals(click.option) && click.itemId > 0 && tick - click.tick <= USE_TICKS)
-			{
+			if (OPTION_USE.equals(click.option) && click.itemId > 0 && tick - click.tick <= USE_TICKS) {
 				used = true;
 			}
-			if ((OPTION_EAT.equals(click.option) || OPTION_DRINK.equals(click.option)) && tick - click.tick <= RecentClicks.MATCH_TICKS)
-			{
+			if ((OPTION_EAT.equals(click.option) || OPTION_DRINK.equals(click.option)) && tick - click.tick <= RecentClicks.MATCH_TICKS) {
 				consumed.add(click.itemId);
 			}
 		}
-		if (!used)
-		{
+		if (!used) {
 			return;
 		}
 		long made = 0;
 		boolean madeGear = false;
-		for (Map.Entry<Integer, Long> e : change.gained.entrySet())
-		{
-			if (isGear(e.getKey()))
-			{
+		for (Map.Entry<Integer, Long> e : change.gained.entrySet()) {
+			if (isGear(e.getKey())) {
 				madeGear = true;
 				made += items.price(e.getKey()) * e.getValue();
 			}
 		}
-		if (!madeGear)
-		{
+		if (!madeGear) {
 			return;
 		}
 		long inputs = 0;
 		Integer main = null;
 		long mainValue = -1;
-		for (Map.Entry<Integer, Long> e : change.removed.entrySet())
-		{
-			if (consumed.contains(e.getKey()))
-			{
+		for (Map.Entry<Integer, Long> e : change.removed.entrySet()) {
+			if (consumed.contains(e.getKey())) {
 				continue;
 			}
 			long value = items.price(e.getKey()) * e.getValue();
 			inputs += value;
-			if (!isGear(e.getKey()) && value > mainValue)
-			{
+			if (!isGear(e.getKey()) && value > mainValue) {
 				main = e.getKey();
 				mainValue = value;
 			}
 		}
-		if (main == null)
-		{
+		if (main == null) {
 			// Only gear went in: the gear rule covers it
 			return;
 		}
 		change.removed.keySet().removeIf(id -> !isGear(id) && !consumed.contains(id));
 		change.gained.keySet().removeIf(this::isGear);
 		long cost = Math.max(0, inputs - made);
-		if (cost > 0)
-		{
+		if (cost > 0) {
 			change.usedInConversions.add(new ItemEntry(main, 1, cost));
 		}
 	}
@@ -288,12 +250,9 @@ class SupplyAccounting
 	 * ({@link ChatPatterns#QUIVER_FILLED}). The wielded ammo is taken out of both sides of the change, in case the
 	 * quiver's count arrives a tick after the inventory's.
 	 */
-	void removeQuiverMoves(Change change, RecentClicks clicks, int tick)
-	{
-		for (RecentClicks.Click click : clicks.all())
-		{
-			if (tick - click.tick <= RecentClicks.MATCH_TICKS && click.itemId > 0 && OPTION_WIELD.equals(click.option))
-			{
+	void removeQuiverMoves(Change change, RecentClicks clicks, int tick) {
+		for (RecentClicks.Click click : clicks.all()) {
+			if (tick - click.tick <= RecentClicks.MATCH_TICKS && click.itemId > 0 && OPTION_WIELD.equals(click.option)) {
 				change.removed.remove(click.itemId);
 				change.gained.remove(click.itemId);
 			}
@@ -303,8 +262,7 @@ class SupplyAccounting
 	/**
 	 * Worn items that don't stack. Ammo stacks, so it's still a supply.
 	 */
-	private boolean isGear(int itemId)
-	{
+	private boolean isGear(int itemId) {
 		return items.isEquipable(itemId) && !items.isStackable(itemId);
 	}
 
@@ -313,27 +271,21 @@ class SupplyAccounting
 	 * the remainder is costed when it's eaten in turn. A remainder is a food sharing a word with the one eaten, or a
 	 * pie dish or bowl.
 	 */
-	private void splitFood(Change change, RecentClicks clicks, int tick)
-	{
-		for (RecentClicks.Click click : clicks.all())
-		{
+	private void splitFood(Change change, RecentClicks clicks, int tick) {
+		for (RecentClicks.Click click : clicks.all()) {
 			if (click.consumed || tick - click.tick > RecentClicks.MATCH_TICKS || !OPTION_EAT.equals(click.option)
-				|| change.removed.getOrDefault(click.itemId, 0L) <= 0)
-			{
+				|| change.removed.getOrDefault(click.itemId, 0L) <= 0) {
 				continue;
 			}
 			Integer remainder = null;
-			for (Map.Entry<Integer, Long> e : change.gained.entrySet())
-			{
+			for (Map.Entry<Integer, Long> e : change.gained.entrySet()) {
 				if (e.getValue() == 1 && (FOOD_CONTAINERS.contains(e.getKey())
-					|| (items.isFood(e.getKey()) && sharesWord(items.name(click.itemId), items.name(e.getKey())))))
-				{
+					|| (items.isFood(e.getKey()) && sharesWord(items.name(click.itemId), items.name(e.getKey()))))) {
 					remainder = e.getKey();
 					break;
 				}
 			}
-			if (remainder == null)
-			{
+			if (remainder == null) {
 				continue;
 			}
 			click.consumed = true;
@@ -347,8 +299,7 @@ class SupplyAccounting
 	/**
 	 * Whether two item names share a word of 3 letters or more ("Summer pie" and "Half a summer pie").
 	 */
-	static boolean sharesWord(String a, String b)
-	{
+	static boolean sharesWord(String a, String b) {
 		Set<String> words = Arrays.stream(a.toLowerCase(Locale.ROOT).split("[^a-z]+")).filter(word -> word.length() >= 3)
 			.collect(Collectors.toSet());
 		return Arrays.stream(b.toLowerCase(Locale.ROOT).split("[^a-z]+")).anyMatch(words::contains);
@@ -358,8 +309,7 @@ class SupplyAccounting
 	 * What was used up: the items that left. Potions are counted in doses: a Prayer potion(4) becoming a Prayer
 	 * potion(3) is one dose, priced from the highest-dose variant.
 	 */
-	List<ItemEntry> consumption(Change change)
-	{
+	List<ItemEntry> consumption(Change change) {
 		List<ItemEntry> used = net(change.removed, change.gained);
 		used.addAll(change.usedInConversions);
 		return used;
@@ -372,49 +322,39 @@ class SupplyAccounting
 	 * the same click can't also explain a deposit of that item a tick later. Split food comes from
 	 * {@link #removeConversions}.
 	 */
-	List<ItemEntry> eatenOrDrunk(Change change, RecentClicks clicks, int tick)
-	{
+	List<ItemEntry> eatenOrDrunk(Change change, RecentClicks clicks, int tick) {
 		Change clicked = new Change();
 		// One bite or sip per item and tick, whatever the clicks: Eat clicked eight times gives two or three bites, so
 		// a bite takes the latest click on its item and every earlier one with it. Otherwise the clicks left over could
 		// explain that item being deposited a tick or two later (2026-12-09: 4 Anglerfish eaten at Nex's bank, the 3
 		// deposited after them counted as eaten too, on two trips)
 		Map<Integer, RecentClicks.Click> latest = new LinkedHashMap<>();
-		for (RecentClicks.Click click : clicks.all())
-		{
+		for (RecentClicks.Click click : clicks.all()) {
 			if (!isEatOrDrink(click) || click.consumed || tick - click.tick > RecentClicks.MATCH_TICKS
-				|| change.removed.getOrDefault(click.itemId, 0L) <= 0)
-			{
+				|| change.removed.getOrDefault(click.itemId, 0L) <= 0) {
 				continue;
 			}
 			RecentClicks.Click seen = latest.get(click.itemId);
-			if (seen == null || click.tick >= seen.tick)
-			{
+			if (seen == null || click.tick >= seen.tick) {
 				latest.put(click.itemId, click);
 			}
 		}
-		for (RecentClicks.Click click : latest.values())
-		{
-			for (RecentClicks.Click other : clicks.all())
-			{
-				if (isEatOrDrink(other) && other.itemId == click.itemId && other.tick <= click.tick)
-				{
+		for (RecentClicks.Click click : latest.values()) {
+			for (RecentClicks.Click other : clicks.all()) {
+				if (isEatOrDrink(other) && other.itemId == click.itemId && other.tick <= click.tick) {
 					other.consumed = true;
 				}
 			}
 			clicked.removed.merge(click.itemId, 1L, Long::sum);
 
 			PriceService.DoseInfo dose = items.doseInfo(click.itemId);
-			if (dose == null)
-			{
+			if (dose == null) {
 				continue;
 			}
-			for (Map.Entry<Integer, Long> e : change.gained.entrySet())
-			{
+			for (Map.Entry<Integer, Long> e : change.gained.entrySet()) {
 				PriceService.DoseInfo left = items.doseInfo(e.getKey());
 				if (left != null && left.getFamily().equals(dose.getFamily()) && left.getDoses() == dose.getDoses() - 1
-					&& e.getValue() > clicked.gained.getOrDefault(e.getKey(), 0L))
-				{
+					&& e.getValue() > clicked.gained.getOrDefault(e.getKey(), 0L)) {
 					clicked.gained.merge(e.getKey(), 1L, Long::sum);
 					break;
 				}
@@ -424,8 +364,7 @@ class SupplyAccounting
 		return consumption(clicked);
 	}
 
-	private static boolean isEatOrDrink(RecentClicks.Click click)
-	{
+	private static boolean isEatOrDrink(RecentClicks.Click click) {
 		return click.itemId > 0 && (OPTION_EAT.equals(click.option) || OPTION_DRINK.equals(click.option));
 	}
 
@@ -433,24 +372,20 @@ class SupplyAccounting
 	 * Items gained that weren't carried before (not a potion going down a dose), counted the way
 	 * {@link #consumption} counts supplies: per dose for potions.
 	 */
-	List<ItemEntry> acquisitions(Change change)
-	{
+	List<ItemEntry> acquisitions(Change change) {
 		return net(change.gained, change.removed);
 	}
 
 	/**
 	 * Dropped supplies left behind, counted as used (per dose for potions). Dropped equipment and junk never are.
 	 */
-	List<ItemEntry> droppedAsUsed(Map<Integer, Long> dropped)
-	{
+	List<ItemEntry> droppedAsUsed(Map<Integer, Long> dropped) {
 		Change change = new Change();
-		for (Map.Entry<Integer, Long> e : dropped.entrySet())
-		{
+		for (Map.Entry<Integer, Long> e : dropped.entrySet()) {
 			int itemId = e.getKey();
 			// Without prices nothing can be told to be junk: it's repriced later (ZeroPrices)
 			if (e.getValue() <= 0 || items.isEquipable(itemId)
-				|| (items.pricesLoaded() && items.doseInfo(itemId) == null && items.price(itemId) < JUNK_PRICE))
-			{
+				|| (items.pricesLoaded() && items.doseInfo(itemId) == null && items.price(itemId) < JUNK_PRICE)) {
 				continue;
 			}
 			change.removed.put(itemId, e.getValue());
@@ -465,24 +400,19 @@ class SupplyAccounting
 	 *
 	 * @return item id to count, or null when nothing is carried
 	 */
-	Map<Integer, Long> carried(Map<Integer, Long> everything)
-	{
+	Map<Integer, Long> carried(Map<Integer, Long> everything) {
 		Map<Integer, Long> carried = new LinkedHashMap<>();
-		for (Map.Entry<Integer, Long> e : new TreeMap<>(everything).entrySet())
-		{
+		for (Map.Entry<Integer, Long> e : new TreeMap<>(everything).entrySet()) {
 			int itemId = e.getKey();
-			if (itemId <= 0 || e.getValue() <= 0)
-			{
+			if (itemId <= 0 || e.getValue() <= 0) {
 				continue;
 			}
 			PriceService.DoseInfo dose = items.doseInfo(itemId);
-			if (dose != null)
-			{
+			if (dose != null) {
 				PriceService.FullDose full = items.fullDose(dose.getFamily(), itemId, dose.getDoses());
 				carried.merge(full.getItemId(), e.getValue() * dose.getDoses(), Long::sum);
 			}
-			else if (items.isFood(itemId) || items.isStackable(itemId) || !items.isEquipable(itemId))
-			{
+			else if (items.isFood(itemId) || items.isStackable(itemId) || !items.isEquipable(itemId)) {
 				carried.merge(itemId, e.getValue(), Long::sum);
 			}
 		}
@@ -492,41 +422,33 @@ class SupplyAccounting
 	/**
 	 * Lines for {@code moved}, with potions netted per dose against {@code against} (doses that went the other way).
 	 */
-	private List<ItemEntry> net(Map<Integer, Long> moved, Map<Integer, Long> against)
-	{
+	private List<ItemEntry> net(Map<Integer, Long> moved, Map<Integer, Long> against) {
 		List<ItemEntry> lines = new ArrayList<>();
 		// family -> [net doses, a variant id seen, its dose count]
 		Map<String, long[]> doseFamilies = new HashMap<>();
 
-		for (Map.Entry<Integer, Long> e : moved.entrySet())
-		{
+		for (Map.Entry<Integer, Long> e : moved.entrySet()) {
 			int itemId = e.getKey();
 			PriceService.DoseInfo dose = items.doseInfo(itemId);
-			if (dose != null)
-			{
+			if (dose != null) {
 				long[] family = doseFamilies.computeIfAbsent(dose.getFamily(), f -> new long[]{0, itemId, dose.getDoses()});
 				family[0] += e.getValue() * dose.getDoses();
 			}
-			else
-			{
+			else {
 				lines.add(new ItemEntry(itemId, e.getValue(), items.price(itemId)));
 			}
 		}
 
-		for (Map.Entry<Integer, Long> e : against.entrySet())
-		{
+		for (Map.Entry<Integer, Long> e : against.entrySet()) {
 			PriceService.DoseInfo dose = items.doseInfo(e.getKey());
-			if (dose != null && doseFamilies.containsKey(dose.getFamily()))
-			{
+			if (dose != null && doseFamilies.containsKey(dose.getFamily())) {
 				doseFamilies.get(dose.getFamily())[0] -= e.getValue() * dose.getDoses();
 			}
 		}
 
-		for (Map.Entry<String, long[]> e : doseFamilies.entrySet())
-		{
+		for (Map.Entry<String, long[]> e : doseFamilies.entrySet()) {
 			long[] family = e.getValue();
-			if (family[0] > 0)
-			{
+			if (family[0] > 0) {
 				PriceService.FullDose full = items.fullDose(e.getKey(), (int) family[1], (int) family[2]);
 				ItemEntry entry = new ItemEntry(full.getItemId(), family[0], items.pricePerDose(full));
 				entry.setPerDose(true);

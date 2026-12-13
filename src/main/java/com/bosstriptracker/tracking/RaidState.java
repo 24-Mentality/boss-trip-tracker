@@ -9,8 +9,7 @@ import lombok.*;
  * client calls, so it can be tested.
  */
 @Getter
-class RaidState
-{
+class RaidState {
 	/**
 	 * A death is reported twice (the actor death and the game message, some ticks apart).
 	 */
@@ -55,8 +54,7 @@ class RaidState
 	 *
 	 * @param mode the mode from the entry message, if seen; null otherwise
 	 */
-	void start(String mode)
-	{
+	void start(String mode) {
 		this.mode = mode;
 		teamSize = null;
 		completed = false;
@@ -72,16 +70,13 @@ class RaidState
 	/**
 	 * @param players team members whose slot is set this tick
 	 */
-	void teamSeen(int players)
-	{
-		if (!firstRoomCleared && players > 0 && (teamSize == null || players > teamSize))
-		{
+	void teamSeen(int players) {
+		if (!firstRoomCleared && players > 0 && (teamSize == null || players > teamSize)) {
 			teamSize = players;
 		}
 	}
 
-	void roomCleared()
-	{
+	void roomCleared() {
 		firstRoomCleared = true;
 		diedInCurrentRoom = false;
 	}
@@ -89,10 +84,8 @@ class RaidState
 	/**
 	 * @return whether this is a new death, not the same one reported again
 	 */
-	boolean died(int tick)
-	{
-		if (tick - lastDeathTick <= SAME_DEATH_TICKS)
-		{
+	boolean died(int tick) {
+		if (tick - lastDeathTick <= SAME_DEATH_TICKS) {
 			return false;
 		}
 		lastDeathTick = tick;
@@ -104,8 +97,7 @@ class RaidState
 	 * Whether a reward from the raid's chest shows the raid was completed although no completion message was
 	 * recognised. A chest only has a reward after a completion, so only a raid the game ended another way can't be.
 	 */
-	boolean rewardCompletes()
-	{
+	boolean rewardCompletes() {
 		return !completed && !wiped && !abandoned;
 	}
 
@@ -113,18 +105,14 @@ class RaidState
 	 * How the raid ended when you left it: completed; wiped when the game said so, or if you had died in the room you
 	 * left from (the team is sent out once everyone has died); null for leaving any other way, abandoning included.
 	 */
-	TripEndReason endReason()
-	{
-		if (completed)
-		{
+	TripEndReason endReason() {
+		if (completed) {
 			return TripEndReason.COMPLETED;
 		}
-		if (wiped)
-		{
+		if (wiped) {
 			return TripEndReason.WIPED;
 		}
-		if (abandoned)
-		{
+		if (abandoned) {
 			// "You abandon the raid and leave the Fractured Archive." (2026-12-11): you walked out of it; before this
 			// the region change that follows named it a teleport
 			return TripEndReason.WALKED_OUT;

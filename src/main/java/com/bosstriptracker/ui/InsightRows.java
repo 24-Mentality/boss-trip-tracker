@@ -8,21 +8,16 @@ import java.util.*;
 /**
  * The text of the Lifetime tab's Records, Deaths and Log cost cards: one line and its hover explanation per row.
  */
-final class InsightRows
-{
-	private InsightRows()
-	{
+final class InsightRows {
+	private InsightRows() {
 	}
 
-	static String recordLabel(InsightsView.RecordKind kind, Words words)
-	{
+	static String recordLabel(InsightsView.RecordKind kind, Words words) {
 		return String.format(Locale.ROOT, kind.getLabel(), kind == InsightsView.RecordKind.MOST_KILLS ? words.units() : words.getUnit());
 	}
 
-	static String recordValue(InsightsView.Record record)
-	{
-		switch (record.getKind())
-		{
+	static String recordValue(InsightsView.Record record) {
+		switch (record.getKind()) {
 			case BEST_GP_HOUR:
 				return UiFormat.gp(record.getValue()) + "/hr";
 			case MOST_KILLS:
@@ -34,14 +29,11 @@ final class InsightRows
 		}
 	}
 
-	static List<String[]> records(InsightsView insights, Words words)
-	{
+	static List<String[]> records(InsightsView insights, Words words) {
 		List<String[]> rows = new ArrayList<>();
-		for (InsightsView.Record record : insights.getRecords())
-		{
+		for (InsightsView.Record record : insights.getRecords()) {
 			String help;
-			switch (record.getKind())
-			{
+			switch (record.getKind()) {
 				case BEST_GP_HOUR:
 					help = "Net profit per hour of fighting, among trips of 15 minutes or more.";
 					break;
@@ -52,18 +44,15 @@ final class InsightRows
 				(help.isEmpty() ? "" : help + " ") + "Trip of " + UiFormat.dateTime(record.getTripStartedAt())
 					+ ": click to show it in History."});
 		}
-		if (rows.isEmpty())
-		{
+		if (rows.isEmpty()) {
 			rows.add(new String[]{"Records show after 3 trips with a " + words.getUnit(), null});
 		}
 		return rows;
 	}
 
-	static List<String[]> deaths(InsightsView.DeathCosts deaths)
-	{
+	static List<String[]> deaths(InsightsView.DeathCosts deaths) {
 		List<String[]> rows = new ArrayList<>();
-		if (deaths == null)
-		{
+		if (deaths == null) {
 			rows.add(new String[]{"No deaths tracked", null});
 			return rows;
 		}

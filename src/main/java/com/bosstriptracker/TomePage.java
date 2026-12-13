@@ -8,8 +8,7 @@ import net.runelite.api.gameval.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum TomePage
-{
+public enum TomePage {
 	SEARING("Searing pages", ItemID.WINT_SEARING_PAGE),
 	BURNT("Burnt pages", ItemID.WINT_BURNT_PAGE);
 
@@ -17,8 +16,7 @@ public enum TomePage
 	private final int itemId;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return label;
 	}
 }

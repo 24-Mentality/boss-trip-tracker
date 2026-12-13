@@ -8,14 +8,12 @@ import java.util.*;
  * last on disk. A save takes the waiting months as a batch; they are only forgotten once that save is written, and
  * go back to waiting if it fails. Client thread.
  */
-final class PendingMonths
-{
+final class PendingMonths {
 	/**
 	 * What one save writes.
 	 */
 	@AllArgsConstructor
-	static final class Batch
-	{
+	static final class Batch {
 		private final long number;
 		/**
 		 * The months to write, as "boss/2026-09".
@@ -37,16 +35,14 @@ final class PendingMonths
 	@Getter
 	private boolean unsaved;
 
-	void add(String bossId, String month)
-	{
+	void add(String bossId, String month) {
 		waiting.add(bossId + "/" + month);
 	}
 
 	/**
 	 * A save starts: it writes every month waiting.
 	 */
-	Batch take()
-	{
+	Batch take() {
 		Batch batch = new Batch(++saves, Collections.unmodifiableSet(new HashSet<>(waiting)));
 		waiting.clear();
 		return batch;
@@ -55,10 +51,8 @@ final class PendingMonths
 	/**
 	 * The save was written.
 	 */
-	void written(Batch batch)
-	{
-		if (batch.number >= cleanFrom)
-		{
+	void written(Batch batch) {
+		if (batch.number >= cleanFrom) {
 			unsaved = false;
 		}
 	}
@@ -66,8 +60,7 @@ final class PendingMonths
 	/**
 	 * The save wasn't written: its months wait for the next one.
 	 */
-	void failed(Batch batch)
-	{
+	void failed(Batch batch) {
 		waiting.addAll(batch.months);
 		unsaved = true;
 		cleanFrom = saves + 1;
@@ -76,8 +69,7 @@ final class PendingMonths
 	/**
 	 * Forgets everything, e.g. when another account's history loads.
 	 */
-	void clear()
-	{
+	void clear() {
 		waiting.clear();
 		unsaved = false;
 		cleanFrom = saves + 1;

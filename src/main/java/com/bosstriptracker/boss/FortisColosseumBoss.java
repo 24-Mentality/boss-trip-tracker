@@ -16,8 +16,7 @@ import net.runelite.http.api.loottracker.*;
  * <p>
  * Unverified (not yet in a log): the claim and its loot event's items, a unique, wave 12 and its messages.
  */
-public final class FortisColosseumBoss extends BossDefinition
-{
+public final class FortisColosseumBoss extends BossDefinition {
 	public static final String ID = "fortis_colosseum";
 	/**
 	 * The arena: template region 7216, instanced (one of the regions in text.properties, with the lobby). Varlamore's
@@ -83,16 +82,13 @@ public final class FortisColosseumBoss extends BossDefinition
 		.luckApproximate(true)
 		.build();
 
-	public FortisColosseumBoss()
-	{
+	public FortisColosseumBoss() {
 		super(DATA);
 	}
 
-	private static List<BossVariant> waves()
-	{
+	private static List<BossVariant> waves() {
 		ImmutableList.Builder<BossVariant> waves = ImmutableList.builder();
-		for (int wave = 1; wave <= WAVES; wave++)
-		{
+		for (int wave = 1; wave <= WAVES; wave++) {
 			// Each wave has its own rates but no chip: a kill's variant only carries its wave
 			waves.add(new BossVariant(variantFor(wave), "Wave " + wave, false, false));
 		}
@@ -102,27 +98,22 @@ public final class FortisColosseumBoss extends BossDefinition
 	/**
 	 * The variant stored on a kill for a wave: "wave1" to "wave12".
 	 */
-	public static String variantFor(int wave)
-	{
+	public static String variantFor(int wave) {
 		return "wave" + Math.max(1, Math.min(WAVES, wave));
 	}
 
 	/**
 	 * @return the wave a kill's variant stands for, 0 for none
 	 */
-	public static int waveOf(String variant)
-	{
-		if (variant == null || !variant.startsWith("wave"))
-		{
+	public static int waveOf(String variant) {
+		if (variant == null || !variant.startsWith("wave")) {
 			return 0;
 		}
-		try
-		{
+		try {
 			int wave = Integer.parseInt(variant.substring(4));
 			return wave >= 1 && wave <= WAVES ? wave : 0;
 		}
-		catch (NumberFormatException e)
-		{
+		catch (NumberFormatException e) {
 			return 0;
 		}
 	}
@@ -131,26 +122,22 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * A wave's chance; a past wave of unknown number, from the all-time records, gets the average over a full run's
 	 * waves, so a claim's worth of them ({@link #recordKillUnits()}) expects what a full run would.
 	 */
-	private static double rate(KillContext context, double[] rates)
-	{
+	private static double rate(KillContext context, double[] rates) {
 		return runRate(rates, context.getVariant(), FortisColosseumBoss::waveOf, WAVES);
 	}
 
 	/**
 	 * @return the wave "Wave: N" starts, or 0
 	 */
-	public static int waveStarted(String text)
-	{
+	public static int waveStarted(String text) {
 		Matcher m = WAVE_STARTED.matcher(text);
 		return m.matches() ? Integer.parseInt(m.group(1)) : 0;
 	}
 
 	@Override
-	public KillReport killReport(String text)
-	{
+	public KillReport killReport(String text) {
 		Matcher m = WAVE_COMPLETE.matcher(text);
-		if (!m.find())
-		{
+		if (!m.find()) {
 			return null;
 		}
 		int wave = Integer.parseInt(m.group(1));
@@ -160,8 +147,7 @@ public final class FortisColosseumBoss extends BossDefinition
 	}
 
 	@Override
-	public boolean isFightStartOnSpawn()
-	{
+	public boolean isFightStartOnSpawn() {
 		return false;
 	}
 
@@ -170,14 +156,12 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * on all 13 waves logged.
 	 */
 	@Override
-	public Long fightStartDelayMs(String text)
-	{
+	public Long fightStartDelayMs(String text) {
 		return waveStarted(text) > 0 || SOL_STARTS.matcher(text).find() ? 0L : null;
 	}
 
 	@Override
-	public boolean isTripStartMessage(String text)
-	{
+	public boolean isTripStartMessage(String text) {
 		return waveStarted(text) == 1;
 	}
 
@@ -186,8 +170,7 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * run, the uncharged quiver included, in the tick of "Search" on the Rewards Chest.
 	 */
 	@Override
-	public boolean isLootEvent(String name, LootRecordType type, String bossName)
-	{
+	public boolean isLootEvent(String name, LootRecordType type, String bossName) {
 		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
 	}
 
@@ -195,8 +178,7 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * The arena's template region is also the surface outside the Colosseum: it's only the arena when instanced.
 	 */
 	@Override
-	public boolean isInstanceRequired(int region)
-	{
+	public boolean isInstanceRequired(int region) {
 		return region == ARENA_REGION_ID;
 	}
 
@@ -205,14 +187,12 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * the run ends there, and the next "Wave: 1" starts another.
 	 */
 	@Override
-	public boolean isRunAtStake()
-	{
+	public boolean isRunAtStake() {
 		return true;
 	}
 
 	@Override
-	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown)
-	{
+	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown) {
 		return new RunOutlook("Wave", unitsDone, atStake, unitsDone >= WAVES ? null : nextUnitShown);
 	}
 
@@ -221,8 +201,7 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * number.
 	 */
 	@Override
-	public KillContext pastKillContext(String variant, int pastTeamSize)
-	{
+	public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(waveOf(variant) > 0 ? variant : PAST_RUN, null);
 	}
 
@@ -239,20 +218,17 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * plugin carried the lost run on into the next one.
 	 */
 	@Override
-	public boolean isRunLostOnLogout()
-	{
+	public boolean isRunLostOnLogout() {
 		return true;
 	}
 
 	@Override
-	public int getScoreboardGroup()
-	{
+	public int getScoreboardGroup() {
 		return InterfaceID.COLOSSEUM_SCOREBOARD;
 	}
 
 	@Override
-	public Map<String, Integer> getScoreboardCounts()
-	{
+	public Map<String, Integer> getScoreboardCounts() {
 		return Collections.singletonMap(SCOREBOARD_WAVES, InterfaceID.ColosseumScoreboard.PKC2_CONTENT);
 	}
 
@@ -261,26 +237,21 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * (most runs end early, so the first waves are the most done), or at the full-run average with none tracked.
 	 */
 	@Override
-	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead)
-	{
+	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead) {
 		Integer waves = counts.get(SCOREBOARD_WAVES);
-		if (waves == null)
-		{
+		if (waves == null) {
 			return Collections.emptyMap();
 		}
 		int[] tracked = new int[WAVES + 1];
 		int total = 0;
-		for (Kill kill : trackedRead)
-		{
+		for (Kill kill : trackedRead) {
 			int wave = waveOf(kill.getVariant());
-			if (wave > 0)
-			{
+			if (wave > 0) {
 				tracked[wave]++;
 				total++;
 			}
 		}
-		if (total == 0)
-		{
+		if (total == 0) {
 			return Collections.singletonMap(PAST_RUN, waves);
 		}
 		return share(waves, tracked, total);
@@ -289,25 +260,20 @@ public final class FortisColosseumBoss extends BossDefinition
 	/**
 	 * {@code waves} split in proportion to {@code tracked} (by wave, index 1 to 12), rounded so the parts add up.
 	 */
-	static Map<String, Integer> share(int waves, int[] tracked, int total)
-	{
+	static Map<String, Integer> share(int waves, int[] tracked, int total) {
 		int[] parts = new int[WAVES + 1];
 		double[] remainders = new double[WAVES + 1];
 		int given = 0;
-		for (int wave = 1; wave <= WAVES; wave++)
-		{
+		for (int wave = 1; wave <= WAVES; wave++) {
 			double exact = (double) waves * tracked[wave] / total;
 			parts[wave] = (int) Math.floor(exact);
 			remainders[wave] = exact - parts[wave];
 			given += parts[wave];
 		}
-		while (given < waves)
-		{
+		while (given < waves) {
 			int best = 1;
-			for (int wave = 2; wave <= WAVES; wave++)
-			{
-				if (remainders[wave] > remainders[best])
-				{
+			for (int wave = 2; wave <= WAVES; wave++) {
+				if (remainders[wave] > remainders[best]) {
 					best = wave;
 				}
 			}
@@ -316,10 +282,8 @@ public final class FortisColosseumBoss extends BossDefinition
 			given++;
 		}
 		Map<String, Integer> byWave = new LinkedHashMap<>();
-		for (int wave = 1; wave <= WAVES; wave++)
-		{
-			if (parts[wave] > 0)
-			{
+		for (int wave = 1; wave <= WAVES; wave++) {
+			if (parts[wave] > 0) {
 				byWave.put(variantFor(wave), parts[wave]);
 			}
 		}
@@ -331,8 +295,7 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * {@link #WAVES} waves (an assumption: an early claim had fewer).
 	 */
 	@Override
-	public int recordKillUnits()
-	{
+	public int recordKillUnits() {
 		return WAVES;
 	}
 
@@ -340,14 +303,12 @@ public final class FortisColosseumBoss extends BossDefinition
 	 * The Collection Log page's counts aren't known yet (no page read in a log): none is used.
 	 */
 	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant)
-	{
+	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		return null;
 	}
 
 	@Override
-	public String getLuckNote()
-	{
+	public String getLuckNote() {
 		return String.format(super.getLuckNote(), WAVES);
 	}
 }

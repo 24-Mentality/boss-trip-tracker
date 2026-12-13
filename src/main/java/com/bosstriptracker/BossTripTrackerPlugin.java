@@ -37,8 +37,7 @@ import net.runelite.client.util.*;
 	tags = {"maggot", "king", "vampyrium", "nightmare", "phosani", "tob", "theatre", "fractured", "archive", "tfa", "vardorvis", "duke", "sucellus", "whisperer", "leviathan", "dt2", "vorkath", "muspah", "doom", "mokhaiotl", "delve", "nex", "colosseum", "fortis", "sol", "heredit", "yama", "oathplate", "raids", "loot", "profit", "supplies", "trip", "boss", "tracker"},
 	internalName = "boss-trip-tracker"
 )
-public class BossTripTrackerPlugin extends Plugin
-{
+public class BossTripTrackerPlugin extends Plugin {
 	private static final DateTimeFormatter EXPORT_STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss");
 
 	private static final Set<String> NO_REFRESH_KEYS = ImmutableSet.of("selectedBoss", "sectionStates");
@@ -97,11 +96,9 @@ public class BossTripTrackerPlugin extends Plugin
 	private volatile PanelState latestState;
 
 	@Override
-	protected void startUp() throws Exception
-	{
+	protected void startUp() throws Exception {
 		BossRegistry registry = BossRegistry.standard();
-		executor = Executors.newSingleThreadScheduledExecutor(r ->
-		{
+		executor = Executors.newSingleThreadScheduledExecutor(r -> {
 			Thread thread = new Thread(r, "boss-trip-tracker-io");
 			thread.setDaemon(true);
 			return thread;
@@ -117,8 +114,7 @@ public class BossTripTrackerPlugin extends Plugin
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
 		shareCardExporter = new ShareCardExporter(client, itemManager, spriteManager, imageCapture, chatMessageManager, executor);
 		TripTracker tracker = new TripTracker(client, clientThread, config, new PriceService(itemManager), store,
-			gson, executor, state ->
-			{
+			gson, executor, state -> {
 				latestState = state;
 				SwingUtilities.invokeLater(() -> trackerPanel.update(state));
 			},
@@ -144,8 +140,7 @@ public class BossTripTrackerPlugin extends Plugin
 	}
 
 	@Override
-	protected void shutDown() throws Exception
-	{
+	protected void shutDown() throws Exception {
 		overlayManager.remove(overlay);
 		overlay = null;
 		latestState = null;
@@ -157,8 +152,7 @@ public class BossTripTrackerPlugin extends Plugin
 
 		// The last save is made on the client thread, where the history lives; the executor then finishes the writes
 		// already queued and stops. Nothing here waits for them.
-		clientThread.invoke(() ->
-		{
+		clientThread.invoke(() -> {
 			tracker.shutDown();
 			historyExecutor.shutdown();
 		});
@@ -180,11 +174,9 @@ public class BossTripTrackerPlugin extends Plugin
 	 * the write.
 	 */
 	@Subscribe
-	public void onClientShutdown(ClientShutdown event)
-	{
+	public void onClientShutdown(ClientShutdown event) {
 		TripTracker tracker = tripTracker;
-		if (tracker == null)
-		{
+		if (tracker == null) {
 			return;
 		}
 		CompletableFuture<Void> saved = new CompletableFuture<>();
@@ -193,23 +185,19 @@ public class BossTripTrackerPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onConfigChanged(ConfigChanged event)
-	{
-		if (TripTracker.isAllTimeRecordGroup(event.getGroup()) && event.getKey() != null)
-		{
+	public void onConfigChanged(ConfigChanged event) {
+		if (TripTracker.isAllTimeRecordGroup(event.getGroup()) && event.getKey() != null) {
 			// The core plugins save from their own threads; the tracker lives on the client thread
 			String group = event.getGroup();
 			String key = event.getKey();
 			withTracker(tracker -> tracker.allTimeRecordsChanged(group, key));
 			return;
 		}
-		if (!BossTripTrackerConfig.GROUP.equals(event.getGroup()))
-		{
+		if (!BossTripTrackerConfig.GROUP.equals(event.getGroup())) {
 			return;
 		}
 
-		if (refreshesView(event.getKey()))
-		{
+		if (refreshesView(event.getKey())) {
 			withTracker(TripTracker::refreshView);
 		}
 	}
@@ -217,11 +205,9 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Runs an action on the client thread, where the tracker lives, unless the plugin has stopped.
 	 */
-	private void withTracker(Consumer<TripTracker> action)
-	{
+	private void withTracker(Consumer<TripTracker> action) {
 		TripTracker tracker = tripTracker;
-		if (tracker != null)
-		{
+		if (tracker != null) {
 			clientThread.invokeLater(() -> action.accept(tracker));
 		}
 	}
@@ -230,27 +216,22 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Whether a change to this setting should redraw the panel. Any setting may change what it shows (e.g. the
 	 * typical Nex team size changes the luck numbers), except the panel's own remembered state.
 	 */
-	static boolean refreshesView(String key)
-	{
+	static boolean refreshesView(String key) {
 		return key != null && !NO_REFRESH_KEYS.contains(key);
 	}
 
 	/**
 	 * Called on the client thread when the player enters a tracked boss's area.
 	 */
-	private void lairEntered(BossDefinition boss)
-	{
+	private void lairEntered(BossDefinition boss) {
 		// Otherwise the panel is left as it is: opened by hand during the trip, it shows the trip
-		if (!config.openPanelOnEntry())
-		{
+		if (!config.openPanelOnEntry()) {
 			return;
 		}
 		NavigationButton button = navigationButton;
 		TrackerPanel trackerPanel = panel;
-		SwingUtilities.invokeLater(() ->
-		{
-			if (button == null || trackerPanel == null)
-			{
+		SwingUtilities.invokeLater(() -> {
+			if (button == null || trackerPanel == null) {
 				return;
 			}
 			clientToolbar.openPanel(button);
@@ -262,10 +243,8 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Copies and saves a Wrapped card, or says why there is none. Swing thread.
 	 */
 	private static void exportWrapped(Wrapped tracked, WrappedPeriod period, Set<WrappedSection> hidden,
-		TrackerPanel trackerPanel, ShareCardExporter exporter)
-	{
-		if (tracked == null)
-		{
+		TrackerPanel trackerPanel, ShareCardExporter exporter) {
+		if (tracked == null) {
 			trackerPanel.showMessage("Wrapped", tooFewTrips(period), false);
 			return;
 		}
@@ -276,8 +255,7 @@ public class BossTripTrackerPlugin extends Plugin
 	/**
 	 * Why a period has no Wrapped card.
 	 */
-	private static String tooFewTrips(WrappedPeriod period)
-	{
+	private static String tooFewTrips(WrappedPeriod period) {
 		return String.format(Texts.get("wrapped.tooFew"), period.isYear() ? "year" : "month", period.getMinTrips(),
 			period.minKills());
 	}
@@ -293,15 +271,12 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Copies and saves the all-time card, or says why there is none. Swing thread.
 	 */
 	private static void exportAllTime(AllTimePvm read, boolean priced, Set<WrappedSection> hidden,
-		TrackerPanel trackerPanel, ShareCardExporter exporter)
-	{
-		if (!priced)
-		{
+		TrackerPanel trackerPanel, ShareCardExporter exporter) {
+		if (!priced) {
 			trackerPanel.showMessage(AllTimePvm.TITLE, NO_PRICES, false);
 			return;
 		}
-		if (read == null)
-		{
+		if (read == null) {
 			trackerPanel.showMessage(AllTimePvm.TITLE, NO_RECORDS, false);
 			return;
 		}
@@ -313,89 +288,74 @@ public class BossTripTrackerPlugin extends Plugin
 	 * Panel buttons. Runs on the Swing thread; file dialogs open here, IO runs on the executor and
 	 * history access on the client thread.
 	 */
-	private class Actions implements PanelActions
-	{
+	private class Actions implements PanelActions {
 		@Override
-		public void deleteTrip(String tripId)
-		{
+		public void deleteTrip(String tripId) {
 			withTracker(tracker -> tracker.deleteTrip(tripId));
 		}
 
 		@Override
-		public void setTripSplit(String tripId, int size)
-		{
+		public void setTripSplit(String tripId, int size) {
 			withTracker(tracker -> tracker.setTripSplit(tripId, size));
 		}
 
 		@Override
-		public void addTeamDrop(String tripId, int itemId)
-		{
+		public void addTeamDrop(String tripId, int itemId) {
 			withTracker(tracker -> tracker.addTeamDrop(tripId, itemId));
 		}
 
 		@Override
-		public void removeTeamDrop(String tripId, int index)
-		{
+		public void removeTeamDrop(String tripId, int index) {
 			withTracker(tracker -> tracker.removeTeamDrop(tripId, index));
 		}
 
 		@Override
-		public void clearHistory()
-		{
+		public void clearHistory() {
 			withTracker(TripTracker::clearHistory);
 		}
 
 		@Override
-		public void setGoal(int target, Long countFrom)
-		{
+		public void setGoal(int target, Long countFrom) {
 			withTracker(tracker -> tracker.setGoal(target, countFrom));
 		}
 
 		@Override
-		public void restartGoalFrom(long countFrom)
-		{
+		public void restartGoalFrom(long countFrom) {
 			withTracker(tracker -> tracker.restartGoalFrom(countFrom));
 		}
 
 		@Override
-		public void togglePause()
-		{
+		public void togglePause() {
 			withTracker(TripTracker::togglePause);
 		}
 
 		@Override
-		public void selectBoss(String bossId)
-		{
+		public void selectBoss(String bossId) {
 			withTracker(tracker -> tracker.selectBoss(bossId));
 		}
 
 		@Override
-		public void selectVariant(String variant)
-		{
+		public void selectVariant(String variant) {
 			withTracker(tracker -> tracker.selectVariant(variant));
 		}
 
 		@Override
-		public void setLastUniqueKc(Integer killCount)
-		{
+		public void setLastUniqueKc(Integer killCount) {
 			withTracker(tracker -> tracker.setLastUniqueKc(killCount));
 		}
 
 		@Override
-		public void addPastLostUnique(int itemId, int count)
-		{
+		public void addPastLostUnique(int itemId, int count) {
 			withTracker(tracker -> tracker.addPastLostUnique(itemId, count));
 		}
 
 		@Override
-		public void clearPastLostUniques()
-		{
+		public void clearPastLostUniques() {
 			withTracker(TripTracker::clearPastLostUniques);
 		}
 
 		@Override
-		public void shareCard()
-		{
+		public void shareCard() {
 			TrackerPanel trackerPanel = panel;
 			shareCardExporter.share(trackerPanel.getState(), config.shareShowName(), config.shareDetailed(),
 				message -> trackerPanel.showMessage("Share card", message, false),
@@ -403,40 +363,34 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
-		public void shareWrapped(boolean year)
-		{
+		public void shareWrapped(boolean year) {
 			LocalDate today = LocalDate.now();
 			shareWrapped(year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today));
 		}
 
 		@Override
-		public void shareWrappedMonth(YearMonth month)
-		{
+		public void shareWrappedMonth(YearMonth month) {
 			shareWrapped(WrappedPeriod.month(month));
 		}
 
-		private void shareWrapped(WrappedPeriod period)
-		{
+		private void shareWrapped(WrappedPeriod period) {
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
-			withTracker(tracker ->
-			{
+			withTracker(tracker -> {
 				Wrapped tracked = tracker.wrapped(period, showName);
 				SwingUtilities.invokeLater(() -> exportWrapped(tracked, period, hidden, trackerPanel, exporter));
 			});
 		}
 
 		@Override
-		public void shareAllTime()
-		{
+		public void shareAllTime() {
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
 			Set<WrappedSection> hidden = wrappedHidden();
-			withTracker(tracker ->
-			{
+			withTracker(tracker -> {
 				boolean priced = tracker.pricesLoaded();
 				AllTimePvm read = tracker.allTimePvm(showName);
 				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, trackerPanel, exporter));
@@ -444,39 +398,32 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
-		public Set<WrappedSection> wrappedHidden()
-		{
+		public Set<WrappedSection> wrappedHidden() {
 			return WrappedSection.parse(configManager.getConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY));
 		}
 
 		@Override
-		public void setWrappedHidden(Set<WrappedSection> hidden)
-		{
+		public void setWrappedHidden(Set<WrappedSection> hidden) {
 			// Nothing to save when the choice is the one a card starts with
 			String saved = WrappedSection.save(hidden);
-			if (saved.isEmpty())
-			{
+			if (saved.isEmpty()) {
 				configManager.unsetConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY);
 			}
-			else
-			{
+			else {
 				configManager.setConfiguration(BossTripTrackerConfig.GROUP, WRAPPED_HIDDEN_KEY, saved);
 			}
 		}
 
 		@Override
-		public void showTrip(String tripId)
-		{
+		public void showTrip(String tripId) {
 			withTracker(tracker -> tracker.showTrip(tripId));
 		}
 
 		@Override
-		public void readScreenshots(java.awt.Component parent)
-		{
+		public void readScreenshots(java.awt.Component parent) {
 			List<Filepath> chosen = new Filepath.Chooser().setIsOpen().setAcceptsDirectories().setFileHidingEnabled(false)
 				.setDialogTitle(Texts.get("screenshots.title")).showDialog(parent);
-			if (chosen == null || chosen.isEmpty())
-			{
+			if (chosen == null || chosen.isEmpty()) {
 				return;
 			}
 			TrackerPanel trackerPanel = panel;
@@ -485,16 +432,14 @@ public class BossTripTrackerPlugin extends Plugin
 		}
 
 		@Override
-		public void exportCsv()
-		{
+		public void exportCsv() {
 			// Only the shown boss's trips
 			export("Export trips", panel.getBoss().getFileSlug() + "-trips-" + EXPORT_STAMP.format(LocalDateTime.now())
 				+ ".csv", "CSV files", "csv", TripTracker::exportCsv);
 		}
 
 		private void export(String title, String fileName, String filterName, String extension,
-			Function<TripTracker, Supplier<String>> content)
-		{
+			Function<TripTracker, Supplier<String>> content) {
 			List<Filepath> chosen = new Filepath.Chooser()
 				.setIsSave()
 				.setDialogTitle(title)
@@ -503,19 +448,16 @@ public class BossTripTrackerPlugin extends Plugin
 				.setDefaultExtension(extension)
 				.showDialog(panel);
 			// Null when the dialog is cancelled
-			if (chosen == null || chosen.isEmpty())
-			{
+			if (chosen == null || chosen.isEmpty()) {
 				return;
 			}
 
 			Filepath file = chosen.get(0);
 			TrackerPanel trackerPanel = panel;
 			HistoryStore historyStore = store;
-			withTracker(tracker ->
-			{
+			withTracker(tracker -> {
 				Supplier<String> data = content.apply(tracker);
-				if (data == null)
-				{
+				if (data == null) {
 					SwingUtilities.invokeLater(() -> trackerPanel.showMessage(title, "Log in first.", true));
 					return;
 				}
@@ -527,8 +469,7 @@ public class BossTripTrackerPlugin extends Plugin
 	}
 
 	@Provides
-	BossTripTrackerConfig provideConfig(ConfigManager configManager)
-	{
+	BossTripTrackerConfig provideConfig(ConfigManager configManager) {
 		return configManager.getConfig(BossTripTrackerConfig.class);
 	}
 }

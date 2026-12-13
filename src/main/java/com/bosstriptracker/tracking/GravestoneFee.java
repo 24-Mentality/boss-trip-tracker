@@ -10,21 +10,18 @@ import lombok.*;
  * Item; 0 when skulled, 1 skulled with Protect Item). Untradeable items are taken as free (unverified: Death gives some
  * of them a value of their own).
  */
-public final class GravestoneFee
-{
+public final class GravestoneFee {
 	public static final long CAP = 500_000;
 	static final long FREE_BELOW = 100_000;
 
-	private GravestoneFee()
-	{
+	private GravestoneFee() {
 	}
 
 	/**
 	 * One stack carried at death.
 	 */
 	@Value
-	public static class Stack
-	{
+	public static class Stack {
 		int itemId;
 		long quantity;
 		/**
@@ -36,34 +33,28 @@ public final class GravestoneFee
 	/**
 	 * @param accountType the IRONMAN varbit: 0 a normal account, 2 an ultimate ironman, any other kind an ironman
 	 */
-	public static boolean hasIronmanDiscount(int accountType)
-	{
+	public static boolean hasIronmanDiscount(int accountType) {
 		return accountType != 0 && accountType != 2;
 	}
 
 	/**
 	 * How many units are kept on death.
 	 */
-	public static int keptUnits(boolean skulled, boolean protectItem)
-	{
+	public static int keptUnits(boolean skulled, boolean protectItem) {
 		return (skulled ? 0 : 3) + (protectItem ? 1 : 0);
 	}
 
 	/**
 	 * The fee for one stack.
 	 */
-	static long stackFee(long value)
-	{
-		if (value < FREE_BELOW)
-		{
+	static long stackFee(long value) {
+		if (value < FREE_BELOW) {
 			return 0;
 		}
-		if (value < 1_000_000)
-		{
+		if (value < 1_000_000) {
 			return 1_000;
 		}
-		if (value < 10_000_000)
-		{
+		if (value < 10_000_000) {
 			return 10_000;
 		}
 		return 100_000;
@@ -75,24 +66,19 @@ public final class GravestoneFee
 	 * @param ironman  see {@link #hasIronmanDiscount}
 	 * @return the fee to get everything else back from the grave
 	 */
-	public static long estimate(List<Stack> carried, int keptUnits, boolean ironman)
-	{
+	public static long estimate(List<Stack> carried, int keptUnits, boolean ironman) {
 		List<Stack> lost = new ArrayList<>();
-		for (Stack stack : carried)
-		{
-			if (stack.getQuantity() > 0)
-			{
+		for (Stack stack : carried) {
+			if (stack.getQuantity() > 0) {
 				lost.add(stack);
 			}
 		}
 		// The most valuable units are kept, one at a time: a stack can lose several
 		lost.sort(Comparator.comparingLong(Stack::getUnitPrice).reversed());
 		int toKeep = keptUnits;
-		for (int i = 0; i < lost.size() && toKeep > 0; i++)
-		{
+		for (int i = 0; i < lost.size() && toKeep > 0; i++) {
 			Stack stack = lost.get(i);
-			if (stack.getUnitPrice() <= 0)
-			{
+			if (stack.getUnitPrice() <= 0) {
 				break;
 			}
 			long kept = Math.min(toKeep, stack.getQuantity());
@@ -101,8 +87,7 @@ public final class GravestoneFee
 		}
 
 		long fee = 0;
-		for (Stack stack : lost)
-		{
+		for (Stack stack : lost) {
 			fee += stackFee(stack.getQuantity() * stack.getUnitPrice());
 		}
 		fee = Math.min(fee, CAP);

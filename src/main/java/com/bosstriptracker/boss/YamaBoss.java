@@ -10,8 +10,7 @@ import net.runelite.api.gameval.*;
  * are from the OSRS Wiki. Duos weren't logged: the wiki has each player roll their own loot at a chance scaled by
  * their share of the damage, which isn't counted here (every kill is taken as solo).
  */
-public final class YamaBoss extends BossDefinition
-{
+public final class YamaBoss extends BossDefinition {
 	public static final String ID = "yama";
 
 	/**
@@ -61,8 +60,7 @@ public final class YamaBoss extends BossDefinition
 		.gravestoneFeeEstimated(true)
 		.build();
 
-	public YamaBoss()
-	{
+	public YamaBoss() {
 		super(DATA);
 	}
 
@@ -71,8 +69,7 @@ public final class YamaBoss extends BossDefinition
 	 * lockbox" listing what was inside (2026-12-11).
 	 */
 	@Override
-	public Set<Integer> getOpenedItems()
-	{
+	public Set<Integer> getOpenedItems() {
 		return ImmutableSet.of(ItemID.FORGOTTEN_LOCKBOX);
 	}
 
@@ -82,8 +79,7 @@ public final class YamaBoss extends BossDefinition
 	 * and 7 ticks before the clock, so it doesn't fit.
 	 */
 	@Override
-	public long fightStartAfterSpawnMs()
-	{
+	public long fightStartAfterSpawnMs() {
 		return 3 * 600L;
 	}
 }

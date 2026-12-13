@@ -6,8 +6,7 @@ package com.bosstriptracker.tracking;
  * outside, it only counts around the reward being claimed from the chest. No client calls, so it can be tested.
  * Unverified: no raid pet has been logged, so when the message really comes isn't known.
  */
-class RaidPet
-{
+class RaidPet {
 	/**
 	 * After the reward is claimed outside, a pet message this soon is the raid's.
 	 */
@@ -25,8 +24,7 @@ class RaidPet
 	/**
 	 * A new raid, or logging out: nothing is left over.
 	 */
-	void reset()
-	{
+	void reset() {
 		waiting = false;
 		messageTick = NEVER;
 		claimTick = NEVER;
@@ -38,10 +36,8 @@ class RaidPet
 	 * @param completed whether the raid's completion has been recorded
 	 * @return whether the completion takes the pet now; otherwise it waits for the completion ({@link #takeWaiting})
 	 */
-	boolean inRaid(boolean completed)
-	{
-		if (completed)
-		{
+	boolean inRaid(boolean completed) {
+		if (completed) {
 			return true;
 		}
 		waiting = true;
@@ -53,8 +49,7 @@ class RaidPet
 	 *
 	 * @return whether a pet message came before it
 	 */
-	boolean takeWaiting()
-	{
+	boolean takeWaiting() {
 		boolean was = waiting;
 		waiting = false;
 		return was;
@@ -65,10 +60,8 @@ class RaidPet
 	 *
 	 * @return whether it's the raid's: its reward was claimed just before
 	 */
-	boolean outside(int tick)
-	{
-		if (tick - claimTick <= AFTER_CLAIM_TICKS)
-		{
+	boolean outside(int tick) {
+		if (tick - claimTick <= AFTER_CLAIM_TICKS) {
 			claimTick = NEVER;
 			return true;
 		}
@@ -81,10 +74,8 @@ class RaidPet
 	 *
 	 * @return whether a pet message came just before it
 	 */
-	boolean claimedOutside(int tick)
-	{
-		if (tick - messageTick <= BEFORE_CLAIM_TICKS)
-		{
+	boolean claimedOutside(int tick) {
+		if (tick - messageTick <= BEFORE_CLAIM_TICKS) {
 			messageTick = NEVER;
 			return true;
 		}

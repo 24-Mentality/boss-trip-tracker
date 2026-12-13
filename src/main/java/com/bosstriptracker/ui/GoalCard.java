@@ -15,8 +15,7 @@ import net.runelite.client.util.*;
  * Kill goal progress in the style of RuneLite's XP tracker: the boss icon, KPH / Kills done / TTG /
  * Kills Left, and a progress bar with the percentage.
  */
-class GoalCard extends JPanel
-{
+class GoalCard extends JPanel {
 	static final Color BAR_BACKGROUND = new Color(61, 56, 49);
 	static final String NOT_AVAILABLE = "N/A";
 
@@ -49,8 +48,7 @@ class GoalCard extends JPanel
 	/**
 	 * @param onReset counts the goal's kills again from a chosen point
 	 */
-	GoalCard(ItemManager itemManager, Runnable onSetGoal, Runnable onPause, Runnable onReset)
-	{
+	GoalCard(ItemManager itemManager, Runnable onSetGoal, Runnable onPause, Runnable onReset) {
 		setLayout(new BorderLayout(0, 4));
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
@@ -60,8 +58,7 @@ class GoalCard extends JPanel
 		icon.setHorizontalAlignment(SwingConstants.CENTER);
 
 		JPanel stats = UiFormat.transparent(new GridLayout(2, 2, 3, 0));
-		for (JLabel label : new JLabel[]{kph, done, ttg, left})
-		{
+		for (JLabel label : new JLabel[]{kph, done, ttg, left}) {
 			label.setFont(FontManager.getRunescapeSmallFont());
 			stats.add(label);
 		}
@@ -95,10 +92,8 @@ class GoalCard extends JPanel
 	/**
 	 * Without a goal: just Set kill goal (and Pause, which also stops the trip clock).
 	 */
-	private void setEmpty(boolean empty)
-	{
-		if (empty == this.empty && buttons.getComponentCount() > 0)
-		{
+	private void setEmpty(boolean empty) {
+		if (empty == this.empty && buttons.getComponentCount() > 0) {
 			return;
 		}
 		this.empty = empty;
@@ -110,8 +105,7 @@ class GoalCard extends JPanel
 		buttons.setLayout(new GridLayout(1, empty ? 2 : 3, 4, 0));
 		buttons.add(setButton);
 		buttons.add(pauseButton);
-		if (!empty)
-		{
+		if (!empty) {
 			buttons.add(resetButton);
 		}
 		revalidate();
@@ -121,11 +115,9 @@ class GoalCard extends JPanel
 	/**
 	 * Shows the boss's icon beside the stats.
 	 */
-	void setBoss(BossDefinition boss)
-	{
+	void setBoss(BossDefinition boss) {
 		Words newWords = Words.of(boss);
-		if (!newWords.equals(words))
-		{
+		if (!newWords.equals(words)) {
 			words = newWords;
 			pauseButton.setToolTipText(UiFormat.tooltip("Stop the trip and goal clocks now, before the automatic idle"
 				+ " pause. " + words.unitsTitle() + Texts.get("GoalCard.3") + words.getArea() + " while you're fighting."));
@@ -134,16 +126,13 @@ class GoalCard extends JPanel
 			setButtonText();
 		}
 		int itemId = boss.getIconItemId();
-		if (itemId == iconItemId || itemManager == null)
-		{
+		if (itemId == iconItemId || itemManager == null) {
 			return;
 		}
 		iconItemId = itemId;
 		AsyncBufferedImage image = itemManager.getImage(itemId);
-		Runnable scaled = () ->
-		{
-			if (iconItemId == itemId)
-			{
+		Runnable scaled = () -> {
+			if (iconItemId == itemId) {
 				icon.setIcon(new ImageIcon(ImageUtil.resizeImage(image, 30, 27)));
 			}
 		};
@@ -151,13 +140,11 @@ class GoalCard extends JPanel
 		scaled.run();
 	}
 
-	private void setButtonText()
-	{
+	private void setButtonText() {
 		setButton.setText(empty ? "Set " + words.getUnit() + " goal" : "Set goal");
 	}
 
-	private static JButton smallButton(String text)
-	{
+	private static JButton smallButton(String text) {
 		JButton button = new JButton(text);
 		button.setFont(FontManager.getRunescapeSmallFont());
 		button.setMargin(new Insets(0, 4, 0, 4));
@@ -169,20 +156,17 @@ class GoalCard extends JPanel
 	 * @param pausedInLair the button resumes rather than pauses
 	 * @param canPause only in the lair on an open trip
 	 */
-	void setPauseState(boolean pausedInLair, boolean canPause)
-	{
+	void setPauseState(boolean pausedInLair, boolean canPause) {
 		pauseButton.setText(pausedInLair ? "Resume" : "Pause");
 		pauseButton.setEnabled(canPause);
 	}
 
-	void setGoal(GoalView goal, long now)
-	{
+	void setGoal(GoalView goal, long now) {
 		this.goal = goal;
 		setEmpty(goal == null);
 		paused = goal == null || !goal.isRunning();
 		resetButton.setEnabled(goal != null);
-		if (goal == null)
-		{
+		if (goal == null) {
 			setStats(NOT_AVAILABLE, NOT_AVAILABLE, NOT_AVAILABLE, NOT_AVAILABLE);
 			progress.setMaximumValue(1);
 			progress.setValue(0);
@@ -193,10 +177,8 @@ class GoalCard extends JPanel
 		tick(now);
 	}
 
-	void tick(long now)
-	{
-		if (goal == null)
-		{
+	void tick(long now) {
+		if (goal == null) {
 			return;
 		}
 
@@ -224,8 +206,7 @@ class GoalCard extends JPanel
 	/**
 	 * Exact up to 9,999, then compact ("12.3K") so the stat still fits beside the icon.
 	 */
-	static String count(int n)
-	{
+	static String count(int n) {
 		return n >= 10_000 ? String.format(Locale.ROOT, "%.1fK", n / 1000.0) : UiFormat.number(n);
 	}
 
@@ -233,18 +214,15 @@ class GoalCard extends JPanel
 	 * The card's own, narrower form: whole thousands from 10,000 ("12K"), so "Raids done: 12K" fits beside the icon at
 	 * the sidebar's width where "Raids done: 12.3K" doesn't. The overlay keeps {@link #count}.
 	 */
-	static String cardCount(int n)
-	{
+	static String cardCount(int n) {
 		return n >= 10_000 ? (n / 1000) + "K" : count(n);
 	}
 
-	static String timeToGoal(long ms)
-	{
+	static String timeToGoal(long ms) {
 		return ms >= 100L * 3_600_000 ? "100h+" : UiFormat.duration(ms);
 	}
 
-	private void setStats(String kphValue, String doneValue, String ttgValue, String leftValue)
-	{
+	private void setStats(String kphValue, String doneValue, String ttgValue, String leftValue) {
 		// Time-based values are greyed while paused
 		Color clock = paused ? UiFormat.MUTED_TEXT : null;
 		UiFormat.setText(kph, UiFormat.pair("KPH", kphValue, clock));

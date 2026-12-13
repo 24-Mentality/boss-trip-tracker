@@ -9,8 +9,7 @@ import net.runelite.api.gameval.*;
  * 4,339 and 4,340), checked against a tracked trip with a death on 2026-12-07 (KC 4,341 and 4,342); rates are from
  * the OSRS Wiki.
  */
-public final class VorkathBoss extends BossDefinition
-{
+public final class VorkathBoss extends BossDefinition {
 	public static final String ID = "vorkath";
 
 	/**
@@ -48,8 +47,7 @@ public final class VorkathBoss extends BossDefinition
 			.build())
 		.build();
 
-	public VorkathBoss()
-	{
+	public VorkathBoss() {
 		super(DATA);
 	}
 
@@ -58,14 +56,12 @@ public final class VorkathBoss extends BossDefinition
 	 * sleeping Vorkath: the first hit is the closest signal (within 1.2 s).
 	 */
 	@Override
-	public boolean isFightStartOnSpawn()
-	{
+	public boolean isFightStartOnSpawn() {
 		return false;
 	}
 
 	@Override
-	public boolean isFightStartOnFirstHit()
-	{
+	public boolean isFightStartOnFirstHit() {
 		return true;
 	}
 
@@ -75,14 +71,12 @@ public final class VorkathBoss extends BossDefinition
 	 * replace it if it ever differed.
 	 */
 	@Override
-	public long getDeathFee()
-	{
+	public long getDeathFee() {
 		return 100_000;
 	}
 
 	@Override
-	public Set<Integer> getGraveHelperNpcs()
-	{
+	public Set<Integer> getGraveHelperNpcs() {
 		return TORFINN;
 	}
 }

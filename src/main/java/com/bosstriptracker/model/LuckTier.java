@@ -8,8 +8,7 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum LuckTier
-{
+public enum LuckTier {
 	LUCKY_AS_RUCK("LUCKY AS RUCK"),
 	LUCKY("Lucky"),
 	ON_RATE("On rate"),
@@ -36,27 +35,23 @@ public enum LuckTier
 	 * @param minExpectedForRuck the AS RUCK tiers need at least this many uniques expected (the Theatre of Blood's
 	 *                           numbers are approximate); 0 for none
 	 */
-	public static LuckTier of(double atMost, double atLeast, double expected, double minExpectedForRuck)
-	{
+	public static LuckTier of(double atMost, double atLeast, double expected, double minExpectedForRuck) {
 		// Rounding avoids floating point putting an exact boundary on the wrong side
 		atMost = round(atMost);
 		atLeast = round(atLeast);
 		boolean ruck = expected >= minExpectedForRuck;
 		LuckTier tier = ON_RATE;
-		if (atMost <= TAIL)
-		{
+		if (atMost <= TAIL) {
 			tier = atMost <= RUCK_TAIL && ruck ? DRY_AS_RUCK : DRY;
 		}
-		else if (atLeast <= TAIL)
-		{
+		else if (atLeast <= TAIL) {
 			tier = atLeast <= RUCK_TAIL && ruck ? LUCKY_AS_RUCK : LUCKY;
 		}
 		boolean farOut = atMost <= RUCK_TAIL || atLeast <= RUCK_TAIL;
 		return expected < 1 && !farOut ? TOO_EARLY : tier;
 	}
 
-	private static double round(double chance)
-	{
+	private static double round(double chance) {
 		return Math.round(chance * 1_000_000) / 1_000_000.0;
 	}
 }

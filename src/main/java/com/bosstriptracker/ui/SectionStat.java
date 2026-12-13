@@ -7,8 +7,7 @@ import lombok.*;
  * One "Label: value" stat in a section header, with a hover explanation of how it's calculated.
  */
 @Value
-class SectionStat
-{
+class SectionStat {
 	String label;
 	String value;
 	/**
@@ -17,8 +16,7 @@ class SectionStat
 	Color valueColor;
 	String tooltip;
 
-	static SectionStat of(String label, String value, String tooltip)
-	{
+	static SectionStat of(String label, String value, String tooltip) {
 		return new SectionStat(label, value, null, tooltip);
 	}
 }

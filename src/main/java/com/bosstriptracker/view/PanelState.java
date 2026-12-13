@@ -6,10 +6,8 @@ import lombok.*;
 
 @Value
 @Builder(toBuilder = true)
-public class PanelState
-{
-	public enum Status
-	{
+public class PanelState {
+	public enum Status {
 		LOGGED_OUT,
 		LOADING,
 		IN_TRIP,

@@ -9,8 +9,7 @@ import lombok.*;
  */
 @Value
 @AllArgsConstructor
-public class KillContext
-{
+public class KillContext {
 	public static final KillContext DEFAULT = new KillContext(null, null);
 
 	/**
@@ -26,21 +25,18 @@ public class KillContext
 	 */
 	Double lootShare;
 
-	public KillContext(String variant, Integer partySize)
-	{
+	public KillContext(String variant, Integer partySize) {
 		this(variant, partySize, null);
 	}
 
 	/**
 	 * The party size, or {@code typical} when it isn't known; at least 1.
 	 */
-	public int teamSize(int typical)
-	{
+	public int teamSize(int typical) {
 		return partySize == null ? typical : Math.max(1, partySize);
 	}
 
-	public static KillContext of(Kill kill)
-	{
+	public static KillContext of(Kill kill) {
 		return kill.getVariant() == null && kill.getPartySize() == null && kill.getLootShare() == null ? DEFAULT
 			: new KillContext(kill.getVariant(), kill.getPartySize(), kill.getLootShare());
 	}

@@ -6,8 +6,7 @@ import lombok.*;
 
 @Value
 @Builder(toBuilder = true)
-public class TripView
-{
+public class TripView {
 	String id;
 	long startedAt;
 	Long endedAt;
@@ -86,8 +85,7 @@ public class TripView
 	 */
 	List<SupplyCategory> supplyCategories;
 
-	public long activeMsAt(long now)
-	{
+	public long activeMsAt(long now) {
 		return activeMs + (segmentStartedAt != null ? Math.max(0, now - segmentStartedAt) : 0);
 	}
 }

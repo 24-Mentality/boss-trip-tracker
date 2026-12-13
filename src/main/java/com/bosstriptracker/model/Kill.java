@@ -4,8 +4,7 @@ import java.util.*;
 import lombok.*;
 
 @Data
-public class Kill
-{
+public class Kill {
 	/**
 	 * Kill count from the game's kill-count message; null if the message was missed. For the Theatre of Blood, the
 	 * Normal and Hard Mode completions together (the raids that can give purples); null for Entry Mode.
@@ -60,13 +59,11 @@ public class Kill
 	/**
 	 * @return teammates' uniques, never null (and not to be changed: use {@link #setTeamDrops})
 	 */
-	public List<ItemEntry> teamDrops()
-	{
+	public List<ItemEntry> teamDrops() {
 		return teamDrops == null ? Collections.emptyList() : teamDrops;
 	}
 
-	public Kill copy()
-	{
+	public Kill copy() {
 		Kill copy = new Kill();
 		copy.killCount = killCount;
 		copy.endedAt = endedAt;
@@ -84,13 +81,10 @@ public class Kill
 		return copy;
 	}
 
-	static List<ItemEntry> copies(List<ItemEntry> entries)
-	{
+	static List<ItemEntry> copies(List<ItemEntry> entries) {
 		List<ItemEntry> copies = new ArrayList<>();
-		if (entries != null)
-		{
-			for (ItemEntry entry : entries)
-			{
+		if (entries != null) {
+			for (ItemEntry entry : entries) {
 				copies.add(entry.copy());
 			}
 		}

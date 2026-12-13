@@ -19,8 +19,7 @@ import net.runelite.api.gameval.*;
  * each kill as independent, which is why it's labelled approximate. The awakened variants roll the table three times
  * as often; their kill-count name ("Vardorvis (Awakened)") follows RuneLite's Chat Commands and is unverified.
  */
-public final class ForgottenFourBoss extends BossDefinition
-{
+public final class ForgottenFourBoss extends BossDefinition {
 	public static final String VARDORVIS_ID = "vardorvis";
 	public static final String DUKE_ID = "duke_sucellus";
 	public static final String WHISPERER_ID = "whisperer";
@@ -33,8 +32,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	 */
 	private static final Pattern DUKE_AWAKENS = Pattern.compile("(?:^|@)Duke Sucellus awakens\\.\\.\\.$");
 
-	private enum FightStart
-	{
+	private enum FightStart {
 		/**
 		 * Vardorvis: your first hitsplat on him, 0s included (exact on all 3 kills).
 		 */
@@ -56,8 +54,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	private final Set<Integer> convertedItems;
 	private final Table table;
 
-	private ForgottenFourBoss(BossData data, FightStart fightStart, Set<Integer> convertedItems, Table table)
-	{
+	private ForgottenFourBoss(BossData data, FightStart fightStart, Set<Integer> convertedItems, Table table) {
 		super(data);
 		this.fightStart = fightStart;
 		this.convertedItems = convertedItems;
@@ -68,8 +65,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	 * Vardorvis, in the ritual site under the Stranglewood. He respawns in place 10 seconds after a kill; walking back
 	 * out into the Stranglewood pauses the trip.
 	 */
-	public static ForgottenFourBoss vardorvis()
-	{
+	public static ForgottenFourBoss vardorvis() {
 		Table table = new Table(136, ItemID.ULTOR_VESTIGE, ItemID.SOULREAPER_AXE_HEAD, ItemID.VARDORVISPET, 1 / 3_000.0,
 			1 / 80.6, ItemID.BLOOD_QUARTZ, 1 / 204.0);
 		return new ForgottenFourBoss(table.data(VARDORVIS_ID, "Vardorvis")
@@ -90,8 +86,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	 * Duke Sucellus, in his chamber under Ghorrock. The mushrooms picked and ground there to wake him are never
 	 * supplies.
 	 */
-	public static ForgottenFourBoss dukeSucellus()
-	{
+	public static ForgottenFourBoss dukeSucellus() {
 		Table table = new Table(90, ItemID.MAGUS_VESTIGE, ItemID.SOULREAPER_AXE_EYE, ItemID.DUKESUCELLUSPET, 1 / 2_500.0,
 			1 / 48.5, ItemID.ICE_QUARTZ, 1 / 206.6);
 		return new ForgottenFourBoss(table.data(DUKE_ID, "Duke Sucellus")
@@ -122,8 +117,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	/**
 	 * The Whisperer, in the Lassar Undercity. The shadow realm is part of the fight.
 	 */
-	public static ForgottenFourBoss whisperer()
-	{
+	public static ForgottenFourBoss whisperer() {
 		Table table = new Table(64, ItemID.BELLATOR_VESTIGE, ItemID.SOULREAPER_AXE_STAFF, ItemID.WHISPERERPET, 1 / 2_000.0,
 			1 / 34.5, ItemID.SHADOW_QUARTZ, 1 / 209.3);
 		return new ForgottenFourBoss(table.data(WHISPERER_ID, "Whisperer")
@@ -148,8 +142,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	/**
 	 * The Leviathan, on its island in the Scar. The rowboat's dock is where a trip waits.
 	 */
-	public static ForgottenFourBoss leviathan()
-	{
+	public static ForgottenFourBoss leviathan() {
 		Table table = new Table(96, ItemID.VENATOR_VESTIGE, ItemID.SOULREAPER_AXE_LURE, ItemID.LEVIATHANPET, 1 / 2_500.0,
 			1 / 53.6, ItemID.SMOKE_QUARTZ, 1 / 206.0);
 		return new ForgottenFourBoss(table.data(LEVIATHAN_ID, "Leviathan")
@@ -169,8 +162,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	/**
 	 * The four together, for the registry.
 	 */
-	public static List<BossDefinition> all()
-	{
+	public static List<BossDefinition> all() {
 		return ImmutableList.of(vardorvis(), dukeSucellus(), whisperer(), leviathan());
 	}
 
@@ -179,8 +171,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	 * that aren't one-offs.
 	 */
 	@AllArgsConstructor(access = AccessLevel.PACKAGE)
-	private static final class Table
-	{
+	private static final class Table {
 		private final int tableDenominator;
 		private final int vestige;
 		private final int axePiece;
@@ -193,16 +184,14 @@ public final class ForgottenFourBoss extends BossDefinition
 		/**
 		 * @param slots the item's slots of the table's 8
 		 */
-		private ExpectedDrop onTable(int itemId, double slots)
-		{
+		private ExpectedDrop onTable(int itemId, double slots) {
 			return new ExpectedDrop(itemId, DropKind.UNIQUE, context -> slots / 8 * tableRolls(context) / tableDenominator);
 		}
 
 		/**
 		 * Awakened bosses roll the unique table three times as often (OSRS Wiki).
 		 */
-		private static int tableRolls(KillContext context)
-		{
+		private static int tableRolls(KillContext context) {
 			return AWAKENED.equals(context.getVariant()) ? 3 : 1;
 		}
 
@@ -210,8 +199,7 @@ public final class ForgottenFourBoss extends BossDefinition
 		 * What the four bosses' entries share: the drops, the variants and kill names, luck labelled approximate and
 		 * a gravestone fee estimated at death.
 		 */
-		BossData.BossDataBuilder data(String id, String name)
-		{
+		BossData.BossDataBuilder data(String id, String name) {
 			// The kill-count message's names: the boss's for a normal kill (no variant) and, unverified, "<name>
 			// (Awakened)" for the awakened one, as RuneLite's Chat Commands keys them
 			Map<String, String> killNames = new LinkedHashMap<>();
@@ -244,8 +232,7 @@ public final class ForgottenFourBoss extends BossDefinition
 		/**
 		 * The OSRS Wiki's drop table groups the four bosses share; each adds its own.
 		 */
-		LootCategories.Builder categories(int tablet)
-		{
+		LootCategories.Builder categories(int tablet) {
 			return LootCategories.builder()
 				.put(LootCategories.SECONDARY_UNIQUES, tablet, ItemID.DT2_AWAKENERS_ORB, quartz)
 				.consumables(ItemID._3DOSEPRAYERRESTORE)
@@ -261,33 +248,28 @@ public final class ForgottenFourBoss extends BossDefinition
 	 * each is the four bosses' together (seen on an account's pages: the same 2, 6, 2 and 17 on every one).
 	 */
 	@Override
-	public boolean isCollectionLogShared(int itemId)
-	{
+	public boolean isCollectionLogShared(int itemId) {
 		return itemId == ItemID.VIRTUS_MASK || itemId == ItemID.VIRTUS_TOP || itemId == ItemID.VIRTUS_LEGS
 			|| itemId == ItemID.CHROMIUM_INGOT;
 	}
 
 	@Override
-	public boolean isFightStartOnSpawn()
-	{
+	public boolean isFightStartOnSpawn() {
 		return fightStart == FightStart.SPAWN;
 	}
 
 	@Override
-	public boolean isFightStartOnFirstHit()
-	{
+	public boolean isFightStartOnFirstHit() {
 		return fightStart == FightStart.FIRST_HIT;
 	}
 
 	@Override
-	public Long fightStartDelayMs(String text)
-	{
+	public Long fightStartDelayMs(String text) {
 		return fightStart == FightStart.AWAKENS_MESSAGE && DUKE_AWAKENS.matcher(text).find() ? 0L : null;
 	}
 
 	@Override
-	public Set<Integer> getConvertedItems()
-	{
+	public Set<Integer> getConvertedItems() {
 		return convertedItems;
 	}
 
@@ -296,8 +278,7 @@ public final class ForgottenFourBoss extends BossDefinition
 	 * four bosses' shared note.
 	 */
 	@Override
-	public String getLuckNote()
-	{
+	public String getLuckNote() {
 		return String.format(Texts.get("forgotten_four.luckNote"), table.tableDenominator, text("vestige", ""));
 	}
 }

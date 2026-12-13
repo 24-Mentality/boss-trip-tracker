@@ -8,14 +8,12 @@ import lombok.*;
  * cost and profit per kill by month. Worked out by {@link Insights}.
  */
 @Value
-public class InsightsView
-{
+public class InsightsView {
 	public static final InsightsView EMPTY = new InsightsView(Collections.emptyList(), null);
 
 	@Getter
 	@RequiredArgsConstructor
-	public enum RecordKind
-	{
+	public enum RecordKind {
 		MOST_PROFIT("Most profitable trip"),
 		BEST_GP_HOUR("Highest net GP/hr on a trip"),
 		MOST_KILLS("Most %s in one trip"),
@@ -28,8 +26,7 @@ public class InsightsView
 	 * A record and the trip that holds it.
 	 */
 	@Value
-	public static class Record
-	{
+	public static class Record {
 		RecordKind kind;
 		String tripId;
 		long tripStartedAt;
@@ -43,8 +40,7 @@ public class InsightsView
 	 * What dying has cost over the trips: fees paid, and the supplies used on the attempts that ended in a death.
 	 */
 	@Value
-	public static class DeathCosts
-	{
+	public static class DeathCosts {
 		int deaths;
 		/**
 		 * Reclaim and gravestone fees and grave moves.
@@ -57,8 +53,7 @@ public class InsightsView
 		long attemptSupplies;
 		boolean attemptEstimated;
 
-		public long total()
-		{
+		public long total() {
 			return fees + attemptSupplies;
 		}
 	}

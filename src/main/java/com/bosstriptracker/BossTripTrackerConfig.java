@@ -3,8 +3,7 @@ package com.bosstriptracker;
 import net.runelite.client.config.*;
 
 @ConfigGroup(BossTripTrackerConfig.GROUP)
-public interface BossTripTrackerConfig extends Config
-{
+public interface BossTripTrackerConfig extends Config {
 	/**
 	 * Kept from when the plugin only tracked the Maggot King, so saved settings carry over.
 	 */
@@ -63,8 +62,7 @@ public interface BossTripTrackerConfig extends Config
 	)
 	@Range(max = 60)
 	@Units(Units.MINUTES)
-	default int logoutGraceMinutes()
-	{
+	default int logoutGraceMinutes() {
 		return 5;
 	}
 
@@ -75,8 +73,7 @@ public interface BossTripTrackerConfig extends Config
 		section = tripsSection,
 		position = 3
 	)
-	default boolean countPreEntrySupplies()
-	{
+	default boolean countPreEntrySupplies() {
 		return true;
 	}
 
@@ -91,8 +88,7 @@ public interface BossTripTrackerConfig extends Config
 	)
 	@Range(max = 600)
 	@Units(Units.SECONDS)
-	default int idlePauseSeconds()
-	{
+	default int idlePauseSeconds() {
 		return 30;
 	}
 
@@ -106,8 +102,7 @@ public interface BossTripTrackerConfig extends Config
 	)
 	@Range(max = 30)
 	@Units(Units.MINUTES)
-	default int outsideGraceMinutes()
-	{
+	default int outsideGraceMinutes() {
 		return 5;
 	}
 
@@ -118,8 +113,7 @@ public interface BossTripTrackerConfig extends Config
 		section = tripsSection,
 		position = 6
 	)
-	default boolean autoResumeOnAttack()
-	{
+	default boolean autoResumeOnAttack() {
 		return true;
 	}
 
@@ -132,8 +126,7 @@ public interface BossTripTrackerConfig extends Config
 		section = tripsSection,
 		position = 7
 	)
-	default boolean splitByDefault()
-	{
+	default boolean splitByDefault() {
 		return false;
 	}
 
@@ -146,8 +139,7 @@ public interface BossTripTrackerConfig extends Config
 		position = 0
 	)
 	@Range(min = 1, max = 5)
-	default int tobPastTeamSize()
-	{
+	default int tobPastTeamSize() {
 		return 4;
 	}
 
@@ -160,8 +152,7 @@ public interface BossTripTrackerConfig extends Config
 		position = 0
 	)
 	@Range(min = 1, max = 80)
-	default int nexPastTeamSize()
-	{
+	default int nexPastTeamSize() {
 		return 4;
 	}
 
@@ -172,8 +163,7 @@ public interface BossTripTrackerConfig extends Config
 		section = chargesSection,
 		position = 0
 	)
-	default TomePage tomePage()
-	{
+	default TomePage tomePage() {
 		return TomePage.SEARING;
 	}
 
@@ -184,8 +174,7 @@ public interface BossTripTrackerConfig extends Config
 		section = chargesSection,
 		position = 1
 	)
-	default EyeOfAyakCharge eyeOfAyakCharge()
-	{
+	default EyeOfAyakCharge eyeOfAyakCharge() {
 		return EyeOfAyakCharge.DEMON_TEARS;
 	}
 
@@ -197,8 +186,7 @@ public interface BossTripTrackerConfig extends Config
 		section = chargesSection,
 		position = 2
 	)
-	default BlowpipeDart blowpipeDarts()
-	{
+	default BlowpipeDart blowpipeDarts() {
 		return BlowpipeDart.DRAGON;
 	}
 
@@ -209,8 +197,7 @@ public interface BossTripTrackerConfig extends Config
 		section = displaySection,
 		position = 0
 	)
-	default boolean openPanelOnEntry()
-	{
+	default boolean openPanelOnEntry() {
 		return true;
 	}
 
@@ -221,8 +208,7 @@ public interface BossTripTrackerConfig extends Config
 		section = displaySection,
 		position = 3
 	)
-	default boolean shareShowName()
-	{
+	default boolean shareShowName() {
 		return true;
 	}
 
@@ -233,8 +219,7 @@ public interface BossTripTrackerConfig extends Config
 		section = displaySection,
 		position = 4
 	)
-	default boolean shareDetailed()
-	{
+	default boolean shareDetailed() {
 		return false;
 	}
 
@@ -246,8 +231,7 @@ public interface BossTripTrackerConfig extends Config
 		section = overlaySection,
 		position = 0
 	)
-	default boolean overlayEnabled()
-	{
+	default boolean overlayEnabled() {
 		return false;
 	}
 
@@ -260,8 +244,7 @@ public interface BossTripTrackerConfig extends Config
 		section = overlaySection,
 		position = 1
 	)
-	default OverlayStat overlayRow1()
-	{
+	default OverlayStat overlayRow1() {
 		return OverlayStat.KILLS_PER_HOUR;
 	}
 
@@ -272,8 +255,7 @@ public interface BossTripTrackerConfig extends Config
 		section = overlaySection,
 		position = 2
 	)
-	default OverlayOptionalStat overlayRow2()
-	{
+	default OverlayOptionalStat overlayRow2() {
 		return OverlayOptionalStat.CURRENT_KILL;
 	}
 
@@ -284,8 +266,7 @@ public interface BossTripTrackerConfig extends Config
 		section = overlaySection,
 		position = 3
 	)
-	default OverlayOptionalStat overlayRow3()
-	{
+	default OverlayOptionalStat overlayRow3() {
 		return OverlayOptionalStat.NET_PROFIT;
 	}
 
@@ -296,8 +277,7 @@ public interface BossTripTrackerConfig extends Config
 		section = overlaySection,
 		position = 4
 	)
-	default boolean overlayProgressBar()
-	{
+	default boolean overlayProgressBar() {
 		return true;
 	}
 
@@ -309,8 +289,7 @@ public interface BossTripTrackerConfig extends Config
 		section = overlaySection,
 		position = 5
 	)
-	default boolean overlayOnlyOnTrip()
-	{
+	default boolean overlayOnlyOnTrip() {
 		return true;
 	}
 
@@ -323,8 +302,7 @@ public interface BossTripTrackerConfig extends Config
 		description = "",
 		hidden = true
 	)
-	default String selectedBoss()
-	{
+	default String selectedBoss() {
 		return "";
 	}
 
@@ -345,8 +323,7 @@ public interface BossTripTrackerConfig extends Config
 		description = "",
 		hidden = true
 	)
-	default String sectionStates()
-	{
+	default String sectionStates() {
 		return "";
 	}
 

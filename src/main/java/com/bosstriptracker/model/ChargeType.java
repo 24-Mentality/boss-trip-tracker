@@ -10,8 +10,7 @@ import net.runelite.api.gameval.*;
  * from what recharges it: {@link #getComponents()} buy {@link #getChargesPerRecharge()} charges.
  */
 @Getter
-public enum ChargeType
-{
+public enum ChargeType {
 	/**
 	 * One charge per successful melee hit; a blood shard adds 10,000 charges.
 	 */
@@ -82,8 +81,7 @@ public enum ChargeType
 	 * Some of an item that recharges a charged item.
 	 */
 	@Value
-	public static class Component
-	{
+	public static class Component {
 		int itemId;
 		int quantity;
 	}
@@ -102,8 +100,7 @@ public enum ChargeType
 	 */
 	private final List<Component> components;
 
-	ChargeType(int sourceItemId, int chargesPerRecharge, Component... components)
-	{
+	ChargeType(int sourceItemId, int chargesPerRecharge, Component... components) {
 		this.sourceItemId = sourceItemId;
 		this.chargesPerRecharge = chargesPerRecharge;
 		this.components = ImmutableList.copyOf(components);
@@ -112,16 +109,14 @@ public enum ChargeType
 	/**
 	 * The first recharge item; for the Tome of fire, the default page (the config picks the one priced).
 	 */
-	public int getChargeItemId()
-	{
+	public int getChargeItemId() {
 		return components.get(0).getItemId();
 	}
 
 	/**
 	 * Blowpipe dart lines, whose recharge item (the dart) is chosen in config.
 	 */
-	public boolean isBlowpipeDarts()
-	{
+	public boolean isBlowpipeDarts() {
 		return this == TOXIC_BLOWPIPE_DARTS_80 || this == TOXIC_BLOWPIPE_DARTS_72 || this == TOXIC_BLOWPIPE_DARTS_60
 			|| this == TOXIC_BLOWPIPE_DARTS_0;
 	}
@@ -132,22 +127,17 @@ public enum ChargeType
 	 *
 	 * @return the type, or null if none matches
 	 */
-	public static ChargeType forLine(int sourceItemId, int chargeItemId)
-	{
+	public static ChargeType forLine(int sourceItemId, int chargeItemId) {
 		ChargeType fallback = null;
-		for (ChargeType type : values())
-		{
-			if (type.sourceItemId != sourceItemId)
-			{
+		for (ChargeType type : values()) {
+			if (type.sourceItemId != sourceItemId) {
 				continue;
 			}
-			if (type.getChargeItemId() == chargeItemId)
-			{
+			if (type.getChargeItemId() == chargeItemId) {
 				return type;
 			}
 			// Configurable recharge items (tome pages, darts) are saved as the item chosen
-			if (fallback == null && (type == TOME_OF_FIRE || type.isBlowpipeDarts()))
-			{
+			if (fallback == null && (type == TOME_OF_FIRE || type.isBlowpipeDarts())) {
 				fallback = type;
 			}
 		}

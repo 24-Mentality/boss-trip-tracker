@@ -18,14 +18,12 @@ import net.runelite.api.*;
  */
 @Slf4j
 @RequiredArgsConstructor
-class SupplyRecorder
-{
+class SupplyRecorder {
 	private static final long PRE_ENTRY_WINDOW_MS = 60_000;
 	private static final Set<String> CONSUME_OPTIONS = ImmutableSet.of("Eat", "Drink", "Cast");
 
 	@AllArgsConstructor
-	private static class PreEntryUse
-	{
+	private static class PreEntryUse {
 		final long at;
 		final List<ItemEntry> items;
 	}
@@ -68,30 +66,25 @@ class SupplyRecorder
 	/**
 	 * Forgets drops and pre-entry use, e.g. on logout.
 	 */
-	void reset()
-	{
+	void reset() {
 		pendingDrops.clear();
 		preTripDrops.clear();
 		preEntryUses.clear();
 	}
 
-	void bankOpened(int tick)
-	{
+	void bankOpened(int tick) {
 		lastBankTick = tick;
 	}
 
-	void quiverFilled(int tick)
-	{
+	void quiverFilled(int tick) {
 		quiverFilledTick = tick;
 	}
 
-	boolean isWornAmmo(int itemId)
-	{
+	boolean isWornAmmo(int itemId) {
 		return wornAmmo.contains(itemId);
 	}
 
-	void ownDropPickedUp(int itemId, long quantity)
-	{
+	void ownDropPickedUp(int itemId, long quantity) {
 		pendingDrops.computeIfPresent(itemId, (id, q) -> q - quantity > 0 ? q - quantity : null);
 		preTripDrops.pickedUp(itemId, quantity);
 	}
@@ -100,17 +93,13 @@ class SupplyRecorder
 	 * A new trip starts carrying this: kept on the trip so that what came back unused can be worked out later.
 	 * What was used in the minute before (counted toward the trip) is put back, as it was carried for the trip too.
 	 */
-	void carriedIn(Map<Integer, Long> everything)
-	{
+	void carriedIn(Map<Integer, Long> everything) {
 		Map<Integer, Long> carried = accounting.carried(everything);
-		if (carried == null)
-		{
+		if (carried == null) {
 			return;
 		}
-		for (ItemEntry used : s.currentTrip.getSupplies())
-		{
-			if (!used.isCharges())
-			{
+		for (ItemEntry used : s.currentTrip.getSupplies()) {
+			if (!used.isCharges()) {
 				carried.merge(used.getItemId(), used.getQuantity(), Long::sum);
 			}
 		}
@@ -120,14 +109,10 @@ class SupplyRecorder
 	/**
 	 * A trip starts or resumes: supplies used in the minute before count toward it.
 	 */
-	void entered(long now)
-	{
-		if (config.countPreEntrySupplies())
-		{
-			for (PreEntryUse use : preEntryUses)
-			{
-				if (now - use.at <= PRE_ENTRY_WINDOW_MS)
-				{
+	void entered(long now) {
+		if (config.countPreEntrySupplies()) {
+			for (PreEntryUse use : preEntryUses) {
+				if (now - use.at <= PRE_ENTRY_WINDOW_MS) {
 					use.items.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 				}
 			}
@@ -136,11 +121,9 @@ class SupplyRecorder
 		preTripDrops.take(now).forEach((itemId, quantity) -> pendingDrops.merge(itemId, quantity, Long::sum));
 	}
 
-	void prune(long now)
-	{
+	void prune(long now) {
 		preTripDrops.prune(now);
-		while (!preEntryUses.isEmpty() && now - preEntryUses.peekFirst().at > PRE_ENTRY_WINDOW_MS)
-		{
+		while (!preEntryUses.isEmpty() && now - preEntryUses.peekFirst().at > PRE_ENTRY_WINDOW_MS) {
 			preEntryUses.removeFirst();
 		}
 	}
@@ -148,14 +131,11 @@ class SupplyRecorder
 	/**
 	 * Lines saved without prices are repriced once the price list has loaded.
 	 */
-	void pricesTick()
-	{
-		if (!prices.pricesLoaded())
-		{
+	void pricesTick() {
+		if (!prices.pricesLoaded()) {
 			zeroPricesChecked = false;
 		}
-		else if (!zeroPricesChecked && s.history != null && !s.readOnly)
-		{
+		else if (!zeroPricesChecked && s.history != null && !s.readOnly) {
 			repriceZeroPrices();
 		}
 	}
@@ -163,24 +143,20 @@ class SupplyRecorder
 	/**
 	 * A history was loaded: check it for lines saved without prices.
 	 */
-	void historyLoaded()
-	{
+	void historyLoaded() {
 		zeroPricesChecked = false;
 	}
 
 	/**
 	 * Charges used in the lair are supplies, priced from the item that recharges them.
 	 */
-	void chargesUsed(ChargeType type, int used, int tick)
-	{
-		if (!trackingTrip(tick))
-		{
+	void chargesUsed(ChargeType type, int used, int tick) {
+		if (!trackingTrip(tick)) {
 			return;
 		}
 
 		// Priced from everything one recharge takes (e.g. a vial of blood and 200 blood runes for 100 scythe charges)
-		if (type == ChargeType.EYE_OF_AYAK && config.eyeOfAyakCharge() == EyeOfAyakCharge.RUNES)
-		{
+		if (type == ChargeType.EYE_OF_AYAK && config.eyeOfAyakCharge() == EyeOfAyakCharge.RUNES) {
 			type = ChargeType.EYE_OF_AYAK_RUNES;
 		}
 		int chargeItemId = type == ChargeType.TOME_OF_FIRE ? config.tomePage().getItemId()
@@ -194,11 +170,9 @@ class SupplyRecorder
 	/**
 	 * @param chargeItemId the first recharge item, as chosen (a tome page, a dart)
 	 */
-	private long rechargePrice(ChargeType type, int chargeItemId)
-	{
+	private long rechargePrice(ChargeType type, int chargeItemId) {
 		long rechargePrice = 0;
-		for (ChargeType.Component component : type.getComponents())
-		{
+		for (ChargeType.Component component : type.getComponents()) {
 			int itemId = component == type.getComponents().get(0) ? chargeItemId : component.getItemId();
 			rechargePrice += component.getQuantity() * prices.price(itemId);
 		}
@@ -208,27 +182,21 @@ class SupplyRecorder
 	/**
 	 * Lines saved at 0 gp while the price list wasn't loaded get today's price once it is.
 	 */
-	private void repriceZeroPrices()
-	{
+	private void repriceZeroPrices() {
 		zeroPricesChecked = true;
 		List<Trip> trips = new ArrayList<>();
-		for (BossHistory boss : s.history.getBosses().values())
-		{
+		for (BossHistory boss : s.history.getBosses().values()) {
 			trips.addAll(boss.getTrips());
 		}
-		int repriced = ZeroPrices.reprice(trips, keeper::editable, new ZeroPrices.Pricing()
-		{
+		int repriced = ZeroPrices.reprice(trips, keeper::editable, new ZeroPrices.Pricing() {
 			@Override
-			public boolean tradeable(ItemEntry entry)
-			{
+			public boolean tradeable(ItemEntry entry) {
 				return prices.isTradeable(entry.isCharges() ? entry.getChargeItemId() : entry.getItemId());
 			}
 
 			@Override
-			public long price(ItemEntry entry)
-			{
-				if (entry.isCharges())
-				{
+			public long price(ItemEntry entry) {
+				if (entry.isCharges()) {
 					ChargeType type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
 					return type == null ? 0 : rechargePrice(type, entry.getChargeItemId());
 				}
@@ -237,40 +205,33 @@ class SupplyRecorder
 					: Math.round((double) prices.price(entry.getItemId()) / dose.getDoses());
 			}
 		}, SupplyAccounting.JUNK_PRICE);
-		if (repriced > 0)
-		{
+		if (repriced > 0) {
 			log.debug("Repriced {} lines saved while prices weren't loaded", repriced);
 			keeper.historyChanged();
 		}
 	}
 
-	void wornChanged(ItemContainer worn)
-	{
+	void wornChanged(ItemContainer worn) {
 		wornAmmo.clear();
-		if (worn == null)
-		{
+		if (worn == null) {
 			return;
 		}
 		int ammo = wornId(worn, EquipmentInventorySlot.AMMO);
-		if (ammo > 0)
-		{
+		if (ammo > 0) {
 			wornAmmo.add(ammo);
 		}
 		int weapon = wornId(worn, EquipmentInventorySlot.WEAPON);
-		if (weapon > 0 && prices.isStackable(weapon))
-		{
+		if (weapon > 0 && prices.isStackable(weapon)) {
 			wornAmmo.add(weapon);
 		}
 	}
 
-	static int wornId(ItemContainer worn, EquipmentInventorySlot slot)
-	{
+	static int wornId(ItemContainer worn, EquipmentInventorySlot slot) {
 		Item item = worn.getItem(slot.getSlotIdx());
 		return item == null ? -1 : item.getId();
 	}
 
-	void processDelta(Map<Integer, Long> delta, int tick, long now)
-	{
+	void processDelta(Map<Integer, Long> delta, int tick, long now) {
 		SupplyAccounting.Change change = SupplyAccounting.Change.of(delta);
 		Map<Integer, Long> removed = change.removed;
 		Map<Integer, Long> gained = change.gained;
@@ -284,24 +245,19 @@ class SupplyRecorder
 		// The barrel holds doses filled at the bank; they're counted from its drink messages, and the barrel itself
 		// is never used up (Drink clicked and deposited two ticks later at the Colosseum lobby's chest, 2026-12-09)
 		removed.remove(ChuggingBarrel.ITEM_ID);
-		if (!trackingTrip && isDropBeforeRun(s.inArea, s.currentTrip != null, s.dead))
-		{
+		if (!trackingTrip && isDropBeforeRun(s.inArea, s.currentTrip != null, s.dead)) {
 			preTripDrops.dropped(now, dropped);
 			// Picked back up before the run: a gain away from the bank (next to it, it's a withdrawal)
-			if (!isNearBank(tick, lastBankTick))
-			{
+			if (!isNearBank(tick, lastBankTick)) {
 				gained.forEach(preTripDrops::pickedUp);
 			}
 		}
-		if (trackingTrip)
-		{
+		if (trackingTrip) {
 			dropped.forEach((itemId, quantity) -> pendingDrops.merge(itemId, quantity, Long::sum));
 			// Thrown and usually picked back up: like a drop, only what's left behind counts
-			for (int itemId : s.tripBoss.getRecoverableItems())
-			{
+			for (int itemId : s.tripBoss.getRecoverableItems()) {
 				Long quantity = removed.remove(itemId);
-				if (quantity != null)
-				{
+				if (quantity != null) {
 					pendingDrops.merge(itemId, quantity, Long::sum);
 				}
 			}
@@ -311,13 +267,11 @@ class SupplyRecorder
 		polishTracker.gained(gained, tick);
 
 		accounting.removeConversions(change, recentClicks, tick, convertedItems);
-		if (tick - quiverFilledTick <= 1)
-		{
+		if (tick - quiverFilledTick <= 1) {
 			accounting.removeQuiverMoves(change, recentClicks, tick);
 		}
 
-		if (trackingTrip)
-		{
+		if (trackingTrip) {
 			loot.matchPickups(gained, tick);
 		}
 
@@ -326,27 +280,21 @@ class SupplyRecorder
 		// the minute, and a deposit at a bank inside a trip's area (the Fortis Colosseum's lobby) is never used up
 		boolean nearBank = isNearBank(tick, lastBankTick);
 		List<ItemEntry> used;
-		if (tick <= s.ignoreDeltasUntilTick && !diedThisTick)
-		{
+		if (tick <= s.ignoreDeltasUntilTick && !diedThisTick) {
 			used = Collections.emptyList();
 		}
-		else if (nearBank)
-		{
+		else if (nearBank) {
 			used = accounting.eatenOrDrunk(change, recentClicks, tick);
 		}
-		else
-		{
+		else {
 			// Outside a trip a change counts only with an Eat, Drink or Cast click behind it (below)
 			used = accounting.consumption(change);
 		}
-		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
-		{
+		if (trackingTrip && s.tripBoss.isAcquiredInsideFree()) {
 			// Supply chest purchases and items picked up inside cost nothing: only use beyond them is paid for
-			for (ItemEntry entry : accounting.acquisitions(change))
-			{
+			for (ItemEntry entry : accounting.acquisitions(change)) {
 				long refund = raids.freeSupplies().acquired(entry);
-				if (refund > 0)
-				{
+				if (refund > 0) {
 					// Makes up for use already charged this raid (e.g. arrows picked back up)
 					ItemEntries.reduce(s.currentTrip.getSupplies(), entry.getItemId(), entry.isPerDose(), refund);
 					keeper.viewChanged();
@@ -356,8 +304,7 @@ class SupplyRecorder
 		}
 
 		if (trackingTrip && !nearBank && !recentClicks.has(PolishTracker.OPTION_POLISH, -1, tick)
-			&& !recentClicks.has(PolishTracker.OPTION_OPEN, -1, tick))
-		{
+			&& !recentClicks.has(PolishTracker.OPTION_OPEN, -1, tick)) {
 			loot.inventoryGained(gained, tick);
 		}
 
@@ -370,24 +317,20 @@ class SupplyRecorder
 	 *
 	 * @param potionItemId the potion's 4-dose item
 	 */
-	void barrelDose(int potionItemId, int tick, long now)
-	{
+	void barrelDose(int potionItemId, int tick, long now) {
 		PriceService.DoseInfo dose = prices.doseInfo(potionItemId);
 		ItemEntry entry;
-		if (dose != null)
-		{
+		if (dose != null) {
 			PriceService.FullDose full = prices.fullDose(dose.getFamily(), potionItemId, dose.getDoses());
 			entry = new ItemEntry(full.getItemId(), 1, prices.pricePerDose(full));
 		}
-		else
-		{
+		else {
 			entry = new ItemEntry(potionItemId, 1, Math.round(prices.price(potionItemId) / 4.0));
 		}
 		entry.setPerDose(true);
 		boolean trackingTrip = trackingTrip(tick);
 		List<ItemEntry> used = Collections.singletonList(entry);
-		if (trackingTrip && s.tripBoss.isAcquiredInsideFree())
-		{
+		if (trackingTrip && s.tripBoss.isAcquiredInsideFree()) {
 			used = raids.freeSupplies().paidFor(used);
 		}
 		record(used, trackingTrip, tick, now, true);
@@ -399,21 +342,17 @@ class SupplyRecorder
 	 *
 	 * @param consumeClicked an Eat, Drink or Cast click is behind them
 	 */
-	private void record(List<ItemEntry> used, boolean trackingTrip, int tick, long now, boolean consumeClicked)
-	{
-		if (used.isEmpty())
-		{
+	private void record(List<ItemEntry> used, boolean trackingTrip, int tick, long now, boolean consumeClicked) {
+		if (used.isEmpty()) {
 			return;
 		}
 
 		// On the trip, or waiting just outside the lair, where the trip is still open
-		if (trackingTrip || (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside && consumeClicked))
-		{
+		if (trackingTrip || (!s.inArea && !s.dead && s.currentTrip != null && s.suspendedOutside && consumeClicked)) {
 			used.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 			keeper.viewChanged();
 		}
-		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies() && consumeClicked)
-		{
+		else if (isBeforeTrip(s.inArea, s.currentTrip != null, s.dead) && config.countPreEntrySupplies() && consumeClicked) {
 			preEntryUses.addLast(new PreEntryUse(now, used));
 		}
 	}
@@ -421,16 +360,14 @@ class SupplyRecorder
 	/**
 	 * Whether supplies used in this tick go on the open trip: you're in its area, and alive or in the tick you died in.
 	 */
-	private boolean trackingTrip(int tick)
-	{
+	private boolean trackingTrip(int tick) {
 		return s.tripInArea() && DeathRules.countsSupplies(s.dead, s.deathTick, tick);
 	}
 
 	/**
 	 * Whether a change in this tick may be a deposit or a withdrawal: the bank changed in the last few ticks.
 	 */
-	static boolean isNearBank(int tick, int lastBankTick)
-	{
+	static boolean isNearBank(int tick, int lastBankTick) {
 		return tick - lastBankTick <= RecentClicks.MATCH_TICKS;
 	}
 
@@ -440,8 +377,7 @@ class SupplyRecorder
 	 * between runs, where the next run starts in place at "Delve level: 1" (a Death Charge cast there 2 seconds
 	 * before a run went uncounted on 2026-11-22).
 	 */
-	static boolean isBeforeTrip(boolean inArea, boolean tripOpen, boolean dead)
-	{
+	static boolean isBeforeTrip(boolean inArea, boolean tripOpen, boolean dead) {
 		return !dead && (!inArea || !tripOpen);
 	}
 
@@ -449,25 +385,20 @@ class SupplyRecorder
 	 * Whether a drop may belong to a run about to start in place: inside the area, alive, with no trip open (between
 	 * a run's death or claim and the next "Wave: 1" or "Delve level: 1").
 	 */
-	static boolean isDropBeforeRun(boolean inArea, boolean tripOpen, boolean dead)
-	{
+	static boolean isDropBeforeRun(boolean inArea, boolean tripOpen, boolean dead) {
 		return inArea && !tripOpen && !dead;
 	}
 
-	void finalizeDrops()
-	{
-		if (s.tripBoss.isDroppedSupplyUsed())
-		{
+	void finalizeDrops() {
+		if (s.tripBoss.isDroppedSupplyUsed()) {
 			dropsAsUsed();
 			pendingDrops.clear();
 			return;
 		}
-		for (Map.Entry<Integer, Long> e : pendingDrops.entrySet())
-		{
+		for (Map.Entry<Integer, Long> e : pendingDrops.entrySet()) {
 			long price = prices.price(e.getKey());
 			// Without prices nothing can be told to be junk: it's repriced, or removed as junk, later (ZeroPrices)
-			if ((price >= SupplyAccounting.JUNK_PRICE || !prices.pricesLoaded()) && e.getValue() > 0)
-			{
+			if ((price >= SupplyAccounting.JUNK_PRICE || !prices.pricesLoaded()) && e.getValue() > 0) {
 				ItemEntries.merge(s.currentTrip.getDropped(), e.getKey(), e.getValue(), price, false);
 			}
 		}
@@ -477,11 +408,9 @@ class SupplyRecorder
 	/**
 	 * Dropped supplies left behind count as used (per dose for potions, less anything obtained inside).
 	 */
-	private void dropsAsUsed()
-	{
+	private void dropsAsUsed() {
 		List<ItemEntry> used = accounting.droppedAsUsed(pendingDrops);
-		if (s.tripBoss.isAcquiredInsideFree())
-		{
+		if (s.tripBoss.isAcquiredInsideFree()) {
 			used = raids.freeSupplies().paidFor(used);
 		}
 		used.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));

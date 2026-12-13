@@ -8,8 +8,7 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum WrappedSection
-{
+public enum WrappedSection {
 	LOOT_BY_BOSS("Loot by boss", Kind.SECTION, true),
 	// Highlights, in the order a card lists them: it shows the first Wrapped.MAX_HIGHLIGHTS that are ticked, have
 	// something to say and don't tell a story an earlier one told. More are on to start with than a card holds, so
@@ -46,8 +45,7 @@ public enum WrappedSection
 	ALL_TIME_HIGHLIGHTS("Highlights", Kind.ALL_TIME, true),
 	ALL_TIME_PETS("Pets", Kind.ALL_TIME, true);
 
-	public enum Kind
-	{
+	public enum Kind {
 		/**
 		 * A block of the year and month cards.
 		 */
@@ -77,8 +75,7 @@ public enum WrappedSection
 	/**
 	 * @return the sections left off when nothing has been chosen
 	 */
-	public static Set<WrappedSection> defaults()
-	{
+	public static Set<WrappedSection> defaults() {
 		Set<WrappedSection> hidden = EnumSet.noneOf(WrappedSection.class);
 		Arrays.stream(values()).filter(section -> !section.defaultOn).forEach(hidden::add);
 		return hidden;
@@ -89,27 +86,21 @@ public enum WrappedSection
 	 *              ticked one that is off by default; null or empty for no choice made
 	 * @return the sections left off; names it doesn't know (from a newer or older version) are ignored
 	 */
-	public static Set<WrappedSection> parse(String saved)
-	{
+	public static Set<WrappedSection> parse(String saved) {
 		Set<WrappedSection> hidden = defaults();
-		for (String name : saved == null ? new String[0] : saved.split(","))
-		{
+		for (String name : saved == null ? new String[0] : saved.split(",")) {
 			String trimmed = name.trim();
 			boolean ticked = trimmed.startsWith(TICKED);
-			try
-			{
+			try {
 				WrappedSection section = valueOf(ticked ? trimmed.substring(TICKED.length()) : trimmed);
-				if (ticked)
-				{
+				if (ticked) {
 					hidden.remove(section);
 				}
-				else
-				{
+				else {
 					hidden.add(section);
 				}
 			}
-			catch (IllegalArgumentException e)
-			{
+			catch (IllegalArgumentException e) {
 				// Not a section this version has
 			}
 		}
@@ -119,13 +110,10 @@ public enum WrappedSection
 	/**
 	 * @return the choice as saved: empty when it is the one a card starts with
 	 */
-	public static String save(Set<WrappedSection> hidden)
-	{
+	public static String save(Set<WrappedSection> hidden) {
 		StringJoiner names = new StringJoiner(",");
-		for (WrappedSection section : values())
-		{
-			if (section.defaultOn == hidden.contains(section))
-			{
+		for (WrappedSection section : values()) {
+			if (section.defaultOn == hidden.contains(section)) {
 				names.add(section.defaultOn ? section.name() : TICKED + section.name());
 			}
 		}

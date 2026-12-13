@@ -12,8 +12,7 @@ import net.runelite.client.ui.*;
  * and beside it what they came to, the item's name and the boss it came from), and one drop on a strip across the
  * card.
  */
-final class DropTiles
-{
+final class DropTiles {
 	/**
 	 * Two to a row: a card's column is too narrow for three with their names whole.
 	 */
@@ -33,13 +32,11 @@ final class DropTiles
 	private static final int BELOW = 6;
 	private static final Color TILE = ColorScheme.DARK_GRAY_COLOR;
 
-	private DropTiles()
-	{
+	private DropTiles() {
 	}
 
 	@Value
-	static class Tile
-	{
+	static class Tile {
 		int itemId;
 		int count;
 		long value;
@@ -57,37 +54,30 @@ final class DropTiles
 	 * A name on one line, or on two where it has a space to break at; the last line is cut with ".." if it still
 	 * runs out.
 	 */
-	static String[] wrap(FontMetrics metrics, String name, int width)
-	{
-		if (metrics.stringWidth(name) <= width)
-		{
+	static String[] wrap(FontMetrics metrics, String name, int width) {
+		if (metrics.stringWidth(name) <= width) {
 			return new String[]{name};
 		}
 		int split = -1;
-		for (int i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1))
-		{
-			if (metrics.stringWidth(name.substring(0, i)) <= width)
-			{
+		for (int i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1)) {
+			if (metrics.stringWidth(name.substring(0, i)) <= width) {
 				split = i;
 			}
 		}
 		String first = split < 0 ? "" : name.substring(0, split);
 		String rest = split < 0 ? name : name.substring(split + 1);
-		while (rest.length() > 1 && metrics.stringWidth(rest) > width)
-		{
+		while (rest.length() > 1 && metrics.stringWidth(rest) > width) {
 			String shorter = rest.endsWith("..") ? rest.substring(0, rest.length() - 3) : rest.substring(0, rest.length() - 1);
 			rest = shorter.trim() + "..";
 		}
 		return split < 0 ? new String[]{rest} : new String[]{first, rest};
 	}
 
-	private static int tileWidth(int left, int right)
-	{
+	private static int tileWidth(int left, int right) {
 		return (right - left - (COLUMNS - 1) * GAP) / COLUMNS;
 	}
 
-	private static String name(Tile tile)
-	{
+	private static String name(Tile tile) {
 		return tile.getName() == null ? "Item" : tile.getName();
 	}
 
@@ -95,8 +85,7 @@ final class DropTiles
 	 * The lines under a tile's figure: its name, then its boss, each on one line or two (the boss line may hold line
 	 * breaks of its own, as a log slot's day and source do).
 	 */
-	private static String[][] lines(FontMetrics small, Tile tile, int width)
-	{
+	private static String[][] lines(FontMetrics small, Tile tile, int width) {
 		int room = width - TEXT_LEFT - TEXT_RIGHT;
 		return new String[][]{wrap(small, name(tile), room),
 			tile.getBossName() == null ? new String[0] : Arrays.stream(tile.getBossName().split("\n"))
@@ -106,11 +95,9 @@ final class DropTiles
 	/**
 	 * Every tile is as tall as the one with the most lines needs, so a section's tiles are all one size.
 	 */
-	private static int[] rowHeights(FontMetrics small, List<Tile> tiles, int width)
-	{
+	private static int[] rowHeights(FontMetrics small, List<Tile> tiles, int width) {
 		int[] heights = new int[(tiles.size() + COLUMNS - 1) / COLUMNS];
-		for (int i = 0; i < tiles.size(); i++)
-		{
+		for (int i = 0; i < tiles.size(); i++) {
 			String[][] lines = lines(small, tiles.get(i), width);
 			int height = Math.max(ICON_H + 2 * PAD, FIRST_LINE + (lines[0].length + lines[1].length) * LINE + BELOW);
 			heights[0] = Math.max(heights[0], height);
@@ -123,11 +110,9 @@ final class DropTiles
 	 * @param left the edges the tiles are drawn between, as {@link #draw} takes them
 	 * @return how tall the tiles are together
 	 */
-	static int height(Graphics2D g, Font small, List<Tile> tiles, int left, int right)
-	{
+	static int height(Graphics2D g, Font small, List<Tile> tiles, int left, int right) {
 		int total = 0;
-		for (int height : rowHeights(g.getFontMetrics(small), tiles, tileWidth(left, right)))
-		{
+		for (int height : rowHeights(g.getFontMetrics(small), tiles, tileWidth(left, right))) {
 			total += height + (total > 0 ? GAP : 0);
 		}
 		return total;
@@ -136,23 +121,20 @@ final class DropTiles
 	/**
 	 * @return how many texts had to be cut to fit
 	 */
-	static int draw(Graphics2D g, Font bold, Font small, List<Tile> tiles, IntFunction<Image> icons, int left, int right, int y)
-	{
+	static int draw(Graphics2D g, Font bold, Font small, List<Tile> tiles, IntFunction<Image> icons, int left, int right, int y) {
 		int cut = 0;
 		int width = tileWidth(left, right);
 		FontMetrics metrics = g.getFontMetrics(small);
 		int[] rows = rowHeights(metrics, tiles, width);
 		int top = y;
-		for (int i = 0; i < tiles.size(); i++)
-		{
+		for (int i = 0; i < tiles.size(); i++) {
 			Tile tile = tiles.get(i);
 			int height = rows[i / COLUMNS];
 			int x = left + (i % COLUMNS) * (width + GAP);
 			g.setColor(TILE);
 			g.fillRect(x, top, width, height);
 			CardPaint.icon(g, icons.apply(tile.getItemId()), x + PAD, top + (height - ICON_H) / 2, ICON_W, ICON_H);
-			if (tile.getCount() > 1)
-			{
+			if (tile.getCount() > 1) {
 				// On the icon's corner, as the game writes a stack's size
 				String count = "x" + UiFormat.number(tile.getCount());
 				CardPaint.text(g, small, Color.BLACK, count, x + 4, top + 12);
@@ -167,20 +149,17 @@ final class DropTiles
 			CardPaint.text(g, bold, UiFormat.profitColor(tile.getValue()), fitted, textX, top + FIRST_LINE);
 			String[][] lines = lines(metrics, tile, width);
 			int baseline = top + FIRST_LINE;
-			for (String line : lines[0])
-			{
+			for (String line : lines[0]) {
 				baseline += LINE;
 				CardPaint.text(g, small, Color.WHITE, line, textX, baseline);
 			}
-			for (String line : lines[1])
-			{
+			for (String line : lines[1]) {
 				baseline += LINE;
 				CardPaint.text(g, small, UiFormat.MUTED_TEXT, line, textX, baseline);
 			}
 			cut += String.join(" ", lines[0]).equals(name(tile)) ? 0 : 1;
 			cut += tile.getBossName() == null || String.join(" ", lines[1]).equals(tile.getBossName().replace('\n', ' ')) ? 0 : 1;
-			if (i % COLUMNS == COLUMNS - 1)
-			{
+			if (i % COLUMNS == COLUMNS - 1) {
 				top += height + GAP;
 			}
 		}
@@ -196,8 +175,7 @@ final class DropTiles
 	 * @return how many texts had to be cut to fit
 	 */
 	static int strip(Graphics2D g, Font regular, Font bold, Font small, Color card, Image icon, String caption, String name,
-		String detail, long value, int left, int right, int inner, int y)
-	{
+		String detail, long value, int left, int right, int inner, int y) {
 		g.setColor(card);
 		g.fillRect(left, y, right - left, STRIP_HEIGHT);
 		g.setColor(ColorScheme.BRAND_ORANGE);
@@ -212,8 +190,7 @@ final class DropTiles
 		String fitted = CardPaint.fit(g, regular, name, room);
 		cut += fitted.equals(name) ? 0 : 1;
 		CardPaint.text(g, regular, Color.WHITE, fitted, x, y + 26);
-		if (detail != null)
-		{
+		if (detail != null) {
 			String fittedDetail = CardPaint.fit(g, small, detail, textRight - x);
 			cut += fittedDetail.equals(detail) ? 0 : 1;
 			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fittedDetail, x, y + 37);

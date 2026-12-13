@@ -18,8 +18,7 @@ import net.runelite.client.ui.*;
  * The two-tab layout follows the look of Speaax's Delve calculator plugin (BSD-2-Clause); the code is this plugin's
  * own.
  */
-class DropChancesCard extends JPanel
-{
+class DropChancesCard extends JPanel {
 	private static final String HELP = Texts.get("DropChancesCard.1");
 
 	/**
@@ -39,8 +38,7 @@ class DropChancesCard extends JPanel
 	private DrynessView dryness;
 	private BossDefinition boss;
 
-	DropChancesCard(ItemManager itemManager, SectionStates states)
-	{
+	DropChancesCard(ItemManager itemManager, SectionStates states) {
 		this.itemManager = itemManager;
 		this.states = states;
 		this.showReceived = states.isOpen(STATE_KEY, false);
@@ -66,50 +64,40 @@ class DropChancesCard extends JPanel
 		styleTabs();
 	}
 
-	void update(DrynessView dryness, BossDefinition boss)
-	{
+	void update(DrynessView dryness, BossDefinition boss) {
 		this.dryness = dryness;
-		if (boss != this.boss)
-		{
+		if (boss != this.boss) {
 			this.boss = boss;
 			buildRows();
 		}
 		refresh();
 	}
 
-	private void buildRows()
-	{
+	private void buildRows() {
 		rows.clear();
 		rowPanel.removeAll();
 		rows.add(new Row(anyLabel()));
-		for (ExpectedDrop drop : boss.getDrops())
-		{
-			if (drop.getKind() == DropKind.UNIQUE)
-			{
+		for (ExpectedDrop drop : boss.getDrops()) {
+			if (drop.getKind() == DropKind.UNIQUE) {
 				rows.add(new Row(itemIcon(drop.getItemId())));
 			}
 		}
-		if (boss.getPet() != null)
-		{
+		if (boss.getPet() != null) {
 			rows.add(new Row(itemIcon(boss.getPet().getItemId())));
 		}
-		for (Row row : rows)
-		{
+		for (Row row : rows) {
 			rowPanel.add(row.panel);
 		}
 		String note = boss.getLuckNote();
-		if (!boss.getEggPetRates().isEmpty())
-		{
+		if (!boss.getEggPetRates().isEmpty()) {
 			note += (note.isEmpty() ? "" : " ") + "Eggs you pop add to the pet row.";
 		}
 		help.setToolTipText(String.format(HELP, note));
 		rowPanel.revalidate();
 	}
 
-	private void refresh()
-	{
-		if (dryness == null || boss == null)
-		{
+	private void refresh() {
+		if (dryness == null || boss == null) {
 			return;
 		}
 
@@ -127,8 +115,7 @@ class DropChancesCard extends JPanel
 		extras.add(pending ? "" : String.format(Locale.ROOT, " You're on a %,d " + dryness.getWords().getUnit()
 			+ " dry streak: %s of players would have had a unique by now.",
 			dryness.getKillsSinceUnique(), percent(1 - dryness.getChanceThisDry())));
-		for (DrynessView.Drop unique : uniques)
-		{
+		for (DrynessView.Drop unique : uniques) {
 			names.add(unique.getName() + (pending ? unpublished : " (1/" + UiFormat.oneIn(unique.getRate()) + ")"));
 			extras.add(trackedKcs(unique.getItemId()));
 		}
@@ -136,8 +123,7 @@ class DropChancesCard extends JPanel
 		boolean hasEggs = !dryness.getEggTiers().isEmpty();
 		double eggPetExpected = dryness.getEggPetExpected();
 		DrynessView.Drop pet = dryness.getPet();
-		if (pet != null)
-		{
+		if (pet != null) {
 			names.add(boss.getDisplayName() + " pet" + (pending ? unpublished
 				: " (" + (dryness.getPetRateNote() != null ? dryness.getPetRateNote()
 				: "1/" + UiFormat.oneIn(pet.getRate()) + " per " + dryness.getWords().getUnit())
@@ -147,8 +133,7 @@ class DropChancesCard extends JPanel
 		int petRow = pet != null ? names.size() - 1 : -1;
 
 		String basis;
-		if (allTime != null)
-		{
+		if (allTime != null) {
 			// All-time: the Loot Tracker records every loot-dropping kill and its drops
 			int kills = allTime.getLootKills();
 			basis = dryness.getWords().count(kills) + " recorded by RuneLite's Loot Tracker"
@@ -158,8 +143,7 @@ class DropChancesCard extends JPanel
 				+ (allTime.getKillCount() != null ? " (KC " + UiFormat.number(allTime.getKillCount()) + ")" : "");
 			source.setText(DropChances.source(dryness));
 		}
-		else
-		{
+		else {
 			int kills = dryness.getLuckKills();
 			basis = kills + " " + boss.getLuckKillsName() + " tracked by this plugin";
 			source.setText("Tracked · " + dryness.getWords().count(kills) + " (enable Loot Tracker for all-time)");
@@ -167,17 +151,14 @@ class DropChancesCard extends JPanel
 		source.setToolTipText(UiFormat.tooltip("Based on " + basis + "."));
 
 		double scale = DropChances.luckScale(chances);
-		for (int i = 0; i < rows.size() && i < chances.size(); i++)
-		{
+		for (int i = 0; i < rows.size() && i < chances.size(); i++) {
 			Row row = rows.get(i);
 			DropChances.Row chance = chances.get(i);
-			if (showReceived)
-			{
+			if (showReceived) {
 				row.bar.showReceived(chance.luck(), scale);
 				row.number.setText(String.valueOf(chance.getReceived()));
 			}
-			else
-			{
+			else {
 				row.bar.showExpected(chance.fraction());
 				row.number.setText(pending ? "?" : String.valueOf((int) Math.floor(chance.getExpected())));
 			}
@@ -196,12 +177,9 @@ class DropChancesCard extends JPanel
 	/**
 	 * @return " Tracked at KC 2,601, 2,767." for a unique this plugin tracked, or an empty string
 	 */
-	private String trackedKcs(int itemId)
-	{
-		for (DrynessView.Drop tracked : dryness.getUniques())
-		{
-			if (tracked.getItemId() == itemId && !tracked.getKillCounts().isEmpty())
-			{
+	private String trackedKcs(int itemId) {
+		for (DrynessView.Drop tracked : dryness.getUniques()) {
+			if (tracked.getItemId() == itemId && !tracked.getKillCounts().isEmpty()) {
 				return " Tracked at KC " + tracked.getKillCounts().stream().map(kc -> kc == null ? "?" : UiFormat.number(kc))
 					.collect(Collectors.joining(", ")) + ".";
 			}
@@ -212,19 +190,15 @@ class DropChancesCard extends JPanel
 	/**
 	 * "12.5%", or to two decimals under 1% ("0.42%").
 	 */
-	static String percent(double chance)
-	{
+	static String percent(double chance) {
 		double pct = chance * 100;
 		return String.format(Locale.ROOT, pct < 1 ? "%.2f%%" : "%.1f%%", pct);
 	}
 
-	private MouseAdapter select(boolean received)
-	{
-		return new MouseAdapter()
-		{
+	private MouseAdapter select(boolean received) {
+		return new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				showReceived = received;
 				states.setOpen(STATE_KEY, received);
 				styleTabs();
@@ -233,52 +207,44 @@ class DropChancesCard extends JPanel
 		};
 	}
 
-	private void styleTabs()
-	{
+	private void styleTabs() {
 		style(expectedTab, !showReceived);
 		style(receivedTab, showReceived);
 	}
 
-	private static void style(JLabel tab, boolean selected)
-	{
+	private static void style(JLabel tab, boolean selected) {
 		tab.setForeground(selected ? Color.WHITE : UiFormat.MUTED_TEXT);
 		tab.setBorder(BorderFactory.createCompoundBorder(
 			BorderFactory.createMatteBorder(0, 0, 1, 0, selected ? ColorScheme.BRAND_ORANGE : ColorScheme.DARKER_GRAY_COLOR),
 			BorderFactory.createEmptyBorder(2, 0, 2, 0)));
 	}
 
-	private static JLabel tabLabel(String text)
-	{
+	private static JLabel tabLabel(String text) {
 		JLabel label = new JLabel(text, SwingConstants.CENTER);
 		label.setFont(FontManager.getRunescapeFont());
 		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		return label;
 	}
 
-	private static JLabel anyLabel()
-	{
+	private static JLabel anyLabel() {
 		return UiFormat.small(new JLabel("Any", SwingConstants.CENTER), Color.YELLOW);
 	}
 
-	private JLabel itemIcon(int itemId)
-	{
+	private JLabel itemIcon(int itemId) {
 		JLabel label = new JLabel();
 		label.setHorizontalAlignment(SwingConstants.CENTER);
-		if (itemManager != null)
-		{
+		if (itemManager != null) {
 			UiFormat.itemIcon(itemManager, label, itemId, 23, 20);
 		}
 		return label;
 	}
 
-	private static class Row
-	{
+	private static class Row {
 		final JPanel panel = UiFormat.transparent(new BorderLayout(4, 0));
 		final DropBar bar = new DropBar();
 		final JLabel number = new JLabel("0", SwingConstants.RIGHT);
 
-		Row(JLabel icon)
-		{
+		Row(JLabel icon) {
 			icon.setPreferredSize(new Dimension(26, 20));
 			UiFormat.small(number, new Color(229, 229, 229));
 			number.setPreferredSize(new Dimension(22, 20));
@@ -291,11 +257,9 @@ class DropChancesCard extends JPanel
 	/**
 	 * A circled question mark.
 	 */
-	private static class HelpIcon implements Icon
-	{
+	private static class HelpIcon implements Icon {
 		@Override
-		public void paintIcon(Component c, Graphics g, int x, int y)
-		{
+		public void paintIcon(Component c, Graphics g, int x, int y) {
 			Graphics2D g2 = (Graphics2D) g.create();
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setColor(UiFormat.MUTED_TEXT);
@@ -307,14 +271,12 @@ class DropChancesCard extends JPanel
 		}
 
 		@Override
-		public int getIconWidth()
-		{
+		public int getIconWidth() {
 			return 16;
 		}
 
 		@Override
-		public int getIconHeight()
-		{
+		public int getIconHeight() {
 			return 16;
 		}
 	}

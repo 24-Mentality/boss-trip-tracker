@@ -3,8 +3,7 @@ package com.bosstriptracker.view;
 import lombok.*;
 
 @Value
-public class ItemView
-{
+public class ItemView {
 	int itemId;
 	String name;
 	long quantity;
@@ -27,8 +26,7 @@ public class ItemView
 	@With
 	String note;
 
-	public boolean isCharges()
-	{
+	public boolean isCharges() {
 		return chargeItemName != null;
 	}
 }

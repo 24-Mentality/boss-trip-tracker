@@ -6,10 +6,8 @@ import com.bosstriptracker.model.*;
 /**
  * Small rules about when an open trip is over.
  */
-final class TripRules
-{
-	private TripRules()
-	{
+final class TripRules {
+	private TripRules() {
 	}
 
 	/**
@@ -19,8 +17,7 @@ final class TripRules
 	 *
 	 * @param suspendedByLogout whether the trip was left open by a logout (not by walking out)
 	 */
-	static boolean runLostOnLogout(BossDefinition boss, Trip trip, boolean suspendedByLogout)
-	{
+	static boolean runLostOnLogout(BossDefinition boss, Trip trip, boolean suspendedByLogout) {
 		return suspendedByLogout && boss.isRunLostOnLogout() && trip != null && !trip.getKills().isEmpty();
 	}
 }

@@ -7,8 +7,7 @@ import lombok.*;
  */
 @Value
 @AllArgsConstructor
-public class BossVariant
-{
+public class BossVariant {
 	/**
 	 * Stored on kills. Never change it: saved history uses it.
 	 */
@@ -23,8 +22,7 @@ public class BossVariant
 	 */
 	boolean tracked;
 
-	public BossVariant(String id, String label, boolean beta)
-	{
+	public BossVariant(String id, String label, boolean beta) {
 		this(id, label, beta, true);
 	}
 }

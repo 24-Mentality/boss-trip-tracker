@@ -11,31 +11,25 @@ import net.runelite.api.*;
  * "Claim & Leave" and "Descend". Unlike the Colosseum it doesn't show the next level's loot. Texts from the diagnostic
  * log of 2026-12-09 (five runs, levels 1 to 9). Read only to show what's at stake; never saved as loot.
  */
-public final class DoomScreen
-{
+public final class DoomScreen {
 	private static final Pattern TITLE = Pattern.compile("^Level (\\d+) Complete!$");
 	private static final Pattern VALUE = Pattern.compile("^Value: ([\\d,]+) GP$");
 
-	private DoomScreen()
-	{
+	private DoomScreen() {
 	}
 
 	/**
 	 * @return what the screen's texts say, or null without a value (not this screen, or not filled in yet)
 	 */
-	public static StakeReading parse(List<String> titleTexts, String valueText)
-	{
+	public static StakeReading parse(List<String> titleTexts, String valueText) {
 		Long value = ColosseumScreen.number(VALUE, valueText);
-		if (value == null)
-		{
+		if (value == null) {
 			return null;
 		}
 		int levelsDone = -1;
-		for (String text : titleTexts)
-		{
+		for (String text : titleTexts) {
 			Long level = ColosseumScreen.number(TITLE, text);
-			if (level != null)
-			{
+			if (level != null) {
 				levelsDone = level.intValue();
 				break;
 			}
@@ -47,8 +41,7 @@ public final class DoomScreen
 	 * Everything the run holds (LOOT_CONTENTS) while the end-of-level screen is open: item id to quantity. Null if the
 	 * screen isn't open. Client thread only.
 	 */
-	public static Map<Integer, Integer> loot(Client client)
-	{
+	public static Map<Integer, Integer> loot(Client client) {
 		return ColosseumScreen.isOpen(client, InterfaceID.DomEndLevelUi.UNIVERSE)
 			? ColosseumScreen.items(client.getWidget(InterfaceID.DomEndLevelUi.LOOT_CONTENTS)) : null;
 	}
@@ -58,8 +51,7 @@ public final class DoomScreen
 	 *
 	 * @return the reading, or null if the screen isn't open or not filled in yet
 	 */
-	public static StakeReading read(Client client)
-	{
+	public static StakeReading read(Client client) {
 		return ColosseumScreen.isOpen(client, InterfaceID.DomEndLevelUi.UNIVERSE)
 			? parse(ColosseumScreen.texts(client.getWidget(InterfaceID.DomEndLevelUi.FRAME)),
 			ColosseumScreen.visibleText(client.getWidget(InterfaceID.DomEndLevelUi.LOOT_VALUE))) : null;

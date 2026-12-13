@@ -7,8 +7,7 @@ import net.runelite.client.util.*;
 /**
  * Parsers for the game messages the tracker relies on. Input is the raw chat message, including color tags.
  */
-public final class ChatPatterns
-{
+public final class ChatPatterns {
 	/**
 	 * Yama's message says "success count" ("Your Yama success count is: 177.", diagnostic log of 2026-12-10).
 	 */
@@ -42,26 +41,22 @@ public final class ChatPatterns
 	public static final String PET_BACKPACK = "You feel something weird sneaking into your backpack.";
 	public static final String PET_DUPLICATE = "You have a funny feeling like you would have been followed";
 
-	private ChatPatterns()
-	{
+	private ChatPatterns() {
 	}
 
 	/**
 	 * @return the boss name and kill count of a kill-count message, or null if it isn't one
 	 */
-	public static KillCount killCount(String message)
-	{
+	public static KillCount killCount(String message) {
 		Matcher m = KILL_COUNT.matcher(Text.removeTags(message));
-		if (!m.matches())
-		{
+		if (!m.matches()) {
 			return null;
 		}
 		return new KillCount(m.group(1), Integer.parseInt(m.group(2).replace(",", "")));
 	}
 
 	@Value
-	public static class KillCount
-	{
+	public static class KillCount {
 		String name;
 		int count;
 	}
@@ -69,8 +64,7 @@ public final class ChatPatterns
 	/**
 	 * @return the fight duration in milliseconds from a "Fight duration: m:ss.cc" message, otherwise null
 	 */
-	public static Long fightDurationMs(String message)
-	{
+	public static Long fightDurationMs(String message) {
 		Matcher m = FIGHT_DURATION.matcher(Text.removeTags(message));
 		return m.find() ? ms(m) : null;
 	}
@@ -78,8 +72,7 @@ public final class ChatPatterns
 	/**
 	 * @return "h:mm:ss.cc" or "m:ss.cc" in milliseconds, otherwise null
 	 */
-	public static Long timeMs(String time)
-	{
+	public static Long timeMs(String time) {
 		Matcher m = TIME.matcher(time);
 		return m.matches() ? ms(m) : null;
 	}
@@ -87,22 +80,19 @@ public final class ChatPatterns
 	/**
 	 * @return the time in a match's groups 1 (hours, optional), 2 (minutes) and 3 (seconds), in milliseconds
 	 */
-	public static long ms(Matcher m)
-	{
+	public static long ms(Matcher m) {
 		long hours = m.group(1) != null ? Long.parseLong(m.group(1)) : 0;
 		long minutes = Long.parseLong(m.group(2));
 		double seconds = Double.parseDouble(m.group(3));
 		return hours * 3_600_000 + minutes * 60_000 + Math.round(seconds * 1000);
 	}
 
-	public static boolean isPetMessage(String message)
-	{
+	public static boolean isPetMessage(String message) {
 		String text = Text.removeTags(message);
 		return text.equals(PET_FOLLOWER) || text.equals(PET_BACKPACK) || text.startsWith(PET_DUPLICATE);
 	}
 
-	public static boolean isDeathMessage(String message)
-	{
+	public static boolean isDeathMessage(String message) {
 		return Text.removeTags(message).equals(DEATH);
 	}
 
@@ -110,23 +100,19 @@ public final class ChatPatterns
 	 * "Wield" on ammo with a Dizana's quiver worn puts it into the quiver's own slot: SPAM, in the tick the ammo
 	 * leaves the inventory (three times in the Doom of Mokhaiotl logs of 2026-11-22).
 	 */
-	public static boolean isQuiverFilled(String message)
-	{
+	public static boolean isQuiverFilled(String message) {
 		return Text.removeTags(message).equals(QUIVER_FILLED);
 	}
 
 	/**
 	 * @return true if this message says a thrall was raised, false if one returned to the grave, otherwise null
 	 */
-	public static Boolean thrall(String message)
-	{
+	public static Boolean thrall(String message) {
 		String text = Text.removeTags(message);
-		if (THRALL_RAISED.matcher(text).find())
-		{
+		if (THRALL_RAISED.matcher(text).find()) {
 			return true;
 		}
-		if (THRALL_GONE.matcher(text).find())
-		{
+		if (THRALL_GONE.matcher(text).find()) {
 			return false;
 		}
 		return null;
@@ -136,8 +122,7 @@ public final class ChatPatterns
 	 * @param text a message without colour tags
 	 * @return the coins taken from the bank to get items back after a death, or null if the message isn't that
 	 */
-	public static Long bankPayment(String text)
-	{
+	public static Long bankPayment(String text) {
 		Matcher m = BANK_PAYMENT.matcher(text);
 		return m.find() ? Long.valueOf(m.group(1).replace(",", "")) : null;
 	}

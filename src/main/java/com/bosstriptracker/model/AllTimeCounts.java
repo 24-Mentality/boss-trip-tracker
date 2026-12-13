@@ -9,8 +9,7 @@ import lombok.*;
  */
 @Value
 @AllArgsConstructor
-public class AllTimeCounts
-{
+public class AllTimeCounts {
 	/**
 	 * Kills recorded by the Loot Tracker (loot-dropping kills; for the Maggot King, Open-stomach).
 	 */
@@ -36,19 +35,16 @@ public class AllTimeCounts
 	 */
 	long collectionLogReadAt;
 
-	public AllTimeCounts(int lootKills, Integer killCount, long firstRecordedAt, long lastRecordedAt, Map<Integer, Integer> drops)
-	{
+	public AllTimeCounts(int lootKills, Integer killCount, long firstRecordedAt, long lastRecordedAt, Map<Integer, Integer> drops) {
 		this(lootKills, killCount, firstRecordedAt, lastRecordedAt, drops, Collections.emptyMap());
 	}
 
 	public AllTimeCounts(int lootKills, Integer killCount, long firstRecordedAt, long lastRecordedAt, Map<Integer, Integer> drops,
-		Map<String, Integer> variantKillCounts)
-	{
+		Map<String, Integer> variantKillCounts) {
 		this(lootKills, killCount, firstRecordedAt, lastRecordedAt, drops, variantKillCounts, 0);
 	}
 
-	public int dropped(int itemId)
-	{
+	public int dropped(int itemId) {
 		return drops.getOrDefault(itemId, 0);
 	}
 }

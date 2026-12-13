@@ -6,8 +6,7 @@ import java.util.*;
 /**
  * Records, death costs and monthly figures over one boss's finished trips. Pure: reads trips, keeps nothing.
  */
-public final class Insights
-{
+public final class Insights {
 	/**
 	 * Records mean little over a handful of trips: none are named until this many trips have a kill.
 	 */
@@ -17,20 +16,17 @@ public final class Insights
 	 */
 	public static final long MIN_RATE_TRIP_MS = 15 * 60_000L;
 
-	private Insights()
-	{
+	private Insights() {
 	}
 
 	/**
 	 * @param trips finished trips, oldest first
 	 */
-	public static InsightsView of(List<Trip> trips)
-	{
+	public static InsightsView of(List<Trip> trips) {
 		return new InsightsView(records(trips), deathCosts(trips));
 	}
 
-	static List<InsightsView.Record> records(List<Trip> trips)
-	{
+	static List<InsightsView.Record> records(List<Trip> trips) {
 		List<InsightsView.Record> records = new ArrayList<>();
 		int withKills = 0;
 		Trip profit = null;
@@ -38,78 +34,62 @@ public final class Insights
 		Trip most = null;
 		Trip fastestTrip = null;
 		long fastest = Long.MAX_VALUE;
-		for (Trip trip : trips)
-		{
+		for (Trip trip : trips) {
 			int kills = trip.getKills().size();
-			if (kills == 0)
-			{
+			if (kills == 0) {
 				continue;
 			}
 			withKills++;
 			// Strictly better only, so the earliest trip keeps a tied record
-			if (profit == null || TripMath.netProfit(trip) > TripMath.netProfit(profit))
-			{
+			if (profit == null || TripMath.netProfit(trip) > TripMath.netProfit(profit)) {
 				profit = trip;
 			}
-			if (trip.getActiveMs() >= MIN_RATE_TRIP_MS && (rate == null || gpPerHour(trip) > gpPerHour(rate)))
-			{
+			if (trip.getActiveMs() >= MIN_RATE_TRIP_MS && (rate == null || gpPerHour(trip) > gpPerHour(rate))) {
 				rate = trip;
 			}
-			if (most == null || kills > most.getKills().size())
-			{
+			if (most == null || kills > most.getKills().size()) {
 				most = trip;
 			}
-			for (Kill kill : trip.getKills())
-			{
-				if (kill.getDurationMs() != null && kill.getDurationMs() < fastest)
-				{
+			for (Kill kill : trip.getKills()) {
+				if (kill.getDurationMs() != null && kill.getDurationMs() < fastest) {
 					fastest = kill.getDurationMs();
 					fastestTrip = trip;
 				}
 			}
 		}
-		if (withKills < MIN_RECORD_TRIPS)
-		{
+		if (withKills < MIN_RECORD_TRIPS) {
 			return records;
 		}
 
 		records.add(record(InsightsView.RecordKind.MOST_PROFIT, profit, TripMath.netProfit(profit)));
-		if (rate != null)
-		{
+		if (rate != null) {
 			records.add(record(InsightsView.RecordKind.BEST_GP_HOUR, rate, gpPerHour(rate)));
 		}
 		// One raid or run a trip: nothing to compare
-		if (most.getKills().size() > 1)
-		{
+		if (most.getKills().size() > 1) {
 			records.add(record(InsightsView.RecordKind.MOST_KILLS, most, most.getKills().size()));
 		}
-		if (fastestTrip != null)
-		{
+		if (fastestTrip != null) {
 			records.add(record(InsightsView.RecordKind.FASTEST, fastestTrip, fastest));
 		}
 		return records;
 	}
 
-	private static InsightsView.Record record(InsightsView.RecordKind kind, Trip trip, long value)
-	{
+	private static InsightsView.Record record(InsightsView.RecordKind kind, Trip trip, long value) {
 		return new InsightsView.Record(kind, trip.getId(), trip.getStartedAt(), value);
 	}
 
-	private static long gpPerHour(Trip trip)
-	{
+	private static long gpPerHour(Trip trip) {
 		return TripMath.gpPerHour(TripMath.netProfit(trip), trip.getActiveMs());
 	}
 
-	static InsightsView.DeathCosts deathCosts(List<Trip> trips)
-	{
+	static InsightsView.DeathCosts deathCosts(List<Trip> trips) {
 		int deaths = 0;
 		long fees = 0;
 		long attempts = 0;
 		boolean estimated = false;
-		for (Trip trip : trips)
-		{
-			for (int i = 0; i < trip.getDeaths().size(); i++)
-			{
+		for (Trip trip : trips) {
+			for (int i = 0; i < trip.getDeaths().size(); i++) {
 				DeathRecord death = trip.getDeaths().get(i);
 				deaths++;
 				fees += death.totalCost();
@@ -125,29 +105,23 @@ public final class Insights
 	 * for deaths from before that was recorded an estimate, the trip's supplies by the share of its time between
 	 * the kill (or death, or start) before it and the death.
 	 */
-	public static long attemptSupplyCost(Trip trip, int index)
-	{
+	public static long attemptSupplyCost(Trip trip, int index) {
 		DeathRecord death = trip.getDeaths().get(index);
-		if (death.getAttemptSupplyCost() != null)
-		{
+		if (death.getAttemptSupplyCost() != null) {
 			return death.getAttemptSupplyCost();
 		}
 		long from = trip.getStartedAt();
-		for (Kill kill : trip.getKills())
-		{
-			if (kill.getEndedAt() <= death.getAt())
-			{
+		for (Kill kill : trip.getKills()) {
+			if (kill.getEndedAt() <= death.getAt()) {
 				from = Math.max(from, kill.getEndedAt());
 			}
 		}
-		for (int i = 0; i < index; i++)
-		{
+		for (int i = 0; i < index; i++) {
 			from = Math.max(from, trip.getDeaths().get(i).getAt());
 		}
 		long end = Math.max(death.getAt(), trip.getEndedAt() != null ? trip.getEndedAt() : trip.getLastActiveAt());
 		long whole = end - trip.getStartedAt();
-		if (whole <= 0)
-		{
+		if (whole <= 0) {
 			return 0;
 		}
 		double share = Math.min(1, Math.max(0, (double) (death.getAt() - from) / whole));
@@ -157,19 +131,16 @@ public final class Insights
 	/**
 	 * @return whether any of the trip's deaths has an estimated attempt cost
 	 */
-	public static boolean attemptEstimated(Trip trip)
-	{
+	public static boolean attemptEstimated(Trip trip) {
 		return trip.getDeaths().stream().anyMatch(death -> death.getAttemptSupplyCost() == null);
 	}
 
 	/**
 	 * Everything the trip's deaths cost: fees and the supplies of the attempts they ended.
 	 */
-	public static long deathsCost(Trip trip)
-	{
+	public static long deathsCost(Trip trip) {
 		long total = TripMath.deathCost(trip);
-		for (int i = 0; i < trip.getDeaths().size(); i++)
-		{
+		for (int i = 0; i < trip.getDeaths().size(); i++) {
 			total += attemptSupplyCost(trip, i);
 		}
 		return total;

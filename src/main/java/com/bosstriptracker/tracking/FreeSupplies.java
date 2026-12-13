@@ -10,8 +10,7 @@ import java.util.*;
  * brew bought from the chest is free whether it's drunk, dropped or kept, and arrows picked back up make up for ones
  * already fired. Charges are never covered.
  */
-class FreeSupplies
-{
+class FreeSupplies {
 	/**
 	 * Obtained and not used yet.
 	 */
@@ -26,20 +25,16 @@ class FreeSupplies
 	 *
 	 * @return how much of it makes up for use already paid for: take that off the trip's supply line
 	 */
-	long acquired(ItemEntry entry)
-	{
-		if (entry.isCharges() || entry.getQuantity() <= 0)
-		{
+	long acquired(ItemEntry entry) {
+		if (entry.isCharges() || entry.getQuantity() <= 0) {
 			return 0;
 		}
 		Key key = Key.of(entry);
 		long refund = Math.min(paid.getOrDefault(key, 0L), entry.getQuantity());
-		if (refund > 0)
-		{
+		if (refund > 0) {
 			paid.merge(key, -refund, Long::sum);
 		}
-		if (entry.getQuantity() - refund > 0)
-		{
+		if (entry.getQuantity() - refund > 0) {
 			allowance.merge(key, entry.getQuantity() - refund, Long::sum);
 		}
 		return refund;
@@ -50,13 +45,10 @@ class FreeSupplies
 	 * @return the part of them that was brought in and so is paid for; lines fully covered are left out. The
 	 * allowance used up is removed.
 	 */
-	List<ItemEntry> paidFor(List<ItemEntry> used)
-	{
+	List<ItemEntry> paidFor(List<ItemEntry> used) {
 		List<ItemEntry> charged = new ArrayList<>();
-		for (ItemEntry entry : used)
-		{
-			if (entry.isCharges())
-			{
+		for (ItemEntry entry : used) {
+			if (entry.isCharges()) {
 				charged.add(entry);
 				continue;
 			}
@@ -65,8 +57,7 @@ class FreeSupplies
 			long covered = Math.min(free, entry.getQuantity());
 			allowance.computeIfPresent(key, (k, left) -> left - covered > 0 ? left - covered : null);
 			long rest = entry.getQuantity() - covered;
-			if (rest > 0)
-			{
+			if (rest > 0) {
 				paid.merge(key, rest, Long::sum);
 				ItemEntry part = new ItemEntry(entry.getItemId(), rest, entry.getPriceEach());
 				part.setPerDose(entry.isPerDose());
@@ -76,20 +67,17 @@ class FreeSupplies
 		return charged;
 	}
 
-	void clear()
-	{
+	void clear() {
 		allowance.clear();
 		paid.clear();
 	}
 
 	@Value
-	private static class Key
-	{
+	private static class Key {
 		int itemId;
 		boolean perDose;
 
-		static Key of(ItemEntry entry)
-		{
+		static Key of(ItemEntry entry) {
 			return new Key(entry.getItemId(), entry.isPerDose());
 		}
 	}

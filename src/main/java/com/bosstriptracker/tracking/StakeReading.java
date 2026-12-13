@@ -7,8 +7,7 @@ import lombok.*;
  * end-of-level screen. Read only to show what's at stake on the Trip tab; never saved as loot.
  */
 @Value
-public class StakeReading
-{
+public class StakeReading {
 	/**
 	 * The last unit completed (0 before the first), or -1 if the title wasn't read.
 	 */

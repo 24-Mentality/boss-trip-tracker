@@ -8,8 +8,7 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum OverlayStat
-{
+public enum OverlayStat {
 	KILLS_PER_HOUR("Kills per hour (KPH)"),
 	TIME_TO_GOAL("Time to goal (TTG)"),
 	KILLS_DONE("Goal kills done"),
@@ -29,8 +28,7 @@ public enum OverlayStat
 	private final String label;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return label;
 	}
 }

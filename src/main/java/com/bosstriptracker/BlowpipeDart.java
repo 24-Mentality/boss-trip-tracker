@@ -8,8 +8,7 @@ import net.runelite.api.gameval.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum BlowpipeDart
-{
+public enum BlowpipeDart {
 	DRAGON("Dragon darts", ItemID.DRAGON_DART),
 	AMETHYST("Amethyst darts", ItemID.AMETHYST_DART),
 	RUNE("Rune darts", ItemID.RUNE_DART);
@@ -18,8 +17,7 @@ public enum BlowpipeDart
 	private final int itemId;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return label;
 	}
 }

@@ -8,8 +8,7 @@ import lombok.*;
  */
 @Getter
 @RequiredArgsConstructor
-public enum OverlayOptionalStat
-{
+public enum OverlayOptionalStat {
 	NOTHING(null),
 	KILLS_PER_HOUR(OverlayStat.KILLS_PER_HOUR),
 	TIME_TO_GOAL(OverlayStat.TIME_TO_GOAL),
@@ -33,8 +32,7 @@ public enum OverlayOptionalStat
 	private final OverlayStat stat;
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return stat == null ? "Nothing" : stat.getLabel();
 	}
 }

@@ -7,8 +7,7 @@ import com.bosstriptracker.model.*;
  * The state the tracker's parts share, all on the client thread: the boss shown, the loaded history, the trip in
  * progress and where the player is.
  */
-class TripSession
-{
+class TripSession {
 	/**
 	 * The boss the panel shows. Changing it never affects tracking.
 	 */
@@ -107,8 +106,7 @@ class TripSession
 	/**
 	 * The saved history changed: the views and cached totals are worked out again.
 	 */
-	void historyChanged()
-	{
+	void historyChanged() {
 		historyVersion++;
 		historyDirty = true;
 		viewDirty = true;
@@ -119,8 +117,7 @@ class TripSession
 	 *
 	 * @param ignoreDeltasUntil container changes up to this tick are still the death's, not use; -1 for none
 	 */
-	void alive(int ignoreDeltasUntil)
-	{
+	void alive(int ignoreDeltasUntil) {
 		dead = false;
 		deathTick = -1;
 		deathEndsTripAt = null;
@@ -130,24 +127,21 @@ class TripSession
 	/**
 	 * Whether a trip is open and you're in its boss's area.
 	 */
-	boolean tripInArea()
-	{
+	boolean tripInArea() {
 		return inArea && currentTrip != null;
 	}
 
 	/**
 	 * @return this boss's saved data, or null when no history is loaded or the boss has none
 	 */
-	BossHistory bossHistory(BossDefinition boss)
-	{
+	BossHistory bossHistory(BossDefinition boss) {
 		return history == null ? null : history.getBosses().get(boss.getId());
 	}
 
 	/**
 	 * @return this boss's saved data, or null when no history is loaded or it is read-only
 	 */
-	BossHistory writableHistory(BossDefinition boss)
-	{
+	BossHistory writableHistory(BossDefinition boss) {
 		return history == null || readOnly ? null : history.boss(boss.getId());
 	}
 
@@ -159,8 +153,7 @@ class TripSession
 	/**
 	 * Why the clock is stopped while in the boss's area on a trip.
 	 */
-	enum InLairPause
-	{
+	enum InLairPause {
 		MANUAL,
 		IDLE,
 	}

@@ -4,10 +4,8 @@ package com.bosstriptracker.tracking;
  * Which death signals count. The game reports one death twice: the ActorDeath event, then "Oh dear, you are dead!"
  * some ticks later (7 in the Doom of Mokhaiotl logs of 2026-10-23 and 2026-11-22), as you respawn.
  */
-final class DeathRules
-{
-	private DeathRules()
-	{
+final class DeathRules {
+	private DeathRules() {
 	}
 
 	/**
@@ -19,8 +17,7 @@ final class DeathRules
 	 * @param respawnsInside dying puts you back inside the boss's area
 	 * @return whether a death signal seen in the area, while not already marked dead, is a death to act on
 	 */
-	static boolean isNewDeath(boolean tripOpen, boolean respawnsInside)
-	{
+	static boolean isNewDeath(boolean tripOpen, boolean respawnsInside) {
 		return tripOpen || !respawnsInside;
 	}
 
@@ -34,8 +31,7 @@ final class DeathRules
 	 *                  comes with the respawn, when everything carried leaves in the same tick
 	 * @return whether container changes and charges processed at the end of this tick may be supplies
 	 */
-	static boolean countsSupplies(boolean dead, int deathTick, int tick)
-	{
+	static boolean countsSupplies(boolean dead, int deathTick, int tick) {
 		return !dead || tick == deathTick;
 	}
 }

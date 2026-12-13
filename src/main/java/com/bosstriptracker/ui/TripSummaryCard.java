@@ -13,8 +13,7 @@ import net.runelite.client.ui.*;
  * (net, GP/hr, a boss-specific cell, loot, costs, deaths). For a trip in progress, {@link #tick(long)} keeps the timer
  * and GP/hr live.
  */
-class TripSummaryCard extends JPanel
-{
+class TripSummaryCard extends JPanel {
 	private final StatCell time = new StatCell("Trip time", false)
 		.help(Texts.get("TripSummaryCard.1"));
 	private final StatCell kills = new StatCell("Kills", false)
@@ -70,16 +69,14 @@ class TripSummaryCard extends JPanel
 	@Setter
 	private Long killStartedAt;
 
-	TripSummaryCard()
-	{
+	TripSummaryCard() {
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 
 		// Two rows in the profit card's three columns: five cells in one row cut off their captions at sidebar width
 		// with longer units ("Avg wave", "Waves")
 		JPanel timeCells = UiFormat.transparent(new GridLayout(2, 3, 4, 3));
-		for (JPanel cell : new JPanel[]{time, kills, currentKill, averageKill, fastestKill, UiFormat.transparent(new FlowLayout())})
-		{
+		for (JPanel cell : new JPanel[]{time, kills, currentKill, averageKill, fastestKill, UiFormat.transparent(new FlowLayout())}) {
 			timeCells.add(cell);
 		}
 		timeCard = UiFormat.card(new JPanel(new BorderLayout(3, 0)));
@@ -87,11 +84,9 @@ class TripSummaryCard extends JPanel
 
 		// The profit card collapses with the eye icon to just net profit and net GP/hr
 		eye.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 0));
-		UiFormat.onClick(eye, () ->
-		{
+		UiFormat.onClick(eye, () -> {
 			profitCollapsed = !profitCollapsed;
-			if (states != null)
-			{
+			if (states != null) {
 				states.setOpen(PROFIT_STATE, !profitCollapsed);
 			}
 			layoutProfit();
@@ -107,8 +102,7 @@ class TripSummaryCard extends JPanel
 		add(profitCard);
 	}
 
-	void setProfitCollapsed(boolean collapsed)
-	{
+	void setProfitCollapsed(boolean collapsed) {
 		profitCollapsed = collapsed;
 		layoutProfit();
 	}
@@ -116,20 +110,16 @@ class TripSummaryCard extends JPanel
 	/**
 	 * All six cells, or collapsed just net profit and net GP/hr, which keep their green / red colours.
 	 */
-	private void layoutProfit()
-	{
+	private void layoutProfit() {
 		profitGrid.removeAll();
-		if (profitCollapsed)
-		{
+		if (profitCollapsed) {
 			profitGrid.setLayout(new GridLayout(1, 2, 4, 0));
 			profitGrid.add(net);
 			profitGrid.add(gpPerHour);
 		}
-		else
-		{
+		else {
 			profitGrid.setLayout(new GridLayout(2, 3, 4, 3));
-			for (StatCell cell : new StatCell[]{net, gpPerHour, bossStat, loot, costs, deaths})
-			{
+			for (StatCell cell : new StatCell[]{net, gpPerHour, bossStat, loot, costs, deaths}) {
 				profitGrid.add(cell);
 			}
 		}
@@ -139,8 +129,7 @@ class TripSummaryCard extends JPanel
 		repaint();
 	}
 
-	void setTrip(TripView trip, long now)
-	{
+	void setTrip(TripView trip, long now) {
 		this.trip = trip;
 		setWords(trip.getWords());
 		kills.setValue(String.valueOf(trip.getKills()));
@@ -162,8 +151,7 @@ class TripSummaryCard extends JPanel
 	/**
 	 * The Trip tab's card: the profit card's collapsed state is saved in the settings.
 	 */
-	void attachStates(SectionStates states)
-	{
+	void attachStates(SectionStates states) {
 		this.states = states;
 		setProfitCollapsed(!states.isOpen(PROFIT_STATE, true));
 	}
@@ -171,10 +159,8 @@ class TripSummaryCard extends JPanel
 	/**
 	 * "Kills" or "Raids", and where the fight is, in the captions and explanations.
 	 */
-	private void setWords(Words words)
-	{
-		if (words.equals(this.words))
-		{
+	private void setWords(Words words) {
+		if (words.equals(this.words)) {
 			return;
 		}
 		this.words = words;
@@ -189,10 +175,8 @@ class TripSummaryCard extends JPanel
 		deaths.help("Deaths in the " + area + " this trip.");
 	}
 
-	void tick(long now)
-	{
-		if (trip == null)
-		{
+	void tick(long now) {
+		if (trip == null) {
 			return;
 		}
 		long activeMs = trip.activeMsAt(now);
@@ -202,8 +186,7 @@ class TripSummaryCard extends JPanel
 		gpPerHour.setValue(UiFormat.gp(rate), UiFormat.profitColor(rate), UiFormat.fullGp(rate) + " net per hour in the "
 			+ words.getArea());
 
-		if (killStartedAt != null)
-		{
+		if (killStartedAt != null) {
 			// Counts from the boss spawning, like the game's Fight duration
 			currentKill.setCaption("Current");
 			currentKill.help("kill".equals(words.getUnit())
@@ -212,8 +195,7 @@ class TripSummaryCard extends JPanel
 				+ " is completed.");
 			currentKill.setValue(UiFormat.duration(now - killStartedAt), ColorScheme.LIGHT_GRAY_COLOR, null);
 		}
-		else
-		{
+		else {
 			currentKill.setCaption("Last");
 			currentKill.help("The time of this trip's last " + words.getUnit() + ", by the game's own timer. During a "
 				+ words.getUnit() + " this shows a live timer.");

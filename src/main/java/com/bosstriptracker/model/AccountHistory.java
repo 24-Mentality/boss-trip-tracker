@@ -17,8 +17,7 @@ import lombok.*;
  * that were lost to a death (Kill.lostUniques, BossHistory.pastLostUniques), also left out while empty.
  */
 @Data
-public class AccountHistory
-{
+public class AccountHistory {
 	public static final int CURRENT_SCHEMA_VERSION = 10;
 
 	private int schemaVersion = CURRENT_SCHEMA_VERSION;
@@ -36,8 +35,7 @@ public class AccountHistory
 	/**
 	 * @return this boss's data, created empty if there is none yet
 	 */
-	public BossHistory boss(String bossId)
-	{
+	public BossHistory boss(String bossId) {
 		return bosses.computeIfAbsent(bossId, id -> new BossHistory());
 	}
 }

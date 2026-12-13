@@ -7,21 +7,18 @@ import net.runelite.client.ui.*;
 /**
  * A small caption above a value, sized to fit three across the sidebar.
  */
-class StatCell extends JPanel
-{
+class StatCell extends JPanel {
 	private final JLabel caption;
 	private final JLabel value = new JLabel();
 
-	StatCell(String caption, boolean emphasised)
-	{
+	StatCell(String caption, boolean emphasised) {
 		this(caption, emphasised ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
 	}
 
 	/**
 	 * @param valueFont what the value is set in
 	 */
-	StatCell(String caption, Font valueFont)
-	{
+	StatCell(String caption, Font valueFont) {
 		super(new BorderLayout());
 		setOpaque(false);
 
@@ -35,18 +32,15 @@ class StatCell extends JPanel
 		add(value, BorderLayout.CENTER);
 	}
 
-	void setCaption(String text)
-	{
+	void setCaption(String text) {
 		UiFormat.setText(caption, text);
 	}
 
-	void setValue(String text)
-	{
+	void setValue(String text) {
 		UiFormat.setText(value, text);
 	}
 
-	void setValue(String text, Color color, String tooltip)
-	{
+	void setValue(String text, Color color, String tooltip) {
 		UiFormat.setText(value, text);
 		UiFormat.setForeground(value, color);
 		UiFormat.setToolTip(value, tooltip);
@@ -55,8 +49,7 @@ class StatCell extends JPanel
 	/**
 	 * Explains the stat when hovering its caption.
 	 */
-	StatCell help(String text)
-	{
+	StatCell help(String text) {
 		UiFormat.setToolTip(caption, text == null ? null : UiFormat.tooltip(text));
 		return this;
 	}

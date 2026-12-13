@@ -8,8 +8,7 @@ import net.runelite.api.gameval.*;
  * Names of the loot box categories, and a builder for a boss's item-to-category map. Categories are worked out
  * when the view is built and never saved, so they can be renamed freely.
  */
-public final class LootCategories
-{
+public final class LootCategories {
 	public static final String UNIQUES = "Uniques";
 	/**
 	 * The Forgotten Four's tablets, Awakener's orbs and quartz, rolled before the main table.
@@ -35,66 +34,54 @@ public final class LootCategories
 		ItemID.PAPAYA_TREE_SEED, ItemID.MAGIC_TREE_SEED, ItemID.PALM_TREE_SEED, ItemID.SPIRIT_TREE_SEED,
 		ItemID.DRAGONFRUIT_TREE_SEED, ItemID.REDWOOD_TREE_SEED};
 
-	private LootCategories()
-	{
+	private LootCategories() {
 	}
 
-	static Builder builder()
-	{
+	static Builder builder() {
 		return new Builder();
 	}
 
-	static final class Builder
-	{
+	static final class Builder {
 		private final ImmutableMap.Builder<Integer, String> map = ImmutableMap.builder();
 
 		/**
 		 * @param itemIds unnoted item ids; noted drops are canonicalised before the lookup
 		 */
-		Builder put(String category, int... itemIds)
-		{
-			for (int itemId : itemIds)
-			{
+		Builder put(String category, int... itemIds) {
+			for (int itemId : itemIds) {
 				map.put(itemId, category);
 			}
 			return this;
 		}
 
-		Builder gear(int... itemIds)
-		{
+		Builder gear(int... itemIds) {
 			return put(GEAR, itemIds);
 		}
 
-		Builder resources(int... itemIds)
-		{
+		Builder resources(int... itemIds) {
 			return put(RESOURCES, itemIds);
 		}
 
-		Builder runesAndAmmo(int... itemIds)
-		{
+		Builder runesAndAmmo(int... itemIds) {
 			return put(RUNES_AND_AMMO, itemIds);
 		}
 
-		Builder consumables(int... itemIds)
-		{
+		Builder consumables(int... itemIds) {
 			return put(CONSUMABLES, itemIds);
 		}
 
-		Builder herbsAndSeeds(int... itemIds)
-		{
+		Builder herbsAndSeeds(int... itemIds) {
 			return put(HERBS_AND_SEEDS, itemIds);
 		}
 
-		Builder other(int... itemIds)
-		{
+		Builder other(int... itemIds) {
 			return put(OTHER, itemIds);
 		}
 
 		/**
 		 * @throws IllegalArgumentException if an item was put in two categories
 		 */
-		Map<Integer, String> build()
-		{
+		Map<Integer, String> build() {
 			return map.build();
 		}
 	}

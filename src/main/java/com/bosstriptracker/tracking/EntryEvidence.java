@@ -6,8 +6,7 @@ package com.bosstriptracker.tracking;
  * itself. It only holds for a short while, so it can't carry over to a later visit. No client calls, so it can be
  * tested.
  */
-class EntryEvidence
-{
+class EntryEvidence {
 	/**
 	 * How long a sighting holds. The Pool of Nightmares takes you into the dream within a few ticks of its message.
 	 */
@@ -16,8 +15,7 @@ class EntryEvidence
 	private String bossId;
 	private int tick;
 
-	void seen(String bossId, int tick)
-	{
+	void seen(String bossId, int tick) {
 		this.bossId = bossId;
 		this.tick = tick;
 	}
@@ -25,16 +23,14 @@ class EntryEvidence
 	/**
 	 * @return whether this boss was shown to be here recently enough
 	 */
-	boolean has(String bossId, int tick)
-	{
+	boolean has(String bossId, int tick) {
 		return bossId != null && bossId.equals(this.bossId) && tick - this.tick <= TICKS;
 	}
 
 	/**
 	 * Leaving the area, or logging out: the next visit needs its own.
 	 */
-	void clear()
-	{
+	void clear() {
 		bossId = null;
 	}
 }

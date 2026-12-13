@@ -8,8 +8,7 @@ import lombok.*;
  * Where RuneLite's core plugins keep all-time records for a boss in the RS profile config.
  */
 @Value
-public class AllTimeSource
-{
+public class AllTimeSource {
 	/**
 	 * Key in the Loot Tracker's "loottracker" group, e.g. "drops_NPC_Maggot King".
 	 */
@@ -30,13 +29,11 @@ public class AllTimeSource
 	 */
 	Map<String, String> variantKillCountKeys;
 
-	public AllTimeSource(String lootTrackerKey, String killCountKey, String variant)
-	{
+	public AllTimeSource(String lootTrackerKey, String killCountKey, String variant) {
 		this(lootTrackerKey, killCountKey, variant, ImmutableMap.of());
 	}
 
-	public AllTimeSource(String lootTrackerKey, String killCountKey, String variant, Map<String, String> variantKillCountKeys)
-	{
+	public AllTimeSource(String lootTrackerKey, String killCountKey, String variant, Map<String, String> variantKillCountKeys) {
 		this.lootTrackerKey = lootTrackerKey;
 		this.killCountKey = killCountKey;
 		this.variant = variant;

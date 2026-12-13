@@ -14,8 +14,7 @@ import net.runelite.client.ui.*;
  * above the section's item grid. Whether the grid is shown is saved in {@link SectionStates}; the grid is only
  * built once it's first shown.
  */
-class ItemSection extends JPanel
-{
+class ItemSection extends JPanel {
 	private static final Color HEADER_BORDER = new Color(57, 57, 57);
 
 	private final ItemManager itemManager;
@@ -35,8 +34,7 @@ class ItemSection extends JPanel
 	 * @param stats label and value pairs, shown two per row, each with a hover explanation
 	 */
 	ItemSection(ItemManager itemManager, SectionStates states, String stateKey, boolean defaultOpen, String title,
-		List<ItemView> items, String emptyText, List<SectionStat> stats)
-	{
+		List<ItemView> items, String emptyText, List<SectionStat> stats) {
 		this(itemManager, states, stateKey, defaultOpen, title, items, emptyText, stats, null);
 	}
 
@@ -45,8 +43,7 @@ class ItemSection extends JPanel
 	 * null for none
 	 */
 	ItemSection(ItemManager itemManager, SectionStates states, String stateKey, boolean defaultOpen, String title,
-		List<ItemView> items, String emptyText, List<SectionStat> stats, JComponent titleExtra)
-	{
+		List<ItemView> items, String emptyText, List<SectionStat> stats, JComponent titleExtra) {
 		this.itemManager = itemManager;
 		this.states = states;
 		this.stateKey = stateKey;
@@ -59,19 +56,16 @@ class ItemSection extends JPanel
 
 		eye.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		eye.setHorizontalAlignment(SwingConstants.RIGHT);
-		eye.addMouseListener(new MouseAdapter()
-		{
+		eye.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
+			public void mousePressed(MouseEvent e) {
 				toggle();
 			}
 		});
 
 		JPanel titleRow = UiFormat.transparent(new BorderLayout());
 		titleRow.add(UiFormat.heading(title), BorderLayout.WEST);
-		if (titleExtra != null)
-		{
+		if (titleExtra != null) {
 			titleRow.add(titleExtra, BorderLayout.CENTER);
 		}
 		titleRow.add(eye, BorderLayout.EAST);
@@ -83,11 +77,9 @@ class ItemSection extends JPanel
 			BorderFactory.createEmptyBorder(3, 6, 4, 6)));
 		header.add(titleRow, BorderLayout.NORTH);
 
-		if (!stats.isEmpty())
-		{
+		if (!stats.isEmpty()) {
 			JPanel statGrid = UiFormat.transparent(new StatGridLayout(6));
-			for (SectionStat stat : stats)
-			{
+			for (SectionStat stat : stats) {
 				JLabel label = new JLabel();
 				label.setFont(FontManager.getRunescapeSmallFont());
 				showStat(label, stat);
@@ -101,8 +93,7 @@ class ItemSection extends JPanel
 		applyVisibility();
 	}
 
-	private static void showStat(JLabel label, SectionStat stat)
-	{
+	private static void showStat(JLabel label, SectionStat stat) {
 		UiFormat.setText(label, UiFormat.pair(stat.getLabel(), stat.getValue(), stat.getValueColor()));
 		UiFormat.setToolTip(label, stat.getTooltip() == null ? null : UiFormat.tooltip(stat.getTooltip()));
 	}
@@ -112,85 +103,70 @@ class ItemSection extends JPanel
 	 *
 	 * @return false if the stats changed in number (a new loot category): build a new section instead
 	 */
-	boolean update(List<ItemView> newItems, List<SectionStat> stats)
-	{
-		if (stats.size() != statLabels.size())
-		{
+	boolean update(List<ItemView> newItems, List<SectionStat> stats) {
+		if (stats.size() != statLabels.size()) {
 			return false;
 		}
-		for (int i = 0; i < stats.size(); i++)
-		{
+		for (int i = 0; i < stats.size(); i++) {
 			showStat(statLabels.get(i), stats.get(i));
 		}
 
 		List<ItemView> before = items;
 		items = newItems;
-		if (body == null)
-		{
+		if (body == null) {
 			// Built when it's first opened
 			return true;
 		}
-		if (body instanceof ItemGrid && !newItems.isEmpty() && ((ItemGrid) body).update(newItems))
-		{
+		if (body instanceof ItemGrid && !newItems.isEmpty() && ((ItemGrid) body).update(newItems)) {
 			return true;
 		}
-		if (before.isEmpty() && newItems.isEmpty())
-		{
+		if (before.isEmpty() && newItems.isEmpty()) {
 			return true;
 		}
 		boolean visible = body.isVisible();
 		remove(body);
 		body = null;
-		if (visible)
-		{
+		if (visible) {
 			applyVisibility();
 		}
 		return true;
 	}
 
 	@Override
-	public void addNotify()
-	{
+	public void addNotify() {
 		super.addNotify();
 		states.addListener(stateListener);
 		applyVisibility();
 	}
 
 	@Override
-	public void removeNotify()
-	{
+	public void removeNotify() {
 		states.removeListener(stateListener);
 		super.removeNotify();
 	}
 
-	private static JPanel wrap(JLabel label)
-	{
+	private static JPanel wrap(JLabel label) {
 		JPanel panel = UiFormat.transparent(new BorderLayout());
 		panel.add(label, BorderLayout.CENTER);
 		return panel;
 	}
 
-	private void toggle()
-	{
+	private void toggle() {
 		states.setOpen(stateKey, !states.isOpen(stateKey, defaultOpen));
 		applyVisibility();
 	}
 
-	boolean isOpen()
-	{
+	boolean isOpen() {
 		return states.isOpen(stateKey, defaultOpen);
 	}
 
-	private void applyVisibility()
-	{
+	private void applyVisibility() {
 		boolean hidden = !isOpen();
-		if (!hidden && body == null)
-		{
+		if (!hidden && body == null) {
 			body = items.isEmpty() ? wrap(ItemGrid.emptyMessage(emptyText)) : new ItemGrid(itemManager, items);
 			add(body, BorderLayout.CENTER);
 		}
-		if (body != null)
-		{
+		if (body != null) {
 			body.setVisible(!hidden);
 		}
 		eye.setIcon(new EyeIcon(hidden));

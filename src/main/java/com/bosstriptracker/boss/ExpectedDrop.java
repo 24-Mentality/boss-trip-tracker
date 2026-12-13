@@ -7,8 +7,7 @@ import lombok.*;
  * A drop the Expected / Received card and the luck numbers follow, with the player's chance per kill.
  */
 @Value
-public class ExpectedDrop
-{
+public class ExpectedDrop {
 	int itemId;
 	DropKind kind;
 	/**
@@ -16,23 +15,19 @@ public class ExpectedDrop
 	 */
 	ToDoubleFunction<KillContext> chance;
 
-	public static ExpectedDrop unique(int itemId, double rate)
-	{
+	public static ExpectedDrop unique(int itemId, double rate) {
 		return new ExpectedDrop(itemId, DropKind.UNIQUE, context -> rate);
 	}
 
-	public static ExpectedDrop pet(int itemId, double rate)
-	{
+	public static ExpectedDrop pet(int itemId, double rate) {
 		return new ExpectedDrop(itemId, DropKind.PET, context -> rate);
 	}
 
-	public static ExpectedDrop tertiary(int itemId, double rate)
-	{
+	public static ExpectedDrop tertiary(int itemId, double rate) {
 		return new ExpectedDrop(itemId, DropKind.TERTIARY, context -> rate);
 	}
 
-	public double chance(KillContext context)
-	{
+	public double chance(KillContext context) {
 		return chance.applyAsDouble(context);
 	}
 }

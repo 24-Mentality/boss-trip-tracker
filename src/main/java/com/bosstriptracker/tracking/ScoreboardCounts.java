@@ -10,30 +10,25 @@ import net.runelite.client.util.*;
  * Its counts are saved with the boss's Collection Log page counts, with the time they were read, and stand in for
  * RuneLite's record and the page's single total, so each past kill is counted at its own level's rates.
  */
-public final class ScoreboardCounts
-{
+public final class ScoreboardCounts {
 	/**
 	 * The label the scoreboard's read time is saved under, in epoch seconds.
 	 */
 	public static final String READ_AT = "Scoreboard read at";
 
-	private ScoreboardCounts()
-	{
+	private ScoreboardCounts() {
 	}
 
 	/**
 	 * The number a scoreboard component shows: "1,234", "<col=ffffff>1,234</col>" or "0"; null for anything else (a
 	 * time, "-", or nothing).
 	 */
-	public static Integer parse(String text)
-	{
-		if (text == null)
-		{
+	public static Integer parse(String text) {
+		if (text == null) {
 			return null;
 		}
 		String plain = Text.removeTags(text).replace(",", "").trim();
-		if (plain.isEmpty() || plain.length() > 9 || !plain.chars().allMatch(Character::isDigit))
-		{
+		if (plain.isEmpty() || plain.length() > 9 || !plain.chars().allMatch(Character::isDigit)) {
 			return null;
 		}
 		return Integer.parseInt(plain);
@@ -46,8 +41,7 @@ public final class ScoreboardCounts
 	 * @param read     the scoreboard's counts by label
 	 * @param readAtMs when they were read
 	 */
-	public static Map<String, Integer> withReading(Map<String, Integer> saved, Map<String, Integer> read, long readAtMs)
-	{
+	public static Map<String, Integer> withReading(Map<String, Integer> saved, Map<String, Integer> read, long readAtMs) {
 		Map<String, Integer> counts = new LinkedHashMap<>(saved == null ? Collections.emptyMap() : saved);
 		counts.putAll(read);
 		counts.put(READ_AT, (int) (readAtMs / 1000));
@@ -57,30 +51,24 @@ public final class ScoreboardCounts
 	/**
 	 * Whether a reading differs from what's saved (the read time aside).
 	 */
-	public static boolean changes(Map<String, Integer> saved, Map<String, Integer> read)
-	{
+	public static boolean changes(Map<String, Integer> saved, Map<String, Integer> read) {
 		return read.entrySet().stream().anyMatch(e -> saved == null || !e.getValue().equals(saved.get(e.getKey())));
 	}
 
 	/**
 	 * The scoreboard's labels from earlier counts, to keep when the Collection Log page is read again.
 	 */
-	public static Map<String, Integer> kept(BossDefinition boss, Map<String, Integer> saved)
-	{
+	public static Map<String, Integer> kept(BossDefinition boss, Map<String, Integer> saved) {
 		Map<String, Integer> kept = new LinkedHashMap<>();
-		if (saved == null)
-		{
+		if (saved == null) {
 			return kept;
 		}
-		for (String label : boss.getScoreboardCounts().keySet())
-		{
-			if (saved.containsKey(label))
-			{
+		for (String label : boss.getScoreboardCounts().keySet()) {
+			if (saved.containsKey(label)) {
 				kept.put(label, saved.get(label));
 			}
 		}
-		if (!kept.isEmpty() && saved.containsKey(READ_AT))
-		{
+		if (!kept.isEmpty() && saved.containsKey(READ_AT)) {
 			kept.put(READ_AT, saved.get(READ_AT));
 		}
 		return kept;
@@ -94,45 +82,36 @@ public final class ScoreboardCounts
 	 * @param log     the boss's saved page and scoreboard counts, or null
 	 * @param tracked every tracked kill of the boss
 	 */
-	public static AllTimeCounts apply(AllTimeCounts counts, BossDefinition boss, CollectionLogSnapshot log, List<Kill> tracked)
-	{
-		if (log == null || log.getCounts() == null)
-		{
+	public static AllTimeCounts apply(AllTimeCounts counts, BossDefinition boss, CollectionLogSnapshot log, List<Kill> tracked) {
+		if (log == null || log.getCounts() == null) {
 			return counts;
 		}
 		Integer readAtSeconds = log.getCounts().get(READ_AT);
-		if (readAtSeconds == null)
-		{
+		if (readAtSeconds == null) {
 			return counts;
 		}
 		long readAt = readAtSeconds * 1000L;
 		List<Kill> before = new ArrayList<>();
 		List<Kill> since = new ArrayList<>();
-		for (Kill kill : tracked)
-		{
-			if (boss.countsForLuck(kill))
-			{
+		for (Kill kill : tracked) {
+			if (boss.countsForLuck(kill)) {
 				(kill.getEndedAt() > readAt ? since : before).add(kill);
 			}
 		}
 		Map<String, Integer> byVariant = boss.pastKillsByVariant(log.getCounts(), before);
-		if (byVariant.isEmpty())
-		{
+		if (byVariant.isEmpty()) {
 			return counts;
 		}
 		Map<String, Integer> variants = new LinkedHashMap<>(byVariant);
-		for (Kill kill : since)
-		{
+		for (Kill kill : since) {
 			// Counted at its own variant's rate when the boss has one for it
 			String variant = kill.getVariant();
-			if (variant != null && variant.equals(boss.pastKillContext(variant, 1).getVariant()))
-			{
+			if (variant != null && variant.equals(boss.pastKillContext(variant, 1).getVariant())) {
 				variants.merge(variant, 1, Integer::sum);
 			}
 		}
 		int total = variants.values().stream().mapToInt(Integer::intValue).sum();
-		if (counts == null)
-		{
+		if (counts == null) {
 			return new AllTimeCounts(total, total, 0, readAt, Collections.emptyMap(), Collections.unmodifiableMap(variants),
 				log.getReadAt());
 		}

@@ -6,8 +6,7 @@ import lombok.*;
  * A menu option on the loot source (e.g. the Maggot King's corpse) that decides what the kill drops.
  */
 @Value
-public class LootChoice
-{
+public class LootChoice {
 	/**
 	 * Menu option text, compared ignoring case.
 	 */

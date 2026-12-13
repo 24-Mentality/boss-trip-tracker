@@ -14,8 +14,7 @@ import net.runelite.api.gameval.*;
  * Must be used on the client thread.
  */
 @RequiredArgsConstructor
-class InventoryLedger
-{
+class InventoryLedger {
 	private static final List<int[]> RUNE_POUCH_SLOTS = ImmutableList.of(
 		new int[]{VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_QUANTITY_1},
 		new int[]{VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_QUANTITY_2},
@@ -35,10 +34,8 @@ class InventoryLedger
 	static final Set<Integer> QUIVER_VARPS = Set.of(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO,
 		VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO_AMOUNT);
 
-	static
-	{
-		for (int[] slot : RUNE_POUCH_SLOTS)
-		{
+	static {
+		for (int[] slot : RUNE_POUCH_SLOTS) {
 			RUNE_POUCH_VARBITS.add(slot[0]);
 			RUNE_POUCH_VARBITS.add(slot[1]);
 		}
@@ -48,16 +45,14 @@ class InventoryLedger
 	private Map<Integer, Long> previous;
 	private boolean dirty;
 
-	void markDirty()
-	{
+	void markDirty() {
 		dirty = true;
 	}
 
 	/**
 	 * Forget the baseline, e.g. on logout. The next snapshot becomes the new baseline.
 	 */
-	void reset()
-	{
+	void reset() {
 		previous = null;
 		dirty = true;
 	}
@@ -65,10 +60,8 @@ class InventoryLedger
 	/**
 	 * @return item id to quantity change since the last call, or an empty map if nothing changed
 	 */
-	Map<Integer, Long> poll()
-	{
-		if (!dirty)
-		{
+	Map<Integer, Long> poll() {
+		if (!dirty) {
 			return Map.of();
 		}
 		dirty = false;
@@ -76,24 +69,19 @@ class InventoryLedger
 		Map<Integer, Long> current = current();
 		Map<Integer, Long> before = previous;
 		previous = current;
-		if (before == null)
-		{
+		if (before == null) {
 			return Map.of();
 		}
 
 		Map<Integer, Long> delta = new HashMap<>();
-		for (Map.Entry<Integer, Long> e : current.entrySet())
-		{
+		for (Map.Entry<Integer, Long> e : current.entrySet()) {
 			long change = e.getValue() - before.getOrDefault(e.getKey(), 0L);
-			if (change != 0)
-			{
+			if (change != 0) {
 				delta.put(e.getKey(), change);
 			}
 		}
-		for (Map.Entry<Integer, Long> e : before.entrySet())
-		{
-			if (!current.containsKey(e.getKey()))
-			{
+		for (Map.Entry<Integer, Long> e : before.entrySet()) {
+			if (!current.containsKey(e.getKey())) {
 				delta.put(e.getKey(), -e.getValue());
 			}
 		}
@@ -103,22 +91,18 @@ class InventoryLedger
 	/**
 	 * @return everything carried right now, by item id
 	 */
-	Map<Integer, Long> current()
-	{
+	Map<Integer, Long> current() {
 		Map<Integer, Long> counts = new HashMap<>();
 		addContainer(counts, client.getItemContainer(InventoryID.INV));
 		addContainer(counts, client.getItemContainer(InventoryID.WORN));
 
 		EnumComposition runeEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
-		for (int[] slot : RUNE_POUCH_SLOTS)
-		{
+		for (int[] slot : RUNE_POUCH_SLOTS) {
 			int type = client.getVarbitValue(slot[0]);
 			int quantity = client.getVarbitValue(slot[1]);
-			if (type > 0 && quantity > 0 && runeEnum != null)
-			{
+			if (type > 0 && quantity > 0 && runeEnum != null) {
 				int runeId = runeEnum.getIntValue(type);
-				if (runeId > 0)
-				{
+				if (runeId > 0) {
 					counts.merge(runeId, (long) quantity, Long::sum);
 				}
 			}
@@ -126,23 +110,18 @@ class InventoryLedger
 
 		int quiverAmmo = client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO);
 		int quiverCount = client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO_AMOUNT);
-		if (quiverAmmo > 0 && quiverCount > 0)
-		{
+		if (quiverAmmo > 0 && quiverCount > 0) {
 			counts.merge(quiverAmmo, (long) quiverCount, Long::sum);
 		}
 		return counts;
 	}
 
-	private static void addContainer(Map<Integer, Long> counts, ItemContainer container)
-	{
-		if (container == null)
-		{
+	private static void addContainer(Map<Integer, Long> counts, ItemContainer container) {
+		if (container == null) {
 			return;
 		}
-		for (Item item : container.getItems())
-		{
-			if (item.getId() >= 0 && item.getQuantity() > 0)
-			{
+		for (Item item : container.getItems()) {
+			if (item.getId() >= 0 && item.getQuantity() > 0) {
 				counts.merge(item.getId(), (long) item.getQuantity(), Long::sum);
 			}
 		}

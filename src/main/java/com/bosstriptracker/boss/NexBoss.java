@@ -16,8 +16,7 @@ import net.runelite.api.gameval.*;
  * so going back to bank ends it (one trip = one inventory). Unverified: a death (the reclaim chest's fee is the
  * wiki's), a private instance's fee, a unique, and being MVP.
  */
-public final class NexBoss extends BossDefinition
-{
+public final class NexBoss extends BossDefinition {
 	public static final String ID = "nex";
 	/**
 	 * The OSRS Wiki's reclaim fee at the chest in the bank lobby; unverified (no death logged).
@@ -34,8 +33,7 @@ public final class NexBoss extends BossDefinition
 	private static final Pattern DOOR = Pattern.compile("^The door devours ([\\d,]+) Ancient essence as it opens\\.$");
 
 	@Override
-	public boolean isFoughtAlone()
-	{
+	public boolean isFoughtAlone() {
 		return false;
 	}
 
@@ -86,8 +84,7 @@ public final class NexBoss extends BossDefinition
 		.luckApproximate(true)
 		.build();
 
-	public NexBoss()
-	{
+	public NexBoss() {
 		super(DATA);
 	}
 
@@ -96,8 +93,7 @@ public final class NexBoss extends BossDefinition
 	 * inside (2026-12-09); the barrier itself is in between.
 	 */
 	@Override
-	public boolean isInsideArea(int x, int y, int plane)
-	{
+	public boolean isInsideArea(int x, int y, int plane) {
 		return x >= 2909;
 	}
 
@@ -105,32 +101,26 @@ public final class NexBoss extends BossDefinition
 	 * The game's fight clock starts 28 ticks after Nex appears (exact on both logged kills: 5:33.60 and 5:30.00).
 	 */
 	@Override
-	public long fightStartAfterSpawnMs()
-	{
+	public long fightStartAfterSpawnMs() {
 		return 28 * 600L;
 	}
 
 	@Override
-	public boolean isTeamCountedInArea()
-	{
+	public boolean isTeamCountedInArea() {
 		return true;
 	}
 
 	@Override
-	public Map<String, Long> teamLootPile(String text)
-	{
+	public Map<String, Long> teamLootPile(String text) {
 		Matcher m = PILE.matcher(text.trim());
-		if (!m.matches())
-		{
+		if (!m.matches()) {
 			return null;
 		}
 		Map<String, Long> pile = new LinkedHashMap<>();
 		// "13,407 x Air rune, 659 x Blood rune": a comma inside a number has no space after it
-		for (String part : m.group(1).split(", (?=\\d)"))
-		{
+		for (String part : m.group(1).split(", (?=\\d)")) {
 			Matcher stack = STACK.matcher(part.trim());
-			if (stack.matches())
-			{
+			if (stack.matches()) {
 				pile.merge(stack.group(2).trim().toLowerCase(Locale.ROOT), number(stack.group(1)), Long::sum);
 			}
 		}
@@ -138,16 +128,13 @@ public final class NexBoss extends BossDefinition
 	}
 
 	@Override
-	public Boolean youWereMvp(String text, String yourName)
-	{
+	public Boolean youWereMvp(String text, String yourName) {
 		String trimmed = text.trim();
-		if (trimmed.equals(YOU_WERE_MVP))
-		{
+		if (trimmed.equals(YOU_WERE_MVP)) {
 			return true;
 		}
 		Matcher m = MVP.matcher(trimmed);
-		if (!m.matches())
-		{
+		if (!m.matches()) {
 			return null;
 		}
 		return yourName == null ? null : normalName(m.group(1)).equalsIgnoreCase(normalName(yourName));
@@ -156,61 +143,51 @@ public final class NexBoss extends BossDefinition
 	/**
 	 * Names in chat may carry a non-breaking space where the name has a space.
 	 */
-	private static String normalName(String name)
-	{
+	private static String normalName(String name) {
 		return name.replace('\u00A0', ' ').trim();
 	}
 
 	@Override
-	public EntryCost entryCost(String text)
-	{
+	public EntryCost entryCost(String text) {
 		Matcher m = DOOR.matcher(text.trim());
 		return m.matches() ? new EntryCost(ItemID.ANCIENT_ESSENCE, number(m.group(1))) : null;
 	}
 
 	@Override
-	public long getDeathFee()
-	{
+	public long getDeathFee() {
 		return RECLAIM_FEE;
 	}
 
 	@Override
-	public KillContext pastKillContext(String variant, int pastTeamSize)
-	{
+	public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(null, Math.max(1, pastTeamSize));
 	}
 
 	/**
 	 * Whether the game named you this kill's MVP.
 	 */
-	static boolean isMvp(Kill kill)
-	{
+	static boolean isMvp(Kill kill) {
 		return Boolean.TRUE.equals(kill.getMvp());
 	}
 
 	/**
 	 * Your part of the team's chance: your share of the kill's loot where it's known, else an equal part of the team.
 	 */
-	static double yourShare(KillContext context)
-	{
+	static double yourShare(KillContext context) {
 		Double share = context.getLootShare();
 		return share != null && share > 0 && share <= 1 ? share : 1.0 / context.teamSize(TYPICAL_TEAM_SIZE);
 	}
 
-	private static long number(String digits)
-	{
-		try
-		{
+	private static long number(String digits) {
+		try {
 			return Long.parseLong(digits.replace(",", ""));
 		}
-		catch (NumberFormatException e)
-		{
+		catch (NumberFormatException e) {
 			return 0;
 		}
 	}
 
-	private static ExpectedDrop shared(int itemId, DropKind kind, double teamRate)
-	{
+	private static ExpectedDrop shared(int itemId, DropKind kind, double teamRate) {
 		return new ExpectedDrop(itemId, kind, context -> teamRate * yourShare(context));
 	}
 }

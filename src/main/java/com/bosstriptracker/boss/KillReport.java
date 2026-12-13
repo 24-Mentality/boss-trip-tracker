@@ -7,8 +7,7 @@ import lombok.*;
  * "Delve level: 3 duration: 1:30.00").
  */
 @Value
-public class KillReport
-{
+public class KillReport {
 	/**
 	 * The kill count on the boss's scale, or null if the message doesn't carry one.
 	 */

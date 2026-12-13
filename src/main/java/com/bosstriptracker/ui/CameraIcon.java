@@ -9,16 +9,14 @@ import javax.swing.*;
  * A small camera for the share card button. Drawn in code so no image resource is needed.
  */
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
-class CameraIcon implements Icon
-{
+class CameraIcon implements Icon {
 	private static final int WIDTH = 18;
 	private static final int HEIGHT = 14;
 
 	private final Color color;
 
 	@Override
-	public void paintIcon(Component c, Graphics g, int x, int y)
-	{
+	public void paintIcon(Component c, Graphics g, int x, int y) {
 		Graphics2D g2 = (Graphics2D) g.create();
 		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g2.translate(x, y);
@@ -32,14 +30,12 @@ class CameraIcon implements Icon
 	}
 
 	@Override
-	public int getIconWidth()
-	{
+	public int getIconWidth() {
 		return WIDTH;
 	}
 
 	@Override
-	public int getIconHeight()
-	{
+	public int getIconHeight() {
 		return HEIGHT;
 	}
 }

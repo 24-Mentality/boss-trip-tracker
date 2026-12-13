@@ -10,28 +10,22 @@ import lombok.extern.slf4j.*;
  * icon rather than in the code.
  */
 @Slf4j
-public final class Texts
-{
+public final class Texts {
 	private static final Properties TEXT = new Properties();
 
-	static
-	{
-		try (InputStream in = Texts.class.getResourceAsStream("text.properties"))
-		{
+	static {
+		try (InputStream in = Texts.class.getResourceAsStream("text.properties")) {
 			TEXT.load(new InputStreamReader(in, StandardCharsets.UTF_8));
 		}
-		catch (IOException | NullPointerException e)
-		{
+		catch (IOException | NullPointerException e) {
 			log.warn("Couldn't read the plugin's texts", e);
 		}
 	}
 
-	private Texts()
-	{
+	private Texts() {
 	}
 
-	public static String get(String key)
-	{
+	public static String get(String key) {
 		return TEXT.getProperty(key, "");
 	}
 }

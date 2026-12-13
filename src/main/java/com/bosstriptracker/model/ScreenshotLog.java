@@ -13,8 +13,7 @@ import lombok.*;
  * screenshots-&lt;accountHash&gt;.json (its own version), and read again from scratch each time the player picks the folder.
  */
 @Data
-public class ScreenshotLog
-{
+public class ScreenshotLog {
 	public static final int VERSION = 2;
 	/**
 	 * RuneLite's Screenshot plugin ends every name with the computer's local date and time.
@@ -51,8 +50,7 @@ public class ScreenshotLog
 	@Data
 	@NoArgsConstructor
 	@AllArgsConstructor
-	public static class Slot
-	{
+	public static class Slot {
 		String item;
 		String day;
 		String boss;
@@ -63,11 +61,9 @@ public class ScreenshotLog
 	 * Takes in one screenshot by the name of its folder and its own name; anything else is left out. "Death &lt;name&gt;"
 	 * and the like, which name other players, are never read.
 	 */
-	public void add(String folder, String file)
-	{
+	public void add(String folder, String file) {
 		Matcher name = NAME.matcher(file);
-		if (!name.matches())
-		{
+		if (!name.matches()) {
 			return;
 		}
 		String what = name.group(1);
@@ -75,23 +71,19 @@ public class ScreenshotLog
 		long time = LocalDateTime.parse(day + "T" + name.group(3) + ":" + name.group(4) + ":" + name.group(5))
 			.toEpochSecond(ZoneOffset.UTC);
 		Matcher m;
-		if (folder.equals("Boss Kills") && (m = KILL.matcher(what)).matches())
-		{
+		if (folder.equals("Boss Kills") && (m = KILL.matcher(what)).matches()) {
 			int kc = Integer.parseInt(m.group(2).replace(",", ""));
 			kills.computeIfAbsent(m.group(1).trim(), k -> new TreeMap<>())
 				.merge(day, new int[]{1, kc, kc}, (a, b) -> new int[]{a[0] + 1, Math.min(a[1], kc), Math.max(a[2], kc)});
 			killShots.add(new Slot(null, day, m.group(1).trim(), kc, time));
 		}
-		else if (folder.equals("Collection Log") && (m = SLOT.matcher(what)).matches())
-		{
+		else if (folder.equals("Collection Log") && (m = SLOT.matcher(what)).matches()) {
 			slots.add(new Slot(m.group(1), day, null, null, time));
 		}
-		else if (folder.equals("Combat Achievements") && what.startsWith("Combat task ("))
-		{
+		else if (folder.equals("Combat Achievements") && what.startsWith("Combat task (")) {
 			tasks.merge(day, 1, Integer::sum);
 		}
-		else if (folder.equals("Pets") && what.equals("Pet"))
-		{
+		else if (folder.equals("Pets") && what.equals("Pet")) {
 			pets.merge(day, 1, Integer::sum);
 		}
 	}
@@ -99,13 +91,10 @@ public class ScreenshotLog
 	/**
 	 * Each boss's kills on the days asked for: {kills, lowest KC, highest KC}.
 	 */
-	public Map<String, int[]> killsIn(Predicate<LocalDate> days)
-	{
+	public Map<String, int[]> killsIn(Predicate<LocalDate> days) {
 		Map<String, int[]> in = new TreeMap<>();
-		kills.forEach((boss, byDay) -> byDay.forEach((day, k) ->
-		{
-			if (days.test(LocalDate.parse(day)))
-			{
+		kills.forEach((boss, byDay) -> byDay.forEach((day, k) -> {
+			if (days.test(LocalDate.parse(day))) {
 				in.merge(boss, k.clone(), (a, b) -> new int[]{a[0] + b[0], Math.min(a[1], b[1]), Math.max(a[2], b[2])});
 			}
 		}));
@@ -115,14 +104,11 @@ public class ScreenshotLog
 	/**
 	 * Once every name is in: puts the slots in time order, each with the boss kill screenshot just before it.
 	 */
-	public void finish()
-	{
+	public void finish() {
 		slots.sort(Comparator.comparingLong(Slot::getTime));
-		for (Slot slot : slots)
-		{
+		for (Slot slot : slots) {
 			killShots.stream().filter(kill -> kill.time <= slot.time && slot.time - kill.time <= KILL_BEFORE_SLOT_S)
-				.max(Comparator.comparingLong(Slot::getTime)).ifPresent(kill ->
-				{
+				.max(Comparator.comparingLong(Slot::getTime)).ifPresent(kill -> {
 					slot.boss = kill.boss;
 					slot.kc = kill.kc;
 				});
@@ -130,13 +116,11 @@ public class ScreenshotLog
 		killShots.clear();
 	}
 
-	public List<Slot> slotsIn(Predicate<LocalDate> days)
-	{
+	public List<Slot> slotsIn(Predicate<LocalDate> days) {
 		return slots.stream().filter(slot -> days.test(LocalDate.parse(slot.day))).collect(Collectors.toList());
 	}
 
-	public static int countIn(Map<String, Integer> byDay, Predicate<LocalDate> days)
-	{
+	public static int countIn(Map<String, Integer> byDay, Predicate<LocalDate> days) {
 		return byDay.entrySet().stream().filter(e -> days.test(LocalDate.parse(e.getKey()))).mapToInt(Map.Entry::getValue).sum();
 	}
 }

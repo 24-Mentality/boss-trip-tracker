@@ -9,8 +9,7 @@ import net.runelite.api.gameval.*;
  * The Maggot King in Vampyrium: a solo instanced boss with several kills per trip. Ids and messages are from the
  * diagnostic logs (PROJECT_BRIEF.md, "Observed in-game"); rates are from the OSRS Wiki.
  */
-public final class MaggotKingBoss extends BossDefinition
-{
+public final class MaggotKingBoss extends BossDefinition {
 	public static final String ID = "maggot_king";
 	public static final int FANG = ItemID.ELDER_VENATOR_FANG;
 
@@ -94,50 +93,42 @@ public final class MaggotKingBoss extends BossDefinition
 			trip -> TripMath.countChoice(trip, STOMACH.getKey()) + " / " + TripMath.countChoice(trip, EGGS.getKey())))
 		.build();
 
-	public MaggotKingBoss()
-	{
+	public MaggotKingBoss() {
 		super(DATA);
 	}
 
 	@Override
-	public Set<Integer> getLootTriggerNpcs()
-	{
+	public Set<Integer> getLootTriggerNpcs() {
 		return CORPSE_NPCS;
 	}
 
 	@Override
-	public List<LootChoice> getLootChoices()
-	{
+	public List<LootChoice> getLootChoices() {
 		return CHOICES;
 	}
 
 	@Override
-	public boolean isGroundOverflowLoot()
-	{
+	public boolean isGroundOverflowLoot() {
 		return true;
 	}
 
 	@Override
-	public Map<Integer, Double> getEggPetRates()
-	{
+	public Map<Integer, Double> getEggPetRates() {
 		return EGG_PET;
 	}
 
 	@Override
-	public Set<Integer> getTarnishedItems()
-	{
+	public Set<Integer> getTarnishedItems() {
 		return TARNISHED;
 	}
 
 	@Override
-	public Set<Integer> getConvertedItems()
-	{
+	public Set<Integer> getConvertedItems() {
 		return CONVERTED;
 	}
 
 	@Override
-	public Set<Integer> getGraveHelperNpcs()
-	{
+	public Set<Integer> getGraveHelperNpcs() {
 		return ARANEI_SCOUTS;
 	}
 
@@ -146,20 +137,17 @@ public final class MaggotKingBoss extends BossDefinition
 	 * never a bank payment.
 	 */
 	@Override
-	public Long reclaimFee(String text)
-	{
+	public Long reclaimFee(String text) {
 		return null;
 	}
 
 	@Override
-	public Set<Integer> getGravePaymentItems()
-	{
+	public Set<Integer> getGravePaymentItems() {
 		return GRAVE_PAYMENTS;
 	}
 
 	@Override
-	public List<TripStat> getCsvColumns()
-	{
+	public List<TripStat> getCsvColumns() {
 		return CSV_COLUMNS;
 	}
 
@@ -168,8 +156,7 @@ public final class MaggotKingBoss extends BossDefinition
 	 * only, so the page's count isn't used; its items still are.
 	 */
 	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant)
-	{
+	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		return null;
 	}
 }

@@ -12,8 +12,7 @@ import net.runelite.http.api.loottracker.*;
  * its regions, messages and NPCs come from the diagnostic log of 2026-09-28 (PROJECT_BRIEF.md, "Observed in-game").
  * The regular Nightmare is not verified yet, so its kills aren't recognised. Rates are from the OSRS Wiki.
  */
-public final class NightmareBoss extends BossDefinition
-{
+public final class NightmareBoss extends BossDefinition {
 	public static final String ID = "nightmare";
 	public static final String PHOSANI = "phosani";
 	public static final String REGULAR = "regular";
@@ -99,14 +98,12 @@ public final class NightmareBoss extends BossDefinition
 			.build())
 		.build();
 
-	public NightmareBoss()
-	{
+	public NightmareBoss() {
 		super(DATA);
 	}
 
 	@Override
-	public boolean isLootEvent(String name, LootRecordType type, String bossName)
-	{
+	public boolean isLootEvent(String name, LootRecordType type, String bossName) {
 		// Loot lands on the floor, and the Loot Tracker's event already lists all of it
 		return type == LootRecordType.NPC && name != null && getKillNames().containsKey(name);
 	}
@@ -116,26 +113,22 @@ public final class NightmareBoss extends BossDefinition
 	 * message or one of Phosani's own NPCs (different ids from the regular Nightmare's) has been seen.
 	 */
 	@Override
-	public boolean isEntryEvidenceNeeded()
-	{
+	public boolean isEntryEvidenceNeeded() {
 		return true;
 	}
 
 	@Override
-	public boolean isEntryMessage(String text)
-	{
+	public boolean isEntryMessage(String text) {
 		return POOL_MESSAGE.equals(text);
 	}
 
 	@Override
-	public boolean isFightStartOnSpawn()
-	{
+	public boolean isFightStartOnSpawn() {
 		return false;
 	}
 
 	@Override
-	public Long fightStartDelayMs(String text)
-	{
+	public Long fightStartDelayMs(String text) {
 		return FIGHT_START_MESSAGES.contains(text) ? FIGHT_START_DELAY_MS : null;
 	}
 
@@ -143,24 +136,20 @@ public final class NightmareBoss extends BossDefinition
 	 * One page for both: "Phosani's Nightmare kills: 194" and "Nightmare kills: 2".
 	 */
 	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant)
-	{
+	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		Integer phosani = counts.get("Phosani's Nightmare kills");
 		Integer regular = counts.get("Nightmare kills");
-		if (PHOSANI.equals(variant))
-		{
+		if (PHOSANI.equals(variant)) {
 			return phosani;
 		}
-		if (REGULAR.equals(variant))
-		{
+		if (REGULAR.equals(variant)) {
 			return regular;
 		}
 		return sum(phosani, regular);
 	}
 
 	@Override
-	public String getChargeNote(ChargeType type)
-	{
+	public String getChargeNote(ChargeType type) {
 		// Leaving out the thrall's hits, four Check readings (2026-09-28/29) that used 90, 52, 130 and 15 charges
 		// count 95, 51, 137 and 14
 		return type == ChargeType.BLOOD_FURY
@@ -169,21 +158,18 @@ public final class NightmareBoss extends BossDefinition
 	}
 
 	@Override
-	public Set<Integer> getRecoverableItems()
-	{
+	public Set<Integer> getRecoverableItems() {
 		// Thrown at sleepwalkers: they leave the equipment, land on the floor (yours) and are picked back up
 		return STAKES;
 	}
 
 	@Override
-	public Set<Integer> getGraveHelperNpcs()
-	{
+	public Set<Integer> getGraveHelperNpcs() {
 		return RECLAIM_NPCS;
 	}
 
 	@Override
-	public List<TripStat> getCsvColumns()
-	{
+	public List<TripStat> getCsvColumns() {
 		return ImmutableList.of(getProfitCell());
 	}
 }

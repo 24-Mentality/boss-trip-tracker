@@ -7,8 +7,7 @@ import lombok.*;
  * What one type of tarnished item has polished into.
  */
 @Value
-public class PolishView
-{
+public class PolishView {
 	String tarnishedName;
 	int total;
 	List<ItemView> outcomes;

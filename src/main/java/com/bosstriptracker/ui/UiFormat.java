@@ -12,8 +12,7 @@ import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.util.*;
 
-final class UiFormat
-{
+final class UiFormat {
 	static final Color PROFIT = ColorScheme.PROGRESS_COMPLETE_COLOR;
 	static final Color LOSS = ColorScheme.PROGRESS_ERROR_COLOR;
 	static final Color UNIQUE_BORDER = new Color(255, 196, 0);
@@ -24,15 +23,13 @@ final class UiFormat
 	static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 	static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
 
-	private UiFormat()
-	{
+	private UiFormat() {
 	}
 
 	/**
 	 * Short gp value such as "1.25M" or "-340K".
 	 */
-	static String gp(long value)
-	{
+	static String gp(long value) {
 		String formatted = QuantityFormatter.quantityToStackSize(Math.abs(value));
 		return value < 0 ? "-" + formatted : formatted;
 	}
@@ -40,17 +37,14 @@ final class UiFormat
 	/**
 	 * The "N" of a 1/N drop rate: whole numbers with separators ("3,500"), otherwise one decimal ("205.6").
 	 */
-	static String oneIn(double rate)
-	{
+	static String oneIn(double rate) {
 		double n = 1 / rate;
 		return Math.abs(n - Math.round(n)) < 0.05 ? number(Math.round(n))
 			: String.format(Locale.ROOT, "%,.1f", n);
 	}
 
-	static Color tierColor(LuckTier tier)
-	{
-		switch (tier)
-		{
+	static Color tierColor(LuckTier tier) {
+		switch (tier) {
 			case LUCKY_AS_RUCK:
 				return UiFormat.UNIQUE_BORDER;
 			case LUCKY:
@@ -67,31 +61,26 @@ final class UiFormat
 	/**
 	 * A count with separators: "1,234".
 	 */
-	static String number(long n)
-	{
+	static String number(long n) {
 		return String.format(Locale.ROOT, "%,d", n);
 	}
 
 	/**
 	 * A luck tail as the share of players it stands for, in whole percent and never under 1 ("Top 8%").
 	 */
-	static long tailPercent(double tail)
-	{
+	static long tailPercent(double tail) {
 		return Math.max(1, Math.round(tail * 100));
 	}
 
-	static String fullGp(long value)
-	{
+	static String fullGp(long value) {
 		return QuantityFormatter.formatNumber(value) + " gp";
 	}
 
-	static Color profitColor(long value)
-	{
+	static Color profitColor(long value) {
 		return value < 0 ? LOSS : PROFIT;
 	}
 
-	static String duration(long ms)
-	{
+	static String duration(long ms) {
 		long totalSeconds = Math.max(0, ms / 1000);
 		long hours = totalSeconds / 3600;
 		long minutes = (totalSeconds % 3600) / 60;
@@ -104,8 +93,7 @@ final class UiFormat
 	/**
 	 * A total of time: "23h 19m", or "48m" under an hour. A clock ({@link #duration}) is only for a timer still running.
 	 */
-	static String hours(long ms)
-	{
+	static String hours(long ms) {
 		long minutes = Math.max(0, ms / 60_000);
 		return minutes >= 60 ? String.format(Locale.ROOT, "%,dh %dm", minutes / 60, minutes % 60) : minutes + "m";
 	}
@@ -113,42 +101,35 @@ final class UiFormat
 	/**
 	 * The same where there is less room: from a hundred hours on, the hours alone ("1,234h").
 	 */
-	static String hoursShort(long ms)
-	{
+	static String hoursShort(long ms) {
 		long wholeHours = Math.max(0, ms / 3_600_000);
 		return wholeHours >= 100 ? String.format(Locale.ROOT, "%,dh", wholeHours) : hours(ms);
 	}
 
-	static String killTime(Long ms)
-	{
-		if (ms == null)
-		{
+	static String killTime(Long ms) {
+		if (ms == null) {
 			return "-";
 		}
 		long tenths = Math.round(ms / 100.0);
 		return String.format("%d:%02d.%d", tenths / 600, (tenths / 10) % 60, tenths % 10);
 	}
 
-	static String date(long epochMs)
-	{
+	static String date(long epochMs) {
 		return DATE.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()));
 	}
 
-	static String dateTime(long epochMs)
-	{
+	static String dateTime(long epochMs) {
 		return DATE_TIME.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()));
 	}
 
 	/**
 	 * "Label: value" in the style of RuneLite's XP and loot trackers: grey label, white value.
 	 */
-	static String pair(String label, String value)
-	{
+	static String pair(String label, String value) {
 		return pair(label, value, null);
 	}
 
-	static String pair(String label, String value, Color valueColor)
-	{
+	static String pair(String label, String value, Color valueColor) {
 		String color = valueColor == null ? "#ffffff"
 			: String.format("#%02x%02x%02x", valueColor.getRed(), valueColor.getGreen(), valueColor.getBlue());
 		return "<html><font color='#a5a5a5'>" + html(label) + ":</font> <font color='" + color + "'>" + html(value) + "</font></html>";
@@ -157,8 +138,7 @@ final class UiFormat
 	/**
 	 * Wraps plain text as a tooltip no wider than the sidebar allows comfortably.
 	 */
-	static String tooltip(String text)
-	{
+	static String tooltip(String text) {
 		return "<html><div style='width:180px'>" + html(text).replace("\n", "<br>") + "</div></html>";
 	}
 
@@ -167,50 +147,40 @@ final class UiFormat
 	 *
 	 * @param fromGame whether it starts from the game's own count
 	 */
-	static String teamDryStreakHelp(boolean fromGame)
-	{
+	static String teamDryStreakHelp(boolean fromGame) {
 		return Texts.get("UiFormat.1")
 			+ (fromGame
 			? Texts.get("UiFormat.2")
 			: Texts.get("UiFormat.3"));
 	}
 
-	static String html(String text)
-	{
+	static String html(String text) {
 		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 
 	/**
 	 * Sets the text only when it changed: setText always lays out and repaints, which adds up on per-second updates.
 	 */
-	static void setText(JLabel label, String text)
-	{
-		if (!Objects.equals(label.getText(), text))
-		{
+	static void setText(JLabel label, String text) {
+		if (!Objects.equals(label.getText(), text)) {
 			label.setText(text);
 		}
 	}
 
-	static void setText(AbstractButton button, String text)
-	{
-		if (!Objects.equals(button.getText(), text))
-		{
+	static void setText(AbstractButton button, String text) {
+		if (!Objects.equals(button.getText(), text)) {
 			button.setText(text);
 		}
 	}
 
-	static void setToolTip(JComponent component, String tooltip)
-	{
-		if (!Objects.equals(component.getToolTipText(), tooltip))
-		{
+	static void setToolTip(JComponent component, String tooltip) {
+		if (!Objects.equals(component.getToolTipText(), tooltip)) {
 			component.setToolTipText(tooltip);
 		}
 	}
 
-	static void setForeground(JComponent component, Color color)
-	{
-		if (!Objects.equals(component.getForeground(), color))
-		{
+	static void setForeground(JComponent component, Color color) {
+		if (!Objects.equals(component.getForeground(), color)) {
 			component.setForeground(color);
 		}
 	}
@@ -218,16 +188,12 @@ final class UiFormat
 	/**
 	 * Lets every child show the container's right-click menu.
 	 */
-	static void inheritPopupMenu(Container container)
-	{
-		for (Component child : container.getComponents())
-		{
-			if (child instanceof JComponent)
-			{
+	static void inheritPopupMenu(Container container) {
+		for (Component child : container.getComponents()) {
+			if (child instanceof JComponent) {
 				((JComponent) child).setInheritsPopupMenu(true);
 			}
-			if (child instanceof Container)
-			{
+			if (child instanceof Container) {
 				inheritPopupMenu((Container) child);
 			}
 		}
@@ -236,8 +202,7 @@ final class UiFormat
 	/**
 	 * "13.2%" from 0.1329: one decimal, never rounded up, so a goal reads "100%" only once it is reached.
 	 */
-	public static String percent(double fraction)
-	{
+	public static String percent(double fraction) {
 		return fraction >= 1 ? "100%" : String.format(Locale.ROOT, "%.1f%%", Math.floor(Math.max(0, fraction) * 1000) / 10);
 	}
 
@@ -246,8 +211,7 @@ final class UiFormat
 	 *
 	 * @return the component
 	 */
-	static <T extends JComponent> T small(T component, Color color)
-	{
+	static <T extends JComponent> T small(T component, Color color) {
 		component.setFont(FontManager.getRunescapeSmallFont());
 		component.setForeground(color);
 		return component;
@@ -258,16 +222,14 @@ final class UiFormat
 	 *
 	 * @return the component
 	 */
-	static <T extends JComponent> T muted(T component)
-	{
+	static <T extends JComponent> T muted(T component) {
 		return small(component, MUTED_TEXT);
 	}
 
 	/**
 	 * A card's or section's heading: bold, light grey, aligned left.
 	 */
-	static JLabel heading(String text)
-	{
+	static JLabel heading(String text) {
 		JLabel heading = new JLabel(text);
 		heading.setFont(FontManager.getRunescapeBoldFont());
 		heading.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
@@ -278,8 +240,7 @@ final class UiFormat
 	/**
 	 * A panel that lets what is under it show through.
 	 */
-	static JPanel transparent(LayoutManager layout)
-	{
+	static JPanel transparent(LayoutManager layout) {
 		JPanel panel = new JPanel(layout);
 		panel.setOpaque(false);
 		return panel;
@@ -288,8 +249,7 @@ final class UiFormat
 	/**
 	 * A see-through panel stacking its contents top to bottom, aligned left in a column of its own.
 	 */
-	static JPanel column()
-	{
+	static JPanel column() {
 		JPanel column = new JPanel();
 		column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
 		column.setOpaque(false);
@@ -302,8 +262,7 @@ final class UiFormat
 	 *
 	 * @param gap the room above and below its middle
 	 */
-	static JPanel spacer(int gap)
-	{
+	static JPanel spacer(int gap) {
 		JPanel spacer = new JPanel();
 		spacer.setOpaque(false);
 		spacer.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -316,8 +275,7 @@ final class UiFormat
 	 *
 	 * @return the panel
 	 */
-	static <T extends JPanel> T card(T panel)
-	{
+	static <T extends JPanel> T card(T panel) {
 		panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		panel.setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
 		panel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -327,16 +285,12 @@ final class UiFormat
 	/**
 	 * Runs an action when the component is left-clicked, with the hand cursor over it.
 	 */
-	static void onClick(JComponent component, Runnable action)
-	{
+	static void onClick(JComponent component, Runnable action) {
 		component.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		component.addMouseListener(new MouseAdapter()
-		{
+		component.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (e.getButton() == MouseEvent.BUTTON1)
-				{
+			public void mousePressed(MouseEvent e) {
+				if (e.getButton() == MouseEvent.BUTTON1) {
 					action.run();
 				}
 			}
@@ -346,8 +300,7 @@ final class UiFormat
 	/**
 	 * Shows an item's icon on a label at a size, drawn again once the icon has loaded.
 	 */
-	static void itemIcon(ItemManager itemManager, JLabel label, int itemId, int width, int height)
-	{
+	static void itemIcon(ItemManager itemManager, JLabel label, int itemId, int width, int height) {
 		AsyncBufferedImage image = itemManager.getImage(itemId);
 		Runnable scaled = () -> label.setIcon(new ImageIcon(ImageUtil.resizeImage(image, width, height)));
 		image.onLoaded(scaled);
@@ -357,8 +310,7 @@ final class UiFormat
 	/**
 	 * The costs cell's tooltip: what they are made of.
 	 */
-	static String costsHelp(long supplies, long dropped, long deaths)
-	{
+	static String costsHelp(long supplies, long dropped, long deaths) {
 		return "<html>Supplies: " + fullGp(supplies) + "<br>Dropped: " + fullGp(dropped) + "<br>Deaths: " + fullGp(deaths) + "</html>";
 	}
 }

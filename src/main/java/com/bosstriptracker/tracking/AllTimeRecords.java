@@ -15,8 +15,7 @@ import net.runelite.client.config.*;
  */
 @Slf4j
 @RequiredArgsConstructor
-class AllTimeRecords
-{
+class AllTimeRecords {
 	static final String LOOT_TRACKER_GROUP = "loottracker";
 	static final String KILL_COUNT_GROUP = "killcount";
 
@@ -32,30 +31,23 @@ class AllTimeRecords
 	 *
 	 * @return the records, or null if the Loot Tracker has none for this boss on this account
 	 */
-	AllTimeCounts read(List<AllTimeSource> sources, String variant)
-	{
+	AllTimeCounts read(List<AllTimeSource> sources, String variant) {
 		AllTimeCounts combined = null;
-		for (AllTimeSource source : sources)
-		{
-			if (variant != null && source.getVariant() != null && !variant.equals(source.getVariant()))
-			{
+		for (AllTimeSource source : sources) {
+			if (variant != null && source.getVariant() != null && !variant.equals(source.getVariant())) {
 				continue;
 			}
 			boolean sharedByModes = !source.getVariantKillCountKeys().isEmpty();
-			if (sharedByModes)
-			{
+			if (sharedByModes) {
 				Map<String, Integer> killCounts = new LinkedHashMap<>();
-				source.getVariantKillCountKeys().forEach((mode, key) ->
-				{
+				source.getVariantKillCountKeys().forEach((mode, key) -> {
 					Integer count = killCount(key);
-					if (count != null)
-					{
+					if (count != null) {
 						killCounts.put(mode, count);
 					}
 				});
 				Map<String, Integer> shown = killCountsShown(variant, killCounts);
-				if (shown == null)
-				{
+				if (shown == null) {
 					continue;
 				}
 				combined = combine(combined, byMode(snapshot(record(source), null), shown));
@@ -70,13 +62,11 @@ class AllTimeRecords
 	/**
 	 * A boss's records for this variant (or all of them when {@code variant} is null), in its kill units.
 	 */
-	AllTimeCounts read(BossDefinition boss, String variant)
-	{
+	AllTimeCounts read(BossDefinition boss, String variant) {
 		return inUnits(read(boss.getAllTimeSources(), variant), boss.recordKillUnits());
 	}
 
-	private LootTrackerRecord record(AllTimeSource source)
-	{
+	private LootTrackerRecord record(AllTimeSource source) {
 		String key = source.getLootTrackerKey();
 		return parse(key, configManager.getRSProfileConfiguration(LOOT_TRACKER_GROUP, key));
 	}
@@ -90,14 +80,11 @@ class AllTimeRecords
 	 * @param killCounts each mode's kill count from Chat Commands (modes with none saved are missing)
 	 * @return the kill counts to show it with, or null if it can't be shown under this chip
 	 */
-	static Map<String, Integer> killCountsShown(String variant, Map<String, Integer> killCounts)
-	{
-		if (variant == null)
-		{
+	static Map<String, Integer> killCountsShown(String variant, Map<String, Integer> killCounts) {
+		if (variant == null) {
 			return killCounts;
 		}
-		if (!killCounts.containsKey(variant))
-		{
+		if (!killCounts.containsKey(variant)) {
 			return null;
 		}
 		return killCounts.entrySet().stream().anyMatch(e -> !e.getKey().equals(variant) && e.getValue() > 0) ? null
@@ -108,10 +95,8 @@ class AllTimeRecords
 	 * A record shared by several modes, with its kill total replaced by the kill counts of the modes that count
 	 * for luck (the Theatre of Blood's Normal and Hard, not Entry). Unchanged if none of them is known.
 	 */
-	static AllTimeCounts byMode(AllTimeCounts record, Map<String, Integer> killCounts)
-	{
-		if (record == null || killCounts.isEmpty())
-		{
+	static AllTimeCounts byMode(AllTimeCounts record, Map<String, Integer> killCounts) {
+		if (record == null || killCounts.isEmpty()) {
 			return record;
 		}
 		int total = killCounts.values().stream().mapToInt(Integer::intValue).sum();
@@ -123,10 +108,8 @@ class AllTimeRecords
 	 * A record whose kills each stand for several of the boss's kill units (the Doom of Mokhaiotl's claims as 7-level
 	 * runs), put in those units.
 	 */
-	static AllTimeCounts inUnits(AllTimeCounts record, int units)
-	{
-		if (record == null || units <= 1)
-		{
+	static AllTimeCounts inUnits(AllTimeCounts record, int units) {
+		if (record == null || units <= 1) {
 			return record;
 		}
 		return new AllTimeCounts(record.getLootKills() * units,
@@ -138,8 +121,7 @@ class AllTimeRecords
 	/**
 	 * @return a kill count Chat Commands saved, or null if there is none (or no key)
 	 */
-	Integer killCount(String key)
-	{
+	Integer killCount(String key) {
 		return key == null ? null : configManager.getRSProfileConfiguration(KILL_COUNT_GROUP, key, Integer.class);
 	}
 
@@ -147,10 +129,8 @@ class AllTimeRecords
 	 * Adds two records together. The last save is the newer one: with the older one, every tracked kill since an old,
 	 * untouched record (e.g. a variant not played for months) would count as unsaved and be added twice.
 	 */
-	static AllTimeCounts combine(AllTimeCounts a, AllTimeCounts b)
-	{
-		if (a == null || b == null)
-		{
+	static AllTimeCounts combine(AllTimeCounts a, AllTimeCounts b) {
+		if (a == null || b == null) {
 			return a == null ? b : a;
 		}
 		Map<Integer, Integer> drops = new HashMap<>(a.getDrops());
@@ -164,34 +144,27 @@ class AllTimeRecords
 			Math.max(a.getLastRecordedAt(), b.getLastRecordedAt()), drops, byMode);
 	}
 
-	static AllTimeCounts snapshot(LootTrackerRecord record, Integer killCount)
-	{
-		if (record == null || record.kills <= 0)
-		{
+	static AllTimeCounts snapshot(LootTrackerRecord record, Integer killCount) {
+		if (record == null || record.kills <= 0) {
 			return null;
 		}
 
 		return new AllTimeCounts(record.kills, killCount, record.first, record.last, record.dropMap(itemId -> itemId));
 	}
 
-	private LootTrackerRecord parse(String key, String json)
-	{
-		if (json == null)
-		{
+	private LootTrackerRecord parse(String key, String json) {
+		if (json == null) {
 			return null;
 		}
 		Cached cached = cache.get(key);
-		if (cached != null && json.equals(cached.json))
-		{
+		if (cached != null && json.equals(cached.json)) {
 			return cached.record;
 		}
 		LootTrackerRecord record;
-		try
-		{
+		try {
 			record = gson.fromJson(json, LootTrackerRecord.class);
 		}
-		catch (JsonParseException e)
-		{
+		catch (JsonParseException e) {
 			log.debug("Unreadable Loot Tracker record", e);
 			record = null;
 		}
@@ -200,8 +173,7 @@ class AllTimeRecords
 	}
 
 	@AllArgsConstructor
-	private static class Cached
-	{
+	private static class Cached {
 		final String json;
 		final LootTrackerRecord record;
 	}
@@ -209,8 +181,7 @@ class AllTimeRecords
 	/**
 	 * The fields of the Loot Tracker's saved record that are used here.
 	 */
-	static class LootTrackerRecord
-	{
+	static class LootTrackerRecord {
 		int kills;
 		long first;
 		long last;
@@ -223,13 +194,10 @@ class AllTimeRecords
 		 * @param itemId the item a drop is counted as
 		 * @return item id to quantity, a drop listed more than once added up
 		 */
-		Map<Integer, Integer> dropMap(IntUnaryOperator itemId)
-		{
+		Map<Integer, Integer> dropMap(IntUnaryOperator itemId) {
 			Map<Integer, Integer> map = new HashMap<>();
-			if (drops != null)
-			{
-				for (int i = 0; i + 1 < drops.length; i += 2)
-				{
+			if (drops != null) {
+				for (int i = 0; i + 1 < drops.length; i += 2) {
 					map.merge(itemId.applyAsInt(drops[i]), drops[i + 1], Integer::sum);
 				}
 			}

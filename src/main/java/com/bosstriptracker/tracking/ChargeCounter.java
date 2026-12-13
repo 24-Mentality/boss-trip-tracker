@@ -30,8 +30,7 @@ import net.runelite.api.gameval.*;
  * Contains no client calls, so it can be tested by replaying a diagnostic log.
  */
 @RequiredArgsConstructor
-class ChargeCounter
-{
+class ChargeCounter {
 	static final Set<Integer> FIRE_CAST_SPOTANIMS = ImmutableSet.of(
 		SpotanimID.FIRESTRIKE_CASTING,
 		SpotanimID.FIREBOLT_CASTING,
@@ -111,14 +110,12 @@ class ChargeCounter
 	static final Set<Integer> SCYTHES = ImmutableSet.of(
 		ItemID.SCYTHE_OF_VITUR, ItemID.SCYTHE_OF_VITUR_OR, ItemID.SCYTHE_OF_VITUR_BL);
 
-	interface Listener
-	{
+	interface Listener {
 		void chargesUsed(ChargeType type, int charges);
 	}
 
 	@Value
-	static class Gear
-	{
+	static class Gear {
 		static final Gear NONE = new Gear(-1, -1, -1, -1);
 
 		int weapon;
@@ -127,8 +124,7 @@ class ChargeCounter
 		int cape;
 	}
 
-	private static class TickEvents
-	{
+	private static class TickEvents {
 		final Set<Integer> spotAnims = new HashSet<>();
 		final Set<Integer> animations = new HashSet<>();
 		boolean animation;
@@ -179,8 +175,7 @@ class ChargeCounter
 	 */
 	private Integer specialEnergy;
 
-	void reset()
-	{
+	void reset() {
 		gearByTick.clear();
 		pending.clear();
 		lastAttackMelee = null;
@@ -194,8 +189,7 @@ class ChargeCounter
 	/**
 	 * Gear after a change during this tick; later calls in the same tick replace earlier ones.
 	 */
-	void gearChanged(int tick, Gear gear)
-	{
+	void gearChanged(int tick, Gear gear) {
 		gearByTick.put(tick, gear);
 	}
 
@@ -203,13 +197,11 @@ class ChargeCounter
 	 * The player's spot animations after a change. The game re-applies a casting or launch graphic on every
 	 * attack, so each one counts once per tick.
 	 */
-	void spotAnimsChanged(int tick, Set<Integer> spotAnims)
-	{
+	void spotAnimsChanged(int tick, Set<Integer> spotAnims) {
 		events(tick).spotAnims.addAll(spotAnims);
 	}
 
-	void animation(int tick, int animationId)
-	{
+	void animation(int tick, int animationId) {
 		TickEvents events = events(tick);
 		events.animation = true;
 		events.animations.add(animationId);
@@ -218,15 +210,12 @@ class ChargeCounter
 	/**
 	 * A hitsplat the local player dealt to an NPC.
 	 */
-	void hitsplat(int tick, int type, int amount)
-	{
+	void hitsplat(int tick, int type, int amount) {
 		TickEvents events = events(tick);
 		events.hits++;
-		if (amount > 0 && DAMAGE_HITSPLATS.contains(type))
-		{
+		if (amount > 0 && DAMAGE_HITSPLATS.contains(type)) {
 			events.damagingHits++;
-			if (amount <= THRALL_MAX_HIT)
-			{
+			if (amount <= THRALL_MAX_HIT) {
 				events.smallDamagingHits++;
 			}
 		}
@@ -235,18 +224,15 @@ class ChargeCounter
 	/**
 	 * A thrall was raised ({@code out}) or returned to the grave, from the game message.
 	 */
-	void thrallChanged(int tick, boolean out)
-	{
+	void thrallChanged(int tick, boolean out) {
 		events(tick).thrall = out;
 	}
 
 	/**
 	 * The player's special attack energy changed (0 to 1,000); a fall is a special attack used this tick.
 	 */
-	void specialEnergy(int tick, int energy)
-	{
-		if (specialEnergy != null && energy < specialEnergy)
-		{
+	void specialEnergy(int tick, int energy) {
+		if (specialEnergy != null && energy < specialEnergy) {
 			events(tick).specialUsed = true;
 		}
 		specialEnergy = energy;
@@ -259,18 +245,14 @@ class ChargeCounter
 	 *                  it: the weapon worn at their last animation before that tick, else the one worn in it. A
 	 *                  thrall's hits look like the player's own and count for the weapon in use. May be null.
 	 */
-	void process(int lastCompleteTick, Listener listener, IntConsumer weaponHit)
-	{
-		while (!pending.isEmpty() && pending.firstKey() <= lastCompleteTick)
-		{
+	void process(int lastCompleteTick, Listener listener, IntConsumer weaponHit) {
+		while (!pending.isEmpty() && pending.firstKey() <= lastCompleteTick) {
 			Map.Entry<Integer, TickEvents> entry = pending.pollFirstEntry();
 			TickEvents events = entry.getValue();
-			if (weaponHit != null && events.hits > 0)
-			{
+			if (weaponHit != null && events.hits > 0) {
 				Map.Entry<Integer, Gear> worn = gearByTick.floorEntry(entry.getKey());
 				int weapon = lastAnimationWeapon > 0 ? lastAnimationWeapon : worn != null ? worn.getValue().getWeapon() : -1;
-				if (weapon > 0)
-				{
+				if (weapon > 0) {
 					weaponHit.accept(weapon);
 				}
 			}
@@ -279,8 +261,7 @@ class ChargeCounter
 
 		// Keep only the gear in effect at the last complete tick, plus anything newer
 		Integer floor = gearByTick.floorKey(lastCompleteTick);
-		if (floor != null)
-		{
+		if (floor != null) {
 			gearByTick.headMap(floor, false).clear();
 		}
 	}
@@ -289,49 +270,40 @@ class ChargeCounter
 	 * One charge for a cast or launch graphic, unless it's the graphic of a cast already counted
 	 * ({@link #CAST_GRAPHIC_LINGER_TICKS}).
 	 */
-	private void castGraphic(ChargeType type, int tick, Listener listener)
-	{
+	private void castGraphic(ChargeType type, int tick, Listener listener) {
 		Integer last = lastCastTick.get(type);
-		if (last != null && tick > last && tick - last <= CAST_GRAPHIC_LINGER_TICKS)
-		{
+		if (last != null && tick > last && tick - last <= CAST_GRAPHIC_LINGER_TICKS) {
 			return;
 		}
 		lastCastTick.put(type, tick);
 		listener.chargesUsed(type, 1);
 	}
 
-	private void evaluate(int tick, TickEvents events, Listener listener)
-	{
+	private void evaluate(int tick, TickEvents events, Listener listener) {
 		Map.Entry<Integer, Gear> gearEntry = gearByTick.floorEntry(tick);
 		Gear gear = gearEntry != null ? gearEntry.getValue() : Gear.NONE;
 
-		if (events.thrall != null)
-		{
+		if (events.thrall != null) {
 			thrallRaisedTick = events.thrall ? tick : null;
 		}
-		if (thrallRaisedTick != null && tick - thrallRaisedTick > THRALL_MAX_TICKS)
-		{
+		if (thrallRaisedTick != null && tick - thrallRaisedTick > THRALL_MAX_TICKS) {
 			thrallRaisedTick = null;
 		}
 
 		boolean fireCast = events.spotAnims.stream().anyMatch(FIRE_CAST_SPOTANIMS::contains);
-		if (fireCast && gear.getShield() == ItemID.TOME_OF_FIRE)
-		{
+		if (fireCast && gear.getShield() == ItemID.TOME_OF_FIRE) {
 			castGraphic(ChargeType.TOME_OF_FIRE, tick, listener);
 		}
 
-		if (events.spotAnims.stream().anyMatch(REVENANT_BOW_SPOTANIMS::contains))
-		{
+		if (events.spotAnims.stream().anyMatch(REVENANT_BOW_SPOTANIMS::contains)) {
 			castGraphic(ChargeType.WILDERNESS_WEAPON, tick, listener);
 		}
 
 		// A scythe attack whose hits all miss uses no charge (checked against the game's Check messages), so it's
 		// decided when the hits land, the tick after the attack
 		// Its hits land the next tick; damage a tick later is something else (e.g. a bleed)
-		if (pendingScytheTick != null && tick > pendingScytheTick)
-		{
-			if (tick == pendingScytheTick + 1 && events.damagingHits > 0)
-			{
+		if (pendingScytheTick != null && tick > pendingScytheTick) {
+			if (tick == pendingScytheTick + 1 && events.damagingHits > 0) {
 				listener.chargesUsed(ChargeType.SCYTHE_OF_VITUR, 1);
 			}
 			pendingScytheTick = null;
@@ -341,50 +313,41 @@ class ChargeCounter
 		Map.Entry<Integer, Gear> before = gearByTick.lowerEntry(tick);
 		int previousWeapon = before != null ? before.getValue().getWeapon() : -1;
 		if (events.animations.contains(AnimationID.SCYTHE_OF_VITUR_ATTACK)
-			&& (SCYTHES.contains(gear.getWeapon()) || SCYTHES.contains(previousWeapon)))
-		{
+			&& (SCYTHES.contains(gear.getWeapon()) || SCYTHES.contains(previousWeapon))) {
 			pendingScytheTick = tick;
 		}
 
 		if (events.spotAnims.contains(SpotanimID.TUMEKENS_SHADOW_CASTING)
-			&& (gear.getWeapon() == ItemID.TUMEKENS_SHADOW || previousWeapon == ItemID.TUMEKENS_SHADOW))
-		{
+			&& (gear.getWeapon() == ItemID.TUMEKENS_SHADOW || previousWeapon == ItemID.TUMEKENS_SHADOW)) {
 			castGraphic(ChargeType.TUMEKENS_SHADOW, tick, listener);
 		}
 
 		// From the wiki's Phosani's gear. The Eye of Ayak's cast graphic matched a Check exactly (52 of 52); its
 		// attack animation doesn't restart on every cast, so it's not used. The others aren't in a log yet
-		if (events.spotAnims.stream().anyMatch(SANGUINESTI_SPOTANIMS::contains) && worn(SANGUINESTI_STAVES, gear, previousWeapon))
-		{
+		if (events.spotAnims.stream().anyMatch(SANGUINESTI_SPOTANIMS::contains) && worn(SANGUINESTI_STAVES, gear, previousWeapon)) {
 			castGraphic(ChargeType.SANGUINESTI_STAFF, tick, listener);
 		}
-		if (events.spotAnims.contains(SpotanimID.TOXIC_TOTS_CASTING) && worn(SWAMP_TRIDENTS, gear, previousWeapon))
-		{
+		if (events.spotAnims.contains(SpotanimID.TOXIC_TOTS_CASTING) && worn(SWAMP_TRIDENTS, gear, previousWeapon)) {
 			castGraphic(ChargeType.TRIDENT_OF_THE_SWAMP, tick, listener);
 		}
-		if (events.spotAnims.contains(SpotanimID.SLAYER_TOTS_CASTING) && worn(SEAS_TRIDENTS, gear, previousWeapon))
-		{
+		if (events.spotAnims.contains(SpotanimID.SLAYER_TOTS_CASTING) && worn(SEAS_TRIDENTS, gear, previousWeapon)) {
 			castGraphic(ChargeType.TRIDENT_OF_THE_SEAS, tick, listener);
 		}
 		// A special shows its graphic as it's used and again about 4 ticks later (Yama, 2026-12-11: one energy drop
 		// each at ticks 616 and 1062, the graphic at 616 / 620 and 1062 / 1066); two specials in a row are 5 ticks
 		// apart, each with its own drop. So a special is counted from the energy drop with its graphic, and the
 		// normal cast graphic still showing in that tick isn't another cast. One charge per special is unverified
-		if (gear.getWeapon() == ItemID.EYE_OF_AYAK || previousWeapon == ItemID.EYE_OF_AYAK)
-		{
-			if (events.specialUsed && events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM))
-			{
+		if (gear.getWeapon() == ItemID.EYE_OF_AYAK || previousWeapon == ItemID.EYE_OF_AYAK) {
+			if (events.specialUsed && events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM)) {
 				listener.chargesUsed(ChargeType.EYE_OF_AYAK, 1);
 			}
-			else if (events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_NORMAL_SPOTANIM))
-			{
+			else if (events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_NORMAL_SPOTANIM)) {
 				castGraphic(ChargeType.EYE_OF_AYAK, tick, listener);
 			}
 		}
 		// One animation per shot: 5 animations for the 5 darts and 5 scales a pair of Checks showed (2026-09-29). Two
 		// more hitsplats in that log were the thrall's
-		if (events.animations.stream().anyMatch(BLOWPIPE_ANIMATIONS::contains) && worn(BLOWPIPES, gear, previousWeapon))
-		{
+		if (events.animations.stream().anyMatch(BLOWPIPE_ANIMATIONS::contains) && worn(BLOWPIPES, gear, previousWeapon)) {
 			listener.chargesUsed(ChargeType.TOXIC_BLOWPIPE_SCALES, 1);
 			listener.chargesUsed(DART_SAVE_80.contains(gear.getCape()) ? ChargeType.TOXIC_BLOWPIPE_DARTS_80
 				: DART_SAVE_72.contains(gear.getCape()) ? ChargeType.TOXIC_BLOWPIPE_DARTS_72
@@ -393,8 +356,7 @@ class ChargeCounter
 		}
 
 		if (events.animations.stream().anyMatch(HALBERD_ANIMATIONS::contains)
-			&& (gear.getWeapon() == ItemID.CRYSTAL_HALBERD || previousWeapon == ItemID.CRYSTAL_HALBERD))
-		{
+			&& (gear.getWeapon() == ItemID.CRYSTAL_HALBERD || previousWeapon == ItemID.CRYSTAL_HALBERD)) {
 			listener.chargesUsed(ChargeType.CRYSTAL_HALBERD, 1);
 		}
 
@@ -404,33 +366,27 @@ class ChargeCounter
 		// (within 3 charges each)
 		int furyHits = events.damagingHits;
 		boolean hitTickOfMeleeAttack = lastMeleeAttackTick != null && tick == lastMeleeAttackTick + 1;
-		if (thrallRaisedTick != null && !hitTickOfMeleeAttack)
-		{
+		if (thrallRaisedTick != null && !hitTickOfMeleeAttack) {
 			furyHits -= events.smallDamagingHits;
 		}
-		if (furyHits > 0 && Boolean.TRUE.equals(lastAttackMelee) && gear.getAmulet() == ItemID.BLOOD_AMULET)
-		{
+		if (furyHits > 0 && Boolean.TRUE.equals(lastAttackMelee) && gear.getAmulet() == ItemID.BLOOD_AMULET) {
 			listener.chargesUsed(ChargeType.BLOOD_FURY, furyHits);
 		}
 
-		if (events.animation)
-		{
+		if (events.animation) {
 			lastAnimationWeapon = gear.getWeapon();
 			lastAttackMelee = isMeleeWeapon.test(gear.getWeapon());
-			if (lastAttackMelee)
-			{
+			if (lastAttackMelee) {
 				lastMeleeAttackTick = tick;
 			}
 		}
 	}
 
-	private static boolean worn(Set<Integer> items, Gear gear, int previousWeapon)
-	{
+	private static boolean worn(Set<Integer> items, Gear gear, int previousWeapon) {
 		return items.contains(gear.getWeapon()) || items.contains(previousWeapon);
 	}
 
-	private TickEvents events(int tick)
-	{
+	private TickEvents events(int tick) {
 		return pending.computeIfAbsent(tick, t -> new TickEvents());
 	}
 }

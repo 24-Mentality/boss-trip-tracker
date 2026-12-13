@@ -6,8 +6,7 @@ import java.util.*;
 /**
  * What the panel's buttons do. Called on the Swing thread.
  */
-public interface PanelActions
-{
+public interface PanelActions {
 	/**
 	 * Show this boss in all three tabs.
 	 */
@@ -26,15 +25,13 @@ public interface PanelActions
 	/**
 	 * Uniques a run's reward screen showed and a death took, from runs before tracking: added to the shown boss's.
 	 */
-	default void addPastLostUnique(int itemId, int count)
-	{
+	default void addPastLostUnique(int itemId, int count) {
 	}
 
 	/**
 	 * Forgets the shown boss's uniques entered as lost before tracking.
 	 */
-	default void clearPastLostUniques()
-	{
+	default void clearPastLostUniques() {
 	}
 
 	void deleteTrip(String tripId);
@@ -88,8 +85,7 @@ public interface PanelActions
 	/**
 	 * Ask for the player's RuneLite screenshots folder and read its names, for the Wrapped cards.
 	 */
-	default void readScreenshots(java.awt.Component parent)
-	{
+	default void readScreenshots(java.awt.Component parent) {
 	}
 
 	/**

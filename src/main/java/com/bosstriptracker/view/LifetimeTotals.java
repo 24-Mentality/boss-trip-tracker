@@ -10,8 +10,7 @@ import java.util.*;
  * added on top of a copy, so the whole history isn't added up again on every update.
  */
 @RequiredArgsConstructor
-final class LifetimeTotals
-{
+final class LifetimeTotals {
 	int trips;
 	int kills;
 	int deaths;
@@ -45,8 +44,7 @@ final class LifetimeTotals
 	/**
 	 * @param now current time, for the running segment of an open trip
 	 */
-	void add(Trip trip, long now)
-	{
+	void add(Trip trip, long now) {
 		trips++;
 		kills += trip.getKills().size();
 		deaths += trip.getDeaths().size();
@@ -58,34 +56,28 @@ final class LifetimeTotals
 		firstStartedAt = Math.min(firstStartedAt, trip.getStartedAt());
 		supplyItems.addAll(trip.getSupplies());
 		droppedItems.addAll(trip.getDropped());
-		for (Kill kill : trip.getKills())
-		{
+		for (Kill kill : trip.getKills()) {
 			lootItems.addAll(kill.getLoot());
-			if (kill.isPet())
-			{
+			if (kill.isPet()) {
 				pets++;
 			}
-			if (kill.getChoice() != null)
-			{
+			if (kill.getChoice() != null) {
 				choices.merge(kill.getChoice(), 1, Integer::sum);
 			}
 			killsByDay.merge(Wrapped.day(kill.getEndedAt(), zone), 1, Integer::sum);
-			if (kill.getDurationMs() != null)
-			{
+			if (kill.getDurationMs() != null) {
 				killMsTotal += kill.getDurationMs();
 				killMsCount++;
 			}
 		}
-		if (!trip.isOpen())
-		{
+		if (!trip.isOpen()) {
 			long net = TripMath.netProfit(trip);
 			netPerTrip.add(net);
 			netByDay.merge(Wrapped.day(trip.getStartedAt(), zone), net, Long::sum);
 		}
 	}
 
-	LifetimeTotals copy()
-	{
+	LifetimeTotals copy() {
 		LifetimeTotals copy = new LifetimeTotals(zone);
 		copy.trips = trips;
 		copy.kills = kills;
@@ -109,13 +101,11 @@ final class LifetimeTotals
 		return copy;
 	}
 
-	Long averageKillMs()
-	{
+	Long averageKillMs() {
 		return killMsCount == 0 ? null : killMsTotal / killMsCount;
 	}
 
-	long trackedSince()
-	{
+	long trackedSince() {
 		return trips == 0 ? 0 : firstStartedAt;
 	}
 }

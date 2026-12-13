@@ -10,10 +10,8 @@ import java.util.function.*;
  * them off again (they're then in the loot), so what's left after the run was lost to a death. Luck counts both: the
  * drop was rolled either way.
  */
-public final class RunUniques
-{
-	private RunUniques()
-	{
+public final class RunUniques {
+	private RunUniques() {
 	}
 
 	/**
@@ -25,16 +23,12 @@ public final class RunUniques
 	 * @param uniques the uniques shown, one id per item
 	 * @return whether anything changed
 	 */
-	public static boolean wave(List<Kill> kills, String variant, List<Integer> uniques)
-	{
-		for (int i = kills.size() - 1; i >= 0; i--)
-		{
+	public static boolean wave(List<Kill> kills, String variant, List<Integer> uniques) {
+		for (int i = kills.size() - 1; i >= 0; i--) {
 			Kill kill = kills.get(i);
-			if (variant.equals(kill.getVariant()))
-			{
+			if (variant.equals(kill.getVariant())) {
 				List<Integer> now = uniques.isEmpty() ? null : new ArrayList<>(uniques);
-				if (now == null ? kill.getLostUniques() == null || kill.getLostUniques().isEmpty() : now.equals(kill.getLostUniques()))
-				{
+				if (now == null ? kill.getLostUniques() == null || kill.getLostUniques().isEmpty() : now.equals(kill.getLostUniques())) {
 					return false;
 				}
 				kill.setLostUniques(now);
@@ -50,35 +44,27 @@ public final class RunUniques
 	 *
 	 * @return whether anything changed
 	 */
-	public static boolean cumulative(List<Kill> kills, List<Integer> uniques)
-	{
-		if (kills.isEmpty())
-		{
+	public static boolean cumulative(List<Kill> kills, List<Integer> uniques) {
+		if (kills.isEmpty()) {
 			return false;
 		}
 		Map<Integer, Integer> held = new HashMap<>();
-		for (Kill kill : kills)
-		{
-			if (kill.getLostUniques() != null)
-			{
-				for (int id : kill.getLostUniques())
-				{
+		for (Kill kill : kills) {
+			if (kill.getLostUniques() != null) {
+				for (int id : kill.getLostUniques()) {
 					held.merge(id, 1, Integer::sum);
 				}
 			}
 		}
 		boolean changed = false;
 		Kill latest = kills.get(kills.size() - 1);
-		for (int id : uniques)
-		{
+		for (int id : uniques) {
 			int left = held.getOrDefault(id, 0);
-			if (left > 0)
-			{
+			if (left > 0) {
 				held.put(id, left - 1);
 				continue;
 			}
-			if (latest.getLostUniques() == null)
-			{
+			if (latest.getLostUniques() == null) {
 				latest.setLostUniques(new ArrayList<>());
 			}
 			latest.getLostUniques().add(id);
@@ -93,24 +79,18 @@ public final class RunUniques
 	 * @param items    the claim's items by id
 	 * @param isUnique whether an item is one of the boss's uniques
 	 */
-	public static void claimed(List<Kill> kills, Map<Integer, Long> items, IntPredicate isUnique)
-	{
-		for (Map.Entry<Integer, Long> item : items.entrySet())
-		{
-			if (!isUnique.test(item.getKey()))
-			{
+	public static void claimed(List<Kill> kills, Map<Integer, Long> items, IntPredicate isUnique) {
+		for (Map.Entry<Integer, Long> item : items.entrySet()) {
+			if (!isUnique.test(item.getKey())) {
 				continue;
 			}
 			long left = item.getValue();
-			for (int i = kills.size() - 1; i >= 0 && left > 0; i--)
-			{
+			for (int i = kills.size() - 1; i >= 0 && left > 0; i--) {
 				List<Integer> lost = kills.get(i).getLostUniques();
-				while (lost != null && left > 0 && lost.remove(item.getKey()))
-				{
+				while (lost != null && left > 0 && lost.remove(item.getKey())) {
 					left--;
 				}
-				if (lost != null && lost.isEmpty())
-				{
+				if (lost != null && lost.isEmpty()) {
 					kills.get(i).setLostUniques(null);
 				}
 			}
@@ -122,15 +102,11 @@ public final class RunUniques
 	 *
 	 * @param items item id to quantity, as the screen shows them
 	 */
-	public static List<Integer> uniques(Map<Integer, Integer> items, IntPredicate isUnique)
-	{
+	public static List<Integer> uniques(Map<Integer, Integer> items, IntPredicate isUnique) {
 		List<Integer> out = new ArrayList<>();
-		items.forEach((id, quantity) ->
-		{
-			if (isUnique.test(id))
-			{
-				for (int i = 0; i < quantity && i < 100; i++)
-				{
+		items.forEach((id, quantity) -> {
+			if (isUnique.test(id)) {
+				for (int i = 0; i < quantity && i < 100; i++) {
 					out.add(id);
 				}
 			}
