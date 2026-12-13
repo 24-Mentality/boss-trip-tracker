@@ -116,7 +116,7 @@ class DropChancesCard extends JPanel {
 		String unpublished = " (rate unpublished)";
 		names.add(pending ? "Any unique" + unpublished : "Any unique (1/" + oneIn(dryness.getAnyUniqueRate()) + ")");
 		extras.add(pending ? "" : String.format(Locale.ROOT, " You're on a %,d " + dryness.getWords().getUnit()
-			+ " dry streak: %s of players would have had a unique by now.",
+			+ Texts.get("DropChancesCard.3"),
 			dryness.getKillsSinceUnique(), percent(1 - dryness.getChanceThisDry())));
 		for (var unique : uniques) {
 			names.add(unique.getName() + (pending ? unpublished : " (1/" + oneIn(unique.getRate()) + ")"));
@@ -166,7 +166,7 @@ class DropChancesCard extends JPanel {
 				row.number.setText(pending ? "?" : String.valueOf((int) Math.floor(chance.getExpected())));
 			}
 			String help = names.get(i) + ": " + chance.getReceived() + " received, "
-				+ (pending ? "nothing expected until Jagex publishes the drop rates; counted from " + basis
+				+ (pending ? Texts.get("DropChancesCard.4") + basis
 				: String.format(Locale.ROOT, "%.2f", chance.getExpected()) + " expected at this rate from " + basis)
 				+ (i == petRow && eggPetExpected > 0 ? String.format(Locale.ROOT, " plus eggs popped (%.3f)", eggPetExpected) : "")
 				+ "."

@@ -192,17 +192,17 @@ class LuckOverviewCard extends JPanel {
 		Long logReadAt = dryness.getAllTime() == null ? null : dryness.getAllTime().getCollectionLogReadAt();
 		source.setToolTipText(tooltip(luck.isAllTime()
 			? (logReadAt != null
-			? "From RuneLite's Loot Tracker record and your Collection Log (read " + date(logReadAt) + "): "
-			+ words.count(luck.getBasisKills()) + ". Open the log at this boss again to refresh it."
+			? Texts.get("LuckOverviewCard.7") + date(logReadAt) + "): "
+			+ words.count(luck.getBasisKills()) + Texts.get("LuckOverviewCard.8")
 			: "From RuneLite's Loot Tracker record: " + words.count(luck.getBasisKills()) + Texts.get("LuckOverviewCard.3"))
-			: String.format(Locale.ROOT, "From the %,d %s this plugin has tracked.", luck.getBasisKills(), boss.getLuckKillsName())
-			+ " Open the Collection Log at this boss for your all-time uniques."));
+			: String.format(Locale.ROOT, Texts.get("LuckOverviewCard.9"), luck.getBasisKills(), boss.getLuckKillsName())
+			+ Texts.get("LuckOverviewCard.10")));
 
 		String expected = luck.isRatesPending() ? "?"
 			: String.format(Locale.ROOT, luck.getExpected() >= 10 ? "%.1f" : "%.2f", luck.getExpected());
-		String lost = luck.getLost() > 0 ? String.format(Locale.ROOT, " Includes %d lost to a death before claiming.", luck.getLost()) : "";
+		String lost = luck.getLost() > 0 ? String.format(Locale.ROOT, Texts.get("LuckOverviewCard.11"), luck.getLost()) : "";
 		set(uniques, "Uniques", luck.getReceived() + " / " + expected, null, (luck.isRatesPending()
-			? "Uniques received. Nothing is expected until the drop rates are published."
+			? Texts.get("LuckOverviewCard.12")
 			: "Uniques received vs expected.") + lost);
 		int pastLost = dryness.getPastLostUniques().values().stream().mapToInt(Integer::intValue).sum();
 		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost
@@ -212,11 +212,11 @@ class LuckOverviewCard extends JPanel {
 			(dryness.isSinceWholeKillCount()
 				? Texts.get("LuckOverviewCard.4")
 				: dryness.isSinceFromGameCount()
-				? "From the game's own dry streak count, which also counts Entry Mode raids"
+				? Texts.get("LuckOverviewCard.13")
 				: words.unitsTitle() + " since your last unique" + (dryness.isSinceFromEnteredKc() && dryness.getLastUniqueKc() != null
 				? " (KC " + number(dryness.getLastUniqueKc()) + ", as you entered it)" : "")
 				+ (dryness.getLastUniqueKc() != null ? Texts.get("LuckOverviewCard.5") : ""))
-				+ ". Click Last unique to set the kill count of your last unique.");
+				+ Texts.get("LuckOverviewCard.14"));
 		set(longest, "Worst dry streak", number(dryness.getLongestDryStreak()), null,
 			Texts.get("LuckOverviewCard.6"));
 		set(lastUnique, "Last unique", dryness.getLastUniqueKc() != null
@@ -225,7 +225,7 @@ class LuckOverviewCard extends JPanel {
 			dryness.getLastUniqueKc() != null
 				? "The kill count of your last unique" + (dryness.isSinceFromEnteredKc() ? ", as you entered it" : "")
 				+ ". Click to change or clear it."
-				: "Click to set the kill count of your last unique from before you installed the plugin.");
+				: Texts.get("LuckOverviewCard.15"));
 		setKcLink.setVisible(dryness.getLastUniqueKc() == null && !dryness.isSinceWholeKillCount()
 			&& !dryness.isSinceFromGameCount());
 		// Theatre of Blood only: a row of its own, shown when the boss has a team dry streak
@@ -247,8 +247,8 @@ class LuckOverviewCard extends JPanel {
 		int dry = dryness.getKillsSinceUnique();
 		int dueIn = luck.dueInKills(dry);
 		if (luck.isRatesPending()) {
-			set(due, "Due in", "Unknown", null, "The drop rates haven't been published yet.");
-			set(rate, "Rate", "Unpublished", null, "Jagex hasn't published the drop rates yet.");
+			set(due, "Due in", "Unknown", null, Texts.get("LuckOverviewCard.16"));
+			set(rate, "Rate", "Unpublished", null, Texts.get("LuckOverviewCard.17"));
 		}
 		else if (dueIn > 0) {
 			set(due, "Due in", number(dueIn), null, "Kills until the average number of " + words.units()
@@ -262,7 +262,7 @@ class LuckOverviewCard extends JPanel {
 		if (!luck.isRatesPending()) {
 			set(rate, "Rate", "1/" + oneIn(luck.getRate()), null, "Chance of any unique per " + words.getUnit()
 				+ (luck.isAllTime() ? ", averaged over the all-time record." : ", averaged over the tracked " + words.units() + ".")
-				+ (luck.isApproximate() ? " Approximate: an equal share of the team's chance." : ""));
+				+ (luck.isApproximate() ? Texts.get("LuckOverviewCard.18") : ""));
 		}
 
 		for (int i = 0; i < counts.size() && i < shown.size(); i++) {

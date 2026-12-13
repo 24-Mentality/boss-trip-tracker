@@ -1,6 +1,7 @@
 package com.bosstriptracker.ui;
 
 import static java.lang.Math.*;
+
 import java.awt.*;
 import java.util.*;
 import javax.swing.*;

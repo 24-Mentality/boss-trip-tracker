@@ -96,7 +96,7 @@ class LuckSummary {
 			return UiFormat.tooltip(Texts.get("LuckSummary.1"));
 		}
 		if (tier == LuckTier.TOO_EARLY) {
-			help.append("Under one unique is expected so far, so it's too early to tell.");
+			help.append(Texts.get("LuckSummary.5"));
 		}
 		else if (atMost <= LuckTier.TAIL) {
 			help.append(String.format(Locale.ROOT, "1 in %s players with as many " + words.units() + " is this dry or drier.", oneIn(atMost)));

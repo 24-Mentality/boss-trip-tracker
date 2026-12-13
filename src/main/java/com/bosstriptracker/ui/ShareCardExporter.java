@@ -58,7 +58,7 @@ public class ShareCardExporter {
 	public void share(PanelState state, boolean showName, boolean detailed, Consumer<String> onMessage, Consumer<String> onNotice) {
 		ShareCard card = state == null ? null : ShareCard.from(state, showName, System.currentTimeMillis());
 		if (card == null) {
-			onMessage.accept("Log in first so there is something to share.");
+			onMessage.accept(Texts.get("ShareCardExporter.4"));
 			return;
 		}
 		withIcons(iconIds(card), Collections.emptySet(), icons -> export(renderer.render(card, icons.items::get, detailed),
@@ -173,7 +173,7 @@ public class ShareCardExporter {
 			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new ImageSelection(image), null);
 		}
 		catch (IllegalStateException e) {
-			log.warn("Clipboard unavailable for the share card", e);
+			log.warn(Texts.get("ShareCardExporter.5"), e);
 			onMessage.accept("The clipboard is busy; try again.");
 			return;
 		}
@@ -198,7 +198,7 @@ public class ShareCardExporter {
 						.append(ChatColorType.HIGHLIGHT)
 						.append(what)
 						.append(ChatColorType.NORMAL)
-						.append(" copied to the clipboard and saved in your screenshots folder (" + folder + ").")
+						.append(Texts.get("ShareCardExporter.6") + folder + ").")
 						.build())
 					.build());
 			});

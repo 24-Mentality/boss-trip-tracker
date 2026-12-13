@@ -37,7 +37,7 @@ final class InsightRows {
 			String help;
 			switch (record.getKind()) {
 				case BEST_GP_HOUR:
-					help = "Net profit per hour of fighting, among trips of 15 minutes or more.";
+					help = Texts.get("InsightRows.4");
 					break;
 				default:
 					help = "";
@@ -60,7 +60,7 @@ final class InsightRows {
 		}
 		rows.add(new String[]{pair("Deaths", number(deaths.getDeaths())), null});
 		rows.add(new String[]{pair("Fees", gp(deaths.getFees())),
-			fullGp(deaths.getFees()) + " in reclaim and gravestone fees and grave moves."});
+			fullGp(deaths.getFees()) + Texts.get("InsightRows.5")});
 		rows.add(new String[]{pair("Failed attempts", (deaths.isAttemptEstimated() ? "about " : "")
 			+ gp(deaths.getAttemptSupplies())),
 			Texts.get("InsightRows.2")

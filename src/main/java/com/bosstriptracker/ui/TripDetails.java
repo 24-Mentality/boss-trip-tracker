@@ -120,13 +120,13 @@ class TripDetails extends JPanel {
 			case "Charges":
 				return Texts.get("TripDetails.4");
 			case "Runes":
-				return "Runes used from your inventory and rune pouch, at GE price.";
+				return Texts.get("TripDetails.6");
 			case "Potions":
 				return Texts.get("TripDetails.5");
 			case "Food":
-				return "Food eaten (anything with an Eat option), at GE price.";
+				return Texts.get("TripDetails.7");
 			default:
-				return "Other items used up, such as ammunition or teleports, at GE price.";
+				return Texts.get("TripDetails.8");
 		}
 	}
 

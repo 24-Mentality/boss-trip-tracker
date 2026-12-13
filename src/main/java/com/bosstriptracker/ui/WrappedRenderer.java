@@ -69,7 +69,7 @@ final class WrappedRenderer extends CardRenderer {
 			notes.add(Texts.get("WrappedRenderer.shots"));
 		}
 		if (card.getEstimatedWaves() > 0) {
-			notes.add(number(card.getEstimatedWaves()) + " waves in All kills are estimated from reward claims.");
+			notes.add(number(card.getEstimatedWaves()) + Texts.get("WrappedRenderer.2"));
 		}
 		if (card.getInferredKills() > 0) {
 			notes.add("Kills inferred from KC gaps: " + number(card.getInferredKills()) + ". Loot may be incomplete.");
@@ -256,13 +256,14 @@ final class WrappedRenderer extends CardRenderer {
 	private Highlight highlight(Graphics2D g, Wrapped card, Wrapped.Fact fact) {
 		String name = fact.getName() != null ? fact.getName() : "Unknown item";
 		long n = fact.getAmount();
+		String label = fact.getSection().getLabel();
 		switch (fact.getSection()) {
 			case DEATHLESS_RUN:
-				return new Highlight("Longest run without dying", name, fact.getWords().count(n), WHITE);
+				return new Highlight(label, name, fact.getWords().count(n), WHITE);
 			case BEST_DAY:
 				return new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), gp(n), profitColor(n));
 			case MOST_USED_SUPPLY:
-				return new Highlight("Most used food or potion", name, number(n) + " " + fact.getDetail(), WHITE);
+				return new Highlight(label, name, number(n) + " " + fact.getDetail(), WHITE);
 			case NEW_BOSSES:
 				// The count goes in the caption: the names get the whole line
 				return new Highlight("First killed in " + card.getTitle().replace(" Wrapped", "") + " · "
@@ -276,24 +277,24 @@ final class WrappedRenderer extends CardRenderer {
 					? new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), gp(n), profitColor(n))
 					: new Highlight("Most profitable month", MONTH.format(fact.getDay()), gp(n), profitColor(n));
 			case BEST_TRIP_RATE:
-				return new Highlight("Highest net GP/hr on a trip", name + ", " + day(fact.getAt()), gp(n) + "/hr",
+				return new Highlight(label, name + ", " + day(fact.getAt()), gp(n) + "/hr",
 					profitColor(n));
 			case BIGGEST_TRIP:
 				return new Highlight("Most " + fact.getWords().units() + " in one trip · " + day(fact.getAt()), name,
 					fact.getWords().count(n), WHITE);
 			case SUPPLY_BILL:
-				return new Highlight("Most spent on one supply", name, gp(-n), UiFormat.LOSS);
+				return new Highlight(label, name, gp(-n), UiFormat.LOSS);
 			case CHARGES_USED:
-				return new Highlight("Most charges used", name, count(n, "charge"), WHITE);
+				return new Highlight(label, name, count(n, "charge"), WHITE);
 			case FAVOURITE_WEAPON:
-				return new Highlight("Most used weapon", name, Math.round(fact.getChance() * 100) + "% of hits", WHITE);
+				return new Highlight(label, name, Math.round(fact.getChance() * 100) + "% of hits", WHITE);
 			case KC_MILESTONE:
-				return new Highlight("KC milestone passed", name, fact.getWords().count(n), WHITE);
+				return new Highlight(label, name, fact.getWords().count(n), WHITE);
 			case NEW_LOG_SLOTS:
 				return new Highlight("New collection log slots · " + number(n), listed(g, fact.getNames(), RIGHT - LEFT), "",
 					WHITE);
 			case RETURN_ON_SUPPLIES:
-				return new Highlight("Loot for every GP spent", gp(fact.getOther()) + " loot on " + gp(n) + " costs",
+				return new Highlight(label, gp(fact.getOther()) + " loot on " + gp(n) + " costs",
 					times(fact.getChance()), fact.getChance() >= 1 ? UiFormat.PROFIT : UiFormat.LOSS);
 			case MOST_OF_ONE_UNIQUE:
 				return new Highlight(fact.getDetail() == null ? "Most of one unique" : "Most of one unique · " + fact.getDetail(),
@@ -302,7 +303,7 @@ final class WrappedRenderer extends CardRenderer {
 				return new Highlight("Potions drunk · " + count(n, "dose"), count((n + Wrapped.DOSES - 1) / Wrapped.DOSES, "potion"),
 					fact.getOther() > 0 ? number(fact.getOther()) + " food" : "", WHITE);
 			case BEST_WEEKDAY:
-				return new Highlight("Most profitable weekday", name, gp(n), profitColor(n));
+				return new Highlight(label, name, gp(n), profitColor(n));
 			default:
 				return null;
 		}

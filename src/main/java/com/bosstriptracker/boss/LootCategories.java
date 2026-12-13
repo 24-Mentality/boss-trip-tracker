@@ -1,6 +1,7 @@
 package com.bosstriptracker.boss;
 
 import static net.runelite.api.gameval.ItemID.*;
+
 import com.google.common.collect.*;
 import java.util.*;
 import net.runelite.api.gameval.*;

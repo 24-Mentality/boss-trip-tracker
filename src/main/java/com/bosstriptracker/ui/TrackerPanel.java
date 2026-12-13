@@ -426,7 +426,7 @@ public class TrackerPanel extends PluginPanel {
 	}
 
 	private void confirmClear() {
-		if (confirm("Delete all " + boss.getDisplayName() + " trip history for this account? This can't be undone.",
+		if (confirm("Delete all " + boss.getDisplayName() + Texts.get("TrackerPanel.14"),
 			"Clear all history")) {
 			actions.clearHistory();
 		}
@@ -488,7 +488,7 @@ public class TrackerPanel extends PluginPanel {
 			actions.setGoal(parseCount(target.getText(), 1_000_000), startedAt((GoalStart) from.getSelectedItem()));
 		}
 		catch (NumberFormatException e) {
-			showMessage("Set kill goal", "Enter a whole number of kills, like 100.", true);
+			showMessage("Set kill goal", Texts.get("TrackerPanel.15"), true);
 		}
 	}
 
@@ -578,7 +578,7 @@ public class TrackerPanel extends PluginPanel {
 	 */
 	private void promptRemoveTeamDrop(TripView trip) {
 		var drops = trip.getTeamDrops();
-		int picked = pick("Which teammate's drop should be taken off this trip?", "Teammate's drop",
+		int picked = pick(Texts.get("TrackerPanel.16"), "Teammate's drop",
 			IntStream.range(0, drops.size()).mapToObj(i -> (i + 1) + ". " + drops.get(i)).toArray());
 		if (picked >= 0) {
 			actions.removeTeamDrop(trip.getId(), picked);

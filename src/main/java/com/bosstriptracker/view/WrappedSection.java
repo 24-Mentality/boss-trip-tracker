@@ -1,5 +1,6 @@
 package com.bosstriptracker.view;
 
+import com.bosstriptracker.Texts;
 import java.util.*;
 import lombok.*;
 
@@ -9,41 +10,49 @@ import lombok.*;
 @Getter
 @RequiredArgsConstructor
 public enum WrappedSection {
-	LOOT_BY_BOSS("Loot by boss", Kind.SECTION, true),
+	LOOT_BY_BOSS(Kind.SECTION, true),
 	// Highlights, in the order a card lists them: it shows the first Wrapped.MAX_HIGHLIGHTS that are ticked, have
 	// something to say and don't tell a story an earlier one told. More are on to start with than a card holds, so
 	// one that drops out has another to take its place
-	BEST_BOSS("Most profitable boss per hour", Kind.HIGHLIGHT, true),
-	BEST_TRIP("Most profitable trip", Kind.HIGHLIGHT, true),
-	BEST_MONTH("Most profitable month (day, on a month card)", Kind.HIGHLIGHT, true),
-	MOST_USED_SUPPLY("Most used food or potion", Kind.HIGHLIGHT, true),
-	SUPPLY_BILL("Most spent on one supply", Kind.HIGHLIGHT, true),
-	CHARGES_USED("Most charges used", Kind.HIGHLIGHT, true),
-	LUCK("Luck on uniques", Kind.HIGHLIGHT, true),
-	MOST_DEATHS("Most deaths at one boss", Kind.HIGHLIGHT, true),
-	DRIEST_STREAK("Driest streak", Kind.HIGHLIGHT, true),
+	BEST_BOSS,
+	BEST_TRIP,
+	BEST_MONTH,
+	MOST_USED_SUPPLY,
+	SUPPLY_BILL,
+	CHARGES_USED,
+	LUCK,
+	MOST_DEATHS,
+	DRIEST_STREAK,
 	// These three in this order, so a year's card and a month's fill a spare place with the same kind of line: most
 	// months pass no round kill count
-	NEW_LOG_SLOTS("New collection log slots", Kind.HIGHLIGHT, true),
-	RETURN_ON_SUPPLIES("Loot for every GP spent", Kind.HIGHLIGHT, true),
-	KC_MILESTONE("KC milestone passed", Kind.HIGHLIGHT, true),
-	MOST_OF_ONE_UNIQUE("Most of one unique", Kind.HIGHLIGHT, false),
-	POTIONS_DRUNK("Potions drunk", Kind.HIGHLIGHT, false),
-	BEST_WEEKDAY("Most profitable weekday", Kind.HIGHLIGHT, false),
-	FAVOURITE_WEAPON("Most used weapon", Kind.HIGHLIGHT, false),
-	DEATHLESS_RUN("Longest run without dying", Kind.HIGHLIGHT, false),
-	BEST_DAY("Most profitable day", Kind.HIGHLIGHT, false),
-	NEW_BOSSES("First killed in the year or month", Kind.HIGHLIGHT, false),
-	BEST_TRIP_RATE("Highest net GP/hr on a trip", Kind.HIGHLIGHT, false),
-	BIGGEST_TRIP("Most kills in one trip", Kind.HIGHLIGHT, false),
-	UNIQUES("Most valuable drops and pets", Kind.SECTION, true),
-	BIGGEST_DROP("Drop of the month / year", Kind.SECTION, true),
-	ALL_TIME_TOP_LOOT("Top bosses by loot", Kind.ALL_TIME, true),
-	ALL_TIME_MOST_KILLED("Most killed", Kind.ALL_TIME, true),
-	ALL_TIME_BIGGEST_DROPS("Most valuable drops", Kind.ALL_TIME, true),
-	ALL_TIME_TOP_DROP("Drop of all-time", Kind.ALL_TIME, true),
-	ALL_TIME_HIGHLIGHTS("Highlights", Kind.ALL_TIME, true),
-	ALL_TIME_PETS("Pets", Kind.ALL_TIME, true);
+	NEW_LOG_SLOTS,
+	RETURN_ON_SUPPLIES,
+	KC_MILESTONE,
+	MOST_OF_ONE_UNIQUE(false),
+	POTIONS_DRUNK(false),
+	BEST_WEEKDAY(false),
+	FAVOURITE_WEAPON(false),
+	DEATHLESS_RUN(false),
+	BEST_DAY(false),
+	NEW_BOSSES(false),
+	BEST_TRIP_RATE(false),
+	BIGGEST_TRIP(false),
+	UNIQUES(Kind.SECTION, true),
+	BIGGEST_DROP(Kind.SECTION, true),
+	ALL_TIME_TOP_LOOT(Kind.ALL_TIME, true),
+	ALL_TIME_MOST_KILLED(Kind.ALL_TIME, true),
+	ALL_TIME_BIGGEST_DROPS(Kind.ALL_TIME, true),
+	ALL_TIME_TOP_DROP(Kind.ALL_TIME, true),
+	ALL_TIME_HIGHLIGHTS(Kind.ALL_TIME, true),
+	ALL_TIME_PETS(Kind.ALL_TIME, true);
+
+	WrappedSection() {
+		this(true);
+	}
+
+	WrappedSection(boolean defaultOn) {
+		this(Kind.HIGHLIGHT, defaultOn);
+	}
 
 	public enum Kind {
 		/**
@@ -65,7 +74,10 @@ public enum WrappedSection {
 	 */
 	private static final String TICKED = "+";
 
-	private final String label;
+	public String getLabel() {
+		return Texts.get("wrapped." + name());
+	}
+
 	private final Kind kind;
 	/**
 	 * On a card unless unticked; the others are off until ticked.

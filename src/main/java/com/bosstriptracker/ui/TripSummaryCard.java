@@ -19,7 +19,7 @@ class TripSummaryCard extends JPanel {
 	private final StatCell time = new StatCell("Trip time", false)
 		.help(Texts.get("TripSummaryCard.1"));
 	private final StatCell kills = new StatCell("Kills", false)
-		.help("Kills this trip, from the game's kill-count message.");
+		.help(Texts.get("TripSummaryCard.11"));
 	private final StatCell averageKill = new StatCell("Avg kill", false)
 		.help(Texts.get("TripSummaryCard.2"));
 	private final StatCell fastestKill = new StatCell("Trip best", false)
@@ -193,7 +193,7 @@ class TripSummaryCard extends JPanel {
 			currentKill.setCaption("Current");
 			currentKill.help("kill".equals(words.getUnit())
 				? Texts.get("TripSummaryCard.10")
-				: "Time since this " + words.getUnit() + " began, by the game's own timer. It stops when the " + words.getUnit()
+				: "Time since this " + words.getUnit() + Texts.get("TripSummaryCard.12") + words.getUnit()
 				+ " is completed.");
 			currentKill.setValue(duration(now - killStartedAt), ColorScheme.LIGHT_GRAY_COLOR, null);
 		}

@@ -121,7 +121,7 @@ class GoalCard extends JPanel {
 		Words newWords = Words.of(boss);
 		if (!newWords.equals(words)) {
 			words = newWords;
-			pauseButton.setToolTipText(tooltip("Stop the trip and goal clocks now, before the automatic idle"
+			pauseButton.setToolTipText(tooltip(Texts.get("GoalCard.4")
 				+ " pause. " + words.unitsTitle() + Texts.get("GoalCard.3") + words.getArea() + " while you're fighting."));
 			resetButton.setToolTipText(tooltip("Count the goal's " + words.units() + " again, from now or from"
 				+ " one of your recent trips."));

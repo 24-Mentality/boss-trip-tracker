@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.function.*;
 
 /**
- * The optional highlights of a {@link Wrapped} card that come from the tracked trips: one {@link Fact} per
+ * The optional highlights of a {@link Wrapped} card that come from the tracked trips: one {@link Wrapped.Fact} per
  * section that has something to say. Each is a record of what happened, never advice.
  */
 final class WrappedFacts {

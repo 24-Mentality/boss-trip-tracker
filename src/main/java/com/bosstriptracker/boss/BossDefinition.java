@@ -1,6 +1,7 @@
 package com.bosstriptracker.boss;
 
 import static net.runelite.api.gameval.NpcID.*;
+
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
@@ -8,6 +9,7 @@ import com.google.common.collect.*;
 import java.util.*;
 import java.util.function.*;
 import java.util.stream.*;
+import lombok.Getter;
 import net.runelite.api.gameval.*;
 import net.runelite.http.api.loottracker.*;
 
@@ -40,12 +42,27 @@ public class BossDefinition {
 		trip -> Objects.toString(first(trip, Kill::getPartySize), ""));
 
 	private final BossData data;
+	/**
+	 * Template region ids (from WorldPoint.fromLocalInstance) where a trip is running: "&lt;id&gt;.regions" in
+	 * text.properties.
+	 */
+	@Getter
 	private final Set<Integer> regions;
+	/**
+	 * Regions just outside where an open trip waits (paused) for a while before it ends: "&lt;id&gt;.waitingRegions".
+	 */
+	@Getter
 	private final Set<Integer> waitingRegions;
+	@Getter
 	private final Set<Integer> bossNpcIds;
 	private final List<ExpectedDrop> uniques;
 	private final Map<Integer, String> lootCategories;
+	@Getter
 	private final List<AllTimeSource> allTimeSources;
+	/**
+	 * The third cell of the profit card: by default the uniques this trip.
+	 */
+	@Getter
 	private final TripStat profitCell;
 
 	public BossDefinition(BossData data) {
@@ -107,21 +124,6 @@ public class BossDefinition {
 
 	// ---- Detection ----
 
-	/**
-	 * Template region ids (from WorldPoint.fromLocalInstance) where a trip is running: "&lt;id&gt;.regions" in
-	 * text.properties.
-	 */
-	public Set<Integer> getRegions() {
-		return regions;
-	}
-
-	/**
-	 * Regions just outside where an open trip waits (paused) for a while before it ends: "&lt;id&gt;.waitingRegions".
-	 */
-	public Set<Integer> getWaitingRegions() {
-		return waitingRegions;
-	}
-
 	public TripModel getTripModel() {
 		return data.getTripModel();
 	}
@@ -132,10 +134,6 @@ public class BossDefinition {
 	 */
 	public boolean isFoughtAlone() {
 		return getTripModel() != TripModel.ONE_RAID;
-	}
-
-	public Set<Integer> getBossNpcIds() {
-		return bossNpcIds;
 	}
 
 	/**
@@ -771,13 +769,6 @@ public class BossDefinition {
 	// ---- Panel ----
 
 	/**
-	 * The third cell of the profit card: by default the uniques this trip.
-	 */
-	public TripStat getProfitCell() {
-		return profitCell;
-	}
-
-	/**
 	 * Extra CSV columns, written after the kills column.
 	 */
 	public List<TripStat> getCsvColumns() {
@@ -822,10 +813,6 @@ public class BossDefinition {
 	}
 
 	// ---- All-time records ----
-
-	public List<AllTimeSource> getAllTimeSources() {
-		return allTimeSources;
-	}
 
 	/**
 	 * Whether a Collection Log page is this boss's. Pages are named like the boss, some with "The" in front ("The

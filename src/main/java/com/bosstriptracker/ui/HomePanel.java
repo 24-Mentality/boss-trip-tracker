@@ -325,9 +325,9 @@ class HomePanel extends JPanel {
 		game.add(combatTasks);
 		game.add(logSlots);
 		time.help(Texts.get("HomePanel.5"));
-		trips.help("Finished trips this plugin tracked, any boss.");
+		trips.help(Texts.get("HomePanel.20"));
 		deaths.help("Deaths on tracked trips, any boss.");
-		net.help("Loot less supplies, dropped items and death costs, over every tracked trip.");
+		net.help(Texts.get("HomePanel.21"));
 		var figures = transparent(new BorderLayout(0, 4));
 		figures.add(grid, CENTER);
 		figures.add(game, SOUTH);
@@ -368,13 +368,13 @@ class HomePanel extends JPanel {
 			+ Texts.get("HomePanel.9") + number(home.getKills()) + " of them were on tracked trips.");
 		allLoot.setValue(read ? gp(home.getAllLoot()) : NOT_READ, read ? UiFormat.PROFIT : LIGHT_GRAY_COLOR,
 			read ? fullGp(home.getAllLoot()) : null);
-		allLoot.help(!read ? unread : "Everything RuneLite's Loot Tracker has recorded from those bosses"
+		allLoot.help(!read ? unread : Texts.get("HomePanel.22")
 			+ (home.getLootSince() != null ? " since " + date(home.getLootSince()) : "")
 			+ Texts.get("HomePanel.10"));
 		var game = home.getAllTime();
 		int tasks = game == null ? 0 : game.getCombatTasks();
 		combatTasks.setValue(tasks > 0 ? number(tasks) : NOT_READ);
-		combatTasks.help(tasks > 0 ? "Combat achievement tasks done, every tier, as the game counts them."
+		combatTasks.help(tasks > 0 ? Texts.get("HomePanel.23")
 			: Texts.get("HomePanel.11"));
 		int slots = game == null ? 0 : game.getLogSlots();
 		logSlots.setValue(slots > 0 ? AllTimePvmRenderer.logSlots(slots, game.getLogSlotsMax()) : NOT_READ);
@@ -457,7 +457,7 @@ class HomePanel extends JPanel {
 	private static String bossHelp(HomeView home, AllTimePvm.Boss boss) {
 		String help = boss.getName() + ": " + number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " all-time";
 		if (boss.getLootKills() > 0) {
-			help += ". RuneLite's Loot Tracker has the loot of " + (AllTimePvmRenderer.partial(boss) ? "only " : "")
+			help += Texts.get("HomePanel.24") + (AllTimePvmRenderer.partial(boss) ? "only " : "")
 				+ number(boss.getLootKills()) + " of them: " + fullGp(boss.getLoot()) + " at today's prices, before costs";
 		}
 		if (boss.getPersonalBest() != null) {
@@ -521,7 +521,7 @@ class HomePanel extends JPanel {
 		addHighlight(bestRows, caption, gp(drop.getValue()), profitColor(drop.getValue()), itemIcon(drop.getItemId()),
 			name, bestDetail(drop),
 			name + ": your most valuable single drop " + when + ", " + fullGp(drop.getValue())
-				+ (drop.getAt() != null ? " at today's GE price, on a tracked trip."
+				+ (drop.getAt() != null ? Texts.get("HomePanel.25")
 				: Texts.get("HomePanel.14")),
 			drop.getBossName() == null ? null : bossClick(home, drop.getBossName()));
 	}
@@ -733,7 +733,7 @@ class HomePanel extends JPanel {
 			others++;
 		}
 		if (others == 0) {
-			var none = new JMenuItem("No other month has enough trips or kills");
+			var none = new JMenuItem(Texts.get("HomePanel.26"));
 			none.setEnabled(false);
 			menu.add(none);
 		}
