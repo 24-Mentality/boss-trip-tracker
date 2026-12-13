@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.junit.Test;
 
 public class ScreenshotLogTest
@@ -53,7 +54,20 @@ public class ScreenshotLogTest
 	public void readsLogSlotsTasksAndPetsByDay()
 	{
 		ScreenshotLog log = log();
-		assertEquals(Arrays.asList("Scythe of vitur (uncharged)", "Venator fang"), log.slotsIn(YEAR_2026));
+		log.finish();
+		// In time order, and the Venator fang with the boss kill screenshotted just before it
+		assertEquals(Arrays.asList("Scythe of vitur (uncharged)", "Venator fang"),
+			log.slotsIn(YEAR_2026).stream().map(ScreenshotLog.Slot::getItem).collect(Collectors.toList()));
+		log.add("Boss Kills", "Maggot King(833) 2026-07-08_17-59-50.png");
+		log.add("Collection Log", "Collection log (Elder venator fang) 2026-07-08_18-00-24.png");
+		log.add("Collection Log", "Collection log (Beaver) 2026-07-08_19-00-00.png");
+		log.finish();
+		ScreenshotLog.Slot fang = log.slotsIn(day -> true).stream().filter(slot -> slot.getItem().equals("Elder venator fang"))
+			.findFirst().get();
+		assertEquals("Maggot King", fang.getBoss());
+		assertEquals(Integer.valueOf(833), fang.getKc());
+		// An hour after any kill: none
+		assertEquals(null, log.slotsIn(day -> true).get(3).getKc());
 		assertEquals(1, ScreenshotLog.countIn(log.getTasks(), YEAR_2026));
 		assertEquals(1, ScreenshotLog.countIn(log.getPets(), YEAR_2026));
 		assertEquals(2, ScreenshotLog.countIn(log.getPets(), day -> true));

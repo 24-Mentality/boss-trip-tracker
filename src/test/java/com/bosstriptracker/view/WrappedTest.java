@@ -303,8 +303,8 @@ public class WrappedTest
 		assertEquals(Arrays.asList("Twisted bow", "Infernal cape", "Dizana's quiver (uncharged)", "Lil' Zik", "Beaver", "Venator tooth"),
 			card.getLogSlots().stream().map(Wrapped.Drop::getItemName).collect(Collectors.toList()));
 		assertEquals(8, card.getLogSlotCount());
-		// The pets go to the pets too, and the section takes the highlight's place
-		assertEquals(2, card.getPets().size());
+		// Each with the day it came, and the section takes the highlight's place
+		assertEquals("29 Jul", card.getLogSlots().get(1).getBossName());
 		assertNull(fact(card, WrappedSection.NEW_LOG_SLOTS));
 		assertTrue(card.without(Collections.singleton(WrappedSection.NEW_LOG_SLOTS)).getLogSlots().isEmpty());
 		assertEquals(card, card.withLog(null, year, null, id -> null, slot -> 0, id -> 0));

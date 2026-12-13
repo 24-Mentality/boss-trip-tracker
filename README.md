@@ -189,12 +189,13 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
     tracked trips and RuneLite's records (never counting one twice), list those bosses under Loot
     by boss (kills only: the names say nothing about loot), take the KC
     milestone from them, show the combat tasks done in the period as "+44", and count the pets
-    received in it; a pet whose Collection Log screenshot names it (and that RuneLite's Chat
-    Commands lists for the account) is shown with its icon under Pets. A **New collection log
-    slots** section (in place of that highlight, and hidden with its tick under Customize) shows
-    six of the period's new slots: megarares (100M or more) first, then the Infernal cape,
-    Dizana's quiver, the Ancient blood ornament kit and the Purifying sigil pieces (for radiant
-    oathplate), then pets, then the rest by price. Boss kill screenshots
+    received in it. A **New collection log slots** section (under the most valuable drops, in
+    place of that highlight; its tick under Customize hides it) shows six of the period's new
+    slots, pets included: megarares (100M or more) first, then the Infernal cape, Dizana's
+    quiver, the Ancient blood ornament kit and the Purifying sigil pieces (for radiant
+    oathplate), then pets, then the rest by price. Under each is the day it came and, when a
+    boss kill screenshot came up to five minutes before it, that kill's KC. Skilling pets show
+    the day only (no screenshot names the XP). Boss kill screenshots
     are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills**); Collection Log,
     combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
     the folder again to take in newer screenshots. Nothing leaves your computer, and screenshots

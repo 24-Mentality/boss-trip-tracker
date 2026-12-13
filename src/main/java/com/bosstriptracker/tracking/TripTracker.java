@@ -2126,7 +2126,7 @@ public class TripTracker
 		s.corruptBackup = result.getCorruptBackup();
 		if (s.readOnly)
 		{
-			log.warn("Trip history is read-only (newer format or unreadable); changes will not be saved");
+			log.warn("History is read-only; changes won't be saved");
 		}
 
 		Player player = client.getLocalPlayer();
@@ -2139,7 +2139,7 @@ public class TripTracker
 			int fixed = SupplyCorrections.repriceScythe(s.history, prices.price(ItemID.BLOODRUNE));
 			if (fixed > 0)
 			{
-				log.info("Repriced {} Scythe of Vitur charge lines (200 blood runes per 100 charges, not 300)", fixed);
+				log.info("Repriced {} scythe charge lines", fixed);
 				keeper.allMonthsChanged();
 				keeper.saveNow();
 			}

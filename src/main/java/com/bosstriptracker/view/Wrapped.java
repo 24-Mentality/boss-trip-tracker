@@ -3,6 +3,7 @@ package com.bosstriptracker.view;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import java.time.*;
+import java.time.format.*;
 import java.util.*;
 import java.util.function.*;
 import java.util.stream.*;
@@ -370,42 +371,36 @@ public class Wrapped
 		ItemID.PURIFYING_SIGIL_TOP, ItemID.PURIFYING_SIGIL_MIDDLE, ItemID.PURIFYING_SIGIL_BOTTOM, ItemID.PURIFYING_SIGIL_LEFT,
 		ItemID.PURIFYING_SIGIL_RIGHT};
 	static final long MEGARARE = 100_000_000;
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 
 	/**
 	 * Adds the period's new Collection Log slots from the player's screenshots, by the item name each gives: megarares
-	 * (by price), then {@link #PRESTIGE}, the account's pets (from RuneLite's Chat Commands; also added to the pets), and
-	 * the rest by price. The slots take the place of the new log slots highlight.
+	 * (by price), then {@link #PRESTIGE}, the account's pets (from RuneLite's Chat Commands), and the rest by price. The
+	 * slots take the place of the new log slots highlight, and of the pets when there are any.
 	 *
 	 * @param tradeable an item's id by its name, for items on the Grand Exchange; 0 for any other
 	 */
 	public Wrapped withLog(ScreenshotLog shots, WrappedPeriod period, int[] owned, IntFunction<String> names,
 		ToIntFunction<String> tradeable, IntToLongFunction prices)
 	{
-		List<String> slots = shots == null ? Collections.emptyList() : shots.slotsIn(period::contains);
+		List<ScreenshotLog.Slot> slots = shots == null ? Collections.emptyList() : shots.slotsIn(period::contains);
 		if (slots.isEmpty())
 		{
 			return this;
 		}
-		List<Integer> special = new ArrayList<>();
-		Arrays.stream(PRESTIGE).forEach(special::add);
-		int prestige = special.size();
-		if (owned != null)
-		{
-			Arrays.stream(owned).forEach(special::add);
-		}
+		int prestige = PRESTIGE.length;
+		List<Integer> special = IntStream.concat(Arrays.stream(PRESTIGE), Arrays.stream(owned == null ? new int[0] : owned)).boxed()
+			.collect(Collectors.toList());
 		List<Drop> found = new ArrayList<>();
-		List<Drop> allPets = new ArrayList<>(pets);
-		for (String slot : slots)
+		for (ScreenshotLog.Slot slot : slots)
 		{
-			int item = special.stream().filter(id -> slot.equalsIgnoreCase(names.apply(id))).findFirst()
-				.orElseGet(() -> tradeable.applyAsInt(slot));
-			if (special.indexOf(item) >= prestige && allPets.stream().noneMatch(p -> p.getItemId() == item))
-			{
-				allPets.add(new Drop(item, slot, null, 1, 0));
-			}
+			int item = special.stream().filter(id -> slot.getItem().equalsIgnoreCase(names.apply(id))).findFirst()
+				.orElseGet(() -> tradeable.applyAsInt(slot.getItem()));
 			if (item > 0)
 			{
-				found.add(new Drop(item, slot, null, 1, prices.applyAsLong(item)));
+				// Under the name: the day, and the KC of the boss kill it came from
+				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (slot.getKc() == null ? "" : " · KC " + slot.getKc());
+				found.add(new Drop(item, slot.getItem(), caption, 1, prices.applyAsLong(item)));
 			}
 		}
 		ToIntFunction<Drop> rank = drop ->
@@ -414,7 +409,7 @@ public class Wrapped
 			return drop.getValue() >= MEGARARE ? 0 : at < 0 ? 100 : at < prestige ? 1 + at : 50;
 		};
 		found.sort(Comparator.comparingInt(rank).thenComparing(Comparator.comparingLong(Drop::getValue).reversed()));
-		return toBuilder().pets(allPets).logSlots(AllTimePvm.first(found, TOP_DROPS)).logSlotCount(slots.size())
+		return toBuilder().logSlots(AllTimePvm.first(found, TOP_DROPS)).logSlotCount(slots.size())
 			.facts(facts.stream().filter(f -> f.getSection() != WrappedSection.NEW_LOG_SLOTS).collect(Collectors.toList())).build();
 	}
 
@@ -772,8 +767,8 @@ public class Wrapped
 			}
 			int[] k = shot.getValue();
 			int perKill = boss == null ? 1 : boss.recordKillUnits();
-			byLine.merge(line, new int[]{k[0] * perKill, k[1], k[2], boss == null ? 0 : tracked.get(boss).kills},
-				(a, b) -> new int[]{a[0] + b[0], Math.min(a[1], b[1]), Math.max(a[2], b[2]), a[3]});
+			// The screenshots' kills, and the tracked ones of that boss
+			byLine.merge(line, new int[]{k[0] * perKill, boss == null ? 0 : tracked.get(boss).kills}, (a, b) -> new int[]{a[0] + b[0], a[1]});
 			for (int at : WrappedFacts.MILESTONES)
 			{
 				if (at >= k[1] && at <= k[2] && (shotMilestone == null || at > shotMilestone.getAmount()))
@@ -785,7 +780,7 @@ public class Wrapped
 		}
 		for (Map.Entry<LootTally, int[]> e : byLine.entrySet())
 		{
-			int add = Math.max(0, e.getValue()[0] - e.getValue()[3] - e.getKey().extra);
+			int add = Math.max(0, e.getValue()[0] - e.getValue()[1] - e.getKey().extra);
 			e.getKey().kills += add;
 			e.getKey().extra += add;
 			shotKills += add;

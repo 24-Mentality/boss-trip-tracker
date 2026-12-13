@@ -911,14 +911,6 @@ public class BossDefinition
 	}
 
 	/**
-	 * Short label for the kills luck is counted over, e.g. "Stomach kills".
-	 */
-	public String getLuckKillsLabel()
-	{
-		return text("luckLabel", "Kills");
-	}
-
-	/**
 	 * The boss's text in text.properties under "&lt;id&gt;.&lt;key&gt;", or the fallback when there is none.
 	 */
 	protected String text(String key, String fallback)

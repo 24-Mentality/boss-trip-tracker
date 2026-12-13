@@ -142,6 +142,7 @@ public class HistoryStore
 				{
 					files.filter(Filepath::isFile).forEach(f -> shots.add(f.getParent().getFileName(), f.getFileName()));
 				}
+				shots.finish();
 				shots.setReadAt(System.currentTimeMillis());
 				boolean found = !shots.getKills().isEmpty() || !shots.getSlots().isEmpty() || !shots.getTasks().isEmpty();
 				if (found)
@@ -310,19 +311,19 @@ public class HistoryStore
 			HistoryLayout.Loaded back = HistoryLayout.read(gson, folder);
 			if (!back.getUnreadable().isEmpty() || !HistoryLayout.sameTrips(history, back.getHistory()))
 			{
-				log.warn("The new history folder didn't read back the same trips; keeping the old file (read-only this session)");
+				log.warn("New history folder didn't read back; old file kept, read-only");
 				return new LoadResult(history, true, decoded.getSourceVersion(), null);
 			}
 			Filepath backup = directory().joinSegment(fileName(accountHash) + ".v" + decoded.getSourceVersion()
 				+ "-backup-" + BACKUP_STAMP.format(LocalDateTime.now()));
 			oldFile.moveTo(backup);
 			pruneBackups(accountHash);
-			log.info("Moved trip history from schema {} to the folder layout (schema {}); the old file is kept as {}",
+			log.info("History moved from schema {} to {}; old file kept as {}",
 				decoded.getSourceVersion(), AccountHistory.CURRENT_SCHEMA_VERSION, backup.getFileName());
 		}
 		catch (Exception e)
 		{
-			log.warn("Unable to move trip history to the folder layout; keeping the old file (read-only this session)", e);
+			log.warn("Couldn't move history to a folder; old file kept, read-only", e);
 			return new LoadResult(history, true, decoded.getSourceVersion(), null);
 		}
 		return new LoadResult(history, false, decoded.getSourceVersion(), null);
@@ -347,7 +348,7 @@ public class HistoryStore
 		}
 		catch (Exception e)
 		{
-			log.warn("Unable to read the history folder beside an older history file; both are kept (read-only this session)", e);
+			log.warn("Couldn't read the history folder; both kept, read-only", e);
 			return new LoadResult(fromFile, true, decoded.getSourceVersion(), null);
 		}
 
@@ -372,19 +373,19 @@ public class HistoryStore
 			HistoryLayout.Loaded back = HistoryLayout.read(gson, folder);
 			if (!back.getUnreadable().isEmpty() || !HistoryLayout.sameTrips(merged, back.getHistory()))
 			{
-				log.warn("The history folder didn't read back the same trips after adding the old file's; keeping both"
+				log.warn("History folder didn't read back after merging; both kept"
 					+ " (read-only this session)");
 				return new LoadResult(merged, true, folderVersion, unreadable);
 			}
 			Filepath backup = directory().joinSegment(fileName(accountHash) + ".v" + decoded.getSourceVersion()
 				+ "-backup-" + BACKUP_STAMP.format(LocalDateTime.now()));
 			oldFile.moveTo(backup);
-			log.info("Found an older history file beside the history folder: added {} trips the folder didn't have;"
+			log.info("Merged an older history file: {} trips added;"
 				+ " the file is kept as {}", added.size(), backup.getFileName());
 		}
 		catch (Exception e)
 		{
-			log.warn("Unable to add an older history file's trips to the history folder; keeping both (read-only this session)", e);
+			log.warn("Couldn't merge an older history file; both kept, read-only", e);
 			return new LoadResult(merged, true, folderVersion, unreadable);
 		}
 		return new LoadResult(merged, false, folderVersion, unreadable, added, decoded.getSourceVersion());
@@ -401,7 +402,7 @@ public class HistoryStore
 		if (account.exists() && !backup.exists())
 		{
 			account.copyTo(backup);
-			log.info("Trip history folder is at schema {}; its account file is kept as {} before it's written at schema {}",
+			log.info("History at schema {}: account file kept as {}, now {}",
 				version, backup.getFileName(), AccountHistory.CURRENT_SCHEMA_VERSION);
 		}
 	}
@@ -435,12 +436,12 @@ public class HistoryStore
 			int loaded = tripCount(history);
 			if (copied != loaded)
 			{
-				log.warn("The backup of the trip history folder holds {} trips, not {}; nothing will be written this session",
+				log.warn("History backup holds {} trips, not {}; not saving this session",
 					copied, loaded);
 				return false;
 			}
 			partial.moveTo(backup);
-			log.info("Trip history folder is at schema {}; a copy is kept as {} before it's written at schema {}",
+			log.info("History at schema {}: copy kept as {}, now {}",
 				history.getSchemaVersion(), name, AccountHistory.CURRENT_SCHEMA_VERSION);
 			return true;
 		}
