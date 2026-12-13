@@ -55,7 +55,7 @@ class PvmRecords
 		{
 			return null;
 		}
-		int[] pets = parse(configManager.getRSProfileConfiguration(CHAT_COMMANDS_GROUP, PETS_KEY), int[].class);
+		int[] pets = pets();
 		List<Integer> petIds = new ArrayList<>();
 		if (pets != null)
 		{
@@ -66,6 +66,14 @@ class PvmRecords
 		}
 		return AllTimePvm.of(saved.killCounts, saved.personalBests, saved.records, saved.hiscoreBosses, saved.hiscoreSprites, saved.supportedIcons,
 			Collections.unmodifiableList(petIds), prices::price, prices::name, playerName, now, luck);
+	}
+
+	/**
+	 * @return the account's pets as RuneLite's Chat Commands saved them (item ids); null if it has none
+	 */
+	int[] pets()
+	{
+		return parse(configManager.getRSProfileConfiguration(CHAT_COMMANDS_GROUP, PETS_KEY), int[].class);
 	}
 
 	/**

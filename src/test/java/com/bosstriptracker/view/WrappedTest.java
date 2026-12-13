@@ -271,6 +271,25 @@ public class WrappedTest
 	}
 
 	@Test
+	public void petsAreNamedFromTheirCollectionLogScreenshots()
+	{
+		ScreenshotLog log = shots("Vorkath", 1, 25, "2026-12-07");
+		log.add("Collection Log", "Collection log (Lil' Zik) 2026-07-29_19-30-00.png");
+		log.add("Collection Log", "Collection log (Beaver) 2025-05-01_10-00-00.png");
+		log.add("Pets", "Pet 2026-07-29_19-29-58.png");
+		log.add("Pets", "Pet 2026-08-27_22-20-20.png");
+		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.emptyList())), Wrapped.Records.NONE, log,
+			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false)
+			.withLoggedPets(log, WrappedPeriod.year(2026), new int[]{22473, 13322}, id -> id == 22473 ? "Lil' zik" : "Beaver");
+		// Lil' Zik's slot is in 2026 (names match whatever the case); the Beaver's was the year before
+		assertEquals(1, card.getPets().size());
+		assertEquals(22473, card.getPets().get(0).getItemId());
+		// Two pet screenshots, one of them named
+		assertEquals(2, card.petCount());
+		assertEquals(card, card.withLoggedPets(null, WrappedPeriod.year(2026), null, id -> null));
+	}
+
+	@Test
 	public void screenshotKillsAreNeverCountedTwice()
 	{
 		List<Trip> ten = new ArrayList<>();

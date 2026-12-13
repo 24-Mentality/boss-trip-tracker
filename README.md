@@ -167,7 +167,9 @@ If something looks wrong at any boss, please open an issue.
     and pets, each with its date. The year's and month's cards then add those kills to your
     tracked trips and RuneLite's records (never counting one twice), list those bosses under Loot
     by boss (kills only: the names say nothing about loot), take the KC milestone and new log
-    slots from them, and show the combat tasks done in the period as "+44". Boss kill screenshots
+    slots from them, show the combat tasks done in the period as "+44", and count the pets
+    received in it; a pet whose Collection Log screenshot names it (and that RuneLite's Chat
+    Commands lists for the account) is shown with its icon under Pets. Boss kill screenshots
     are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills**); Collection Log,
     combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
     the folder again to take in newer screenshots. Nothing leaves your computer, and screenshots

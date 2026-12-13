@@ -355,6 +355,29 @@ public class Wrapped
 		return trackedKills() + recordKills + screenshotKills;
 	}
 
+	/**
+	 * Adds the pets whose Collection Log screenshot falls in the period: the account's pets (from RuneLite's Chat
+	 * Commands) by the item name the screenshot gives.
+	 */
+	public Wrapped withLoggedPets(ScreenshotLog shots, WrappedPeriod period, int[] owned, IntFunction<String> names)
+	{
+		if (shots == null || owned == null)
+		{
+			return this;
+		}
+		Set<String> slots = shots.slotsIn(period::contains).stream().map(String::toLowerCase).collect(Collectors.toSet());
+		List<Drop> all = new ArrayList<>(pets);
+		for (int pet : owned)
+		{
+			String name = names.apply(pet);
+			if (name != null && slots.contains(name.toLowerCase()) && all.stream().noneMatch(p -> p.getItemId() == pet))
+			{
+				all.add(new Drop(pet, name, null, 1, 0));
+			}
+		}
+		return toBuilder().pets(all).build();
+	}
+
 	public int petCount()
 	{
 		return Math.max(screenshotPets, pets.stream().mapToInt(Drop::getCount).sum());

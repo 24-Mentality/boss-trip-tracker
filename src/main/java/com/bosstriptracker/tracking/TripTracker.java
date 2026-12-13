@@ -544,8 +544,8 @@ public class TripTracker
 		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, now, prices::name,
 			prices::isFood);
 		// The card travels without the settings beside it, so it says what its tracked loot is valued at
-		return card == null ? null : card.toBuilder().valuedAt("Tracked loot at today's GE prices")
-			.combatTasks(loggedIn ? combatTasks() : 0).build();
+		return card == null ? null : card.withLoggedPets(screenshots, period, loggedIn ? pvmRecords.pets() : null, prices::name).toBuilder()
+			.valuedAt("Tracked loot at today's GE prices").combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
 
 	/**
