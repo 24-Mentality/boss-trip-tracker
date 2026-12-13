@@ -193,9 +193,9 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
     place of that highlight; its tick under Customize hides it) shows six of the period's new
     slots, pets included: megarares (100M or more) first, then the Infernal cape, Dizana's
     quiver, the Ancient blood ornament kit and the Purifying sigil pieces (for radiant
-    oathplate), then pets, then the rest by price. Under each is the day it came and, when a
-    boss kill screenshot came up to five minutes before it, that kill's KC. Skilling pets show
-    the day only (no screenshot names the XP). Boss kill screenshots
+    oathplate), then pets, then the rest by price. Under each is the day it came, then the boss
+    for those end-game items (TzKal-Zuk, Sol Heredit, DT2 Awakened Bosses, Yama), the skill for
+    a skilling pet, or else the KC of a boss kill screenshotted up to five minutes before it. Boss kill screenshots
     are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills**); Collection Log,
     combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
     the folder again to take in newer screenshots. Nothing leaves your computer, and screenshots

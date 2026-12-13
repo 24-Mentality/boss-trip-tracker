@@ -1,5 +1,6 @@
 package com.bosstriptracker.view;
 
+import com.bosstriptracker.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import java.time.*;
@@ -398,8 +399,11 @@ public class Wrapped
 				.orElseGet(() -> tradeable.applyAsInt(slot.getItem()));
 			if (item > 0)
 			{
-				// Under the name: the day, and the KC of the boss kill it came from
-				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (slot.getKc() == null ? "" : String.format(Locale.ENGLISH, " · KC %,d", slot.getKc()));
+				// Under the name: the day, then where an end-game item or skilling pet comes from (text.properties), else the
+				// KC of the boss kill it came from
+				String from = Texts.get("logFrom." + slot.getItem().toLowerCase().replaceAll("[^a-z]+", "_"));
+				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (!from.isEmpty() ? " · " + from
+					: slot.getKc() == null ? "" : String.format(Locale.ENGLISH, " · KC %,d", slot.getKc()));
 				found.add(new Drop(item, slot.getItem(), caption, 1, prices.applyAsLong(item)));
 			}
 		}
