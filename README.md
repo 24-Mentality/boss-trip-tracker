@@ -90,11 +90,21 @@ Do this once, before making your first cards, so they start complete:
 4. Open the **Combat Achievements** window once (for your task count).
 5. If you've had a unique before, click **Dry streak off? Set last unique's KC** on that boss's
    Luck card and enter the kill count of your last one.
-6. On Home, click **Customize...** > **Fill in from screenshots...**, pick your **.runelite** folder
-   and press **Open**: `C:\Users\YourName\.runelite` on Windows (the window may open in Documents:
-   go up one folder), `/Users/YourName/.runelite` on a Mac (the window shows hidden folders). To
-   find it outside RuneLite: Win+R and `%USERPROFILE%\.runelite` on Windows, Cmd+Shift+G and
-   `~/.runelite` in the Mac Finder.
+6. On Home, click **Customize...**, then **Fill in from screenshots...** at the bottom of the window,
+   left of Defaults:
+
+   <img src="docs/setup-fill-in-button.png" alt="The Fill in from screenshots button, beside Defaults, Cancel and Save" width="420">
+
+   Pick your **.runelite** folder and press **Open**: `C:\Users\YourName\.runelite` on Windows (the
+   window may open in Documents: go up one folder), `/Users/YourName/.runelite` on a Mac (the window
+   shows hidden folders). To find it outside RuneLite: Win+R and `%USERPROFILE%\.runelite` on
+   Windows, Cmd+Shift+G and `~/.runelite` in the Mac Finder. A message then says what was read,
+   which confirms it worked:
+
+   <img src="docs/setup-confirmation.png" alt="The confirmation: Read 19,293 boss kills, 276 Collection Log slots and 224 combat tasks from your screenshots" width="520">
+
+   If it says nothing was found instead, check that you're logged in to the character whose
+   screenshots they are, and that you picked .runelite (or the screenshots folder inside it).
 
 Then make your cards from the top of Home: **All-time**, the year or the month. From now on, turning
 on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year and month cards fuller.
