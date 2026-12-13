@@ -399,7 +399,7 @@ public class Wrapped
 			if (item > 0)
 			{
 				// Under the name: the day, and the KC of the boss kill it came from
-				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (slot.getKc() == null ? "" : " · KC " + slot.getKc());
+				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (slot.getKc() == null ? "" : String.format(Locale.ENGLISH, " · KC %,d", slot.getKc()));
 				found.add(new Drop(item, slot.getItem(), caption, 1, prices.applyAsLong(item)));
 			}
 		}
