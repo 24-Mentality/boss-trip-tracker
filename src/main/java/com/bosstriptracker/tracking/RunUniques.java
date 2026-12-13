@@ -25,7 +25,7 @@ public final class RunUniques {
 	 */
 	public static boolean wave(List<Kill> kills, String variant, List<Integer> uniques) {
 		for (int i = kills.size() - 1; i >= 0; i--) {
-			Kill kill = kills.get(i);
+			var kill = kills.get(i);
 			if (variant.equals(kill.getVariant())) {
 				List<Integer> now = uniques.isEmpty() ? null : new ArrayList<>(uniques);
 				if (now == null ? kill.getLostUniques() == null || kill.getLostUniques().isEmpty() : now.equals(kill.getLostUniques())) {
@@ -48,8 +48,8 @@ public final class RunUniques {
 		if (kills.isEmpty()) {
 			return false;
 		}
-		Map<Integer, Integer> held = new HashMap<>();
-		for (Kill kill : kills) {
+		var held = new HashMap<Integer, Integer>();
+		for (var kill : kills) {
 			if (kill.getLostUniques() != null) {
 				for (int id : kill.getLostUniques()) {
 					held.merge(id, 1, Integer::sum);
@@ -57,7 +57,7 @@ public final class RunUniques {
 			}
 		}
 		boolean changed = false;
-		Kill latest = kills.get(kills.size() - 1);
+		var latest = kills.get(kills.size() - 1);
 		for (int id : uniques) {
 			int left = held.getOrDefault(id, 0);
 			if (left > 0) {
@@ -80,13 +80,13 @@ public final class RunUniques {
 	 * @param isUnique whether an item is one of the boss's uniques
 	 */
 	public static void claimed(List<Kill> kills, Map<Integer, Long> items, IntPredicate isUnique) {
-		for (Map.Entry<Integer, Long> item : items.entrySet()) {
+		for (var item : items.entrySet()) {
 			if (!isUnique.test(item.getKey())) {
 				continue;
 			}
 			long left = item.getValue();
 			for (int i = kills.size() - 1; i >= 0 && left > 0; i--) {
-				List<Integer> lost = kills.get(i).getLostUniques();
+				var lost = kills.get(i).getLostUniques();
 				while (lost != null && left > 0 && lost.remove(item.getKey())) {
 					left--;
 				}
@@ -103,7 +103,7 @@ public final class RunUniques {
 	 * @param items item id to quantity, as the screen shows them
 	 */
 	public static List<Integer> uniques(Map<Integer, Integer> items, IntPredicate isUnique) {
-		List<Integer> out = new ArrayList<>();
+		var out = new ArrayList<Integer>();
 		items.forEach((id, quantity) -> {
 			if (isUnique.test(id)) {
 				for (int i = 0; i < quantity && i < 100; i++) {

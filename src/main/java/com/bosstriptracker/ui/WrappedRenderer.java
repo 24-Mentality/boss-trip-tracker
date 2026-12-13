@@ -1,15 +1,16 @@
 package com.bosstriptracker.ui;
 
 import static com.bosstriptracker.ui.UiFormat.*;
+import static java.awt.Color.*;
 
 import com.bosstriptracker.Texts;
-import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.time.*;
 import java.time.format.*;
 import java.util.*;
+import java.util.List;
 import java.util.function.*;
 import java.util.stream.*;
 
@@ -33,7 +34,7 @@ final class WrappedRenderer extends CardRenderer {
 	 * @return the items whose icons {@link #render} draws
 	 */
 	static Set<Integer> itemIcons(Wrapped card) {
-		Set<Integer> ids = new LinkedHashSet<>();
+		var ids = new LinkedHashSet<Integer>();
 		ids.add(card.getIconItemId());
 		card.getLootByBoss().forEach(boss -> ids.add(boss.getIconItemId()));
 		card.getTopDrops().forEach(drop -> ids.add(drop.getItemId()));
@@ -50,7 +51,7 @@ final class WrappedRenderer extends CardRenderer {
 	 * @return the hiscore icons {@link #render} draws: those of bosses this plugin doesn't track
 	 */
 	static Set<Integer> spriteIcons(Wrapped card) {
-		Set<Integer> ids = new LinkedHashSet<>();
+		var ids = new LinkedHashSet<Integer>();
 		card.getLootByBoss().forEach(boss -> ids.add(boss.getIconSpriteId()));
 		ids.remove(0);
 		return ids;
@@ -62,8 +63,8 @@ final class WrappedRenderer extends CardRenderer {
 	 */
 	BufferedImage render(Wrapped card, IntFunction<Image> icons, IntFunction<Image> sprites) {
 		truncations = 0;
-		Wrapped.DropLine drop = card.getBiggestDrop();
-		List<String> notes = new ArrayList<>(List.of(RECORDS_NOTE));
+		var drop = card.getBiggestDrop();
+		var notes = new ArrayList<String>(List.of(RECORDS_NOTE));
 		if (card.isImportedLoot() || card.getScreenshotKills() + card.getScreenshotPets() + card.getTasksGained() > 0) {
 			notes.add(Texts.get("WrappedRenderer.shots"));
 		}
@@ -77,11 +78,11 @@ final class WrappedRenderer extends CardRenderer {
 			notes.add(basis(card));
 		}
 		return draw(header(card, icons), measuring -> {
-			List<Block> blocks = new ArrayList<>();
+			var blocks = new ArrayList<Block>();
 			if (!card.getTopDrops().isEmpty()) {
 				blocks.add(drops(measuring, tiles(card.getTopDrops()), icons));
 			}
-			List<Wrapped.Drop> slots = card.getLogSlots();
+			var slots = card.getLogSlots();
 			if (!slots.isEmpty()) {
 				Block log = bossRows("New collection log slots: " + slots.size() + " of " + card.getLogSlotCount(),
 					slots.stream().map(slot -> {
@@ -91,7 +92,7 @@ final class WrappedRenderer extends CardRenderer {
 					}).collect(Collectors.toList()), icons, sprites);
 				blocks.add(new Block(log.height, log.painter, CardColumns.RIGHT));
 			}
-			List<Highlight> highlights = highlights(measuring, card);
+			var highlights = highlights(measuring, card);
 			if (!highlights.isEmpty()) {
 				blocks.add(highlights(highlights));
 			}
@@ -127,7 +128,7 @@ final class WrappedRenderer extends CardRenderer {
 	 * "Tracked since 30 Sep 2026. Tracked loot at today's GE prices."; empty when the card has neither to say.
 	 */
 	String basis(Wrapped card) {
-		StringBuilder line = new StringBuilder();
+		var line = new StringBuilder();
 		if (card.getTrackedSince() != null) {
 			line.append("Tracked since ").append(date(card.getTrackedSince())).append('.');
 		}
@@ -141,7 +142,7 @@ final class WrappedRenderer extends CardRenderer {
 	 * The header: the boss fought longest, the period and the player, and the card's totals.
 	 */
 	CardHeader.Content header(Wrapped card, IntFunction<Image> icons) {
-		CardHeader.Content content = new CardHeader.Content();
+		var content = new CardHeader.Content();
 		content.picture = card.getIconItemId() > 0 ? icons.apply(card.getIconItemId()) : null;
 		content.title = CardPaint.TITLE_PREFIX + card.getTitle();
 		String brief = shortTitle(card.getTitle());
@@ -217,12 +218,12 @@ final class WrappedRenderer extends CardRenderer {
 	}
 
 	private List<Highlight> highlights(Graphics2D g, Wrapped card) {
-		Map<WrappedSection, Highlight> lines = highlightLines(g, card);
+		var lines = highlightLines(g, card);
 		return card.listed(lines.keySet()).stream().map(lines::get).collect(Collectors.toList());
 	}
 
 	private Map<WrappedSection, Highlight> highlightLines(Graphics2D g, Wrapped card) {
-		Map<WrappedSection, Highlight> lines = new EnumMap<>(WrappedSection.class);
+		var lines = new EnumMap<WrappedSection, Highlight>(WrappedSection.class);
 		if (card.getBestBoss() != null) {
 			lines.put(WrappedSection.BEST_BOSS, new Highlight("Most profitable boss per hour", card.getBestBoss().getName(),
 				gp(card.getBestBoss().gpPerHour()) + "/hr", profitColor(card.getBestBoss().gpPerHour())));
@@ -234,17 +235,17 @@ final class WrappedRenderer extends CardRenderer {
 		}
 		if (card.getMostDeaths() != null) {
 			lines.put(WrappedSection.MOST_DEATHS, new Highlight("Most deaths at one boss", card.getMostDeaths().getBossName(),
-				count(card.getMostDeaths().getDeaths(), "death"), Color.WHITE));
+				count(card.getMostDeaths().getDeaths(), "death"), WHITE));
 		}
 		// An ordinary run without a unique is no highlight
 		if (card.getDriest() != null && card.getDriest().getChance() <= Wrapped.NOTABLE_DRY) {
-			Wrapped.Streak streak = card.getDriest();
+			var streak = card.getDriest();
 			lines.put(WrappedSection.DRIEST_STREAK, new Highlight(
 				"Driest streak · 1 in " + odds(streak.getChance()) + " go this long without a unique",
-				streak.getBossName(), streak.getWords().count(streak.getKills()), Color.WHITE));
+				streak.getBossName(), streak.getWords().count(streak.getKills()), WHITE));
 		}
-		for (Wrapped.Fact fact : card.getFacts()) {
-			Highlight line = highlight(g, card, fact);
+		for (var fact : card.getFacts()) {
+			var line = highlight(g, card, fact);
 			if (line != null) {
 				lines.put(fact.getSection(), line);
 			}
@@ -257,15 +258,15 @@ final class WrappedRenderer extends CardRenderer {
 		long n = fact.getAmount();
 		switch (fact.getSection()) {
 			case DEATHLESS_RUN:
-				return new Highlight("Longest run without dying", name, fact.getWords().count(n), Color.WHITE);
+				return new Highlight("Longest run without dying", name, fact.getWords().count(n), WHITE);
 			case BEST_DAY:
 				return new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), gp(n), profitColor(n));
 			case MOST_USED_SUPPLY:
-				return new Highlight("Most used food or potion", name, number(n) + " " + fact.getDetail(), Color.WHITE);
+				return new Highlight("Most used food or potion", name, number(n) + " " + fact.getDetail(), WHITE);
 			case NEW_BOSSES:
 				// The count goes in the caption: the names get the whole line
 				return new Highlight("First killed in " + card.getTitle().replace(" Wrapped", "") + " · "
-					+ number(n) + (n == 1 ? " boss" : " bosses"), listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
+					+ number(n) + (n == 1 ? " boss" : " bosses"), listed(g, fact.getNames(), RIGHT - LEFT), "", WHITE);
 			case LUCK:
 				return new Highlight(String.format(Locale.ROOT, "Luck on uniques · %.1f expected", fact.getChance()) + standing(fact.getTail()),
 					count(n, "unique"), fact.getTier().getLabel(), tierColor(fact.getTier()));
@@ -279,18 +280,18 @@ final class WrappedRenderer extends CardRenderer {
 					profitColor(n));
 			case BIGGEST_TRIP:
 				return new Highlight("Most " + fact.getWords().units() + " in one trip · " + day(fact.getAt()), name,
-					fact.getWords().count(n), Color.WHITE);
+					fact.getWords().count(n), WHITE);
 			case SUPPLY_BILL:
 				return new Highlight("Most spent on one supply", name, gp(-n), UiFormat.LOSS);
 			case CHARGES_USED:
-				return new Highlight("Most charges used", name, count(n, "charge"), Color.WHITE);
+				return new Highlight("Most charges used", name, count(n, "charge"), WHITE);
 			case FAVOURITE_WEAPON:
-				return new Highlight("Most used weapon", name, Math.round(fact.getChance() * 100) + "% of hits", Color.WHITE);
+				return new Highlight("Most used weapon", name, Math.round(fact.getChance() * 100) + "% of hits", WHITE);
 			case KC_MILESTONE:
-				return new Highlight("KC milestone passed", name, fact.getWords().count(n), Color.WHITE);
+				return new Highlight("KC milestone passed", name, fact.getWords().count(n), WHITE);
 			case NEW_LOG_SLOTS:
 				return new Highlight("New collection log slots · " + number(n), listed(g, fact.getNames(), RIGHT - LEFT), "",
-					Color.WHITE);
+					WHITE);
 			case RETURN_ON_SUPPLIES:
 				return new Highlight("Loot for every GP spent", gp(fact.getOther()) + " loot on " + gp(n) + " costs",
 					times(fact.getChance()), fact.getChance() >= 1 ? UiFormat.PROFIT : UiFormat.LOSS);
@@ -299,7 +300,7 @@ final class WrappedRenderer extends CardRenderer {
 					fact.getName() != null ? fact.getName() : "Unique", "x" + n, UiFormat.UNIQUE_BORDER);
 			case POTIONS_DRUNK:
 				return new Highlight("Potions drunk · " + count(n, "dose"), count((n + Wrapped.DOSES - 1) / Wrapped.DOSES, "potion"),
-					fact.getOther() > 0 ? number(fact.getOther()) + " food" : "", Color.WHITE);
+					fact.getOther() > 0 ? number(fact.getOther()) + " food" : "", WHITE);
 			case BEST_WEEKDAY:
 				return new Highlight("Most profitable weekday", name, gp(n), profitColor(n));
 			default:
@@ -359,7 +360,7 @@ final class WrappedRenderer extends CardRenderer {
 	 * "Maggot King · KC 1,043 · 7 Dec"; the boss alone for a drop RuneLite's Loot Tracker has no date for.
 	 */
 	String dropDetail(Wrapped.DropLine drop) {
-		StringBuilder detail = new StringBuilder(drop.getBossName() == null ? "" : drop.getBossName());
+		var detail = new StringBuilder(drop.getBossName() == null ? "" : drop.getBossName());
 		if (drop.getKillCount() != null) {
 			detail.append(detail.length() > 0 ? " · " : "").append("KC ").append(number(drop.getKillCount()));
 		}

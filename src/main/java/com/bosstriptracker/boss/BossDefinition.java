@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.NpcID.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
@@ -23,15 +24,15 @@ public class BossDefinition {
 	/**
 	 * Gravestones of any design: "Check" on one, then Unlock, takes the fee from the bank.
 	 */
-	static final Set<Integer> GRAVESTONES = ImmutableSet.of(NpcID.GRAVESTONE_DEFAULT, NpcID.GRAVESTONE_ANGEL,
-		NpcID.GRAVESTONE_DEFAULT_001, NpcID.GRAVESTONE_DEFAULT_002, NpcID.GRAVESTONE_DEFAULT_003,
-		NpcID.GRAVESTONE_DEFAULT_004, NpcID.GRAVESTONE_DEFAULT_005, NpcID.GRAVESTONE_DEFAULT_006,
-		NpcID.GRAVESTONE_DEFAULT_007, NpcID.GRAVESTONE_DEFAULT_008, NpcID.GRAVESTONE_DEFAULT_009,
-		NpcID.GRAVESTONE_DEFAULT_010, NpcID.GRAVESTONE_DEFAULT_011, NpcID.GRAVESTONE_DEFAULT_012,
-		NpcID.GRAVESTONE_DEFAULT_013, NpcID.GRAVESTONE_DEFAULT_014, NpcID.GRAVESTONE_DEFAULT_015,
-		NpcID.GRAVESTONE_DEFAULT_016, NpcID.GRAVESTONE_DEFAULT_017, NpcID.GRAVESTONE_DEFAULT_018,
-		NpcID.GRAVESTONE_DEFAULT_019, NpcID.GRAVESTONE_DEFAULT_020, NpcID.GRAVESTONE_DEFAULT_021,
-		NpcID.GRAVESTONE_DEFAULT_022, NpcID.GRAVESTONE_DEFAULT_023, NpcID.GRAVESTONE_DEFAULT_024);
+	static final Set<Integer> GRAVESTONES = ImmutableSet.of(GRAVESTONE_DEFAULT, GRAVESTONE_ANGEL,
+		GRAVESTONE_DEFAULT_001, GRAVESTONE_DEFAULT_002, GRAVESTONE_DEFAULT_003,
+		GRAVESTONE_DEFAULT_004, GRAVESTONE_DEFAULT_005, GRAVESTONE_DEFAULT_006,
+		GRAVESTONE_DEFAULT_007, GRAVESTONE_DEFAULT_008, GRAVESTONE_DEFAULT_009,
+		GRAVESTONE_DEFAULT_010, GRAVESTONE_DEFAULT_011, GRAVESTONE_DEFAULT_012,
+		GRAVESTONE_DEFAULT_013, GRAVESTONE_DEFAULT_014, GRAVESTONE_DEFAULT_015,
+		GRAVESTONE_DEFAULT_016, GRAVESTONE_DEFAULT_017, GRAVESTONE_DEFAULT_018,
+		GRAVESTONE_DEFAULT_019, GRAVESTONE_DEFAULT_020, GRAVESTONE_DEFAULT_021,
+		GRAVESTONE_DEFAULT_022, GRAVESTONE_DEFAULT_023, GRAVESTONE_DEFAULT_024);
 	/**
 	 * A raid's team size at the start, as a CSV column.
 	 */
@@ -100,7 +101,7 @@ public class BossDefinition {
 	 * since a lone chip would show the same as All.
 	 */
 	public List<BossVariant> getShownVariants() {
-		List<BossVariant> shown = getVariants().stream().filter(BossVariant::isTracked).collect(Collectors.toList());
+		var shown = getVariants().stream().filter(BossVariant::isTracked).collect(Collectors.toList());
 		return shown.size() < 2 ? Collections.emptyList() : shown;
 	}
 
@@ -371,7 +372,7 @@ public class BossDefinition {
 		if (getLootChoices().isEmpty()) {
 			return true;
 		}
-		LootChoice choice = choice(c -> c.getKey().equals(kill.getChoice()));
+		var choice = choice(c -> c.getKey().equals(kill.getChoice()));
 		return choice != null && choice.isCountsForLuck();
 	}
 
@@ -852,7 +853,7 @@ public class BossDefinition {
 	 */
 	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		Integer found = null;
-		for (Map.Entry<String, Integer> e : counts.entrySet()) {
+		for (var e : counts.entrySet()) {
 			String label = e.getKey();
 			if ((label.endsWith(" kills") || label.endsWith(" completions")) && !label.contains("(")) {
 				if (found != null) {

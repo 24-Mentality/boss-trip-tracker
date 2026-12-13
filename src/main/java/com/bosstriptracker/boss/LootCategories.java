@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.google.common.collect.*;
 import java.util.*;
 import net.runelite.api.gameval.*;
@@ -29,10 +30,10 @@ public final class LootCategories {
 	/**
 	 * The rare seed drop table (OSRS Wiki), shared by Vorkath and the Phantom Muspah.
 	 */
-	static final int[] RARE_SEEDS = {ItemID.RANARR_SEED, ItemID.SNAPDRAGON_SEED, ItemID.TORSTOL_SEED, ItemID.WATERMELON_SEED,
-		ItemID.WILLOW_SEED, ItemID.MAHOGANY_SEED, ItemID.MAPLE_SEED, ItemID.TEAK_SEED, ItemID.YEW_SEED,
-		ItemID.PAPAYA_TREE_SEED, ItemID.MAGIC_TREE_SEED, ItemID.PALM_TREE_SEED, ItemID.SPIRIT_TREE_SEED,
-		ItemID.DRAGONFRUIT_TREE_SEED, ItemID.REDWOOD_TREE_SEED};
+	static final int[] RARE_SEEDS = {RANARR_SEED, SNAPDRAGON_SEED, TORSTOL_SEED, WATERMELON_SEED,
+		WILLOW_SEED, MAHOGANY_SEED, MAPLE_SEED, TEAK_SEED, YEW_SEED,
+		PAPAYA_TREE_SEED, MAGIC_TREE_SEED, PALM_TREE_SEED, SPIRIT_TREE_SEED,
+		DRAGONFRUIT_TREE_SEED, REDWOOD_TREE_SEED};
 
 	private LootCategories() {
 	}

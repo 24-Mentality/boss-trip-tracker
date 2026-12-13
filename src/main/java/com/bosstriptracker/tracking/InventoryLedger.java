@@ -1,11 +1,13 @@
 package com.bosstriptracker.tracking;
 
-import lombok.*;
-import net.runelite.api.gameval.InventoryID;
+import static net.runelite.api.gameval.VarbitID.*;
+
 import com.google.common.collect.*;
 import java.util.*;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.gameval.*;
+import net.runelite.api.gameval.InventoryID;
 
 /**
  * One combined count of everything the player carries: inventory, worn equipment, rune pouch and the ammo in a
@@ -16,12 +18,12 @@ import net.runelite.api.gameval.*;
 @RequiredArgsConstructor
 class InventoryLedger {
 	private static final List<int[]> RUNE_POUCH_SLOTS = ImmutableList.of(
-		new int[]{VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_QUANTITY_1},
-		new int[]{VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_QUANTITY_2},
-		new int[]{VarbitID.RUNE_POUCH_TYPE_3, VarbitID.RUNE_POUCH_QUANTITY_3},
-		new int[]{VarbitID.RUNE_POUCH_TYPE_4, VarbitID.RUNE_POUCH_QUANTITY_4},
-		new int[]{VarbitID.RUNE_POUCH_TYPE_5, VarbitID.RUNE_POUCH_QUANTITY_5},
-		new int[]{VarbitID.RUNE_POUCH_TYPE_6, VarbitID.RUNE_POUCH_QUANTITY_6}
+		new int[]{RUNE_POUCH_TYPE_1, RUNE_POUCH_QUANTITY_1},
+		new int[]{RUNE_POUCH_TYPE_2, RUNE_POUCH_QUANTITY_2},
+		new int[]{RUNE_POUCH_TYPE_3, RUNE_POUCH_QUANTITY_3},
+		new int[]{RUNE_POUCH_TYPE_4, RUNE_POUCH_QUANTITY_4},
+		new int[]{RUNE_POUCH_TYPE_5, RUNE_POUCH_QUANTITY_5},
+		new int[]{RUNE_POUCH_TYPE_6, RUNE_POUCH_QUANTITY_6}
 	);
 
 	static final Set<Integer> RUNE_POUCH_VARBITS = new HashSet<>();
@@ -66,21 +68,21 @@ class InventoryLedger {
 		}
 		dirty = false;
 
-		Map<Integer, Long> current = current();
+		var current = current();
 		Map<Integer, Long> before = previous;
 		previous = current;
 		if (before == null) {
 			return Map.of();
 		}
 
-		Map<Integer, Long> delta = new HashMap<>();
-		for (Map.Entry<Integer, Long> e : current.entrySet()) {
+		var delta = new HashMap<Integer, Long>();
+		for (var e : current.entrySet()) {
 			long change = e.getValue() - before.getOrDefault(e.getKey(), 0L);
 			if (change != 0) {
 				delta.put(e.getKey(), change);
 			}
 		}
-		for (Map.Entry<Integer, Long> e : before.entrySet()) {
+		for (var e : before.entrySet()) {
 			if (!current.containsKey(e.getKey())) {
 				delta.put(e.getKey(), -e.getValue());
 			}
@@ -92,11 +94,11 @@ class InventoryLedger {
 	 * @return everything carried right now, by item id
 	 */
 	Map<Integer, Long> current() {
-		Map<Integer, Long> counts = new HashMap<>();
+		var counts = new HashMap<Integer, Long>();
 		addContainer(counts, client.getItemContainer(InventoryID.INV));
 		addContainer(counts, client.getItemContainer(InventoryID.WORN));
 
-		EnumComposition runeEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
+		var runeEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
 		for (int[] slot : RUNE_POUCH_SLOTS) {
 			int type = client.getVarbitValue(slot[0]);
 			int quantity = client.getVarbitValue(slot[1]);
@@ -120,7 +122,7 @@ class InventoryLedger {
 		if (container == null) {
 			return;
 		}
-		for (Item item : container.getItems()) {
+		for (var item : container.getItems()) {
 			if (item.getId() >= 0 && item.getQuantity() > 0) {
 				counts.merge(item.getId(), (long) item.getQuantity(), Long::sum);
 			}

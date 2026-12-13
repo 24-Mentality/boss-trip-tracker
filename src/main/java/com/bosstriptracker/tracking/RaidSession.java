@@ -127,19 +127,19 @@ class RaidSession {
 	 * @return how the raid ended, if known, else {@code reason}
 	 */
 	TripEndReason left(TripEndReason reason, Kill completion, long now) {
-		TripEndReason raidEnd = raid.endReason();
+		var raidEnd = raid.endReason();
 		if (raidEnd != null) {
 			reason = raidEnd;
 		}
 		if (raidEnd == TripEndReason.WIPED) {
-			List<DeathRecord> deaths = s.currentTrip.getDeaths();
+			var deaths = s.currentTrip.getDeaths();
 			if (deaths.isEmpty()) {
 				// A wipe means you died too; the message must have been missed
-				DeathRecord death = new DeathRecord();
+				var death = new DeathRecord();
 				death.setAt(now);
 				deaths.add(death);
 			}
-			DeathRecord last = deaths.get(deaths.size() - 1);
+			var last = deaths.get(deaths.size() - 1);
 			if (s.tripBoss.getWipeFee() > 0) {
 				// Items are reclaimed from a chest for a fixed fee (the Theatre of Blood; no payment has been logged yet)
 				last.setReclaimFee(last.getReclaimFee() + s.tripBoss.getWipeFee());
@@ -195,7 +195,7 @@ class RaidSession {
 	boolean message(String text, int tick, long now) {
 		if (!s.inArea) {
 			// The entry message comes a tick before you're inside
-			for (BossDefinition boss : registry.all()) {
+			for (var boss : registry.all()) {
 				String mode = isRaid(boss) ? boss.raidMode(text) : null;
 				if (mode != null) {
 					enteredRaidMode = mode;
@@ -240,7 +240,7 @@ class RaidSession {
 			raid.setAbandoned(true);
 			return true;
 		}
-		RaidCompletion completion = boss.raidCompletion(text);
+		var completion = boss.raidCompletion(text);
 		if (completion != null) {
 			Integer killCount = boss.raidKillCount(completion, host::killCount);
 			Kill recorded = raid.isCompleted() ? host.lootKill() : null;
@@ -264,7 +264,7 @@ class RaidSession {
 		}
 		Integer dryStreak = boss.gameDryStreak(text);
 		if (dryStreak != null) {
-			BossHistory bossHistory = s.writableHistory(boss);
+			var bossHistory = s.writableHistory(boss);
 			Integer killCount = host.lootKill() != null && raid.isCompleted() ? host.lootKill().getKillCount() : null;
 			if (bossHistory != null && killCount != null) {
 				bossHistory.setGameDryStreak(dryStreak);
@@ -275,7 +275,7 @@ class RaidSession {
 		}
 		Integer teamDryStreak = boss.gameTeamDryStreak(text);
 		if (teamDryStreak != null) {
-			BossHistory bossHistory = s.writableHistory(boss);
+			var bossHistory = s.writableHistory(boss);
 			if (bossHistory != null && host.lootKill() != null && raid.isCompleted()) {
 				bossHistory.setGameTeamDryStreak(teamDryStreak);
 				bossHistory.setGameTeamDryStreakAt(host.lootKill().getEndedAt());
@@ -291,7 +291,7 @@ class RaidSession {
 	 */
 	private void recordRaid(Integer killCount, String variant, int tick, long now) {
 		host.recordKill(killCount, variant, tick, now);
-		Kill kill = host.lootKill();
+		var kill = host.lootKill();
 		completed(kill);
 		raid.setCompleted(true);
 		if (pet.takeWaiting()) {
@@ -319,7 +319,7 @@ class RaidSession {
 	 */
 	private void teamDrop(Kill kill, int itemId) {
 		kill.getTeamUniques().add(itemId);
-		List<ItemEntry> drops = kill.getTeamDrops();
+		var drops = kill.getTeamDrops();
 		if (drops == null) {
 			drops = new ArrayList<>();
 			kill.setTeamDrops(drops);
@@ -345,7 +345,7 @@ class RaidSession {
 		if (leftRaidBoss == null || !pet.outside(tick)) {
 			return false;
 		}
-		Kill kill = leftRaidKill(false, 0);
+		var kill = leftRaidKill(false, 0);
 		if (kill != null) {
 			LootRecorder.markPet(kill, leftRaidBoss);
 			keeper.historyChanged();
@@ -375,7 +375,7 @@ class RaidSession {
 	 */
 	private int uniqueNamed(BossDefinition boss, String name) {
 		String wanted = baseName(name);
-		for (ExpectedDrop drop : boss.getDrops()) {
+		for (var drop : boss.getDrops()) {
 			if (drop.getKind() == DropKind.UNIQUE && baseName(prices.name(drop.getItemId())).equals(wanted)) {
 				return drop.getItemId();
 			}
@@ -422,9 +422,9 @@ class RaidSession {
 			// Not a raid this plugin can put it on (its trip is gone, or the game ended it another way)
 			return true;
 		}
-		ExpectedDrop petDrop = boss.getPet();
+		var petDrop = boss.getPet();
 		boolean petListed = false;
-		for (ItemStack stack : event.getItems()) {
+		for (var stack : event.getItems()) {
 			ItemEntries.merge(kill.getLoot(), stack.getId(), stack.getQuantity(), prices.price(stack.getId()), false);
 			petListed |= petDrop != null && petDrop.getItemId() == stack.getId();
 		}
@@ -446,7 +446,7 @@ class RaidSession {
 		if (leftRaidTrip == null || s.history == null) {
 			return null;
 		}
-		Trip trip = keeper.editable(leftRaidTrip);
+		var trip = keeper.editable(leftRaidTrip);
 		if (leftRaidIndex >= 0) {
 			return trip == null || leftRaidIndex >= trip.getKills().size() ? null : trip.getKills().get(leftRaidIndex);
 		}
@@ -458,7 +458,7 @@ class RaidSession {
 			s.history.boss(leftRaidBoss.getId()).getTrips().add(trip);
 			keeper.monthChanged(leftRaidBoss.getId(), trip);
 		}
-		Kill kill = new Kill();
+		var kill = new Kill();
 		kill.setVariant(raid.getMode());
 		kill.setEndedAt(trip.getEndedAt() != null ? trip.getEndedAt() : now);
 		completed(kill);

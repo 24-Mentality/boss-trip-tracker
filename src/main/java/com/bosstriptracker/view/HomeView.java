@@ -154,7 +154,7 @@ public class HomeView {
 
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
 		long now, ScreenshotLog shots) {
-		LocalDate today = Wrapped.day(now, zone);
+		var today = Wrapped.day(now, zone);
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
 
@@ -166,21 +166,21 @@ public class HomeView {
 		long since = Long.MAX_VALUE;
 		long[] week = new long[4];
 		long[] month = new long[4];
-		List<TripLine> recent = new ArrayList<>();
-		Map<YearMonth, Integer> tripsByMonth = new TreeMap<>(Comparator.reverseOrder());
-		Map<String, BossLine> bosses = new LinkedHashMap<>();
-		Map<String, String> bossIds = new LinkedHashMap<>();
-		Map<String, BossDefinition> byName = new HashMap<>();
-		for (Wrapped.Source source : sources) {
-			BossDefinition boss = source.getBoss();
+		var recent = new ArrayList<TripLine>();
+		var tripsByMonth = new TreeMap<YearMonth, Integer>(Comparator.reverseOrder());
+		var bosses = new LinkedHashMap<String, BossLine>();
+		var bossIds = new LinkedHashMap<String, String>();
+		var byName = new HashMap<String, BossDefinition>();
+		for (var source : sources) {
+			var boss = source.getBoss();
 			byName.put(boss.getDisplayName(), boss);
 			bossIds.put(boss.getDisplayName(), boss.getId());
-			Words words = Words.of(boss);
+			var words = Words.of(boss);
 			int bossTrips = 0;
 			int bossKills = 0;
 			long bossMs = 0;
 			long bossNet = 0;
-			for (Trip trip : source.getTrips()) {
+			for (var trip : source.getTrips()) {
 				if (trip.isOpen()) {
 					continue;
 				}
@@ -214,9 +214,9 @@ public class HomeView {
 			}
 		}
 		recent.sort(Comparator.comparingLong(TripLine::getStartedAt).reversed());
-		Set<YearMonth> months = new TreeSet<>(Comparator.reverseOrder());
+		var months = new TreeSet<YearMonth>(Comparator.reverseOrder());
 		if (shots != null) {
-			Map<YearMonth, Map<String, int[]>> counts = new HashMap<>();
+			var counts = new HashMap<YearMonth, Map<String, int[]>>();
 			shots.ranges(false).forEach((boss, logged) -> {
 				String key = AllTimePvm.base(AllTimePvm.key(boss));
 				if (AllTimePvm.HISCORES.containsKey(key) || shots.getKills().containsKey(boss)) {
@@ -244,7 +244,7 @@ public class HomeView {
 		Luck luckiest = null;
 		Luck driest = null;
 		if (records != null) {
-			for (AllTimePvm.Highlight line : records.getHighlights()) {
+			for (var line : records.getHighlights()) {
 				if (line.getKind() == AllTimePvm.Highlight.Kind.LUCKIEST) {
 					luckiest = luck(line, byName.get(line.getName()));
 				}

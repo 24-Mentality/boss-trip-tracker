@@ -3,12 +3,12 @@ package com.bosstriptracker.ui;
 import static com.bosstriptracker.ui.CardPaint.*;
 import static com.bosstriptracker.ui.UiFormat.*;
 
-import lombok.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
+import lombok.*;
 import net.runelite.client.ui.*;
 
 /**
@@ -47,8 +47,8 @@ final class ShareCardRenderer {
 	BufferedImage render(ShareCard card, IntFunction<Image> icons, boolean detailed) {
 		int height = PAD + HEADER + GAP + luck(card, detailed) + GAP
 			+ (detailed ? chances(card) + GAP : 0) + STATS + GAP + (detailed ? trips(card) + GAP : 0) + CardPaint.BRAND_LINE + PAD;
-		BufferedImage image = new BufferedImage(WIDTH * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = canvas(image, SCALE, BACKGROUND);
+		var image = new BufferedImage(WIDTH * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
+		var g = canvas(image, SCALE, BACKGROUND);
 		try {
 			int y = PAD;
 			y = drawHeader(g, card, icons, y) + GAP;
@@ -163,7 +163,7 @@ final class ShareCardRenderer {
 
 		// One icon and count per unique, then the pet (the detailed card has them in its drop chances)
 		for (int i = 0; i < card.getDrops().size() && !detailed; i++) {
-			ShareCard.Drop drop = card.getDrops().get(i);
+			var drop = card.getDrops().get(i);
 			int x = LEFT + (i % DROPS_PER_ROW) * DROP_CELL;
 			int rowY = y + 82 + (i / DROPS_PER_ROW) * DROP_ROW;
 			icon(g, icons.apply(drop.getItemId()), x, rowY, 27, 24);
@@ -203,7 +203,7 @@ final class ShareCardRenderer {
 
 		double scale = DropChances.luckScale(card.getChances());
 		int rowY = y + 36;
-		for (DropChances.Row row : card.getChances()) {
+		for (var row : card.getChances()) {
 			if (row.getItemId() == DropChances.ANY) {
 				text(g, small, Color.YELLOW, "Any", LEFT + 2, rowY + 13);
 			}
@@ -256,7 +256,7 @@ final class ShareCardRenderer {
 		if (card.getRecentTrips().isEmpty()) {
 			text(g, regular, UiFormat.MUTED_TEXT, "No completed trips yet", LEFT, row);
 		}
-		for (ShareCard.TripLine trip : card.getRecentTrips()) {
+		for (var trip : card.getRecentTrips()) {
 			text(g, regular, TEXT, UiFormat.DATE_TIME.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), LEFT, row);
 			text(g, regular, TEXT, trip.getDetail() != null ? trip.getDetail()
 				: card.getWords().count(trip.getKills()), LEFT + 150, row);

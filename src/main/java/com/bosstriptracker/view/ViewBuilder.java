@@ -1,13 +1,16 @@
 package com.bosstriptracker.view;
 
-import lombok.*;
+import static java.lang.Math.*;
+
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.pricing.*;
+import com.bosstriptracker.view.DrynessView.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.*;
 import java.util.stream.*;
+import lombok.*;
 import net.runelite.api.gameval.*;
 import net.runelite.client.util.*;
 
@@ -80,14 +83,14 @@ public class ViewBuilder {
 	}
 
 	public void setPastTeamSize(int pastTeamSize) {
-		this.pastTeamSize = Math.max(1, pastTeamSize);
+		this.pastTeamSize = max(1, pastTeamSize);
 	}
 
 	/**
 	 * A boss's own typical team size for its past kills, in place of the raids' one.
 	 */
 	public void setPastTeamSize(String bossId, int pastTeamSize) {
-		bossPastTeamSizes.put(bossId, Math.max(1, pastTeamSize));
+		bossPastTeamSizes.put(bossId, max(1, pastTeamSize));
 	}
 
 	private int pastTeamSize(BossDefinition boss) {
@@ -100,7 +103,7 @@ public class ViewBuilder {
 	 *                       -1 counts every time
 	 */
 	public GoalView goal(BossHistory history, Trip currentTrip, long now, long historyVersion) {
-		KillGoal goal = history.getGoal();
+		var goal = history.getGoal();
 		if (goal == null) {
 			return null;
 		}
@@ -109,7 +112,7 @@ public class ViewBuilder {
 			&& goalCache.startedAt == goal.getStartedAt() && goalCache.currentTrip == currentTrip;
 		if (!cached) {
 			int done = 0;
-			for (Trip trip : history.getTrips()) {
+			for (var trip : history.getTrips()) {
 				if (trip != currentTrip) {
 					done += killsSince(trip, goal.getStartedAt());
 				}
@@ -140,19 +143,19 @@ public class ViewBuilder {
 	}
 
 	public TripView trip(BossDefinition boss, Trip saved) {
-		Trip valued = Valuations.reprice(saved, getValuation());
-		Splits.Share share = Splits.share(valued, boss::isUnique, this::lootPriceNow);
-		Trip trip = Splits.apply(valued, boss::isUnique, this::lootPriceNow);
+		var valued = Valuations.reprice(saved, getValuation());
+		var share = Splits.share(valued, boss::isUnique, this::lootPriceNow);
+		var trip = Splits.apply(valued, boss::isUnique, this::lootPriceNow);
 		List<String> teamDrops = saved.getKills().stream().flatMap(kill -> Splits.teamDrops(kill, id -> 0).stream())
 			.map(drop -> prices.name(drop.getItemId())).collect(Collectors.toList());
-		List<ItemEntry> loot = new ArrayList<>();
+		var loot = new ArrayList<ItemEntry>();
 		boolean pet = false;
-		for (Kill kill : trip.getKills()) {
+		for (var kill : trip.getKills()) {
 			loot.addAll(kill.getLoot());
 			pet |= kill.isPet();
 		}
 
-		TripStat stat = boss.getProfitCell();
+		var stat = boss.getProfitCell();
 		return TripView.builder()
 			.words(Words.of(boss))
 			.id(trip.getId())
@@ -196,7 +199,7 @@ public class ViewBuilder {
 		if (allTime == null) {
 			return null;
 		}
-		List<ItemEntry> entries = new ArrayList<>();
+		var entries = new ArrayList<ItemEntry>();
 		allTime.getDrops().forEach((itemId, quantity) -> entries.add(new ItemEntry(itemId, quantity, lootPriceNow(itemId))));
 		return entries;
 	}
@@ -221,11 +224,11 @@ public class ViewBuilder {
 	 */
 	public LifetimeView lifetime(BossDefinition boss, BossHistory history, String variant, AllTimeCounts allTime,
 		long now) {
-		List<Trip> trips = filtered(history, variant);
-		List<Trip> finished = new ArrayList<>();
+		var trips = filtered(history, variant);
+		var finished = new ArrayList<Trip>();
 		// Every trip: the Lifetime tab has no tag filter
-		LifetimeTotals totals = totals(boss, trips, null, now, finished);
-		DrynessView dryness = dryness(boss, history, trips, variant, allTime);
+		var totals = totals(boss, trips, null, now, finished);
+		var dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime)
 			.toBuilder()
 			.insights(Insights.of(finished))
@@ -239,10 +242,10 @@ public class ViewBuilder {
 	 * @param finished gets the finished trips added, as shown
 	 */
 	private LifetimeTotals totals(BossDefinition boss, List<Trip> trips, Trip except, long now, List<Trip> finished) {
-		LifetimeTotals totals = new LifetimeTotals(zone);
-		for (Trip saved : trips) {
+		var totals = new LifetimeTotals(zone);
+		for (var saved : trips) {
 			if (saved != except) {
-				Trip trip = shown(boss, saved);
+				var trip = shown(boss, saved);
 				totals.add(trip, now);
 				if (!trip.isOpen()) {
 					finished.add(trip);
@@ -274,7 +277,7 @@ public class ViewBuilder {
 			cache.historyVersion = historyVersion;
 			cache.pastTeamSize = pastTeamSize(boss);
 			cache.openTrip = openTrip;
-			List<Trip> finished = new ArrayList<>();
+			var finished = new ArrayList<Trip>();
 			cache.closed = totals(boss, filtered(history, variant), openTrip, now, finished);
 			cache.insights = Insights.of(finished);
 			cache.dryness = null;
@@ -303,10 +306,10 @@ public class ViewBuilder {
 	 */
 	private static int killsSignature(Trip trip) {
 		int hash = 1;
-		for (Kill kill : trip.getKills()) {
+		for (var kill : trip.getKills()) {
 			hash = 31 * hash + Objects.hash(kill.getKillCount(), kill.getEndedAt(), kill.getChoice(), kill.getVariant(),
 				kill.getPartySize(), kill.isPet(), kill.getTeamUniques(), kill.getLootShare(), kill.getMvp());
-			for (ItemEntry entry : kill.getLoot()) {
+			for (var entry : kill.getLoot()) {
 				hash = 31 * hash + Objects.hash(entry.getItemId(), entry.getQuantity());
 			}
 		}
@@ -314,8 +317,8 @@ public class ViewBuilder {
 	}
 
 	private static List<Trip> filtered(BossHistory history, String variant) {
-		List<Trip> trips = new ArrayList<>();
-		for (Trip trip : history.getTrips()) {
+		var trips = new ArrayList<Trip>();
+		for (var trip : history.getTrips()) {
 			if (VariantFilter.matches(trip, variant)) {
 				trips.add(trip);
 			}
@@ -325,12 +328,12 @@ public class ViewBuilder {
 
 	private LifetimeView lifetime(BossDefinition boss, BossHistory history, LifetimeTotals totals, DrynessView dryness,
 		AllTimeCounts allTime) {
-		List<String> choices = new ArrayList<>();
-		for (LootChoice choice : boss.getLootChoices()) {
+		var choices = new ArrayList<String>();
+		for (var choice : boss.getLootChoices()) {
 			choices.add(choice.getLabel() + " " + totals.choices.getOrDefault(choice.getKey(), 0));
 		}
 
-		List<ItemEntry> allTimeLoot = allTimeLoot(allTime);
+		var allTimeLoot = allTimeLoot(allTime);
 		return LifetimeView.builder()
 			.trips(totals.trips)
 			.trackedSince(totals.trackedSince())
@@ -371,11 +374,11 @@ public class ViewBuilder {
 			return null;
 		}
 		BossHistory tracked = history != null ? history : new BossHistory();
-		DrynessView.AllTime all = dryness(boss, tracked, filtered(tracked, null), null, allTime).getAllTime();
+		var all = dryness(boss, tracked, filtered(tracked, null), null, allTime).getAllTime();
 		if (all == null || all.getLootKills() <= 0 || all.getExpectedUniques() <= 0) {
 			return null;
 		}
-		Map<Double, Integer> chances = all.getUniqueChances();
+		var chances = all.getUniqueChances();
 		if (chances == null || chances.isEmpty()) {
 			// Without each kill's chance, every kill at the average rate
 			chances = Collections.singletonMap(all.getExpectedUniques() / all.getLootKills(), all.getLootKills());
@@ -386,15 +389,15 @@ public class ViewBuilder {
 
 	DrynessView dryness(BossDefinition boss, BossHistory history, List<Trip> trips, String variant,
 		AllTimeCounts allTime) {
-		List<ExpectedDrop> uniqueDrops = new ArrayList<>();
-		for (ExpectedDrop drop : boss.getDrops()) {
+		var uniqueDrops = new ArrayList<ExpectedDrop>();
+		for (var drop : boss.getDrops()) {
 			if (drop.getKind() == DropKind.UNIQUE) {
 				uniqueDrops.add(drop);
 			}
 		}
-		ExpectedDrop petDrop = boss.getPet();
+		var petDrop = boss.getPet();
 
-		List<Kill> kills = new ArrayList<>();
+		var kills = new ArrayList<Kill>();
 		int luckKills = 0;
 		int petsFromKills = 0;
 		Integer currentKc = null;
@@ -403,15 +406,15 @@ public class ViewBuilder {
 		double expectedPet = 0;
 		double[] expected = new double[uniqueDrops.size()];
 		// Each kill's chance of any unique, for the exact odds
-		Map<Double, Integer> anyChances = new LinkedHashMap<>();
-		Map<Integer, List<Integer>> received = new LinkedHashMap<>();
-		for (ExpectedDrop drop : uniqueDrops) {
+		var anyChances = new LinkedHashMap<Double, Integer>();
+		var received = new LinkedHashMap<Integer, List<Integer>>();
+		for (var drop : uniqueDrops) {
 			received.put(drop.getItemId(), new ArrayList<>());
 		}
-		Map<Integer, Integer> trackedLost = new LinkedHashMap<>();
+		var trackedLost = new LinkedHashMap<Integer, Integer>();
 
-		for (Trip trip : trips) {
-			for (Kill kill : trip.getKills()) {
+		for (var trip : trips) {
+			for (var kill : trip.getKills()) {
 				if (!VariantFilter.matches(kill, variant)) {
 					continue;
 				}
@@ -424,7 +427,7 @@ public class ViewBuilder {
 					petsFromKills++;
 				}
 				if (onKcScale && kill.getKillCount() != null) {
-					currentKc = currentKc == null ? kill.getKillCount() : Math.max(currentKc, kill.getKillCount());
+					currentKc = currentKc == null ? kill.getKillCount() : max(currentKc, kill.getKillCount());
 					if (firstTrackedKc == null) {
 						firstTrackedKc = kill.getKillCount();
 					}
@@ -434,7 +437,7 @@ public class ViewBuilder {
 				}
 
 				// Each kill at its own rate, so "All" mixes variants correctly
-				KillContext context = KillContext.of(kill);
+				var context = KillContext.of(kill);
 				luckKills++;
 				expectedAny += boss.anyUniqueChance(context);
 				anyChances.merge(boss.anyUniqueChance(context), 1, Integer::sum);
@@ -442,8 +445,8 @@ public class ViewBuilder {
 				for (int i = 0; i < uniqueDrops.size(); i++) {
 					expected[i] += uniqueDrops.get(i).chance(context);
 				}
-				for (ItemEntry entry : kill.getLoot()) {
-					List<Integer> kcs = received.get(entry.getItemId());
+				for (var entry : kill.getLoot()) {
+					var kcs = received.get(entry.getItemId());
 					if (kcs != null) {
 						for (long i = 0; i < entry.getQuantity(); i++) {
 							kcs.add(kill.getKillCount());
@@ -453,7 +456,7 @@ public class ViewBuilder {
 				// Uniques a run's screen showed and a death took: rolled, so they count
 				if (kill.getLostUniques() != null) {
 					for (int itemId : kill.getLostUniques()) {
-						List<Integer> kcs = received.get(itemId);
+						var kcs = received.get(itemId);
 						if (kcs != null) {
 							kcs.add(kill.getKillCount());
 							trackedLost.merge(itemId, 1, Integer::sum);
@@ -464,21 +467,21 @@ public class ViewBuilder {
 		}
 
 		int uniquesReceived = 0;
-		List<DrynessView.Drop> uniques = new ArrayList<>();
+		var uniques = new ArrayList<Drop>();
 		for (int i = 0; i < uniqueDrops.size(); i++) {
-			ExpectedDrop drop = uniqueDrops.get(i);
-			List<Integer> kcs = received.get(drop.getItemId());
+			var drop = uniqueDrops.get(i);
+			var kcs = received.get(drop.getItemId());
 			uniquesReceived += kcs.size();
 			uniques.add(dropView(drop, expected[i], luckKills, kcs.size(), kcs));
 		}
-		DrynessView.Drop pet = petDrop == null ? null
+		Drop pet = petDrop == null ? null
 			: dropView(petDrop, expectedPet, luckKills, petsFromKills, Collections.emptyList());
 
-		Map<Integer, int[]> eggCounts = new LinkedHashMap<>();
+		var eggCounts = new LinkedHashMap<Integer, int[]>();
 		for (int eggId : boss.getEggPetRates().keySet()) {
 			eggCounts.put(eggId, new int[2]);
 		}
-		for (EggPop pop : history.getEggPops()) {
+		for (var pop : history.getEggPops()) {
 			int[] counts = eggCounts.get(pop.getEggItemId());
 			if (counts != null) {
 				counts[0]++;
@@ -486,14 +489,14 @@ public class ViewBuilder {
 			}
 		}
 
-		List<DrynessView.EggTier> tiers = new ArrayList<>();
+		var tiers = new ArrayList<EggTier>();
 		double noPetFromEggs = 1;
 		double eggPetExpected = 0;
 		int petsFromEggs = 0;
-		for (Map.Entry<Integer, int[]> e : eggCounts.entrySet()) {
+		for (var e : eggCounts.entrySet()) {
 			double rate = boss.getEggPetRates().get(e.getKey());
-			tiers.add(new DrynessView.EggTier(e.getKey(), prices.name(e.getKey()), e.getValue()[0], e.getValue()[1], rate));
-			noPetFromEggs *= Math.pow(1 - rate, e.getValue()[0]);
+			tiers.add(new EggTier(e.getKey(), prices.name(e.getKey()), e.getValue()[0], e.getValue()[1], rate));
+			noPetFromEggs *= pow(1 - rate, e.getValue()[0]);
 			eggPetExpected += e.getValue()[0] * rate;
 			petsFromEggs += e.getValue()[1];
 		}
@@ -506,7 +509,7 @@ public class ViewBuilder {
 		Integer lastUniqueKc = history.getLastUniqueKc();
 		boolean fromGame = lastUniqueKc == null && history.getGameDryStreak() != null && history.getGameDryStreakKc() != null;
 		if (fromGame) {
-			lastUniqueKc = Math.max(0, history.getGameDryStreakKc() - history.getGameDryStreak());
+			lastUniqueKc = max(0, history.getGameDryStreakKc() - history.getGameDryStreak());
 		}
 		// The dry streak counts by kill count, so it needs the all-time count on the same scale as the kills: under All,
 		// records of variants with their own kill counts (as the regular Nightmare will have) can't be added up
@@ -517,7 +520,7 @@ public class ViewBuilder {
 			lastUniqueKc, allTime == null || !oneScale ? null : allTime.getKillCount());
 		// Lost uniques are never in RuneLite's records or the Collection Log: add the tracked ones and those entered for
 		// runs before tracking
-		Map<Integer, Integer> allLost = new LinkedHashMap<>(trackedLost);
+		var allLost = new LinkedHashMap<Integer, Integer>(trackedLost);
 		if (history.getPastLostUniques() != null) {
 			history.getPastLostUniques().forEach((itemId, count) -> {
 				if (received.containsKey(itemId)) {
@@ -525,7 +528,7 @@ public class ViewBuilder {
 				}
 			});
 		}
-		DrynessView.AllTime allTimeView = allTime(boss, uniqueDrops, allTime, kills, currentKc,
+		AllTime allTimeView = allTime(boss, uniqueDrops, allTime, kills, currentKc,
 			petsFromKills + petsFromEggs, eggPetExpected, variant == null ? allLost : trackedLost);
 
 		// Never had a unique at all (RuneLite's all-time record, this plugin, and no KC entered): the streak is the
@@ -534,7 +537,7 @@ public class ViewBuilder {
 		boolean wholeKillCount = allTimeView != null && allTimeView.getKillCount() != null
 			&& allTimeView.getUniquesReceived() == 0 && uniquesReceived == 0 && lastUniqueKc == null;
 		if (wholeKillCount) {
-			since = Math.max(since, allTimeView.getKillCount());
+			since = max(since, allTimeView.getKillCount());
 		}
 
 		// RuneLite's record has no uniques beyond the ones whose kill count is known (e.g. your only unique, entered by
@@ -559,7 +562,7 @@ public class ViewBuilder {
 			.teamDryStreakFromGame(history.getGameTeamDryStreak() != null)
 			.sinceWholeKillCount(wholeKillCount)
 			.longestDryStreak(DryStreak.longest(uniqueKcs, lastUniqueKc, since, allUniquesKnown))
-			.chanceThisDry(Math.pow(1 - anyRate, since))
+			.chanceThisDry(pow(1 - anyRate, since))
 			.anyUniqueRate(anyRate)
 			.uniquesReceived(uniquesReceived)
 			.uniquesLost(trackedLost.values().stream().mapToInt(Integer::intValue).sum())
@@ -587,8 +590,8 @@ public class ViewBuilder {
 	 * Without the game's count, it's counted from the raids tracked.
 	 */
 	private static int teamDryStreak(BossDefinition boss, BossHistory history) {
-		List<Kill> raids = new ArrayList<>();
-		for (Trip trip : history.getTrips()) {
+		var raids = new ArrayList<Kill>();
+		for (var trip : history.getTrips()) {
 			raids.addAll(trip.getKills());
 		}
 		raids.sort(Comparator.comparingLong(Kill::getEndedAt));
@@ -596,7 +599,7 @@ public class ViewBuilder {
 		Integer fromGame = history.getGameTeamDryStreak();
 		Long seenAt = history.getGameTeamDryStreakAt();
 		int count = fromGame != null ? fromGame : 0;
-		for (Kill raid : raids) {
+		for (var raid : raids) {
 			if (fromGame != null && seenAt != null && raid.getEndedAt() <= seenAt) {
 				continue;
 			}
@@ -610,7 +613,7 @@ public class ViewBuilder {
 	/**
 	 * All-time figures at the default rates: the Loot Tracker doesn't record the variant or party size of a kill.
 	 */
-	private DrynessView.AllTime allTime(BossDefinition boss, List<ExpectedDrop> uniqueDrops, AllTimeCounts counts,
+	private AllTime allTime(BossDefinition boss, List<ExpectedDrop> uniqueDrops, AllTimeCounts counts,
 		List<Kill> trackedKills, Integer trackedKc, int trackedPets, double eggPetExpected, Map<Integer, Integer> lost) {
 		if (counts == null) {
 			return null;
@@ -618,7 +621,7 @@ public class ViewBuilder {
 
 		// Past kills at the rates of their mode and a typical team, since the records don't say which. A record shared
 		// by several modes (the Theatre of Blood) is counted by each mode's kill count, at that mode's rate
-		Map<KillContext, Integer> pastKills = new LinkedHashMap<>();
+		var pastKills = new LinkedHashMap<KillContext, Integer>();
 		int kills = counts.getLootKills();
 		if (counts.getVariantKillCounts().isEmpty()) {
 			pastKills.put(boss.pastKillContext(null, pastTeamSize(boss)), kills);
@@ -630,16 +633,16 @@ public class ViewBuilder {
 		// The Loot Tracker saves its record some seconds after a drop. Tracked loot kills since its last save aren't
 		// in it yet, so add them, or a unique would only show up after the save. Kill counts by mode come from Chat
 		// Commands, which already has them
-		Map<Integer, Integer> unsaved = new LinkedHashMap<>();
-		List<Kill> unsavedKills = new ArrayList<>();
+		var unsaved = new LinkedHashMap<Integer, Integer>();
+		var unsavedKills = new ArrayList<Kill>();
 		if (counts.getLastRecordedAt() > 0) {
-			for (Kill kill : trackedKills) {
+			for (var kill : trackedKills) {
 				if (kill.getEndedAt() > counts.getLastRecordedAt() && boss.countsForLuck(kill)) {
 					if (counts.getVariantKillCounts().isEmpty()) {
 						kills++;
 						unsavedKills.add(kill);
 					}
-					for (ItemEntry entry : kill.getLoot()) {
+					for (var entry : kill.getLoot()) {
 						unsaved.merge(entry.getItemId(), (int) entry.getQuantity(), Integer::sum);
 					}
 				}
@@ -648,9 +651,9 @@ public class ViewBuilder {
 
 		// Tracked kills already in the record are counted at their own rate (their mode and real team size) instead of
 		// the typical one; only kills from before tracking use the typical team
-		List<Kill> exactKills = new ArrayList<>(unsavedKills);
+		var exactKills = new ArrayList<Kill>(unsavedKills);
 		if (counts.getLastRecordedAt() > 0) {
-			for (Kill kill : trackedKills) {
+			for (var kill : trackedKills) {
 				if (kill.getEndedAt() > counts.getLastRecordedAt() || !boss.countsForLuck(kill)) {
 					continue;
 				}
@@ -666,13 +669,13 @@ public class ViewBuilder {
 
 		int received = 0;
 		double expectedAny = expected(pastKills, exactKills, boss::anyUniqueChance);
-		Map<Double, Integer> anyChances = new LinkedHashMap<>();
+		var anyChances = new LinkedHashMap<Double, Integer>();
 		pastKills.forEach((context, count) -> anyChances.merge(boss.anyUniqueChance(context), count, Integer::sum));
-		for (Kill kill : exactKills) {
+		for (var kill : exactKills) {
 			anyChances.merge(boss.anyUniqueChance(KillContext.of(kill)), 1, Integer::sum);
 		}
-		List<DrynessView.Drop> uniques = new ArrayList<>();
-		for (ExpectedDrop drop : uniqueDrops) {
+		var uniques = new ArrayList<Drop>();
+		for (var drop : uniqueDrops) {
 			double expected = expected(pastKills, exactKills, drop::chance);
 			int got = counts.dropped(drop.getItemId()) + unsaved.getOrDefault(drop.getItemId(), 0)
 				+ lost.getOrDefault(drop.getItemId(), 0);
@@ -680,22 +683,22 @@ public class ViewBuilder {
 			uniques.add(dropView(drop, expected, kills, got, Collections.emptyList()));
 		}
 
-		ExpectedDrop petDrop = boss.getPet();
-		DrynessView.Drop pet = null;
+		var petDrop = boss.getPet();
+		Drop pet = null;
 		if (petDrop != null) {
 			double expected = expected(pastKills, exactKills, petDrop::chance);
 			// The Loot Tracker doesn't record every pet, so take the larger count
-			pet = new DrynessView.Drop(petDrop.getItemId(), prices.name(petDrop.getItemId()),
+			pet = new Drop(petDrop.getItemId(), prices.name(petDrop.getItemId()),
 				averageRate(expected, kills, petDrop.chance(KillContext.DEFAULT)), expected + eggPetExpected,
-				Math.max(counts.dropped(petDrop.getItemId()), trackedPets), Collections.emptyList());
+				max(counts.dropped(petDrop.getItemId()), trackedPets), Collections.emptyList());
 		}
 
-		return DrynessView.AllTime.builder()
+		return AllTime.builder()
 			.uniqueChances(anyChances)
 			.lootKills(kills)
 			// Chat Commands may also be a kill behind
 			.killCount(counts.getKillCount() == null ? trackedKc
-				: trackedKc == null ? counts.getKillCount() : Integer.valueOf(Math.max(counts.getKillCount(), trackedKc)))
+				: trackedKc == null ? counts.getKillCount() : Integer.valueOf(max(counts.getKillCount(), trackedKc)))
 			.firstRecordedAt(counts.getFirstRecordedAt())
 			.uniquesReceived(received)
 			.uniquesLost(lost.values().stream().mapToInt(Integer::intValue).sum())
@@ -710,10 +713,10 @@ public class ViewBuilder {
 	private static double expected(Map<KillContext, Integer> pastKills, List<Kill> unsavedKills,
 		ToDoubleFunction<KillContext> chance) {
 		double expected = 0;
-		for (Map.Entry<KillContext, Integer> e : pastKills.entrySet()) {
+		for (var e : pastKills.entrySet()) {
 			expected += e.getValue() * chance.applyAsDouble(e.getKey());
 		}
-		for (Kill kill : unsavedKills) {
+		for (var kill : unsavedKills) {
 			expected += chance.applyAsDouble(KillContext.of(kill));
 		}
 		return expected;
@@ -724,9 +727,9 @@ public class ViewBuilder {
 	 *
 	 * @param expected how many were expected over the kills
 	 */
-	private DrynessView.Drop dropView(ExpectedDrop drop, double expected, int kills, int received,
+	private Drop dropView(ExpectedDrop drop, double expected, int kills, int received,
 		List<Integer> killCounts) {
-		return new DrynessView.Drop(drop.getItemId(), prices.name(drop.getItemId()),
+		return new Drop(drop.getItemId(), prices.name(drop.getItemId()),
 			averageRate(expected, kills, drop.chance(KillContext.DEFAULT)), expected, received, killCounts);
 	}
 
@@ -738,20 +741,20 @@ public class ViewBuilder {
 			return defaultRate;
 		}
 		double average = expected / kills;
-		return Math.abs(average - defaultRate) < 1e-12 ? defaultRate : average;
+		return abs(average - defaultRate) < 1e-12 ? defaultRate : average;
 	}
 
 	private List<PolishView> polish(BossDefinition boss, BossHistory history) {
-		List<PolishView> views = new ArrayList<>();
+		var views = new ArrayList<PolishView>();
 		for (int tarnishedId : boss.getTarnishedItems()) {
-			Map<Integer, Integer> outcomes = history.getPolishOutcomes().get(tarnishedId);
+			var outcomes = history.getPolishOutcomes().get(tarnishedId);
 			if (outcomes == null || outcomes.isEmpty()) {
 				continue;
 			}
 
 			int total = 0;
-			List<ItemView> items = new ArrayList<>();
-			for (Map.Entry<Integer, Integer> e : outcomes.entrySet()) {
+			var items = new ArrayList<ItemView>();
+			for (var e : outcomes.entrySet()) {
 				int count = e.getValue();
 				total += count;
 				items.add(new ItemView(e.getKey(), prices.name(e.getKey()), count, count * prices.price(e.getKey()),
@@ -772,16 +775,16 @@ public class ViewBuilder {
 	}
 
 	private List<LootCategory> lootCategories(BossDefinition boss, ItemTotals loot) {
-		Map<String, List<ItemTotals.Line>> grouped = new LinkedHashMap<>();
-		for (ItemTotals.Line line : loot.lines()) {
+		var grouped = new LinkedHashMap<String, List<ItemTotals.Line>>();
+		for (var line : loot.lines()) {
 			grouped.computeIfAbsent(lootCategory(boss, line.first.getItemId(), line.first.getPolishedFrom()),
 				k -> new ArrayList<>()).add(line);
 		}
 
-		List<LootCategory> categories = new ArrayList<>();
-		for (Map.Entry<String, List<ItemTotals.Line>> e : grouped.entrySet()) {
+		var categories = new ArrayList<LootCategory>();
+		for (var e : grouped.entrySet()) {
 			long value = 0;
-			for (ItemTotals.Line line : e.getValue()) {
+			for (var line : e.getValue()) {
 				value += line.value;
 			}
 			categories.add(new LootCategory(e.getKey(), value, items(boss, e.getValue())));
@@ -815,10 +818,10 @@ public class ViewBuilder {
 	}
 
 	static List<LootCategory> foldCategories(List<LootCategory> categories) {
-		List<LootCategory> named = new ArrayList<>();
-		List<ItemView> otherItems = new ArrayList<>();
+		var named = new ArrayList<LootCategory>();
+		var otherItems = new ArrayList<ItemView>();
 		long otherValue = 0;
-		for (LootCategory category : categories) {
+		for (var category : categories) {
 			if (LootCategories.OTHER.equals(category.getName())) {
 				otherItems.addAll(category.getItems());
 				otherValue += category.getValue();
@@ -831,7 +834,7 @@ public class ViewBuilder {
 
 		boolean hasOther = !otherItems.isEmpty();
 		if (named.size() + (hasOther ? 1 : 0) > MAX_LOOT_CATEGORIES) {
-			for (LootCategory folded : named.subList(MAX_LOOT_CATEGORIES - 1, named.size())) {
+			for (var folded : named.subList(MAX_LOOT_CATEGORIES - 1, named.size())) {
 				otherItems.addAll(folded.getItems());
 				otherValue += folded.getValue();
 			}
@@ -851,11 +854,11 @@ public class ViewBuilder {
 
 	private List<SupplyCategory> supplyCategories(ItemTotals supplies) {
 		// In the order shown
-		Map<String, Long> values = new LinkedHashMap<>();
-		for (String name : Arrays.asList("Charges", "Runes", "Potions", "Food", "Other")) {
+		var values = new LinkedHashMap<String, Long>();
+		for (var name : Arrays.asList("Charges", "Runes", "Potions", "Food", "Other")) {
 			values.put(name, 0L);
 		}
-		for (ItemTotals.Line line : supplies.lines()) {
+		for (var line : supplies.lines()) {
 			ItemEntry entry = line.first;
 			String name = entry.isCharges() ? "Charges"
 				: runeIds.contains(entry.getItemId()) ? "Runes"
@@ -865,7 +868,7 @@ public class ViewBuilder {
 			values.merge(name, line.value, Long::sum);
 		}
 
-		List<SupplyCategory> categories = new ArrayList<>();
+		var categories = new ArrayList<SupplyCategory>();
 		values.forEach((name, value) -> {
 			if (value > 0) {
 				categories.add(new SupplyCategory(name, value));
@@ -875,7 +878,7 @@ public class ViewBuilder {
 	}
 
 	private static String chargeNote(BossDefinition boss, ItemEntry entry) {
-		ChargeType type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
+		var type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
 		return type == null ? null : boss.getChargeNote(type);
 	}
 
@@ -883,15 +886,15 @@ public class ViewBuilder {
 	 * What recharges a charge line, e.g. "Blood shard" or "Vial of blood + 300 Blood rune".
 	 */
 	private String rechargeName(ItemEntry entry) {
-		ChargeType type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
+		var type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
 		if (type != null && type.isBlowpipeDarts()) {
 			return prices.name(entry.getChargeItemId()) + " lost (an Ava's device or Dizana's quiver saves most)";
 		}
 		if (type == null || type.getComponents().size() == 1) {
 			return prices.name(entry.getChargeItemId());
 		}
-		List<String> parts = new ArrayList<>();
-		for (ChargeType.Component component : type.getComponents()) {
+		var parts = new ArrayList<String>();
+		for (var component : type.getComponents()) {
 			parts.add((component.getQuantity() > 1 ? QuantityFormatter.formatNumber(component.getQuantity()) + " " : "")
 				+ prices.name(component.getItemId()));
 		}
@@ -906,8 +909,8 @@ public class ViewBuilder {
 		if (kills <= 0) {
 			return supplies;
 		}
-		List<ItemView> noted = new ArrayList<>(supplies.size());
-		for (ItemView item : supplies) {
+		var noted = new ArrayList<ItemView>(supplies.size());
+		for (var item : supplies) {
 			double each = (double) item.getQuantity() / kills;
 			String use = (each < 0.05 ? "Less than 0.1" : "About " + String.format(Locale.ROOT, each >= 100 ? "%,.0f" : "%,.1f", each))
 				+ (item.isCharges() ? " charges" : item.isPerDose() ? " doses" : "") + " per " + words.getUnit();
@@ -928,9 +931,9 @@ public class ViewBuilder {
 	 * Lines for the same item are already combined; pending tarnished drops stay separate.
 	 */
 	private List<ItemView> items(BossDefinition boss, Iterable<ItemTotals.Line> lines) {
-		Set<Integer> highlighted = boss.getHighlightedItems();
-		List<ItemView> views = new ArrayList<>();
-		for (ItemTotals.Line line : lines) {
+		var highlighted = boss.getHighlightedItems();
+		var views = new ArrayList<ItemView>();
+		for (var line : lines) {
 			ItemEntry first = line.first;
 			int itemId = first.getItemId();
 			views.add(new ItemView(itemId, prices.name(itemId), line.quantity, line.value, first.isPerDose(),

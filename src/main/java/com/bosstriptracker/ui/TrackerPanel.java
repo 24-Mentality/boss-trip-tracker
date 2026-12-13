@@ -1,20 +1,23 @@
 package com.bosstriptracker.ui;
 
 import static com.bosstriptracker.ui.UiFormat.*;
+import static java.awt.BorderLayout.*;
+import static javax.swing.BorderFactory.*;
+import static javax.swing.JOptionPane.*;
 
 import com.bosstriptracker.Texts;
-import java.util.List;
-import javax.swing.Timer;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.util.*;
+import java.util.List;
 import java.util.stream.*;
 import javax.swing.*;
+import javax.swing.Timer;
+import lombok.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.materialtabs.*;
-import lombok.*;
 
 /**
  * Side panel with the dropdown pinned at the top and the page it chooses scrolling below: Home, the account across
@@ -85,7 +88,7 @@ public class TrackerPanel extends PluginPanel {
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
 		this.actions = actions;
-		ItemIcons icons = ItemIcons.of(itemManager, spriteManager);
+		var icons = ItemIcons.of(itemManager, spriteManager);
 		homeTab = new HomePanel(icons, actions, this::showTrip,
 			bossId -> {
 				chooseBoss(bossId);
@@ -113,15 +116,15 @@ public class TrackerPanel extends PluginPanel {
 
 		display = new ScrollableContent();
 		display.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		display.setBorder(BorderFactory.createEmptyBorder(4, 5, 5, 5));
+		display.setBorder(createEmptyBorder(4, 5, 5, 5));
 
-		MaterialTabGroup tabs = new MaterialTabGroup(display);
+		var tabs = new MaterialTabGroup(display);
 		// The default wrapping row hides the third tab at sidebar width; equal columns always fit
 		tabs.setLayout(new GridLayout(1, 0));
-		tabs.setBorder(BorderFactory.createEmptyBorder(4, 2, 2, 2));
-		MaterialTab current = new MaterialTab("Trip", tabs, currentTab);
-		MaterialTab history = new MaterialTab("History", tabs, historyTab);
-		MaterialTab lifetime = new MaterialTab("Lifetime", tabs, lifetimeTab);
+		tabs.setBorder(createEmptyBorder(4, 2, 2, 2));
+		var current = new MaterialTab("Trip", tabs, currentTab);
+		var history = new MaterialTab("History", tabs, historyTab);
+		var lifetime = new MaterialTab("Lifetime", tabs, lifetimeTab);
 		MaterialTab[] allTabs = {current, history, lifetime};
 		for (int i = 0; i < allTabs.length; i++) {
 			int index = i;
@@ -142,46 +145,46 @@ public class TrackerPanel extends PluginPanel {
 
 		bossSelector = new BossSelector(itemManager, icons, this::chosen);
 		variantChips = new VariantChips(actions::selectVariant);
-		JPanel header = transparent(new BorderLayout());
-		header.setBorder(BorderFactory.createEmptyBorder(6, 5, 0, 5));
+		var header = transparent(new BorderLayout());
+		header.setBorder(createEmptyBorder(6, 5, 0, 5));
 		shareButton.setDisabledIcon(new CameraIcon(UiFormat.MUTED_TEXT.darker()));
 		shareButton.setToolTipText(Texts.get("TrackerPanel.3"));
-		shareButton.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 2));
+		shareButton.setBorder(createEmptyBorder(0, 6, 0, 2));
 		shareButton.setEnabled(false);
 		onClick(shareButton, () -> {
 			if (shareButton.isEnabled()) {
 				actions.shareCard();
 			}
 		});
-		small(betaNote, ColorScheme.LIGHT_GRAY_COLOR).setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
+		small(betaNote, ColorScheme.LIGHT_GRAY_COLOR).setBorder(createEmptyBorder(3, 3, 0, 3));
 		betaNote.setToolTipText(Texts.get("TrackerPanel.4"));
 		betaNote.setVisible(false);
-		JPanel underSelector = transparent(new BorderLayout());
-		underSelector.add(betaNote, BorderLayout.NORTH);
-		underSelector.add(variantChips, BorderLayout.CENTER);
-		header.add(bossSelector, BorderLayout.CENTER);
-		header.add(shareButton, BorderLayout.EAST);
-		header.add(underSelector, BorderLayout.SOUTH);
+		var underSelector = transparent(new BorderLayout());
+		underSelector.add(betaNote, NORTH);
+		underSelector.add(variantChips, CENTER);
+		header.add(bossSelector, CENTER);
+		header.add(shareButton, EAST);
+		header.add(underSelector, SOUTH);
 
-		JPanel north = transparent(new BorderLayout());
-		north.add(header, BorderLayout.NORTH);
-		north.add(tabs, BorderLayout.CENTER);
+		var north = transparent(new BorderLayout());
+		north.add(header, NORTH);
+		north.add(tabs, CENTER);
 		noticeTimer.setRepeats(false);
-		JPanel messages = column();
+		var messages = column();
 		messages.add(message(notice, UiFormat.PROFIT));
 		messages.add(message(readOnlyWarning, UiFormat.LOSS));
 		messages.add(message(corruptWarning, UiFormat.LOSS));
 		messages.add(message(unsavedWarning, UiFormat.LOSS));
-		north.add(messages, BorderLayout.SOUTH);
+		north.add(messages, SOUTH);
 
-		JScrollPane scroll = new JScrollPane(display);
-		scroll.setBorder(BorderFactory.createEmptyBorder());
+		var scroll = new JScrollPane(display);
+		scroll.setBorder(createEmptyBorder());
 		scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		scroll.getViewport().setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		add(north, BorderLayout.NORTH);
-		add(scroll, BorderLayout.CENTER);
+		add(north, NORTH);
+		add(scroll, CENTER);
 
 		// Runs only while the panel is open (onActivate)
 		timer = new Timer(1000, e -> currentTab.tick(System.currentTimeMillis()));
@@ -193,7 +196,7 @@ public class TrackerPanel extends PluginPanel {
 	 * A line under the tabs, hidden until it has something to say.
 	 */
 	private static JLabel message(JLabel label, Color color) {
-		small(label, color).setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
+		small(label, color).setBorder(createEmptyBorder(0, 8, 4, 8));
 		label.setAlignmentX(LEFT_ALIGNMENT);
 		label.setVisible(false);
 		return label;
@@ -269,7 +272,7 @@ public class TrackerPanel extends PluginPanel {
 		else {
 			// Puts the tab's content back. The group does nothing for a tab it already has selected, which is the
 			// case coming back from Home: then the content is put back here
-			MaterialTab tab = tabGroup.getTab(selectedTab);
+			var tab = tabGroup.getTab(selectedTab);
 			if (!tabGroup.select(tab) || tab.getContent().getParent() != display) {
 				display.removeAll();
 				display.add(tab.getContent());
@@ -412,8 +415,8 @@ public class TrackerPanel extends PluginPanel {
 	}
 
 	public void showMessage(String title, String message, boolean error) {
-		JOptionPane.showMessageDialog(this, message, title,
-			error ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+		showMessageDialog(this, message, title,
+			error ? ERROR_MESSAGE : INFORMATION_MESSAGE);
 	}
 
 	private void confirmDelete(TripView trip) {
@@ -435,8 +438,8 @@ public class TrackerPanel extends PluginPanel {
 	 * @return whether it was answered yes
 	 */
 	private boolean confirm(String message, String title) {
-		return JOptionPane.showConfirmDialog(this, message, title, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
-			== JOptionPane.YES_OPTION;
+		return showConfirmDialog(this, message, title, YES_NO_OPTION, WARNING_MESSAGE)
+			== YES_OPTION;
 	}
 
 	/**
@@ -456,8 +459,8 @@ public class TrackerPanel extends PluginPanel {
 	 * A dialog's contents, one under the other.
 	 */
 	private static JPanel form(Component... parts) {
-		JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
-		for (Component part : parts) {
+		var form = new JPanel(new GridLayout(0, 1, 0, 4));
+		for (var part : parts) {
 			form.add(part);
 		}
 		return form;
@@ -469,14 +472,14 @@ public class TrackerPanel extends PluginPanel {
 	 * @return whether it was answered OK
 	 */
 	private boolean ask(JPanel form, String title) {
-		return JOptionPane.showConfirmDialog(this, form, title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE)
-			== JOptionPane.OK_OPTION;
+		return showConfirmDialog(this, form, title, OK_CANCEL_OPTION, QUESTION_MESSAGE)
+			== OK_OPTION;
 	}
 
 	private void promptGoal() {
 		boolean goalRunning = state != null && state.getGoal() != null;
-		JTextField target = new JTextField(goalRunning ? String.valueOf(state.getGoal().getTarget()) : "", 8);
-		JComboBox<GoalStart> from = goalStartBox(goalRunning);
+		var target = new JTextField(goalRunning ? String.valueOf(state.getGoal().getTarget()) : "", 8);
+		var from = goalStartBox(goalRunning);
 		if (!ask(form(new JLabel("How many " + boss.getDisplayName() + " kills is your goal? (0 removes it)"), target,
 			new JLabel("Count kills from:"), from), "Set kill goal")) {
 			return;
@@ -496,7 +499,7 @@ public class TrackerPanel extends PluginPanel {
 		if (state == null || state.getGoal() == null) {
 			return;
 		}
-		JComboBox<GoalStart> from = goalStartBox(false);
+		var from = goalStartBox(false);
 		if (ask(form(new JLabel("Count the goal's kills again from:"), from), "Reset kill goal")) {
 			Long startedAt = startedAt((GoalStart) from.getSelectedItem());
 			actions.restartGoalFrom(startedAt != null ? startedAt : System.currentTimeMillis());
@@ -505,7 +508,7 @@ public class TrackerPanel extends PluginPanel {
 
 	private JComboBox<GoalStart> goalStartBox(boolean goalRunning) {
 		JComboBox<GoalStart> box = new JComboBox<>();
-		for (GoalStart option : GoalStart.options(state, System.currentTimeMillis(), goalRunning)) {
+		for (var option : GoalStart.options(state, System.currentTimeMillis(), goalRunning)) {
 			box.addItem(option);
 		}
 		return box;
@@ -538,8 +541,8 @@ public class TrackerPanel extends PluginPanel {
 	 */
 	private void promptSplit(TripView trip) {
 		int current = trip.getSplitSize() > 0 ? trip.getSplitSize() : trip.getTeamSize();
-		Object answer = JOptionPane.showInputDialog(this, Texts.get("TrackerPanel.9"), "Split uniques",
-			JOptionPane.PLAIN_MESSAGE, null, null, current > 1 ? String.valueOf(current) : "");
+		Object answer = showInputDialog(this, Texts.get("TrackerPanel.9"), "Split uniques",
+			PLAIN_MESSAGE, null, null, current > 1 ? String.valueOf(current) : "");
 		if (answer == null) {
 			return;
 		}
@@ -574,7 +577,7 @@ public class TrackerPanel extends PluginPanel {
 	 * Picks one of the trip's teammates' drops to take off it, numbered as more than one can be the same item.
 	 */
 	private void promptRemoveTeamDrop(TripView trip) {
-		List<String> drops = trip.getTeamDrops();
+		var drops = trip.getTeamDrops();
 		int picked = pick("Which teammate's drop should be taken off this trip?", "Teammate's drop",
 			IntStream.range(0, drops.size()).mapToObj(i -> (i + 1) + ". " + drops.get(i)).toArray());
 		if (picked >= 0) {
@@ -588,7 +591,7 @@ public class TrackerPanel extends PluginPanel {
 	 * @return the place of the one picked, or -1 when cancelled
 	 */
 	private int pick(String message, String title, Object[] options) {
-		Object answer = JOptionPane.showInputDialog(this, message, title, JOptionPane.PLAIN_MESSAGE, null, options,
+		Object answer = showInputDialog(this, message, title, PLAIN_MESSAGE, null, options,
 			options[0]);
 		return answer == null ? -1 : Arrays.asList(options).indexOf(answer);
 	}
@@ -597,25 +600,25 @@ public class TrackerPanel extends PluginPanel {
 	 * Uniques lost to a death on runs before tracking: pick one of the boss's uniques and how many, or clear them all.
 	 */
 	private void promptLostUniques() {
-		DrynessView dryness = dryness();
+		var dryness = dryness();
 		List<DrynessView.Drop> drops = dryness == null ? null : dryness.getUniques();
 		if (drops == null || drops.isEmpty()) {
 			return;
 		}
-		StringBuilder entered = new StringBuilder();
+		var entered = new StringBuilder();
 		dryness.getPastLostUniques().forEach((itemId, count) -> {
 			String name = drops.stream().filter(d -> d.getItemId() == itemId).map(DrynessView.Drop::getName).findFirst()
 				.orElse("Item " + itemId);
 			entered.append(entered.length() == 0 ? "" : ", ").append(count).append(" x ").append(name);
 		});
 		JComboBox<String> item = new JComboBox<>(drops.stream().map(DrynessView.Drop::getName).toArray(String[]::new));
-		JSpinner count = new JSpinner(new SpinnerNumberModel(1, 1, 50, 1));
+		var count = new JSpinner(new SpinnerNumberModel(1, 1, 50, 1));
 		JPanel form = form(new JLabel(Texts.get("TrackerPanel.12")
 			+ (entered.length() == 0 ? "None entered yet." : "Entered: " + entered + ".") + "</html>"), item, count);
 		String[] options = dryness.getPastLostUniques().isEmpty() ? new String[]{"Add", "Cancel"}
 			: new String[]{"Add", "Clear all", "Cancel"};
-		int choice = JOptionPane.showOptionDialog(this, form, "Uniques lost to a death", JOptionPane.DEFAULT_OPTION,
-			JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+		int choice = showOptionDialog(this, form, "Uniques lost to a death", DEFAULT_OPTION,
+			PLAIN_MESSAGE, null, options, options[0]);
 		if (choice == 0) {
 			actions.addPastLostUnique(drops.get(item.getSelectedIndex()).getItemId(), (Integer) count.getValue());
 		}
@@ -626,9 +629,9 @@ public class TrackerPanel extends PluginPanel {
 
 	private void promptLastUniqueKc() {
 		Integer entered = dryness() == null ? null : dryness().getEnteredLastUniqueKc();
-		Object input = JOptionPane.showInputDialog(this,
+		Object input = showInputDialog(this,
 			"At what " + boss.getDisplayName() + Texts.get("TrackerPanel.13"),
-			"Last unique", JOptionPane.QUESTION_MESSAGE, null, null, entered == null ? "" : String.valueOf(entered));
+			"Last unique", QUESTION_MESSAGE, null, null, entered == null ? "" : String.valueOf(entered));
 		if (input == null) {
 			return;
 		}

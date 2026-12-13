@@ -1,13 +1,15 @@
 package com.bosstriptracker.ui;
 
 import static com.bosstriptracker.ui.UiFormat.*;
+import static java.awt.BorderLayout.*;
+import static javax.swing.BorderFactory.*;
 
 import com.bosstriptracker.Texts;
-import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.util.*;
+import java.util.List;
 import javax.swing.*;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
@@ -71,16 +73,16 @@ class LuckOverviewCard extends JPanel {
 		this.itemManager = itemManager;
 		setLayout(new BorderLayout(0, 4));
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createLineBorder(HEADER_BORDER, 1),
-			BorderFactory.createEmptyBorder(3, 6, 5, 6)));
+		setBorder(createCompoundBorder(
+			createLineBorder(HEADER_BORDER, 1),
+			createEmptyBorder(3, 6, 5, 6)));
 
 		tier.setFont(FontManager.getRunescapeBoldFont());
 		muted(source);
 
-		JPanel titleLeft = transparent(new BorderLayout(6, 0));
-		titleLeft.add(title, BorderLayout.WEST);
-		titleLeft.add(tier, BorderLayout.CENTER);
+		var titleLeft = transparent(new BorderLayout(6, 0));
+		titleLeft.add(title, WEST);
+		titleLeft.add(tier, CENTER);
 		// Two rows of two as on the share card. The sidebar is too narrow for its columns ("Since last unique" alone
 		// takes over half the width), so each row sizes its cells to their contents
 		stats.add(row(uniques, due));
@@ -93,24 +95,24 @@ class LuckOverviewCard extends JPanel {
 		// The source note moves down beside the icons: next to the tier it would push LUCKY AS RUCK out
 		dropRow.setLayout(new BorderLayout(4, 0));
 		dropRow.setOpaque(false);
-		dropRow.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
-		dropRow.add(drops, BorderLayout.CENTER);
-		dropRow.add(source, BorderLayout.EAST);
+		dropRow.setBorder(createEmptyBorder(2, 0, 0, 0));
+		dropRow.add(drops, CENTER);
+		dropRow.add(source, EAST);
 
 		link(setKcLink, "LuckOverviewCard.1", onSetLastUniqueKc);
 		// The Last Unique row opens the same prompt, to change or clear it
 		onClick(lastUnique, onSetLastUniqueKc);
 		link(lostLink, "LuckOverviewCard.2", onLostUniques);
 
-		JPanel links = column();
+		var links = column();
 		links.add(setKcLink);
 		links.add(lostLink);
-		JPanel bottom = transparent(new BorderLayout());
-		bottom.add(dropRow, BorderLayout.CENTER);
-		bottom.add(links, BorderLayout.SOUTH);
+		var bottom = transparent(new BorderLayout());
+		bottom.add(dropRow, CENTER);
+		bottom.add(links, SOUTH);
 
-		body.add(stats, BorderLayout.NORTH);
-		body.add(bottom, BorderLayout.CENTER);
+		body.add(stats, NORTH);
+		body.add(bottom, CENTER);
 
 		eye.setHorizontalAlignment(SwingConstants.RIGHT);
 		onClick(eye, () -> {
@@ -119,12 +121,12 @@ class LuckOverviewCard extends JPanel {
 			applyVisibility();
 		});
 		// The tier stays in the title row, so it's still visible when the card is collapsed
-		JPanel titleRow = transparent(new BorderLayout());
-		titleRow.add(titleLeft, BorderLayout.CENTER);
-		titleRow.add(eye, BorderLayout.EAST);
+		var titleRow = transparent(new BorderLayout());
+		titleRow.add(titleLeft, CENTER);
+		titleRow.add(eye, EAST);
 
-		add(titleRow, BorderLayout.NORTH);
-		add(body, BorderLayout.CENTER);
+		add(titleRow, NORTH);
+		add(body, CENTER);
 
 		applyVisibility();
 	}
@@ -150,23 +152,23 @@ class LuckOverviewCard extends JPanel {
 	}
 
 	private static JPanel row(JLabel left, JLabel right) {
-		JPanel row = transparent(new FitRowLayout(4));
+		var row = transparent(new FitRowLayout(4));
 		row.add(left);
 		row.add(right);
 		return row;
 	}
 
 	private static JLabel statLabel() {
-		JLabel label = new JLabel();
+		var label = new JLabel();
 		label.setFont(FontManager.getRunescapeSmallFont());
 		return label;
 	}
 
 	void update(DrynessView dryness, BossDefinition boss) {
-		Words words = dryness.getWords();
-		LuckSummary luck = LuckSummary.of(dryness);
-		List<DrynessView.Drop> shown = new ArrayList<>(luck.getUniques());
-		DrynessView.Drop pet = LuckSummary.pet(dryness);
+		var words = dryness.getWords();
+		var luck = LuckSummary.of(dryness);
+		var shown = new ArrayList<DrynessView.Drop>(luck.getUniques());
+		var pet = LuckSummary.pet(dryness);
 		if (pet != null) {
 			shown.add(pet);
 		}
@@ -264,8 +266,8 @@ class LuckOverviewCard extends JPanel {
 		}
 
 		for (int i = 0; i < counts.size() && i < shown.size(); i++) {
-			DrynessView.Drop drop = shown.get(i);
-			JLabel count = counts.get(i);
+			var drop = shown.get(i);
+			var count = counts.get(i);
 			count.setText("x" + drop.getReceived());
 			int lostOfItem = luck.lost(drop.getItemId());
 			String lostNote = lostOfItem == 0 ? "" : " Includes " + lostOfItem + " lost to a death before claiming.";
@@ -292,9 +294,9 @@ class LuckOverviewCard extends JPanel {
 		// Beside a row of icons the source note fits; under a grid it gets its own line so the grid has the width
 		dropRow.remove(source);
 		source.setHorizontalAlignment(grid ? SwingConstants.RIGHT : SwingConstants.LEADING);
-		dropRow.add(source, grid ? BorderLayout.SOUTH : BorderLayout.EAST);
-		for (DrynessView.Drop drop : shown) {
-			JLabel icon = new JLabel();
+		dropRow.add(source, grid ? SOUTH : EAST);
+		for (var drop : shown) {
+			var icon = new JLabel();
 			icon.setToolTipText(drop.getName());
 			icons.add(icon);
 			if (itemManager != null) {
@@ -304,14 +306,14 @@ class LuckOverviewCard extends JPanel {
 				icon.setPreferredSize(new Dimension(ICON_WIDTH, ICON_HEIGHT));
 			}
 
-			JLabel count = new JLabel();
+			var count = new JLabel();
 			count.setFont(FontManager.getRunescapeBoldFont());
-			count.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 7));
+			count.setBorder(createEmptyBorder(0, 2, 0, 7));
 			counts.add(count);
 			if (grid) {
-				JPanel cell = transparent(new BorderLayout());
-				cell.add(icon, BorderLayout.WEST);
-				cell.add(count, BorderLayout.CENTER);
+				var cell = transparent(new BorderLayout());
+				cell.add(icon, WEST);
+				cell.add(count, CENTER);
 				drops.add(cell);
 			}
 			else {

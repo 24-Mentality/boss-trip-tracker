@@ -27,19 +27,19 @@ public final class Valuations {
 		if (valuation == Valuation.RECORDED || trip == null) {
 			return trip;
 		}
-		Trip copy = trip.copy();
-		for (Kill kill : copy.getKills()) {
-			for (ItemEntry entry : kill.getLoot()) {
+		var copy = trip.copy();
+		for (var kill : copy.getKills()) {
+			for (var entry : kill.getLoot()) {
 				setValue(entry, valuation.loot(entry));
 			}
-			for (ItemEntry entry : kill.teamDrops()) {
+			for (var entry : kill.teamDrops()) {
 				setValue(entry, valuation.loot(entry));
 			}
 		}
-		for (ItemEntry entry : copy.getSupplies()) {
+		for (var entry : copy.getSupplies()) {
 			setValue(entry, valuation.cost(entry));
 		}
-		for (ItemEntry entry : copy.getDropped()) {
+		for (var entry : copy.getDropped()) {
 			setValue(entry, valuation.cost(entry));
 		}
 		return copy;
@@ -66,12 +66,12 @@ public final class Valuations {
 			return 0;
 		}
 		if (entry.isCharges()) {
-			ChargeType type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
+			var type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
 			if (type == null) {
 				return entry.totalValue();
 			}
 			long recharge = 0;
-			for (ChargeType.Component component : type.getComponents()) {
+			for (var component : type.getComponents()) {
 				// The first is the one saved on the line: the page or dart chosen in the settings
 				int itemId = component == type.getComponents().get(0) ? entry.getChargeItemId() : component.getItemId();
 				recharge += component.getQuantity() * items.price(itemId);
@@ -84,7 +84,7 @@ public final class Valuations {
 			return entry.totalValue();
 		}
 		if (entry.isPerDose()) {
-			PriceService.DoseInfo dose = items.doseInfo(entry.getItemId());
+			var dose = items.doseInfo(entry.getItemId());
 			int doses = dose == null ? 1 : Math.max(1, dose.getDoses());
 			return Math.round((double) entry.getQuantity() * price / doses);
 		}

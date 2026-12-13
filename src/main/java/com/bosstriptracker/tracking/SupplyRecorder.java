@@ -94,11 +94,11 @@ class SupplyRecorder {
 	 * What was used in the minute before (counted toward the trip) is put back, as it was carried for the trip too.
 	 */
 	void carriedIn(Map<Integer, Long> everything) {
-		Map<Integer, Long> carried = accounting.carried(everything);
+		var carried = accounting.carried(everything);
 		if (carried == null) {
 			return;
 		}
-		for (ItemEntry used : s.currentTrip.getSupplies()) {
+		for (var used : s.currentTrip.getSupplies()) {
 			if (!used.isCharges()) {
 				carried.merge(used.getItemId(), used.getQuantity(), Long::sum);
 			}
@@ -111,7 +111,7 @@ class SupplyRecorder {
 	 */
 	void entered(long now) {
 		if (config.countPreEntrySupplies()) {
-			for (PreEntryUse use : preEntryUses) {
+			for (var use : preEntryUses) {
 				if (now - use.at <= PRE_ENTRY_WINDOW_MS) {
 					use.items.forEach(entry -> ItemEntries.merge(s.currentTrip.getSupplies(), entry));
 				}
@@ -172,7 +172,7 @@ class SupplyRecorder {
 	 */
 	private long rechargePrice(ChargeType type, int chargeItemId) {
 		long rechargePrice = 0;
-		for (ChargeType.Component component : type.getComponents()) {
+		for (var component : type.getComponents()) {
 			int itemId = component == type.getComponents().get(0) ? chargeItemId : component.getItemId();
 			rechargePrice += component.getQuantity() * prices.price(itemId);
 		}
@@ -184,8 +184,8 @@ class SupplyRecorder {
 	 */
 	private void repriceZeroPrices() {
 		zeroPricesChecked = true;
-		List<Trip> trips = new ArrayList<>();
-		for (BossHistory boss : s.history.getBosses().values()) {
+		var trips = new ArrayList<Trip>();
+		for (var boss : s.history.getBosses().values()) {
 			trips.addAll(boss.getTrips());
 		}
 		int repriced = ZeroPrices.reprice(trips, keeper::editable, new ZeroPrices.Pricing() {
@@ -197,7 +197,7 @@ class SupplyRecorder {
 			@Override
 			public long price(ItemEntry entry) {
 				if (entry.isCharges()) {
-					ChargeType type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
+					var type = ChargeType.forLine(entry.getItemId(), entry.getChargeItemId());
 					return type == null ? 0 : rechargePrice(type, entry.getChargeItemId());
 				}
 				PriceService.DoseInfo dose = entry.isPerDose() ? prices.doseInfo(entry.getItemId()) : null;
@@ -227,12 +227,12 @@ class SupplyRecorder {
 	}
 
 	static int wornId(ItemContainer worn, EquipmentInventorySlot slot) {
-		Item item = worn.getItem(slot.getSlotIdx());
+		var item = worn.getItem(slot.getSlotIdx());
 		return item == null ? -1 : item.getId();
 	}
 
 	void processDelta(Map<Integer, Long> delta, int tick, long now) {
-		SupplyAccounting.Change change = SupplyAccounting.Change.of(delta);
+		var change = SupplyAccounting.Change.of(delta);
 		Map<Integer, Long> removed = change.removed;
 		Map<Integer, Long> gained = change.gained;
 
@@ -241,7 +241,7 @@ class SupplyRecorder {
 		// The tick you die in still counts: the death comes before that tick's changes
 		boolean diedThisTick = s.dead && tick == s.deathTick;
 		boolean trackingTrip = trackingTrip(tick);
-		Map<Integer, Long> dropped = accounting.takeDrops(change, recentClicks, tick, convertedItems);
+		var dropped = accounting.takeDrops(change, recentClicks, tick, convertedItems);
 		// The barrel holds doses filled at the bank; they're counted from its drink messages, and the barrel itself
 		// is never used up (Drink clicked and deposited two ticks later at the Colosseum lobby's chest, 2026-12-09)
 		removed.remove(ChuggingBarrel.ITEM_ID);
@@ -292,7 +292,7 @@ class SupplyRecorder {
 		}
 		if (trackingTrip && s.tripBoss.isAcquiredInsideFree()) {
 			// Supply chest purchases and items picked up inside cost nothing: only use beyond them is paid for
-			for (ItemEntry entry : accounting.acquisitions(change)) {
+			for (var entry : accounting.acquisitions(change)) {
 				long refund = raids.freeSupplies().acquired(entry);
 				if (refund > 0) {
 					// Makes up for use already charged this raid (e.g. arrows picked back up)
@@ -318,10 +318,10 @@ class SupplyRecorder {
 	 * @param potionItemId the potion's 4-dose item
 	 */
 	void barrelDose(int potionItemId, int tick, long now) {
-		PriceService.DoseInfo dose = prices.doseInfo(potionItemId);
+		var dose = prices.doseInfo(potionItemId);
 		ItemEntry entry;
 		if (dose != null) {
-			PriceService.FullDose full = prices.fullDose(dose.getFamily(), potionItemId, dose.getDoses());
+			var full = prices.fullDose(dose.getFamily(), potionItemId, dose.getDoses());
 			entry = new ItemEntry(full.getItemId(), 1, prices.pricePerDose(full));
 		}
 		else {
@@ -329,7 +329,7 @@ class SupplyRecorder {
 		}
 		entry.setPerDose(true);
 		boolean trackingTrip = trackingTrip(tick);
-		List<ItemEntry> used = Collections.singletonList(entry);
+		var used = Collections.singletonList(entry);
 		if (trackingTrip && s.tripBoss.isAcquiredInsideFree()) {
 			used = raids.freeSupplies().paidFor(used);
 		}
@@ -395,7 +395,7 @@ class SupplyRecorder {
 			pendingDrops.clear();
 			return;
 		}
-		for (Map.Entry<Integer, Long> e : pendingDrops.entrySet()) {
+		for (var e : pendingDrops.entrySet()) {
 			long price = prices.price(e.getKey());
 			// Without prices nothing can be told to be junk: it's repriced, or removed as junk, later (ZeroPrices)
 			if ((price >= SupplyAccounting.JUNK_PRICE || !prices.pricesLoaded()) && e.getValue() > 0) {
@@ -409,7 +409,7 @@ class SupplyRecorder {
 	 * Dropped supplies left behind count as used (per dose for potions, less anything obtained inside).
 	 */
 	private void dropsAsUsed() {
-		List<ItemEntry> used = accounting.droppedAsUsed(pendingDrops);
+		var used = accounting.droppedAsUsed(pendingDrops);
 		if (s.tripBoss.isAcquiredInsideFree()) {
 			used = raids.freeSupplies().paidFor(used);
 		}

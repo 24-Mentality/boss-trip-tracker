@@ -4,12 +4,12 @@ import static com.bosstriptracker.ui.CardPaint.*;
 import static com.bosstriptracker.ui.UiFormat.*;
 
 import com.bosstriptracker.Texts;
-import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.time.*;
 import java.util.*;
+import java.util.List;
 import java.util.function.*;
 import java.util.stream.*;
 
@@ -38,8 +38,8 @@ final class AllTimePvmRenderer extends CardRenderer {
 	 * @return the items whose icons {@link #render} draws
 	 */
 	static Set<Integer> itemIcons(AllTimePvm card) {
-		Set<Integer> ids = new LinkedHashSet<>();
-		AllTimePvm.Boss header = headerBoss(card);
+		var ids = new LinkedHashSet<Integer>();
+		var header = headerBoss(card);
 		if (header != null) {
 			ids.add(header.getIconItemId());
 		}
@@ -57,8 +57,8 @@ final class AllTimePvmRenderer extends CardRenderer {
 	 * @return the hiscore icons {@link #render} draws: those of bosses this plugin doesn't track
 	 */
 	static Set<Integer> spriteIcons(AllTimePvm card) {
-		Set<Integer> ids = new LinkedHashSet<>();
-		AllTimePvm.Boss header = headerBoss(card);
+		var ids = new LinkedHashSet<Integer>();
+		var header = headerBoss(card);
 		if (header != null) {
 			ids.add(header.getIconSpriteId());
 		}
@@ -73,13 +73,13 @@ final class AllTimePvmRenderer extends CardRenderer {
 	 */
 	BufferedImage render(AllTimePvm card, IntFunction<Image> icons, IntFunction<Image> sprites) {
 		truncations = 0;
-		AllTimePvm.DropLine best = card.getTopDrop();
-		List<String> notes = new ArrayList<>(List.of(source(card)));
+		var best = card.getTopDrop();
+		var notes = new ArrayList<String>(List.of(source(card)));
 		if (card.getTopLoot().stream().anyMatch(AllTimePvmRenderer::partial)) {
 			notes.add(PARTIAL_NOTE);
 		}
 		return draw(header(card, icons, sprites), measuring -> {
-			List<Block> blocks = new ArrayList<>();
+			var blocks = new ArrayList<Block>();
 			if (!card.getTopLoot().isEmpty()) {
 				blocks.add(bossRows("Top bosses by loot", card.getTopLoot().stream()
 					.map(boss -> new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)))
@@ -125,8 +125,8 @@ final class AllTimePvmRenderer extends CardRenderer {
 	 * The header: the boss killed most, the player, and how many kills of how many bosses the card covers.
 	 */
 	private CardHeader.Content header(AllTimePvm card, IntFunction<Image> icons, IntFunction<Image> sprites) {
-		CardHeader.Content content = new CardHeader.Content();
-		AllTimePvm.Boss boss = headerBoss(card);
+		var content = new CardHeader.Content();
+		var boss = headerBoss(card);
 		content.picture = boss == null ? null : bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId());
 		content.title = CardPaint.TITLE_PREFIX + AllTimePvm.TITLE;
 		content.player(card.getPlayerName());
@@ -158,8 +158,8 @@ final class AllTimePvmRenderer extends CardRenderer {
 	 * The boss killed most that has an icon; null for none.
 	 */
 	static AllTimePvm.Boss headerBoss(AllTimePvm card) {
-		for (List<AllTimePvm.Boss> bosses : List.of(card.getMostKilled(), card.getTopLoot())) {
-			for (AllTimePvm.Boss boss : bosses) {
+		for (var bosses : List.of(card.getMostKilled(), card.getTopLoot())) {
+			for (var boss : bosses) {
 				if (boss.getIconItemId() > 0 || boss.getIconSpriteId() > 0) {
 					return boss;
 				}
@@ -227,7 +227,7 @@ final class AllTimePvmRenderer extends CardRenderer {
 		card(g, y, 24 + card.getMostKilled().size() * KILL_ROW + 4);
 		text(g, bold, TEXT, "Most killed", LEFT, y + 17);
 		int row = y + 22;
-		for (AllTimePvm.Boss boss : card.getMostKilled()) {
+		for (var boss : card.getMostKilled()) {
 			String kills = number(boss.kills());
 			int killsWidth = width(g, bold, kills) + 6;
 			String best = boss.getPersonalBest() == null ? "" : "PB " + time(boss.getPersonalBest());

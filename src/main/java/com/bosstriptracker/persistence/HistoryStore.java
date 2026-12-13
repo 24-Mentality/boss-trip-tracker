@@ -114,16 +114,16 @@ public class HistoryStore {
 			try {
 				// The .runelite folder, its screenshots folder or the character's own folder in that: go down to the last
 				Filepath folder = picked;
-				for (String step : new String[]{"screenshots", playerName}) {
+				for (var step : new String[]{"screenshots", playerName}) {
 					Filepath next = step == null ? null : folder.join(step);
 					folder = next != null && next.isDirectory() ? next : folder;
 				}
-				ScreenshotLog shots = new ScreenshotLog();
+				var shots = new ScreenshotLog();
 				try (Stream<Filepath> files = folder.walk(2)) {
 					files.filter(Filepath::isFile).forEach(f -> shots.add(f.getParent().getFileName(), f.getFileName()));
 				}
-				for (String type : List.of("npc", "event")) {
-					Filepath logged = picked.join("loots", String.valueOf(accountHash), type);
+				for (var type : List.of("npc", "event")) {
+					var logged = picked.join("loots", String.valueOf(accountHash), type);
 					if (logged.isDirectory()) {
 						try (Stream<Filepath> files = logged.walk(1)) {
 							files.filter(f -> f.isFile() && f.getFileName().endsWith(".log")).forEach(f -> readLoot(shots, f));
@@ -142,8 +142,8 @@ public class HistoryStore {
 				boolean found = !shots.getKills().isEmpty() || !shots.getSlots().isEmpty() || !shots.getTasks().isEmpty()
 					|| !shots.getPets().isEmpty() || !shots.getDrops().isEmpty() || !shots.getLoot().isEmpty() || !shots.getBackups().isEmpty();
 				if (found) {
-					Filepath file = directory().join(screenshotsName(accountHash));
-					Filepath backup = directory().join(screenshotsName(accountHash) + ".bak");
+					var file = directory().join(screenshotsName(accountHash));
+					var backup = directory().join(screenshotsName(accountHash) + ".bak");
 					if (backup.exists()) {
 						backup = directory().join(screenshotsName(accountHash) + ".v3.bak");
 					}
@@ -169,7 +169,7 @@ public class HistoryStore {
 	private void readBackup(ScreenshotLog shots, Filepath file, String profile, long hash) {
 		String prefix = "loottracker." + profile + ".";
 		String account = "rsprofile." + profile + ".accountHash";
-		Properties props = new Properties();
+		var props = new Properties();
 		try (BufferedReader in = file.openBufferedReader()) {
 			for (String line; (line = in.readLine()) != null; ) {
 				if (line.startsWith(account + "=") || line.startsWith(prefix + "drops_NPC_") || line.startsWith(prefix + "drops_EVENT_")) {
@@ -177,10 +177,10 @@ public class HistoryStore {
 				}
 			}
 			if (String.valueOf(hash).equals(props.getProperty(account))) {
-				for (String key : props.stringPropertyNames()) {
+				for (var key : props.stringPropertyNames()) {
 					if (key.startsWith(prefix)) {
 						try {
-							LootTrackerRecord record = gson.fromJson(props.getProperty(key), LootTrackerRecord.class);
+							var record = gson.fromJson(props.getProperty(key), LootTrackerRecord.class);
 							if (record != null && record.getKills() > 0 && record.getFirst() > 0 && record.getLast() >= record.getFirst()) {
 								shots.getBackups().computeIfAbsent(key.substring(prefix.length()), k -> new ArrayList<>()).add(record);
 							}
@@ -220,7 +220,7 @@ public class HistoryStore {
 		submit(() -> {
 			ScreenshotLog shots = null;
 			try {
-				Filepath file = directory().join(screenshotsName(accountHash));
+				var file = directory().join(screenshotsName(accountHash));
 				shots = file.exists() ? gson.fromJson(readString(file), ScreenshotLog.class) : null;
 			}
 			catch (Exception e) {
@@ -254,8 +254,8 @@ public class HistoryStore {
 
 	private LoadResult readHistory(long accountHash) {
 		try {
-			Filepath oldFile = directory().joinSegment(fileName(accountHash));
-			Filepath folder = directory().joinSegment(folderName(accountHash));
+			var oldFile = directory().joinSegment(fileName(accountHash));
+			var folder = directory().joinSegment(folderName(accountHash));
 			if (oldFile.exists()) {
 				// Until it's been moved to a backup, a single-file history is the one to use
 				return migrate(accountHash, oldFile, folder);
@@ -281,8 +281,8 @@ public class HistoryStore {
 	}
 
 	private LoadResult readFolder(long accountHash, Filepath folder, String alsoUnreadable) throws IOException {
-		HistoryLayout.Loaded loaded = HistoryLayout.read(gson, folder);
-		AccountHistory history = loaded.getHistory();
+		var loaded = HistoryLayout.read(gson, folder);
+		var history = loaded.getHistory();
 		history.setAccountHash(accountHash);
 		boolean backedUp = true;
 		if (history.getSchemaVersion() < AccountHistory.CURRENT_SCHEMA_VERSION) {
@@ -298,7 +298,7 @@ public class HistoryStore {
 	}
 
 	private static String unreadable(HistoryLayout.Loaded loaded, String alsoUnreadable) {
-		List<String> unreadable = new ArrayList<>(loaded.getUnreadable());
+		var unreadable = new ArrayList<String>(loaded.getUnreadable());
 		if (alsoUnreadable != null) {
 			unreadable.add(0, alsoUnreadable);
 		}
@@ -317,7 +317,7 @@ public class HistoryStore {
 			decoded = HistoryCodec.decode(gson, readString(oldFile));
 		}
 		catch (JsonParseException e) {
-			Filepath backup = directory().joinSegment(fileName(accountHash) + ".corrupt-" + System.currentTimeMillis());
+			var backup = directory().joinSegment(fileName(accountHash) + ".corrupt-" + System.currentTimeMillis());
 			log.warn("Trip history for this account is unreadable; moving it to {}", backup.getFileName(), e);
 			oldFile.moveTo(backup);
 			return readFolderOrEmpty(accountHash, folder, backup.getFileName());
@@ -328,7 +328,7 @@ public class HistoryStore {
 			return readFolderOrEmpty(accountHash, folder, null);
 		}
 
-		AccountHistory history = decoded.getHistory();
+		var history = decoded.getHistory();
 		history.setAccountHash(accountHash);
 		if (decoded.isNewer()) {
 			return new LoadResult(history, true, decoded.getSourceVersion(), null);
@@ -340,7 +340,7 @@ public class HistoryStore {
 
 		try {
 			HistoryLayout.write(gson, folder, HistoryLayout.Snapshot.of(history));
-			HistoryLayout.Loaded back = HistoryLayout.read(gson, folder);
+			var back = HistoryLayout.read(gson, folder);
 			if (!back.getUnreadable().isEmpty() || !HistoryLayout.sameTrips(history, back.getHistory())) {
 				log.warn("New history folder didn't read back; old file kept, read-only");
 				return new LoadResult(history, true, decoded.getSourceVersion(), null);
@@ -369,7 +369,7 @@ public class HistoryStore {
 	 * empty one that would push out a real backup.
 	 */
 	private LoadResult mergeIntoFolder(long accountHash, Filepath oldFile, Filepath folder, HistoryCodec.Decoded decoded) {
-		AccountHistory fromFile = decoded.getHistory();
+		var fromFile = decoded.getHistory();
 		HistoryLayout.Loaded loaded;
 		try {
 			loaded = HistoryLayout.read(gson, folder);
@@ -379,7 +379,7 @@ public class HistoryStore {
 			return new LoadResult(fromFile, true, decoded.getSourceVersion(), null);
 		}
 
-		AccountHistory merged = loaded.getHistory();
+		var merged = loaded.getHistory();
 		merged.setAccountHash(accountHash);
 		int folderVersion = merged.getSchemaVersion();
 		String unreadable = unreadable(loaded, null);
@@ -388,13 +388,13 @@ public class HistoryStore {
 			return new LoadResult(merged, true, folderVersion, unreadable);
 		}
 
-		Set<String> added = HistoryMerge.addMissing(merged, fromFile, loaded.getAccountBosses());
+		var added = HistoryMerge.addMissing(merged, fromFile, loaded.getAccountBosses());
 		try {
 			if (folderVersion < AccountHistory.CURRENT_SCHEMA_VERSION) {
 				backUpAccountFile(folder, folderVersion);
 			}
 			HistoryLayout.write(gson, folder, HistoryLayout.Snapshot.of(merged));
-			HistoryLayout.Loaded back = HistoryLayout.read(gson, folder);
+			var back = HistoryLayout.read(gson, folder);
 			if (!back.getUnreadable().isEmpty() || !HistoryLayout.sameTrips(merged, back.getHistory())) {
 				log.warn("History folder didn't read back after merging; both kept"
 					+ " (read-only this session)");
@@ -418,8 +418,8 @@ public class HistoryStore {
 	 * only file whose layout changes between folder schemas) is kept beside it as "account.json.vN-backup", once.
 	 */
 	private static void backUpAccountFile(Filepath folder, int version) throws IOException {
-		Filepath account = folder.joinSegment(HistoryLayout.ACCOUNT_FILE);
-		Filepath backup = folder.joinSegment(HistoryLayout.ACCOUNT_FILE + ".v" + version + "-backup");
+		var account = folder.joinSegment(HistoryLayout.ACCOUNT_FILE);
+		var backup = folder.joinSegment(HistoryLayout.ACCOUNT_FILE + ".v" + version + "-backup");
 		if (account.exists() && !backup.exists()) {
 			account.copyTo(backup);
 			log.info("History at schema {}: account file kept as {}, now {}",
@@ -438,12 +438,12 @@ public class HistoryStore {
 	private boolean backUpFolder(long accountHash, Filepath folder, AccountHistory history) {
 		String name = folderName(accountHash) + ".v" + history.getSchemaVersion() + "-backup";
 		try {
-			Filepath backup = directory().joinSegment(name);
+			var backup = directory().joinSegment(name);
 			if (backup.exists()) {
 				return true;
 			}
 			// Copied under another name first, so a copy that stopped halfway is never taken for the backup
-			Filepath partial = directory().joinSegment(name + ".tmp");
+			var partial = directory().joinSegment(name + ".tmp");
 			if (partial.exists()) {
 				partial.deleteRecursively();
 			}
@@ -480,7 +480,7 @@ public class HistoryStore {
 			names = files.map(Filepath::getFileName).collect(Collectors.toList());
 		}
 		// Only the migration backups among them are ever deleted
-		for (String name : backupsToDelete(fileName(accountHash), names)) {
+		for (var name : backupsToDelete(fileName(accountHash), names)) {
 			directory().joinSegment(name).deleteIfExists();
 			log.debug("Deleted old history backup {}", name);
 		}
@@ -509,7 +509,7 @@ public class HistoryStore {
 
 	private Filepath directory() throws Exception {
 		if (directory == null) {
-			Filepath resolved = directorySupplier.call();
+			var resolved = directorySupplier.call();
 			resolved.createDirectories();
 			directory = resolved;
 		}
@@ -525,7 +525,7 @@ public class HistoryStore {
 	}
 
 	private static AccountHistory emptyHistory(long accountHash) {
-		AccountHistory history = new AccountHistory();
+		var history = new AccountHistory();
 		history.setAccountHash(accountHash);
 		return history;
 	}

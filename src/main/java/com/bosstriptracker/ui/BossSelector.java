@@ -1,10 +1,12 @@
 package com.bosstriptracker.ui;
 
+import static net.runelite.client.ui.ColorScheme.*;
+
 import com.bosstriptracker.Texts;
-import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.util.*;
+import java.util.List;
 import java.util.function.*;
 import javax.swing.*;
 import net.runelite.client.game.*;
@@ -20,7 +22,7 @@ import net.runelite.client.util.*;
 class BossSelector extends JComboBox<BossOption> {
 	static final int ICON_WIDTH = 22;
 	private static final int ICON_HEIGHT = 20;
-	private static final Color LIVE = ColorScheme.PROGRESS_COMPLETE_COLOR;
+	private static final Color LIVE = PROGRESS_COMPLETE_COLOR;
 	static final String BETA_TAG = "beta";
 
 	private final ItemManager itemManager;
@@ -41,7 +43,7 @@ class BossSelector extends JComboBox<BossOption> {
 		this.sprites = sprites;
 		setFont(FontManager.getRunescapeFont());
 		setForeground(Color.WHITE);
-		setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		setBackground(DARKER_GRAY_COLOR);
 		setFocusable(false);
 		setMaximumRowCount(16);
 		setRenderer(new Renderer());
@@ -77,7 +79,7 @@ class BossSelector extends JComboBox<BossOption> {
 				setModel(new DefaultComboBoxModel<>(withHeaders(options).toArray(new BossOption[0])));
 			}
 			for (int i = 0; i < getItemCount(); i++) {
-				BossOption option = getItemAt(i);
+				var option = getItemAt(i);
 				if (!option.isHeader() && option.getId().equals(selectedId) && getSelectedItem() != option) {
 					setSelectedItem(option);
 					chosen = option;
@@ -95,10 +97,10 @@ class BossSelector extends JComboBox<BossOption> {
 	static List<BossOption> withHeaders(List<BossOption> options) {
 		boolean anyRaid = options.stream().anyMatch(BossOption::isRaid);
 		boolean anyBoss = options.stream().anyMatch(o -> !o.isRaid());
-		List<BossOption> rows = new ArrayList<>();
+		var rows = new ArrayList<BossOption>();
 		rows.add(BossOption.home());
 		Boolean lastRaid = null;
-		for (BossOption option : options) {
+		for (var option : options) {
 			if (anyRaid && anyBoss && (lastRaid == null || lastRaid != option.isRaid())) {
 				rows.add(BossOption.header(option.isRaid() ? "Raids" : "Bosses", option.isRaid()));
 				lastRaid = option.isRaid();
@@ -112,13 +114,13 @@ class BossSelector extends JComboBox<BossOption> {
 	 * An entry's icon: its sprite where it has one, and until that has loaded its item's.
 	 */
 	private Icon icon(BossOption option) {
-		Icon item = icon(option.getIconItemId());
+		var item = icon(option.getIconItemId());
 		int spriteId = option.getIconSpriteId();
 		if (spriteId <= 0 || sprites == null || !(item instanceof ImageIcon) || ((ImageIcon) item).getImage() == null) {
 			return item;
 		}
 		return icons.computeIfAbsent(-spriteId, id -> {
-			ImageIcon icon = new ImageIcon(((ImageIcon) item).getImage());
+			var icon = new ImageIcon(((ImageIcon) item).getImage());
 			sprites.loadSprite(spriteId, image -> {
 				if (image != null && image.getWidth() > 0 && image.getHeight() > 0) {
 					icon.setImage(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT, true));
@@ -134,8 +136,8 @@ class BossSelector extends JComboBox<BossOption> {
 			return null;
 		}
 		return icons.computeIfAbsent(itemId, id -> {
-			ImageIcon icon = new ImageIcon();
-			AsyncBufferedImage image = itemManager.getImage(id);
+			var icon = new ImageIcon();
+			var image = itemManager.getImage(id);
 			Runnable scaled = () -> {
 				icon.setImage(ImageUtil.resizeImage(image, ICON_WIDTH, ICON_HEIGHT));
 				repaint();
@@ -156,8 +158,8 @@ class BossSelector extends JComboBox<BossOption> {
 			panel.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
 			name.setFont(FontManager.getRunescapeFont());
 			name.setIconTextGap(5);
-			UiFormat.small(beta, ColorScheme.LIGHT_GRAY_COLOR);
-			JPanel marks = UiFormat.transparent(new BorderLayout(4, 0));
+			UiFormat.small(beta, LIGHT_GRAY_COLOR);
+			var marks = UiFormat.transparent(new BorderLayout(4, 0));
 			marks.add(beta, BorderLayout.CENTER);
 			marks.add(dot, BorderLayout.EAST);
 			panel.add(name, BorderLayout.CENTER);
@@ -170,8 +172,8 @@ class BossSelector extends JComboBox<BossOption> {
 			// A section header is never highlighted; an empty entry (no list yet) and a header have no icon or marks
 			boolean header = option != null && option.isHeader();
 			boolean entry = option != null && !header;
-			panel.setBackground(selected && index >= 0 && !header ? ColorScheme.DARK_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
-			name.setForeground(header ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
+			panel.setBackground(selected && index >= 0 && !header ? DARK_GRAY_HOVER_COLOR : DARKER_GRAY_COLOR);
+			name.setForeground(header ? LIGHT_GRAY_COLOR : Color.WHITE);
 			name.setFont(header ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont());
 			name.setText(option == null ? "" : header ? option.getName().toUpperCase() : option.getName());
 			name.setIcon(entry ? icon(option) : null);

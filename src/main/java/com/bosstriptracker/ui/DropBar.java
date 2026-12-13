@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import static java.lang.Math.*;
 import java.awt.*;
 import java.util.*;
 import javax.swing.*;
@@ -29,7 +30,7 @@ class DropBar extends JComponent {
 
 	void showExpected(double fraction) {
 		this.received = false;
-		this.fraction = Math.max(0, Math.min(1, fraction));
+		this.fraction = max(0, min(1, fraction));
 		repaint();
 	}
 
@@ -39,7 +40,7 @@ class DropBar extends JComponent {
 	void showReceived(double difference, double scale) {
 		this.received = true;
 		this.difference = difference;
-		this.scale = Math.max(1, scale);
+		this.scale = max(1, scale);
 		repaint();
 	}
 
@@ -60,12 +61,12 @@ class DropBar extends JComponent {
 	 * An Expected bar: filled to {@code fraction} (0 to 1) with its percentage. Also drawn on the share card.
 	 */
 	static void paintExpected(Graphics2D g, Font font, int x, int y, int width, int height, double fraction) {
-		fraction = Math.max(0, Math.min(1, fraction));
+		fraction = max(0, min(1, fraction));
 		g.setColor(BACKGROUND);
 		g.fillRect(x, y, width, height);
 		g.setColor(expectedColor(fraction));
-		g.fillRect(x + 1, y + 1, (int) Math.round((width - 2) * fraction), height - 2);
-		FontMetrics metrics = g.getFontMetrics(font);
+		g.fillRect(x + 1, y + 1, (int) round((width - 2) * fraction), height - 2);
+		var metrics = g.getFontMetrics(font);
 		String text = String.format(Locale.ROOT, "%.1f%%", fraction * 100);
 		g.setFont(font);
 		g.setColor(Color.WHITE);
@@ -81,12 +82,12 @@ class DropBar extends JComponent {
 	 * @param scale the largest difference among the rows (at least 1), which fills half the bar
 	 */
 	static void paintReceived(Graphics2D g, Font font, int x, int y, int width, int height, double difference, double scale) {
-		scale = Math.max(1, scale);
+		scale = max(1, scale);
 		g.setColor(BACKGROUND);
 		g.fillRect(x, y, width, height);
 		int centre = x + width / 2;
 		int half = (width - 2) / 2;
-		int length = (int) Math.round(half * Math.min(1, Math.abs(difference) / scale));
+		int length = (int) round(half * min(1, abs(difference) / scale));
 		g.setColor(difference >= 0 ? AHEAD : BEHIND);
 		if (difference >= 0) {
 			g.fillRect(centre, y + 1, length, height - 2);
@@ -98,7 +99,7 @@ class DropBar extends JComponent {
 		g.drawLine(centre, y + 1, centre, y + height - 2);
 
 		// The number sits on the empty side of the centre line
-		FontMetrics metrics = g.getFontMetrics(font);
+		var metrics = g.getFontMetrics(font);
 		String text = String.format(Locale.ROOT, "%+.2f", difference);
 		int textWidth = metrics.stringWidth(text);
 		g.setFont(font);
@@ -116,9 +117,9 @@ class DropBar extends JComponent {
 	 * Red at 0%, amber at 50%, green at 100%.
 	 */
 	static Color expectedColor(double fraction) {
-		fraction = Math.max(0, Math.min(1, fraction));
-		int red = (int) Math.round(Math.min(100, 200 * (1 - fraction)));
-		int green = (int) Math.round(Math.min(100, 200 * fraction));
+		fraction = max(0, min(1, fraction));
+		int red = (int) round(min(100, 200 * (1 - fraction)));
+		int green = (int) round(min(100, 200 * fraction));
 		return new Color(red, green, 0);
 	}
 }

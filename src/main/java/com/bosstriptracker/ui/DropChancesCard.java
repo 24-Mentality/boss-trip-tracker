@@ -1,14 +1,15 @@
 package com.bosstriptracker.ui;
 
 import static com.bosstriptracker.ui.UiFormat.*;
+import static java.awt.BorderLayout.*;
 
 import com.bosstriptracker.Texts;
-import java.util.List;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.*;
+import java.util.List;
 import java.util.stream.*;
 import javax.swing.*;
 import net.runelite.client.game.*;
@@ -50,19 +51,19 @@ class DropChancesCard extends JPanel {
 
 		expectedTab.addMouseListener(select(false));
 		receivedTab.addMouseListener(select(true));
-		JPanel tabs = transparent(new GridLayout(1, 2, 4, 0));
+		var tabs = transparent(new GridLayout(1, 2, 4, 0));
 		tabs.add(expectedTab);
 		tabs.add(receivedTab);
 
-		JPanel header = transparent(new BorderLayout(4, 0));
-		header.add(tabs, BorderLayout.CENTER);
-		header.add(help, BorderLayout.EAST);
+		var header = transparent(new BorderLayout(4, 0));
+		header.add(tabs, CENTER);
+		header.add(help, EAST);
 
 		muted(source);
 
-		add(header, BorderLayout.NORTH);
-		add(rowPanel, BorderLayout.CENTER);
-		add(source, BorderLayout.SOUTH);
+		add(header, NORTH);
+		add(rowPanel, CENTER);
+		add(source, SOUTH);
 		styleTabs();
 	}
 
@@ -79,7 +80,7 @@ class DropChancesCard extends JPanel {
 		rows.clear();
 		rowPanel.removeAll();
 		rows.add(new Row(anyLabel()));
-		for (ExpectedDrop drop : boss.getDrops()) {
+		for (var drop : boss.getDrops()) {
 			if (drop.getKind() == DropKind.UNIQUE) {
 				rows.add(new Row(itemIcon(drop.getItemId())));
 			}
@@ -87,7 +88,7 @@ class DropChancesCard extends JPanel {
 		if (boss.getPet() != null) {
 			rows.add(new Row(itemIcon(boss.getPet().getItemId())));
 		}
-		for (Row row : rows) {
+		for (var row : rows) {
 			rowPanel.add(row.panel);
 		}
 		String note = boss.getLuckNote();
@@ -104,11 +105,11 @@ class DropChancesCard extends JPanel {
 		}
 
 		// Rows: any unique, each unique, then the pet (the numbers are shared with the share card)
-		List<DropChances.Row> chances = DropChances.rows(dryness);
-		List<String> names = new ArrayList<>();
+		var chances = DropChances.rows(dryness);
+		var names = new ArrayList<String>();
 		// Extra facts per row for the tooltip: how dry you are, and the kill counts of tracked uniques
-		List<String> extras = new ArrayList<>();
-		DrynessView.AllTime allTime = dryness.getAllTime();
+		var extras = new ArrayList<String>();
+		var allTime = dryness.getAllTime();
 		List<DrynessView.Drop> uniques = allTime != null ? allTime.getUniques() : dryness.getUniques();
 		// Rates unpublished (the Fractured Archive at release): counts only, nothing expected
 		boolean pending = dryness.isRatesPending();
@@ -117,14 +118,14 @@ class DropChancesCard extends JPanel {
 		extras.add(pending ? "" : String.format(Locale.ROOT, " You're on a %,d " + dryness.getWords().getUnit()
 			+ " dry streak: %s of players would have had a unique by now.",
 			dryness.getKillsSinceUnique(), percent(1 - dryness.getChanceThisDry())));
-		for (DrynessView.Drop unique : uniques) {
+		for (var unique : uniques) {
 			names.add(unique.getName() + (pending ? unpublished : " (1/" + oneIn(unique.getRate()) + ")"));
 			extras.add(trackedKcs(unique.getItemId()));
 		}
 
 		boolean hasEggs = !dryness.getEggTiers().isEmpty();
 		double eggPetExpected = dryness.getEggPetExpected();
-		DrynessView.Drop pet = dryness.getPet();
+		var pet = dryness.getPet();
 		if (pet != null) {
 			names.add(boss.getDisplayName() + " pet" + (pending ? unpublished
 				: " (" + (dryness.getPetRateNote() != null ? dryness.getPetRateNote()
@@ -154,8 +155,8 @@ class DropChancesCard extends JPanel {
 
 		double scale = DropChances.luckScale(chances);
 		for (int i = 0; i < rows.size() && i < chances.size(); i++) {
-			Row row = rows.get(i);
-			DropChances.Row chance = chances.get(i);
+			var row = rows.get(i);
+			var chance = chances.get(i);
 			if (showReceived) {
 				row.bar.showReceived(chance.luck(), scale);
 				row.number.setText(String.valueOf(chance.getReceived()));
@@ -180,7 +181,7 @@ class DropChancesCard extends JPanel {
 	 * @return " Tracked at KC 2,601, 2,767." for a unique this plugin tracked, or an empty string
 	 */
 	private String trackedKcs(int itemId) {
-		for (DrynessView.Drop tracked : dryness.getUniques()) {
+		for (var tracked : dryness.getUniques()) {
 			if (tracked.getItemId() == itemId && !tracked.getKillCounts().isEmpty()) {
 				return " Tracked at KC " + tracked.getKillCounts().stream().map(kc -> kc == null ? "?" : number(kc))
 					.collect(Collectors.joining(", ")) + ".";
@@ -222,7 +223,7 @@ class DropChancesCard extends JPanel {
 	}
 
 	private static JLabel tabLabel(String text) {
-		JLabel label = new JLabel(text, SwingConstants.CENTER);
+		var label = new JLabel(text, SwingConstants.CENTER);
 		label.setFont(FontManager.getRunescapeFont());
 		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		return label;
@@ -233,7 +234,7 @@ class DropChancesCard extends JPanel {
 	}
 
 	private JLabel itemIcon(int itemId) {
-		JLabel label = new JLabel();
+		var label = new JLabel();
 		label.setHorizontalAlignment(SwingConstants.CENTER);
 		if (itemManager != null) {
 			UiFormat.itemIcon(itemManager, label, itemId, 23, 20);
@@ -250,9 +251,9 @@ class DropChancesCard extends JPanel {
 			icon.setPreferredSize(new Dimension(26, 20));
 			small(number, new Color(229, 229, 229));
 			number.setPreferredSize(new Dimension(22, 20));
-			panel.add(icon, BorderLayout.WEST);
-			panel.add(bar, BorderLayout.CENTER);
-			panel.add(number, BorderLayout.EAST);
+			panel.add(icon, WEST);
+			panel.add(bar, CENTER);
+			panel.add(number, EAST);
 		}
 	}
 

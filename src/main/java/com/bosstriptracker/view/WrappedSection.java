@@ -76,7 +76,7 @@ public enum WrappedSection {
 	 * @return the sections left off when nothing has been chosen
 	 */
 	public static Set<WrappedSection> defaults() {
-		Set<WrappedSection> hidden = EnumSet.noneOf(WrappedSection.class);
+		var hidden = EnumSet.noneOf(WrappedSection.class);
 		Arrays.stream(values()).filter(section -> !section.defaultOn).forEach(hidden::add);
 		return hidden;
 	}
@@ -87,8 +87,8 @@ public enum WrappedSection {
 	 * @return the sections left off; names it doesn't know (from a newer or older version) are ignored
 	 */
 	public static Set<WrappedSection> parse(String saved) {
-		Set<WrappedSection> hidden = defaults();
-		for (String name : saved == null ? new String[0] : saved.split(",")) {
+		var hidden = defaults();
+		for (var name : saved == null ? new String[0] : saved.split(",")) {
 			String trimmed = name.trim();
 			boolean ticked = trimmed.startsWith(TICKED);
 			try {
@@ -111,8 +111,8 @@ public enum WrappedSection {
 	 * @return the choice as saved: empty when it is the one a card starts with
 	 */
 	public static String save(Set<WrappedSection> hidden) {
-		StringJoiner names = new StringJoiner(",");
-		for (WrappedSection section : values()) {
+		var names = new StringJoiner(",");
+		for (var section : values()) {
 			if (section.defaultOn == hidden.contains(section)) {
 				names.add(section.defaultOn ? section.name() : TICKED + section.name());
 			}

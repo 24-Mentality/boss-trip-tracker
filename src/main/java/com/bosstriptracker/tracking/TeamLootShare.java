@@ -23,7 +23,7 @@ final class TeamLootShare {
 		}
 		long total = 0;
 		long got = 0;
-		for (Map.Entry<String, Long> e : pile.entrySet()) {
+		for (var e : pile.entrySet()) {
 			if (e.getValue() == null || e.getValue() <= 0) {
 				continue;
 			}
@@ -38,7 +38,7 @@ final class TeamLootShare {
 
 	private static long quantity(Map<String, Long> yours, String name) {
 		long sum = 0;
-		for (Map.Entry<String, Long> e : yours.entrySet()) {
+		for (var e : yours.entrySet()) {
 			if (e.getKey() != null && e.getKey().toLowerCase(Locale.ROOT).equals(name) && e.getValue() != null) {
 				sum += e.getValue();
 			}

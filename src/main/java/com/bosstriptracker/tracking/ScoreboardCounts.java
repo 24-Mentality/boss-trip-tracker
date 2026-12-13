@@ -42,7 +42,7 @@ public final class ScoreboardCounts {
 	 * @param readAtMs when they were read
 	 */
 	public static Map<String, Integer> withReading(Map<String, Integer> saved, Map<String, Integer> read, long readAtMs) {
-		Map<String, Integer> counts = new LinkedHashMap<>(saved == null ? Collections.emptyMap() : saved);
+		var counts = new LinkedHashMap<String, Integer>(saved == null ? Collections.emptyMap() : saved);
 		counts.putAll(read);
 		counts.put(READ_AT, (int) (readAtMs / 1000));
 		return counts;
@@ -59,11 +59,11 @@ public final class ScoreboardCounts {
 	 * The scoreboard's labels from earlier counts, to keep when the Collection Log page is read again.
 	 */
 	public static Map<String, Integer> kept(BossDefinition boss, Map<String, Integer> saved) {
-		Map<String, Integer> kept = new LinkedHashMap<>();
+		var kept = new LinkedHashMap<String, Integer>();
 		if (saved == null) {
 			return kept;
 		}
-		for (String label : boss.getScoreboardCounts().keySet()) {
+		for (var label : boss.getScoreboardCounts().keySet()) {
 			if (saved.containsKey(label)) {
 				kept.put(label, saved.get(label));
 			}
@@ -91,19 +91,19 @@ public final class ScoreboardCounts {
 			return counts;
 		}
 		long readAt = readAtSeconds * 1000L;
-		List<Kill> before = new ArrayList<>();
-		List<Kill> since = new ArrayList<>();
-		for (Kill kill : tracked) {
+		var before = new ArrayList<Kill>();
+		var since = new ArrayList<Kill>();
+		for (var kill : tracked) {
 			if (boss.countsForLuck(kill)) {
 				(kill.getEndedAt() > readAt ? since : before).add(kill);
 			}
 		}
-		Map<String, Integer> byVariant = boss.pastKillsByVariant(log.getCounts(), before);
+		var byVariant = boss.pastKillsByVariant(log.getCounts(), before);
 		if (byVariant.isEmpty()) {
 			return counts;
 		}
-		Map<String, Integer> variants = new LinkedHashMap<>(byVariant);
-		for (Kill kill : since) {
+		var variants = new LinkedHashMap<String, Integer>(byVariant);
+		for (var kill : since) {
 			// Counted at its own variant's rate when the boss has one for it
 			String variant = kill.getVariant();
 			if (variant != null && variant.equals(boss.pastKillContext(variant, 1).getVariant())) {

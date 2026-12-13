@@ -1,8 +1,8 @@
 package com.bosstriptracker.tracking;
 
-import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.InventoryID;
+import static java.lang.Math.*;
+import static net.runelite.api.gameval.VarbitID.*;
+
 import com.bosstriptracker.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
@@ -20,6 +20,9 @@ import net.runelite.api.*;
 import net.runelite.api.coords.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.widgets.*;
 import net.runelite.client.callback.*;
 import net.runelite.client.config.*;
@@ -234,11 +237,11 @@ public class TripTracker {
 		this.polishTracker = new PolishTracker(registry, prices, host);
 		this.supplies = new SupplyRecorder(s, keeper, config, prices, recentClicks, eggTracker, polishTracker, loot, raids,
 			convertedItems, this::recordGraveMovePayment, new SupplyAccounting(prices));
-		for (BossDefinition boss : registry.all()) {
+		for (var boss : registry.all()) {
 			convertedItems.addAll(boss.getConvertedItems());
 			bossNpcIds.addAll(boss.getBossNpcIds());
 		}
-		BossDefinition saved = registry.byId(config.selectedBoss());
+		var saved = registry.byId(config.selectedBoss());
 		s.selectedBoss = saved != null ? saved : registry.first();
 	}
 
@@ -248,7 +251,7 @@ public class TripTracker {
 	public void start() {
 		if (client.getGameState() == GameState.LOGGED_IN) {
 			ensureAccountLoaded();
-			ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+			var worn = client.getItemContainer(InventoryID.WORN);
 			chargeCounter.gearChanged(client.getTickCount(), gear(worn));
 			supplies.wornChanged(worn);
 		}
@@ -315,7 +318,7 @@ public class TripTracker {
 	 * Shows this boss's trips and stats in the panel. Tracking carries on whatever is shown.
 	 */
 	public void selectBoss(String bossId) {
-		BossDefinition boss = registry.byId(bossId);
+		var boss = registry.byId(bossId);
 		if (boss == null || boss == s.selectedBoss) {
 			return;
 		}
@@ -344,11 +347,11 @@ public class TripTracker {
 	 * {@link PanelState#HISTORY_PAGE}: an older one is shown with the trips down to it.
 	 */
 	public void showTrip(String tripId) {
-		BossHistory bossHistory = s.bossHistory(s.selectedBoss);
+		var bossHistory = s.bossHistory(s.selectedBoss);
 		if (bossHistory == null) {
 			return;
 		}
-		List<String> ids = finishedNewestFirst(bossHistory).stream().map(Trip::getId).collect(Collectors.toList());
+		var ids = finishedNewestFirst(bossHistory).stream().map(Trip::getId).collect(Collectors.toList());
 		// Its place in History, 1 for the newest; 0 when it isn't listed
 		int position = ids.indexOf(tripId) + 1;
 		if (position > historyLimit) {
@@ -362,10 +365,10 @@ public class TripTracker {
 	 * The shown boss's finished trips under the chip selected, newest first, as History lists them.
 	 */
 	private List<Trip> finishedNewestFirst(BossHistory bossHistory) {
-		List<Trip> finished = new ArrayList<>();
-		List<Trip> trips = bossHistory.getTrips();
+		var finished = new ArrayList<Trip>();
+		var trips = bossHistory.getTrips();
 		for (int i = trips.size() - 1; i >= 0; i--) {
-			Trip trip = trips.get(i);
+			var trip = trips.get(i);
 			if (!trip.isOpen() && VariantFilter.matches(trip, s.selectedVariant)) {
 				finished.add(trip);
 			}
@@ -398,15 +401,15 @@ public class TripTracker {
 		}
 		String name = !showName ? null : s.history != null && s.history.getLastDisplayName() != null
 			? s.history.getLastDisplayName() : client.getLocalPlayer() != null ? client.getLocalPlayer().getName() : null;
-		List<AllTimePvm.Luck> luck = new ArrayList<>();
-		for (BossDefinition boss : registry.all()) {
-			BossHistory bossHistory = s.bossHistory(boss);
-			AllTimePvm.Luck bossLuck = viewBuilder.allTimeLuck(boss, bossHistory, everything(boss, bossHistory));
+		var luck = new ArrayList<AllTimePvm.Luck>();
+		for (var boss : registry.all()) {
+			var bossHistory = s.bossHistory(boss);
+			var bossLuck = viewBuilder.allTimeLuck(boss, bossHistory, everything(boss, bossHistory));
 			if (bossLuck != null) {
 				luck.add(bossLuck);
 			}
 		}
-		AllTimePvm card = pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis(), luck);
+		var card = pvmRecords.read(registry.all(), prices, name, System.currentTimeMillis(), luck);
 		return card == null ? null : card.toBuilder().combatTasks(combatTasks()).logSlots(client.getVarpValue(VarPlayerID.COLLECTION_COUNT))
 			.logSlotsMax(client.getVarpValue(VarPlayerID.COLLECTION_COUNT_MAX)).build();
 	}
@@ -415,9 +418,9 @@ public class TripTracker {
 	 * Combat achievement tasks done, every tier together, as the game counts them.
 	 */
 	private int combatTasks() {
-		return IntStream.of(VarbitID.CA_TOTAL_TASKS_COMPLETED_EASY, VarbitID.CA_TOTAL_TASKS_COMPLETED_MEDIUM,
-			VarbitID.CA_TOTAL_TASKS_COMPLETED_HARD, VarbitID.CA_TOTAL_TASKS_COMPLETED_ELITE,
-			VarbitID.CA_TOTAL_TASKS_COMPLETED_MASTER, VarbitID.CA_TOTAL_TASKS_COMPLETED_GRANDMASTER)
+		return IntStream.of(CA_TOTAL_TASKS_COMPLETED_EASY, CA_TOTAL_TASKS_COMPLETED_MEDIUM,
+			CA_TOTAL_TASKS_COMPLETED_HARD, CA_TOTAL_TASKS_COMPLETED_ELITE,
+			CA_TOTAL_TASKS_COMPLETED_MASTER, CA_TOTAL_TASKS_COMPLETED_GRANDMASTER)
 			.map(client::getVarbitValue).sum();
 	}
 
@@ -426,7 +429,7 @@ public class TripTracker {
 	 * Collection Log page where one was read. Null when there is neither.
 	 */
 	private AllTimeCounts everything(BossDefinition boss, BossHistory bossHistory) {
-		AllTimeCounts record = allTimeRecords.read(boss, null);
+		var record = allTimeRecords.read(boss, null);
 		CollectionLogSnapshot log = bossHistory == null ? null : bossHistory.getCollectionLog();
 		return SharedLogDrops.add(ScoreboardCounts.apply(CollectionLogMerge.merge(record, log, boss, null), boss, log,
 			trackedKills(bossHistory)), sharedLogDrops(boss));
@@ -436,12 +439,12 @@ public class TripTracker {
 	 * Every boss with drops that several Collection Log pages list, as {@link SharedLogDrops} reads them.
 	 */
 	private List<SharedLogDrops.Page> sharedLogPages() {
-		List<SharedLogDrops.Page> pages = new ArrayList<>();
-		for (BossDefinition other : registry.all()) {
+		var pages = new ArrayList<SharedLogDrops.Page>();
+		for (var other : registry.all()) {
 			if (!SharedLogDrops.hasShared(other)) {
 				continue;
 			}
-			BossHistory history = s.bossHistory(other);
+			var history = s.bossHistory(other);
 			Integer killCount = other.getAllTimeSources().stream().map(source -> allTimeRecords.killCount(source.getKillCountKey()))
 				.filter(Objects::nonNull).reduce(Integer::sum).orElse(null);
 			pages.add(new SharedLogDrops.Page(other, allTimeRecords.read(other, null), killCount,
@@ -465,7 +468,7 @@ public class TripTracker {
 	 * @param showName whether the card carries the account's name
 	 */
 	public Wrapped wrapped(WrappedPeriod period, boolean showName) {
-		Wrapped card = wrappedIn(period, showName);
+		var card = wrappedIn(period, showName);
 		return card != null ? card : wrappedIn(period.previous(), showName);
 	}
 
@@ -476,11 +479,11 @@ public class TripTracker {
 		if (s.history == null) {
 			return null;
 		}
-		List<Wrapped.Source> sources = new ArrayList<>();
+		var sources = new ArrayList<Wrapped.Source>();
 		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
 		valuation();
-		for (BossDefinition boss : registry.all()) {
-			BossHistory bossHistory = s.bossHistory(boss);
+		for (var boss : registry.all()) {
+			var bossHistory = s.bossHistory(boss);
 			if (bossHistory != null) {
 				List<Trip> shown = bossHistory.getTrips().stream().map(trip -> viewBuilder.shown(boss, trip))
 					.collect(Collectors.toList());
@@ -492,7 +495,7 @@ public class TripTracker {
 		String name = showName ? s.history.getLastDisplayName() : null;
 		long now = System.currentTimeMillis();
 		// The tracked bosses' drops by name, untradeables such as the Elder venator fang included; else the GE's items
-		Map<String, Integer> drops = new HashMap<>();
+		var drops = new HashMap<String, Integer>();
 		registry.all().forEach(boss -> boss.getDrops().forEach(drop -> drops.putIfAbsent(
 			String.valueOf(prices.name(drop.getItemId())).toLowerCase(Locale.ROOT), drop.getItemId())));
 		ToIntFunction<String> itemId = slot -> drops.computeIfAbsent(slot.toLowerCase(Locale.ROOT), key -> prices.idOf(slot));
@@ -515,14 +518,14 @@ public class TripTracker {
 	 * Adds uniques lost to a death on runs before tracking to the shown boss.
 	 */
 	public void addPastLostUnique(int itemId, int count) {
-		BossHistory boss = s.writableHistory(s.selectedBoss);
+		var boss = s.writableHistory(s.selectedBoss);
 		if (boss == null || count <= 0 || !s.selectedBoss.isUnique(itemId)) {
 			return;
 		}
 		if (boss.getPastLostUniques() == null) {
 			boss.setPastLostUniques(new LinkedHashMap<>());
 		}
-		boss.getPastLostUniques().merge(itemId, Math.min(count, 1000), (a, b) -> Math.min(1000, a + b));
+		boss.getPastLostUniques().merge(itemId, min(count, 1000), (a, b) -> min(1000, a + b));
 		historyEdited();
 	}
 
@@ -530,7 +533,7 @@ public class TripTracker {
 	 * Forgets the shown boss's uniques entered as lost before tracking.
 	 */
 	public void clearPastLostUniques() {
-		BossHistory boss = s.writableHistory(s.selectedBoss);
+		var boss = s.writableHistory(s.selectedBoss);
 		if (boss == null || boss.getPastLostUniques() == null) {
 			return;
 		}
@@ -539,7 +542,7 @@ public class TripTracker {
 	}
 
 	public void setLastUniqueKc(Integer killCount) {
-		BossHistory boss = s.writableHistory(s.selectedBoss);
+		var boss = s.writableHistory(s.selectedBoss);
 		if (boss == null) {
 			return;
 		}
@@ -552,8 +555,8 @@ public class TripTracker {
 			return;
 		}
 
-		for (Map.Entry<String, BossHistory> boss : s.history.getBosses().entrySet()) {
-			Trip trip = HistoryKeeper.findTrip(boss.getValue(), tripId);
+		for (var boss : s.history.getBosses().entrySet()) {
+			var trip = HistoryKeeper.findTrip(boss.getValue(), tripId);
 			if (trip == null) {
 				continue;
 			}
@@ -581,7 +584,7 @@ public class TripTracker {
 	 */
 	public void setTripSplit(String tripId, int size) {
 		editTrip(tripId, (boss, trip) -> {
-			trip.setSplitSize(size < 2 ? null : Math.min(size, Splits.MAX_SIZE));
+			trip.setSplitSize(size < 2 ? null : min(size, Splits.MAX_SIZE));
 			return true;
 		});
 	}
@@ -613,8 +616,8 @@ public class TripTracker {
 		if (s.history == null || s.readOnly) {
 			return;
 		}
-		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet()) {
-			BossDefinition boss = registry.byId(e.getKey());
+		for (var e : s.history.getBosses().entrySet()) {
+			var boss = registry.byId(e.getKey());
 			Trip trip = boss == null ? null : keeper.editable(HistoryKeeper.findTrip(e.getValue(), tripId));
 			if (trip != null && change.test(boss, trip)) {
 				historyEdited();
@@ -626,12 +629,12 @@ public class TripTracker {
 	 * Deletes every trip of the shown boss.
 	 */
 	public void clearHistory() {
-		BossHistory boss = s.writableHistory(s.selectedBoss);
+		var boss = s.writableHistory(s.selectedBoss);
 		if (boss == null) {
 			return;
 		}
 
-		for (Trip trip : boss.getTrips()) {
+		for (var trip : boss.getTrips()) {
 			keeper.monthChanged(s.selectedBoss.getId(), trip);
 		}
 		boss.getTrips().clear();
@@ -665,7 +668,7 @@ public class TripTracker {
 	 *                  its kills so far aren't lost, or else from now.
 	 */
 	public void setGoal(int target, Long countFrom) {
-		BossHistory boss = s.writableHistory(s.selectedBoss);
+		var boss = s.writableHistory(s.selectedBoss);
 		if (boss == null) {
 			return;
 		}
@@ -741,7 +744,7 @@ public class TripTracker {
 	 * Restarts the shown boss's goal kill count and clock from {@code countFrom}: now, or a trip's start.
 	 */
 	public void restartGoalFrom(long countFrom) {
-		BossHistory boss = s.writableHistory(s.selectedBoss);
+		var boss = s.writableHistory(s.selectedBoss);
 		if (boss == null || boss.getGoal() == null) {
 			return;
 		}
@@ -763,7 +766,7 @@ public class TripTracker {
 	 */
 	public void allTimeRecordsChanged(String group, String key) {
 		allTimeRecordsInvalid();
-		for (AllTimeSource source : s.selectedBoss.getAllTimeSources()) {
+		for (var source : s.selectedBoss.getAllTimeSources()) {
 			boolean match = AllTimeRecords.LOOT_TRACKER_GROUP.equals(group) ? source.getLootTrackerKey().equals(key)
 				: key.equals(source.getKillCountKey());
 			if (match) {
@@ -780,7 +783,7 @@ public class TripTracker {
 	}
 
 	private boolean hasKillCount(String lootTrackerKey) {
-		for (String prefix : new String[]{"drops_NPC_", "drops_EVENT_"}) {
+		for (var prefix : new String[]{"drops_NPC_", "drops_EVENT_"}) {
 			if (lootTrackerKey.startsWith(prefix)) {
 				return allTimeRecords.killCount(lootTrackerKey.substring(prefix.length()).toLowerCase(Locale.ROOT)) != null;
 			}
@@ -825,7 +828,7 @@ public class TripTracker {
 
 	@Subscribe
 	public void onGameTick(GameTick event) {
-		Player player = client.getLocalPlayer();
+		var player = client.getLocalPlayer();
 		if (player == null) {
 			return;
 		}
@@ -851,7 +854,7 @@ public class TripTracker {
 		chargeCounter.process(tick - 1, (type, used) -> supplies.chargesUsed(type, used, tick), this::weaponHit);
 
 		// Changes are attributed to where the player was before any region change this tick
-		Map<Integer, Long> delta = ledger.poll();
+		var delta = ledger.poll();
 		if (!delta.isEmpty()) {
 			supplies.processDelta(delta, tick, now);
 		}
@@ -863,7 +866,7 @@ public class TripTracker {
 			endTripAtDeath(tick, s.deathEndsTripAt);
 		}
 
-		WorldPoint at = WorldPoint.fromLocalInstance(client, player.getLocalLocation());
+		var at = WorldPoint.fromLocalInstance(client, player.getLocalLocation());
 		int region = at.getRegionID();
 		BossDefinition regionBoss = s.untrackedWorld ? null : registry.forRegion(region);
 		if (regionBoss != null && !regionBoss.isInsideArea(at.getX(), at.getY(), at.getPlane())) {
@@ -929,7 +932,7 @@ public class TripTracker {
 			readRunStake();
 		}
 		if (s.tripInArea() && s.tripBoss.isTeamCountedInArea() && loot.getFightStartedAt() != null) {
-			teamPeak = Math.max(teamPeak, playersInArea(s.tripBoss));
+			teamPeak = max(teamPeak, playersInArea(s.tripBoss));
 		}
 
 		// Raids don't pause while idle: the time between rooms is part of the raid
@@ -982,7 +985,7 @@ public class TripTracker {
 
 	@Subscribe
 	public void onAnimationChanged(AnimationChanged event) {
-		Actor actor = event.getActor();
+		var actor = event.getActor();
 		if (actor == client.getLocalPlayer() && actor.getAnimation() != -1) {
 			chargeCounter.animation(client.getTickCount(), actor.getAnimation());
 		}
@@ -990,13 +993,13 @@ public class TripTracker {
 
 	@Subscribe
 	public void onGraphicChanged(GraphicChanged event) {
-		Actor actor = event.getActor();
+		var actor = event.getActor();
 		if (actor != client.getLocalPlayer()) {
 			return;
 		}
 
-		Set<Integer> ids = new HashSet<>();
-		for (ActorSpotAnim spotAnim : actor.getSpotAnims()) {
+		var ids = new HashSet<Integer>();
+		for (var spotAnim : actor.getSpotAnims()) {
 			ids.add(spotAnim.getId());
 		}
 		chargeCounter.spotAnimsChanged(client.getTickCount(), ids);
@@ -1004,7 +1007,7 @@ public class TripTracker {
 
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event) {
-		Hitsplat hitsplat = event.getHitsplat();
+		var hitsplat = event.getHitsplat();
 		if (hitsplat.isMine() && event.getActor() instanceof NPC) {
 			chargeCounter.hitsplat(client.getTickCount(), hitsplat.getHitsplatType(), hitsplat.getAmount());
 			if (s.tripInArea() && s.suspendedAt == null) {
@@ -1031,7 +1034,7 @@ public class TripTracker {
 		if (!s.tripInArea() || s.suspendedAt != null) {
 			return;
 		}
-		Map<Integer, Integer> hits = s.currentTrip.getWeaponHits();
+		var hits = s.currentTrip.getWeaponHits();
 		if (hits == null) {
 			hits = new LinkedHashMap<>();
 			s.currentTrip.setWeaponHits(hits);
@@ -1059,13 +1062,13 @@ public class TripTracker {
 		polishTracker.menuClicked(option, itemId, tick);
 		eggTracker.menuClicked(option, itemId, tick);
 
-		NPC npc = event.getMenuEntry().getNpc();
+		var npc = event.getMenuEntry().getNpc();
 		if (npc == null) {
 			return;
 		}
 
 		if (s.tripInArea() && s.tripBoss.getLootTriggerNpcs().contains(npc.getId())) {
-			LootChoice choice = s.tripBoss.choiceForOption(option);
+			var choice = s.tripBoss.choiceForOption(option);
 			if (choice == null && !s.tripBoss.getLootChoices().isEmpty()) {
 				return;
 			}
@@ -1130,7 +1133,7 @@ public class TripTracker {
 			// Some reclaim fees come out of the bank, so only the message shows them (Sister Senga)
 			Long fee = deathBoss.reclaimFee(text);
 			if (fee != null) {
-				DeathRecord death = pendingDeathForChange();
+				var death = pendingDeathForChange();
 				// What the game charged replaces an estimate made at death
 				death.setReclaimFee(pendingFeeEstimated ? fee : death.getReclaimFee() + fee);
 				pendingFeeEstimated = false;
@@ -1162,7 +1165,7 @@ public class TripTracker {
 			return;
 		}
 
-		KillReport report = s.tripBoss.killReport(text);
+		var report = s.tripBoss.killReport(text);
 		if (report != null) {
 			Long fightStart = loot.getFightStartedAt();
 			loot.recordKill(report.getKillCount(), report.getVariant(), tick, now);
@@ -1171,16 +1174,16 @@ public class TripTracker {
 			}
 			else if (fightStart != null) {
 				// The message has no time of its own: the plugin's clock from the fight's start
-				loot.fightDuration(Math.max(0, now - fightStart), tick);
+				loot.fightDuration(max(0, now - fightStart), tick);
 			}
 			return;
 		}
 
-		ChatPatterns.KillCount killCount = ChatPatterns.killCount(message);
+		var killCount = ChatPatterns.killCount(message);
 		if (killCount != null && isKillName(s.tripBoss, killCount.getName())) {
 			loot.recordKill(killCount.getCount(), variantForKillName(s.tripBoss, killCount.getName()), tick, now);
 			if (s.tripBoss.isTeamCountedInArea() && loot.getLootKill() != null) {
-				loot.getLootKill().setPartySize(Math.max(teamPeak, playersInArea(s.tripBoss)));
+				loot.getLootKill().setPartySize(max(teamPeak, playersInArea(s.tripBoss)));
 				teamPeak = 0;
 			}
 			return;
@@ -1212,8 +1215,8 @@ public class TripTracker {
 			return;
 		}
 
-		Map<Integer, Long> items = new HashMap<>();
-		for (ItemStack stack : event.getItems()) {
+		var items = new HashMap<Integer, Long>();
+		for (var stack : event.getItems()) {
 			items.merge(stack.getId(), (long) stack.getQuantity(), Long::sum);
 		}
 		loot.lootEvent(items);
@@ -1230,7 +1233,7 @@ public class TripTracker {
 
 	@Subscribe
 	public void onActorDeath(ActorDeath event) {
-		Actor actor = event.getActor();
+		var actor = event.getActor();
 		if (actor == client.getLocalPlayer()) {
 			markDead(System.currentTimeMillis(), true);
 		}
@@ -1244,8 +1247,8 @@ public class TripTracker {
 	 * only the message shows it): charged to that boss's next trip if it starts soon after.
 	 */
 	private void entryCost(String text, long now) {
-		for (BossDefinition boss : registry.all()) {
-			EntryCost cost = boss.entryCost(text);
+		for (var boss : registry.all()) {
+			var cost = boss.entryCost(text);
 			if (cost != null) {
 				pendingEntryCost = cost;
 				pendingEntryCostBoss = boss;
@@ -1272,16 +1275,16 @@ public class TripTracker {
 	 */
 	private int playersInArea(BossDefinition boss) {
 		int count = 0;
-		for (Player p : client.getTopLevelWorldView().players()) {
+		for (var p : client.getTopLevelWorldView().players()) {
 			if (p == null) {
 				continue;
 			}
-			WorldPoint at = WorldPoint.fromLocalInstance(client, p.getLocalLocation());
+			var at = WorldPoint.fromLocalInstance(client, p.getLocalLocation());
 			if (boss.getRegions().contains(at.getRegionID()) && boss.isInsideArea(at.getX(), at.getY(), at.getPlane())) {
 				count++;
 			}
 		}
-		return Math.max(1, count);
+		return max(1, count);
 	}
 
 	/**
@@ -1291,9 +1294,9 @@ public class TripTracker {
 	 * @return whether the message was one of them
 	 */
 	private boolean teamLootMessage(String text, int tick) {
-		Kill kill = loot.getLootKill();
+		var kill = loot.getLootKill();
 		boolean thisKill = kill != null && tick - loot.getLastKillTick() <= TEAM_LOOT_TICKS;
-		Map<String, Long> pile = s.tripBoss.teamLootPile(text);
+		var pile = s.tripBoss.teamLootPile(text);
 		if (pile != null) {
 			if (thisKill) {
 				teamPile = pile;
@@ -1302,7 +1305,7 @@ public class TripTracker {
 			}
 			return true;
 		}
-		Player player = client.getLocalPlayer();
+		var player = client.getLocalPlayer();
 		String yourName = player == null || player.getName() == null ? null : Text.sanitize(player.getName());
 		Boolean mvp = s.tripBoss.youWereMvp(text, yourName);
 		if (mvp != null) {
@@ -1324,8 +1327,8 @@ public class TripTracker {
 		if (kill == null || kill != loot.getLootKill() || kill.getLoot().isEmpty()) {
 			return;
 		}
-		Map<String, Long> yours = new HashMap<>();
-		for (ItemEntry entry : kill.getLoot()) {
+		var yours = new HashMap<String, Long>();
+		for (var entry : kill.getLoot()) {
 			String name = prices.name(entry.getItemId());
 			if (name != null) {
 				yours.merge(name, entry.getQuantity(), Long::sum);
@@ -1345,7 +1348,7 @@ public class TripTracker {
 		if (s.inArea) {
 			return;
 		}
-		for (BossDefinition boss : registry.all()) {
+		for (var boss : registry.all()) {
 			if (boss.isEntryEvidenceNeeded() && boss.isEntryMessage(text)) {
 				entryEvidence.seen(boss.getId(), client.getTickCount());
 				return;
@@ -1366,7 +1369,7 @@ public class TripTracker {
 
 	@Subscribe
 	public void onNpcSpawned(NpcSpawned event) {
-		BossDefinition boss = registry.forBossNpc(event.getNpc().getId());
+		var boss = registry.forBossNpc(event.getNpc().getId());
 		bossNpcSeen(boss, event.getNpc());
 		if (boss != null && boss.isFightStartOnSpawn()) {
 			loot.fightStarts(System.currentTimeMillis() + boss.fightStartAfterSpawnMs());
@@ -1383,7 +1386,7 @@ public class TripTracker {
 	 */
 	@Subscribe
 	public void onNpcChanged(NpcChanged event) {
-		BossDefinition boss = registry.forBossNpc(event.getNpc().getId());
+		var boss = registry.forBossNpc(event.getNpc().getId());
 		bossNpcSeen(boss, event.getNpc());
 		if (boss != null && boss.isFightStartOnSpawn() && event.getOld() != null
 			&& !boss.getBossNpcIds().contains(event.getOld().getId())) {
@@ -1393,7 +1396,7 @@ public class TripTracker {
 
 	@Subscribe
 	public void onItemSpawned(ItemSpawned event) {
-		TileItem item = event.getItem();
+		var item = event.getItem();
 		if (!s.tripInArea() || item.getOwnership() != TileItem.OWNERSHIP_SELF) {
 			return;
 		}
@@ -1409,7 +1412,7 @@ public class TripTracker {
 
 	@Subscribe
 	public void onItemDespawned(ItemDespawned event) {
-		TileItem item = event.getItem();
+		var item = event.getItem();
 		loot.itemDespawned(item.getId(), item.getQuantity(), event.getTile().getWorldLocation(), client.getTickCount());
 	}
 
@@ -1450,7 +1453,7 @@ public class TripTracker {
 			endTrip(s.suspendedOutside ? TripEndReason.WALKED_OUT : TripEndReason.LOGOUT,
 				s.suspendedAt != null ? s.suspendedAt : now);
 		}
-		List<Trip> trips = s.history.boss(boss.getId()).getTrips();
+		var trips = s.history.boss(boss.getId()).getTrips();
 		boolean newTrip = false;
 
 		if (s.currentTrip != null) {
@@ -1620,7 +1623,7 @@ public class TripTracker {
 		if (!s.areaBoss.isDeathEndsTrip()) {
 			// You keep your items and carry on (a Theatre of Blood room); only a wipe costs anything
 			if (s.currentTrip != null && raids.died(client.getTickCount())) {
-				DeathRecord death = new DeathRecord();
+				var death = new DeathRecord();
 				death.setAt(now);
 				s.currentTrip.getDeaths().add(death);
 				keeper.viewChanged();
@@ -1630,7 +1633,7 @@ public class TripTracker {
 		if (!DeathRules.isNewDeath(s.currentTrip != null, s.areaBoss.isDeathRespawnInside())) {
 			// The death message after the ActorDeath event, for a death that already ended the trip. It comes with the
 			// respawn, when everything carried leaves for the grave: never use, whatever was clicked just before
-			s.ignoreDeltasUntilTick = Math.max(s.ignoreDeltasUntilTick, client.getTickCount() + POST_DEATH_IGNORE_TICKS);
+			s.ignoreDeltasUntilTick = max(s.ignoreDeltasUntilTick, client.getTickCount() + POST_DEATH_IGNORE_TICKS);
 			return;
 		}
 		int tick = client.getTickCount();
@@ -1640,7 +1643,7 @@ public class TripTracker {
 		s.ignoreDeltasUntilTick = Integer.MAX_VALUE;
 		if (s.currentTrip != null) {
 			deathBoss = s.tripBoss;
-			DeathRecord death = new DeathRecord();
+			var death = new DeathRecord();
 			death.setAt(now);
 			pendingFeeEstimated = s.tripBoss.isGravestoneFeeEstimated();
 			if (pendingFeeEstimated) {
@@ -1681,7 +1684,7 @@ public class TripTracker {
 	// ---- Kills and loot ----
 
 	private void loadRuneIds() {
-		EnumComposition runeEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
+		var runeEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
 		if (runeEnum == null) {
 			return;
 		}
@@ -1696,13 +1699,13 @@ public class TripTracker {
 	 * The gravestone's fee for everything in the inventory and worn right now, less the items kept on death.
 	 */
 	private long estimateGravestoneFee() {
-		List<GravestoneFee.Stack> carried = new ArrayList<>();
+		var carried = new ArrayList<GravestoneFee.Stack>();
 		for (int containerId : new int[]{InventoryID.INV, InventoryID.WORN}) {
-			ItemContainer container = client.getItemContainer(containerId);
+			var container = client.getItemContainer(containerId);
 			if (container == null) {
 				continue;
 			}
-			for (Item item : container.getItems()) {
+			for (var item : container.getItems()) {
 				if (item.getId() > 0 && item.getQuantity() > 0) {
 					int id = prices.canonicalize(item.getId());
 					long price = prices.isTradeable(id) ? prices.price(id) : 0;
@@ -1710,10 +1713,10 @@ public class TripTracker {
 				}
 			}
 		}
-		Player me = client.getLocalPlayer();
+		var me = client.getLocalPlayer();
 		boolean skulled = me != null && me.getSkullIcon() != SkullIcon.NONE;
-		boolean protectItem = client.getVarbitValue(VarbitID.PRAYER_PROTECTITEM) == 1;
-		boolean ironman = GravestoneFee.hasIronmanDiscount(client.getVarbitValue(VarbitID.IRONMAN));
+		boolean protectItem = client.getVarbitValue(PRAYER_PROTECTITEM) == 1;
+		boolean ironman = GravestoneFee.hasIronmanDiscount(client.getVarbitValue(IRONMAN));
 		return GravestoneFee.estimate(carried, GravestoneFee.keptUnits(skulled, protectItem), ironman);
 	}
 
@@ -1725,7 +1728,7 @@ public class TripTracker {
 		for (int itemId : deathBoss.getGravePaymentItems()) {
 			Long quantity = removed.remove(itemId);
 			if (quantity != null) {
-				DeathRecord death = pendingDeathForChange();
+				var death = pendingDeathForChange();
 				death.setGraveMoveCost(death.getGraveMoveCost() + quantity * prices.price(itemId));
 				keeper.historyChanged();
 			}
@@ -1843,7 +1846,7 @@ public class TripTracker {
 			log.warn("History is read-only; changes won't be saved");
 		}
 
-		Player player = client.getLocalPlayer();
+		var player = client.getLocalPlayer();
 		if (player != null && player.getName() != null) {
 			s.history.setLastDisplayName(player.getName());
 		}
@@ -1862,7 +1865,7 @@ public class TripTracker {
 				// Those trips were saved with the old scythe recipe; the folder's own were corrected long ago
 				long bloodRune = prices.price(ItemID.BLOODRUNE);
 				s.history.getBosses().forEach((bossId, boss) -> {
-					for (Trip trip : boss.getTrips()) {
+					for (var trip : boss.getTrips()) {
 						if (result.getAddedFromOldFile().contains(trip.getId())
 							&& SupplyCorrections.repriceScythe(trip, bloodRune) > 0 && !trip.isOpen()) {
 							keeper.monthChanged(bossId, trip);
@@ -1877,8 +1880,8 @@ public class TripTracker {
 			// Trips saved as finished with their clock still running (ended in place, before endTrip stopped it): the
 			// time from the segment's start to the trip's end is theirs
 			boolean repaired = false;
-			for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet()) {
-				for (Trip trip : e.getValue().getTrips()) {
+			for (var e : s.history.getBosses().entrySet()) {
+				for (var trip : e.getValue().getTrips()) {
 					if (TripClock.closeFinished(trip, e.getValue().getGoal())) {
 						keeper.monthChanged(e.getKey(), trip);
 						repaired = true;
@@ -1894,13 +1897,13 @@ public class TripTracker {
 		// Trips left open by a client exit: close all but the most recent, which may resume within the grace period
 		Trip open = null;
 		BossDefinition openBoss = null;
-		for (BossDefinition boss : registry.all()) {
-			for (Trip trip : s.history.boss(boss.getId()).getTrips()) {
+		for (var boss : registry.all()) {
+			for (var trip : s.history.boss(boss.getId()).getTrips()) {
 				if (!trip.isOpen()) {
 					continue;
 				}
 				if (trip.getSegmentStartedAt() != null) {
-					long end = Math.max(trip.getSegmentStartedAt(), trip.getLastActiveAt());
+					long end = max(trip.getSegmentStartedAt(), trip.getLastActiveAt());
 					trip.setActiveMs(trip.getActiveMs() + end - trip.getSegmentStartedAt());
 					trip.setSegmentStartedAt(null);
 				}
@@ -1941,7 +1944,7 @@ public class TripTracker {
 	 * The death waiting for its reclaim fee or grave move, in a trip that has usually ended.
 	 */
 	private DeathRecord pendingDeathForChange() {
-		Trip trip = keeper.editable(pendingDeathTrip);
+		var trip = keeper.editable(pendingDeathTrip);
 		if (trip == null || pendingDeathIndex >= trip.getDeaths().size()) {
 			// Its trip was deleted: nothing to record the cost on
 			return new DeathRecord();
@@ -1977,7 +1980,7 @@ public class TripTracker {
 		BossDefinition boss = s.selectedBoss;
 		viewBuilder.setPastTeamSize(config.tobPastTeamSize());
 		viewBuilder.setPastTeamSize(NexBoss.ID, config.nexPastTeamSize());
-		Valuation valuation = valuation();
+		var valuation = valuation();
 		if (valuation != shownValuation) {
 			// Every card in History is valued again
 			shownValuation = valuation;
@@ -1989,7 +1992,7 @@ public class TripTracker {
 
 		if (s.historyDirty && bossHistory != null) {
 			// Views only for the trips shown: a page at a time
-			List<Trip> finished = finishedNewestFirst(bossHistory);
+			var finished = finishedNewestFirst(bossHistory);
 			List<TripView> views = finished.stream().limit(historyLimit).map(trip -> viewBuilder.trip(boss, trip))
 				.collect(Collectors.toList());
 			historyViews = Collections.unmodifiableList(views);
@@ -2016,7 +2019,7 @@ public class TripTracker {
 			shown = lastFinishedView;
 		}
 
-		List<BossOption> options = BossOptions.of(registry.all(), b -> s.currentTrip != null && s.tripBoss == b);
+		var options = BossOptions.of(registry.all(), b -> s.currentTrip != null && s.tripBoss == b);
 
 		long now = System.currentTimeMillis();
 		boolean fighting = live && s.inArea && s.suspendedAt == null;
@@ -2093,14 +2096,14 @@ public class TripTracker {
 		if (s.currentTrip == null || !s.tripBoss.isRunAtStake()) {
 			return;
 		}
-		List<Kill> kills = s.currentTrip.getKills();
+		var kills = s.currentTrip.getKills();
 		boolean changed;
 		if (DoomOfMokhaiotlBoss.ID.equals(s.tripBoss.getId())) {
-			Map<Integer, Integer> loot = DoomScreen.loot(client);
+			var loot = DoomScreen.loot(client);
 			changed = loot != null && RunUniques.cumulative(kills, RunUniques.uniques(loot, s.tripBoss::isUnique));
 		}
 		else {
-			Map<Integer, Integer> loot = ColosseumScreen.lastWaveItems(client);
+			var loot = ColosseumScreen.lastWaveItems(client);
 			changed = loot != null && reading != null && reading.getUnitsDone() > 0
 				&& RunUniques.wave(kills, FortisColosseumBoss.variantFor(reading.getUnitsDone()),
 				RunUniques.uniques(loot, s.tripBoss::isUnique));
@@ -2126,7 +2129,7 @@ public class TripTracker {
 	 * All-time records from RuneLite's Loot Tracker and Chat Commands for the shown boss and variant.
 	 */
 	private AllTimeCounts allTime(BossDefinition boss) {
-		BossHistory history = s.bossHistory(boss);
+		var history = s.bossHistory(boss);
 		CollectionLogSnapshot log = history == null ? null : history.getCollectionLog();
 		// A boss whose drops are on other bosses' pages too reads those pages as well
 		boolean shared = s.selectedVariant == null && SharedLogDrops.hasShared(boss);
@@ -2137,8 +2140,8 @@ public class TripTracker {
 			+ (scoreboard ? "/" + s.historyVersion + "/" + (log == null || log.getCounts() == null ? null : log.getCounts().get(ScoreboardCounts.READ_AT)) : "");
 		if (!key.equals(allTimeCacheKey)) {
 			// The Collection Log page fills in what the Loot Tracker has lost (it forgets a boss a year after the last drop)
-			AllTimeCounts record = allTimeRecords.read(boss, s.selectedVariant);
-			AllTimeCounts merged = CollectionLogMerge.merge(record, log, boss, s.selectedVariant);
+			var record = allTimeRecords.read(boss, s.selectedVariant);
+			var merged = CollectionLogMerge.merge(record, log, boss, s.selectedVariant);
 			if (scoreboard) {
 				merged = ScoreboardCounts.apply(merged, boss, log, trackedKills(history));
 			}
@@ -2153,7 +2156,7 @@ public class TripTracker {
 	 */
 	private long sharedLogReadAt() {
 		long readAt = 0;
-		for (BossDefinition other : registry.all()) {
+		for (var other : registry.all()) {
 			BossHistory history = !SharedLogDrops.hasShared(other) ? null : s.bossHistory(other);
 			if (history != null && history.getCollectionLog() != null) {
 				readAt = 31 * readAt + history.getCollectionLog().getReadAt();
@@ -2171,38 +2174,38 @@ public class TripTracker {
 		if (event.getScriptId() != ScriptID.COLLECTION_DRAW_LIST || s.history == null || s.readOnly) {
 			return;
 		}
-		List<String> header = new ArrayList<>();
-		Widget headerWidget = client.getWidget(InterfaceID.Collection.HEADER_TEXT);
+		var header = new ArrayList<String>();
+		var headerWidget = client.getWidget(InterfaceID.Collection.HEADER_TEXT);
 		Widget[] texts = headerWidget != null ? headerWidget.getChildren() : null;
 		if (texts != null) {
-			for (Widget text : texts) {
+			for (var text : texts) {
 				if (text != null) {
 					header.add(text.getText());
 				}
 			}
 		}
-		List<CollectionLogPage.Slot> slots = new ArrayList<>();
-		Widget itemsWidget = client.getWidget(InterfaceID.Collection.ITEMS_CONTENTS);
+		var slots = new ArrayList<CollectionLogPage.Slot>();
+		var itemsWidget = client.getWidget(InterfaceID.Collection.ITEMS_CONTENTS);
 		Widget[] children = itemsWidget != null ? itemsWidget.getChildren() : null;
 		if (children != null) {
-			for (Widget slot : children) {
+			for (var slot : children) {
 				if (slot != null && slot.getItemId() > 0) {
 					slots.add(new CollectionLogPage.Slot(slot.getItemId(), slot.getItemQuantity(), slot.getOpacity() == 0));
 				}
 			}
 		}
-		CollectionLogPage page = CollectionLogPage.parse(header, slots);
+		var page = CollectionLogPage.parse(header, slots);
 		if (page == null) {
 			return;
 		}
-		for (BossDefinition boss : registry.all()) {
+		for (var boss : registry.all()) {
 			if (boss.isCollectionLogPage(page.getName())) {
-				CollectionLogSnapshot earlier = s.history.boss(boss.getId()).getCollectionLog();
-				CollectionLogSnapshot snapshot = new CollectionLogSnapshot();
+				var earlier = s.history.boss(boss.getId()).getCollectionLog();
+				var snapshot = new CollectionLogSnapshot();
 				snapshot.setReadAt(System.currentTimeMillis());
 				snapshot.setMissing(new ArrayList<>(page.getMissing()));
 				snapshot.setItems(new HashMap<>(page.getItems()));
-				Map<String, Integer> counts = new LinkedHashMap<>(page.getCounts());
+				var counts = new LinkedHashMap<String, Integer>(page.getCounts());
 				// The lobby scoreboard's counts are saved with the page's
 				counts.putAll(ScoreboardCounts.kept(boss, earlier == null ? null : earlier.getCounts()));
 				snapshot.setCounts(counts);
@@ -2221,7 +2224,7 @@ public class TripTracker {
 	 */
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event) {
-		for (BossDefinition boss : registry.all()) {
+		for (var boss : registry.all()) {
 			if (boss.getScoreboardGroup() == event.getGroupId()) {
 				scoreboardBoss = boss;
 				return;
@@ -2234,9 +2237,9 @@ public class TripTracker {
 		if (boss == null || s.history == null || s.readOnly) {
 			return;
 		}
-		Map<String, Integer> read = new LinkedHashMap<>();
-		for (Map.Entry<String, Integer> field : boss.getScoreboardCounts().entrySet()) {
-			Widget widget = client.getWidget(field.getValue());
+		var read = new LinkedHashMap<String, Integer>();
+		for (var field : boss.getScoreboardCounts().entrySet()) {
+			var widget = client.getWidget(field.getValue());
 			if (widget == null || widget.isHidden()) {
 				// Closed: stop reading
 				scoreboardBoss = null;
@@ -2249,7 +2252,7 @@ public class TripTracker {
 			}
 			read.put(field.getKey(), count);
 		}
-		CollectionLogSnapshot saved = s.history.boss(boss.getId()).getCollectionLog();
+		var saved = s.history.boss(boss.getId()).getCollectionLog();
 		if (saved != null && !ScoreboardCounts.changes(saved.getCounts(), read)) {
 			return;
 		}
@@ -2284,9 +2287,9 @@ public class TripTracker {
 		String key = s.historyVersion + "/" + recordsVersion + "/" + readable + "/" + LocalDate.now()
 			+ (readable ? "/" + combatTasks() + "/" + client.getVarpValue(VarPlayerID.COLLECTION_COUNT) : "");
 		if (homeCache == null || !key.equals(homeCacheKey) || homeValuation != valuation) {
-			List<Wrapped.Source> sources = new ArrayList<>();
-			for (BossDefinition boss : registry.all()) {
-				BossHistory bossHistory = s.bossHistory(boss);
+			var sources = new ArrayList<Wrapped.Source>();
+			for (var boss : registry.all()) {
+				var bossHistory = s.bossHistory(boss);
 				if (bossHistory == null) {
 					continue;
 				}

@@ -33,9 +33,9 @@ public class AllTimePvm {
 	/** The PvM hiscores also identify logged bosses whose Loot Tracker record has expired. */
 	public static final Map<String, HiscoreSkill> HISCORES;
 	static {
-		Map<String, HiscoreSkill> bosses = new HashMap<>();
-		Set<HiscoreSkill> skilling = EnumSet.of(HiscoreSkill.WINTERTODT, HiscoreSkill.TEMPOROSS, HiscoreSkill.ZALCANO);
-		for (HiscoreSkill skill : HiscoreSkill.values()) {
+		var bosses = new HashMap<String, HiscoreSkill>();
+		var skilling = EnumSet.of(HiscoreSkill.WINTERTODT, HiscoreSkill.TEMPOROSS, HiscoreSkill.ZALCANO);
+		for (var skill : HiscoreSkill.values()) {
 			if (skill.getType() == HiscoreSkillType.BOSS && !skilling.contains(skill)) {
 				bosses.put(key(skill.getName()), skill);
 			}
@@ -274,7 +274,7 @@ public class AllTimePvm {
 	 */
 	static String base(String killCountKey) {
 		String key = killCountKey.toLowerCase(Locale.ROOT);
-		for (String mode : MODES) {
+		for (var mode : MODES) {
 			if (key.endsWith(mode)) {
 				return key.substring(0, key.length() - mode.length());
 			}
@@ -294,7 +294,7 @@ public class AllTimePvm {
 	}
 
 	private static Map<String, Integer> counts(Map<String, Integer> killCounts) {
-		Map<String, Integer> counts = new LinkedHashMap<>();
+		var counts = new LinkedHashMap<String, Integer>();
 		killCounts.forEach((name, count) -> {
 			if (count != null && count > 0) {
 				counts.merge(base(name), count, Integer::sum);
@@ -309,8 +309,8 @@ public class AllTimePvm {
 	 */
 	private static Map<String, Tally> tallies(Map<String, Integer> counts, List<Record> records, Map<String, String> hiscoreBosses,
 		Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons) {
-		Map<String, Tally> tallies = new LinkedHashMap<>();
-		for (Record record : records) {
+		var tallies = new LinkedHashMap<String, Tally>();
+		for (var record : records) {
 			if (record.getKills() <= 0) {
 				continue;
 			}
@@ -320,7 +320,7 @@ public class AllTimePvm {
 				// Not a boss: no kill count, not on the hiscores
 				continue;
 			}
-			Tally tally = tallies.computeIfAbsent(key, k -> new Tally());
+			var tally = tallies.computeIfAbsent(key, k -> new Tally());
 			if (tally.name == null || supported) {
 				tally.name = record.getName();
 			}
@@ -344,10 +344,10 @@ public class AllTimePvm {
 	 */
 	public static List<BossRecord> bossRecords(Map<String, Integer> killCounts, List<Record> records,
 		Map<String, String> hiscoreBosses, Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons) {
-		List<BossRecord> bosses = new ArrayList<>();
-		Map<String, Integer> counts = counts(killCounts);
-		for (Map.Entry<String, Tally> e : tallies(counts, records, hiscoreBosses, hiscoreSprites, supportedIcons).entrySet()) {
-			Tally tally = e.getValue();
+		var bosses = new ArrayList<BossRecord>();
+		var counts = counts(killCounts);
+		for (var e : tallies(counts, records, hiscoreBosses, hiscoreSprites, supportedIcons).entrySet()) {
+			var tally = e.getValue();
 			bosses.add(new BossRecord(tally.name, tally.iconItemId, tally.iconItemId > 0 ? 0 : tally.iconSpriteId,
 				Collections.unmodifiableSet(tally.recordKeys), tally.lootKills,
 				counts.get(e.getKey()), tally.first == Long.MAX_VALUE ? 0 : tally.first, tally.last, Collections.unmodifiableMap(tally.drops)));
@@ -372,13 +372,13 @@ public class AllTimePvm {
 		Map<String, String> hiscoreBosses, Map<String, Integer> hiscoreSprites, Map<String, Integer> supportedIcons,
 		List<Integer> pets, IntToLongFunction prices,
 		IntFunction<String> names, String playerName, long now, List<Luck> luck) {
-		Map<String, Integer> counts = counts(killCounts);
-		Map<String, Tally> tallies = tallies(counts, records, hiscoreBosses, hiscoreSprites, supportedIcons);
-		for (String key : counts.keySet()) {
+		var counts = counts(killCounts);
+		var tallies = tallies(counts, records, hiscoreBosses, hiscoreSprites, supportedIcons);
+		for (var key : counts.keySet()) {
 			String name = hiscoreName(hiscoreBosses, key);
 			if (!tallies.containsKey(key) && name != null) {
 				// Killed, but the Loot Tracker has nothing (it wasn't on, or the record is over a year old)
-				Tally tally = new Tally();
+				var tally = new Tally();
 				tally.name = name;
 				tally.iconSpriteId = hiscoreSprite(hiscoreSprites, key);
 				tallies.put(key, tally);
@@ -388,18 +388,18 @@ public class AllTimePvm {
 			return null;
 		}
 
-		List<Boss> bosses = new ArrayList<>();
-		Map<Integer, DropLine> drops = new HashMap<>();
+		var bosses = new ArrayList<Boss>();
+		var drops = new HashMap<Integer, DropLine>();
 		long since = Long.MAX_VALUE;
 		long loot = 0;
 		int lootKills = 0;
 		int kills = 0;
-		for (Map.Entry<String, Tally> e : tallies.entrySet()) {
-			Tally tally = e.getValue();
+		for (var e : tallies.entrySet()) {
+			var tally = e.getValue();
 			long bossLoot = 0;
 			int best = tally.iconItemId;
 			long bestPrice = 0;
-			for (Map.Entry<Integer, Integer> drop : tally.drops.entrySet()) {
+			for (var drop : tally.drops.entrySet()) {
 				long price = prices.applyAsLong(drop.getKey());
 				bossLoot += price * drop.getValue();
 				if (price <= 0) {
@@ -409,13 +409,13 @@ public class AllTimePvm {
 					best = drop.getKey();
 					bestPrice = price;
 				}
-				DropLine seen = drops.get(drop.getKey());
+				var seen = drops.get(drop.getKey());
 				// The same item from two bosses: counted together, named for the boss that gave more
 				boolean more = seen == null || drop.getValue() > seen.getCount();
 				drops.put(drop.getKey(), new DropLine(drop.getKey(), more ? names.apply(drop.getKey()) : seen.getItemName(),
 					drop.getValue() + (seen == null ? 0 : seen.getCount()), price, more ? tally.name : seen.getBossName()));
 			}
-			Boss boss = new Boss(tally.name, best, tally.iconItemId > 0 ? 0 : tally.iconSpriteId, counts.get(e.getKey()), tally.lootKills,
+			var boss = new Boss(tally.name, best, tally.iconItemId > 0 ? 0 : tally.iconSpriteId, counts.get(e.getKey()), tally.lootKills,
 				bossLoot, personalBests.get(e.getKey()));
 			bosses.add(boss);
 			since = Math.min(since, tally.first);
@@ -424,17 +424,17 @@ public class AllTimePvm {
 			kills += boss.kills();
 		}
 
-		List<Boss> topLoot = new ArrayList<>();
-		for (Boss boss : bosses) {
+		var topLoot = new ArrayList<Boss>();
+		for (var boss : bosses) {
 			if (boss.getLoot() > 0) {
 				topLoot.add(boss);
 			}
 		}
 		topLoot.sort(Comparator.comparingLong(Boss::getLoot).reversed().thenComparing(Boss::getName));
-		List<Boss> mostKilled = new ArrayList<>(bosses);
+		var mostKilled = new ArrayList<Boss>(bosses);
 		mostKilled.sort(Comparator.comparingInt(Boss::kills).reversed().thenComparing(Boss::getName));
 		// By what all of an item came to; a drop worth remembering before any amount of supplies
-		List<DropLine> biggest = new ArrayList<>(drops.values());
+		var biggest = new ArrayList<DropLine>(drops.values());
 		biggest.sort(Comparator.comparing((DropLine drop) -> drop.getPriceEach() < NOTABLE_DROP)
 			.thenComparing(Comparator.comparingLong(DropLine::total).reversed())
 			.thenComparing(DropLine::getItemName, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -463,7 +463,7 @@ public class AllTimePvm {
 	 * The pets' names as the game names their items, in the pets' order.
 	 */
 	static Map<Integer, String> petNames(List<Integer> pets, IntFunction<String> names) {
-		Map<Integer, String> named = new LinkedHashMap<>();
+		var named = new LinkedHashMap<Integer, String>();
 		for (int pet : pets) {
 			String name = names.apply(pet);
 			if (name != null && !name.isEmpty() && !"null".equalsIgnoreCase(name)) {
@@ -478,11 +478,11 @@ public class AllTimePvm {
 	 * kill, and the drop had most often. Each only when there is one worth a line.
 	 */
 	private static List<Highlight> highlights(List<Boss> bosses, List<DropLine> drops, List<Luck> luck) {
-		List<Highlight> lines = new ArrayList<>();
+		var lines = new ArrayList<Highlight>();
 		Luck luckiest = null;
 		Luck driest = null;
-		for (Luck boss : luck) {
-			LuckTier tier = LuckTier.of(boss.getAtMost(), boss.getAtLeast(), boss.getExpected(), 0);
+		for (var boss : luck) {
+			var tier = LuckTier.of(boss.getAtMost(), boss.getAtLeast(), boss.getExpected(), 0);
 			if ((tier == LuckTier.LUCKY || tier == LuckTier.LUCKY_AS_RUCK) && (luckiest == null || boss.getAtLeast() < luckiest.getAtLeast())) {
 				luckiest = boss;
 			}
@@ -499,7 +499,7 @@ public class AllTimePvm {
 				driest.getAtMost(), 0, 0));
 		}
 		Boss richest = null;
-		for (Boss boss : bosses) {
+		for (var boss : bosses) {
 			if (boss.getLootKills() >= MIN_RATED_KILLS && boss.lootPerKill() > 0
 				&& (richest == null || boss.lootPerKill() > richest.lootPerKill())) {
 				richest = boss;
@@ -510,7 +510,7 @@ public class AllTimePvm {
 				richest.getIconItemId(), richest.getIconSpriteId()));
 		}
 		DropLine most = null;
-		for (DropLine drop : drops) {
+		for (var drop : drops) {
 			if (drop.getPriceEach() >= NOTABLE_DROP && drop.getCount() > 1
 				&& (most == null || drop.getCount() > most.getCount() || drop.getCount() == most.getCount() && drop.total() > most.total())) {
 				most = drop;

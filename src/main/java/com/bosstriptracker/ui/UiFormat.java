@@ -1,5 +1,8 @@
 package com.bosstriptracker.ui;
 
+import static java.lang.Math.*;
+import static net.runelite.client.ui.ColorScheme.*;
+
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import java.awt.*;
@@ -13,10 +16,10 @@ import net.runelite.client.ui.*;
 import net.runelite.client.util.*;
 
 final class UiFormat {
-	static final Color PROFIT = ColorScheme.PROGRESS_COMPLETE_COLOR;
-	static final Color LOSS = ColorScheme.PROGRESS_ERROR_COLOR;
+	static final Color PROFIT = PROGRESS_COMPLETE_COLOR;
+	static final Color LOSS = PROGRESS_ERROR_COLOR;
 	static final Color UNIQUE_BORDER = new Color(255, 196, 0);
-	static final Color MUTED_TEXT = ColorScheme.LIGHT_GRAY_COLOR.darker();
+	static final Color MUTED_TEXT = LIGHT_GRAY_COLOR.darker();
 
 	static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH);
 	static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
@@ -30,7 +33,7 @@ final class UiFormat {
 	 * Short gp value such as "1.25M" or "-340K".
 	 */
 	static String gp(long value) {
-		String formatted = QuantityFormatter.quantityToStackSize(Math.abs(value));
+		String formatted = QuantityFormatter.quantityToStackSize(abs(value));
 		return value < 0 ? "-" + formatted : formatted;
 	}
 
@@ -39,7 +42,7 @@ final class UiFormat {
 	 */
 	static String oneIn(double rate) {
 		double n = 1 / rate;
-		return Math.abs(n - Math.round(n)) < 0.05 ? number(Math.round(n))
+		return abs(n - round(n)) < 0.05 ? number(round(n))
 			: String.format(Locale.ROOT, "%,.1f", n);
 	}
 
@@ -50,11 +53,11 @@ final class UiFormat {
 			case LUCKY:
 				return UiFormat.PROFIT;
 			case DRY:
-				return ColorScheme.BRAND_ORANGE;
+				return BRAND_ORANGE;
 			case DRY_AS_RUCK:
 				return UiFormat.LOSS;
 			default:
-				return ColorScheme.LIGHT_GRAY_COLOR;
+				return LIGHT_GRAY_COLOR;
 		}
 	}
 
@@ -69,7 +72,7 @@ final class UiFormat {
 	 * A luck tail as the share of players it stands for, in whole percent and never under 1 ("Top 8%").
 	 */
 	static long tailPercent(double tail) {
-		return Math.max(1, Math.round(tail * 100));
+		return max(1, round(tail * 100));
 	}
 
 	static String fullGp(long value) {
@@ -81,7 +84,7 @@ final class UiFormat {
 	}
 
 	static String duration(long ms) {
-		long totalSeconds = Math.max(0, ms / 1000);
+		long totalSeconds = max(0, ms / 1000);
 		long hours = totalSeconds / 3600;
 		long minutes = (totalSeconds % 3600) / 60;
 		long seconds = totalSeconds % 60;
@@ -94,7 +97,7 @@ final class UiFormat {
 	 * A total of time: "23h 19m", or "48m" under an hour. A clock ({@link #duration}) is only for a timer still running.
 	 */
 	static String hours(long ms) {
-		long minutes = Math.max(0, ms / 60_000);
+		long minutes = max(0, ms / 60_000);
 		return minutes >= 60 ? String.format(Locale.ROOT, "%,dh %dm", minutes / 60, minutes % 60) : minutes + "m";
 	}
 
@@ -102,7 +105,7 @@ final class UiFormat {
 	 * The same where there is less room: from a hundred hours on, the hours alone ("1,234h").
 	 */
 	static String hoursShort(long ms) {
-		long wholeHours = Math.max(0, ms / 3_600_000);
+		long wholeHours = max(0, ms / 3_600_000);
 		return wholeHours >= 100 ? String.format(Locale.ROOT, "%,dh", wholeHours) : hours(ms);
 	}
 
@@ -110,7 +113,7 @@ final class UiFormat {
 		if (ms == null) {
 			return "-";
 		}
-		long tenths = Math.round(ms / 100.0);
+		long tenths = round(ms / 100.0);
 		return String.format("%d:%02d.%d", tenths / 600, (tenths / 10) % 60, tenths % 10);
 	}
 
@@ -189,7 +192,7 @@ final class UiFormat {
 	 * Lets every child show the container's right-click menu.
 	 */
 	static void inheritPopupMenu(Container container) {
-		for (Component child : container.getComponents()) {
+		for (var child : container.getComponents()) {
 			if (child instanceof JComponent) {
 				((JComponent) child).setInheritsPopupMenu(true);
 			}
@@ -203,7 +206,7 @@ final class UiFormat {
 	 * "13.2%" from 0.1329: one decimal, never rounded up, so a goal reads "100%" only once it is reached.
 	 */
 	public static String percent(double fraction) {
-		return fraction >= 1 ? "100%" : String.format(Locale.ROOT, "%.1f%%", Math.floor(Math.max(0, fraction) * 1000) / 10);
+		return fraction >= 1 ? "100%" : String.format(Locale.ROOT, "%.1f%%", floor(max(0, fraction) * 1000) / 10);
 	}
 
 	/**
@@ -230,9 +233,9 @@ final class UiFormat {
 	 * A card's or section's heading: bold, light grey, aligned left.
 	 */
 	static JLabel heading(String text) {
-		JLabel heading = new JLabel(text);
+		var heading = new JLabel(text);
 		heading.setFont(FontManager.getRunescapeBoldFont());
-		heading.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		heading.setForeground(LIGHT_GRAY_COLOR);
 		heading.setAlignmentX(Component.LEFT_ALIGNMENT);
 		return heading;
 	}
@@ -241,7 +244,7 @@ final class UiFormat {
 	 * A panel that lets what is under it show through.
 	 */
 	static JPanel transparent(LayoutManager layout) {
-		JPanel panel = new JPanel(layout);
+		var panel = new JPanel(layout);
 		panel.setOpaque(false);
 		return panel;
 	}
@@ -250,7 +253,7 @@ final class UiFormat {
 	 * A see-through panel stacking its contents top to bottom, aligned left in a column of its own.
 	 */
 	static JPanel column() {
-		JPanel column = new JPanel();
+		var column = new JPanel();
 		column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
 		column.setOpaque(false);
 		column.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -263,7 +266,7 @@ final class UiFormat {
 	 * @param gap the room above and below its middle
 	 */
 	static JPanel spacer(int gap) {
-		JPanel spacer = new JPanel();
+		var spacer = new JPanel();
 		spacer.setOpaque(false);
 		spacer.setAlignmentX(Component.LEFT_ALIGNMENT);
 		spacer.setBorder(BorderFactory.createEmptyBorder(gap, 0, gap, 0));
@@ -276,7 +279,7 @@ final class UiFormat {
 	 * @return the panel
 	 */
 	static <T extends JPanel> T card(T panel) {
-		panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		panel.setBackground(DARKER_GRAY_COLOR);
 		panel.setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
 		panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 		return panel;
@@ -301,7 +304,7 @@ final class UiFormat {
 	 * Shows an item's icon on a label at a size, drawn again once the icon has loaded.
 	 */
 	static void itemIcon(ItemManager itemManager, JLabel label, int itemId, int width, int height) {
-		AsyncBufferedImage image = itemManager.getImage(itemId);
+		var image = itemManager.getImage(itemId);
 		Runnable scaled = () -> label.setIcon(new ImageIcon(ImageUtil.resizeImage(image, width, height)));
 		image.onLoaded(scaled);
 		scaled.run();

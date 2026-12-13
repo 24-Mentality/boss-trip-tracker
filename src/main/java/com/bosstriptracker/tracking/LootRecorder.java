@@ -157,7 +157,7 @@ class LootRecorder {
 		// Kills come from the kill-count message or a loot event, never a click: a corpse clicked again after an
 		// interruption is the same kill
 		if (choice != null) {
-			Kill kill = unchosenKill();
+			var kill = unchosenKill();
 			if (kill != null) {
 				kill.setChoice(choice.getKey());
 			}
@@ -178,9 +178,9 @@ class LootRecorder {
 	 * The Loot Tracker reported this kill's loot.
 	 */
 	void lootEvent(Map<Integer, Long> items) {
-		Kill kill = lootKillOrCreate();
+		var kill = lootKillOrCreate();
 		// Arrived after the inventory fallback recorded this kill's loot: the event replaces it
-		Map<Integer, Long> replaced = lootSources.eventReceived(items);
+		var replaced = lootSources.eventReceived(items);
 		replaced.forEach((itemId, quantity) -> ItemEntries.removeLoot(kill.getLoot(), itemId, quantity));
 		items.forEach((itemId, quantity) -> addLoot(kill, itemId, quantity));
 		lootReceived = true;
@@ -216,7 +216,7 @@ class LootRecorder {
 
 	void itemDespawned(int itemId, int quantity, WorldPoint location, int tick) {
 		for (Iterator<GroundEntry> it = groundItems.iterator(); it.hasNext(); ) {
-			GroundEntry entry = it.next();
+			var entry = it.next();
 			if (entry.itemId == itemId && entry.quantity == quantity && entry.location.equals(location)) {
 				it.remove();
 				entry.tick = tick;
@@ -235,7 +235,7 @@ class LootRecorder {
 		if (!afterCorpseClick && fallbackEndTick < 0) {
 			return;
 		}
-		for (Map.Entry<Integer, Long> e : gained.entrySet()) {
+		for (var e : gained.entrySet()) {
 			if (e.getKey() == ItemID.VIAL_EMPTY || prices.doseInfo(e.getKey()) != null) {
 				continue;
 			}
@@ -256,7 +256,7 @@ class LootRecorder {
 	 * @param killCount the game's kill count, or null if the kill isn't on the boss's kill-count scale
 	 */
 	void recordKill(Integer killCount, String variant, int tick, long now) {
-		Kill kill = new Kill();
+		var kill = new Kill();
 		kill.setKillCount(killCount);
 		kill.setVariant(variant);
 		kill.setEndedAt(now);
@@ -282,7 +282,7 @@ class LootRecorder {
 	 * A kill from a loot event whose kill-count message was missed, so the loot still has somewhere to go.
 	 */
 	private Kill newKill() {
-		Kill kill = new Kill();
+		var kill = new Kill();
 		kill.setEndedAt(System.currentTimeMillis());
 		if (pendingChoice != null && client.getTickCount() - pendingChoiceTick <= CORPSE_WINDOW_TICKS) {
 			kill.setChoice(pendingChoice);
@@ -308,7 +308,7 @@ class LootRecorder {
 	 * The most recent kill of this trip without a corpse choice yet, or null.
 	 */
 	private Kill unchosenKill() {
-		List<Kill> kills = s.currentTrip.getKills();
+		var kills = s.currentTrip.getKills();
 		for (int i = kills.size() - 1; i >= 0; i--) {
 			if (kills.get(i).getChoice() == null) {
 				return kills.get(i);
@@ -321,7 +321,7 @@ class LootRecorder {
 		if (s.tripBoss.isPendingDrop(itemId)) {
 			// Real value is only known once polished or opened; see PolishTracker
 			for (long i = 0; i < quantity; i++) {
-				ItemEntry pending = new ItemEntry(itemId, 1, 0);
+				var pending = new ItemEntry(itemId, 1, 0);
 				pending.setPending(true);
 				pending.setPendingId(UUID.randomUUID().toString());
 				kill.getLoot().add(pending);
@@ -376,7 +376,7 @@ class LootRecorder {
 	 */
 	static void markPet(Kill kill, BossDefinition boss) {
 		kill.setPet(true);
-		ExpectedDrop petDrop = boss.getPet();
+		var petDrop = boss.getPet();
 		if (petDrop != null && kill.getLoot().stream().noneMatch(e -> e.getItemId() == petDrop.getItemId())) {
 			kill.getLoot().add(new ItemEntry(petDrop.getItemId(), 1, 0));
 		}
@@ -389,7 +389,7 @@ class LootRecorder {
 	 */
 	void matchPickups(Map<Integer, Long> gained, int tick) {
 		for (Iterator<GroundEntry> it = recentDespawns.iterator(); it.hasNext(); ) {
-			GroundEntry entry = it.next();
+			var entry = it.next();
 			Long available = gained.get(entry.itemId);
 			if (available == null || tick - entry.tick > RecentClicks.MATCH_TICKS) {
 				continue;

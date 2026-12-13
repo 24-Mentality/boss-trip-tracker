@@ -1,14 +1,17 @@
 package com.bosstriptracker.view;
 
+import static com.bosstriptracker.view.WrappedSection.*;
+
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
+import com.bosstriptracker.view.Wrapped.*;
 import java.time.*;
 import java.time.format.*;
 import java.util.*;
 import java.util.function.*;
 
 /**
- * The optional highlights of a {@link Wrapped} card that come from the tracked trips: one {@link Wrapped.Fact} per
+ * The optional highlights of a {@link Wrapped} card that come from the tracked trips: one {@link Fact} per
  * section that has something to say. Each is a record of what happened, never advice.
  */
 final class WrappedFacts {
@@ -33,29 +36,29 @@ final class WrappedFacts {
 	 * @param names an item's name; may return null
 	 * @param food  whether an item is food, so its use counts toward the most used food or potion
 	 */
-	static List<Wrapped.Fact> of(List<Wrapped.Source> sources, WrappedPeriod period, ZoneId zone, IntFunction<String> names,
+	static List<Fact> of(List<Source> sources, WrappedPeriod period, ZoneId zone, IntFunction<String> names,
 		IntPredicate food) {
-		Wrapped.Fact deathless = null;
-		Wrapped.Fact biggestTrip = null;
-		Wrapped.Fact bestRate = null;
-		Wrapped.Fact milestone = null;
-		Map<LocalDate, Long> netByDay = new TreeMap<>();
-		Map<YearMonth, Long> netByMonth = new TreeMap<>();
-		Map<DayOfWeek, Long> netByWeekday = new EnumMap<>(DayOfWeek.class);
-		Map<Double, Integer> chances = new HashMap<>();
+		Fact deathless = null;
+		Fact biggestTrip = null;
+		Fact bestRate = null;
+		Fact milestone = null;
+		var netByDay = new TreeMap<LocalDate, Long>();
+		var netByMonth = new TreeMap<YearMonth, Long>();
+		var netByWeekday = new EnumMap<DayOfWeek, Long>(DayOfWeek.class);
+		var chances = new HashMap<Double, Integer>();
 		int received = 0;
 		// Item to {count, 1 when counted in doses}
-		Map<Integer, long[]> eaten = new HashMap<>();
-		Map<Integer, Long> bills = new HashMap<>();
-		Map<Integer, Long> charges = new HashMap<>();
-		Map<Integer, Long> weapons = new HashMap<>();
-		List<long[]> slots = new ArrayList<>();
+		var eaten = new HashMap<Integer, long[]>();
+		var bills = new HashMap<Integer, Long>();
+		var charges = new HashMap<Integer, Long>();
+		var weapons = new HashMap<Integer, Long>();
+		var slots = new ArrayList<long[]>();
 
-		for (Wrapped.Source source : sources) {
-			BossDefinition boss = source.getBoss();
-			Words words = Words.of(boss);
+		for (var source : sources) {
+			var boss = source.getBoss();
+			var words = Words.of(boss);
 			String name = boss.getDisplayName();
-			List<Trip> all = new ArrayList<>();
+			var all = new ArrayList<Trip>();
 			source.getTrips().stream().filter(trip -> !trip.isOpen()).forEach(all::add);
 			all.sort(Comparator.comparingLong(Trip::getStartedAt));
 
@@ -64,8 +67,8 @@ final class WrappedFacts {
 			int bestRun = 0;
 			int lowestKc = Integer.MAX_VALUE;
 			int highestKc = 0;
-			for (Trip trip : all) {
-				LocalDate day = Wrapped.day(trip.getStartedAt(), zone);
+			for (var trip : all) {
+				var day = Wrapped.day(trip.getStartedAt(), zone);
 				if (!period.contains(day)) {
 					continue;
 				}
@@ -75,18 +78,18 @@ final class WrappedFacts {
 				netByMonth.merge(YearMonth.from(day), net, Long::sum);
 				netByWeekday.merge(day.getDayOfWeek(), net, Long::sum);
 				if (kills > 0 && (biggestTrip == null || kills > biggestTrip.getAmount())) {
-					biggestTrip = Wrapped.Fact.builder().section(WrappedSection.BIGGEST_TRIP).name(name).at(trip.getStartedAt())
+					biggestTrip = Fact.builder().section(BIGGEST_TRIP).name(name).at(trip.getStartedAt())
 						.amount(kills).words(words).build();
 				}
 				long rate = TripMath.gpPerHour(net, trip.getActiveMs());
 				if (kills > 0 && trip.getActiveMs() >= MIN_RATE_MS && (bestRate == null || rate > bestRate.getAmount())) {
-					bestRate = Wrapped.Fact.builder().section(WrappedSection.BEST_TRIP_RATE).name(name).at(trip.getStartedAt())
+					bestRate = Fact.builder().section(BEST_TRIP_RATE).name(name).at(trip.getStartedAt())
 						.amount(rate).build();
 				}
 
 				// Kills and deaths in the order they came: a death ends a run of kills
-				List<long[]> events = new ArrayList<>();
-				for (Kill kill : trip.getKills()) {
+				var events = new ArrayList<long[]>();
+				for (var kill : trip.getKills()) {
 					events.add(new long[]{kill.getEndedAt(), 1});
 					if (kill.getKillCount() != null && kill.getKillCount() > 0) {
 						lowestKc = Math.min(lowestKc, kill.getKillCount());
@@ -105,7 +108,7 @@ final class WrappedFacts {
 					bestRun = Math.max(bestRun, run);
 				}
 
-				for (ItemEntry entry : trip.getSupplies()) {
+				for (var entry : trip.getSupplies()) {
 					if (entry.isPending() || entry.getQuantity() <= 0) {
 						continue;
 					}
@@ -124,81 +127,81 @@ final class WrappedFacts {
 				}
 			}
 			if (bestRun > 0 && (deathless == null || bestRun > deathless.getAmount())) {
-				deathless = Wrapped.Fact.builder().section(WrappedSection.DEATHLESS_RUN).name(name).amount(bestRun).words(words).build();
+				deathless = Fact.builder().section(DEATHLESS_RUN).name(name).amount(bestRun).words(words).build();
 			}
 			// The highest round kill count a tracked kill of the period reached or passed
 			for (int at : MILESTONES) {
 				if (at >= lowestKc && at <= highestKc && (milestone == null || at > milestone.getAmount())) {
-					milestone = Wrapped.Fact.builder().section(WrappedSection.KC_MILESTONE).name(name).amount(at).words(words).build();
+					milestone = Fact.builder().section(KC_MILESTONE).name(name).amount(at).words(words).build();
 				}
 			}
 		}
 
-		List<Wrapped.Fact> facts = new ArrayList<>();
+		var facts = new ArrayList<Fact>();
 		add(facts, deathless);
 		add(facts, milestone);
 		add(facts, bestRate);
 		add(facts, biggestTrip);
-		Map.Entry<LocalDate, Long> bestDay = max(netByDay);
+		var bestDay = max(netByDay);
 		if (bestDay != null && bestDay.getValue() > 0) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_DAY).day(bestDay.getKey()).amount(bestDay.getValue()).build());
+			facts.add(Fact.builder().section(BEST_DAY).day(bestDay.getKey()).amount(bestDay.getValue()).build());
 		}
 		eaten.entrySet().stream().max(Comparator.comparingLong(e -> e.getValue()[0])).ifPresent(most ->
 			// Potions are counted in doses, and named without the "(4)"
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.MOST_USED_SUPPLY).itemId(most.getKey())
+			facts.add(Fact.builder().section(MOST_USED_SUPPLY).itemId(most.getKey())
 				.name(plain(names.apply(most.getKey()))).amount(most.getValue()[0]).detail(most.getValue()[1] == 1 ? "doses" : "eaten")
 				.build()));
 		long doses = eaten.values().stream().filter(used -> used[1] == 1).mapToLong(used -> used[0]).sum();
 		long meals = eaten.values().stream().filter(used -> used[1] == 0).mapToLong(used -> used[0]).sum();
 		if (doses > 0) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.POTIONS_DRUNK).amount(doses).other(meals).build());
+			facts.add(Fact.builder().section(POTIONS_DRUNK).amount(doses).other(meals).build());
 		}
 		double expected = LuckOdds.expected(chances);
 		double atMost = LuckOdds.atMost(chances, received);
 		double atLeast = LuckOdds.atLeast(chances, received);
 		LuckTier tier = chances.isEmpty() ? LuckTier.TOO_EARLY : LuckTier.of(atMost, atLeast, expected, 0);
 		if (tier != LuckTier.TOO_EARLY) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.LUCK).tier(tier).amount(received).chance(expected)
+			facts.add(Fact.builder().section(LUCK).tier(tier).amount(received).chance(expected)
 				.tail(tail(atMost, atLeast)).build());
 		}
-		Map.Entry<DayOfWeek, Long> bestWeekday = max(netByWeekday);
+		var bestWeekday = max(netByWeekday);
 		if (netByWeekday.size() > 1 && bestWeekday.getValue() > 0) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_WEEKDAY)
+			facts.add(Fact.builder().section(BEST_WEEKDAY)
 				.name(bestWeekday.getKey().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + "s").amount(bestWeekday.getValue()).build());
 		}
 		if (!slots.isEmpty()) {
 			slots.sort(Comparator.comparingLong(slot -> slot[1]));
-			List<String> items = new ArrayList<>();
+			var items = new ArrayList<String>();
 			for (long[] slot : slots) {
 				String item = names.apply((int) slot[0]);
 				items.add(item == null ? "Unknown item" : item);
 			}
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).names(items).amount(items.size()).build());
+			facts.add(Fact.builder().section(NEW_LOG_SLOTS).names(items).amount(items.size()).build());
 		}
-		Map.Entry<YearMonth, Long> bestMonth = max(netByMonth);
+		var bestMonth = max(netByMonth);
 		if (period.isYear() && netByMonth.size() > 1 && bestMonth.getValue() > 0) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).day(bestMonth.getKey().atDay(1))
+			facts.add(Fact.builder().section(BEST_MONTH).day(bestMonth.getKey().atDay(1))
 				.amount(bestMonth.getValue()).build());
 		}
 		else if (!period.isYear() && bestDay != null && bestDay.getValue() > 0) {
 			// A month has no best month: its most profitable day stands in that place
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.BEST_MONTH).detail(DAY_OF_MONTH).day(bestDay.getKey())
+			facts.add(Fact.builder().section(BEST_MONTH).detail(DAY_OF_MONTH).day(bestDay.getKey())
 				.amount(bestDay.getValue()).build());
 		}
-		Map.Entry<Integer, Long> bill = max(bills);
+		var bill = max(bills);
 		if (bill != null && bill.getValue() > 0) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.SUPPLY_BILL).itemId(bill.getKey())
+			facts.add(Fact.builder().section(SUPPLY_BILL).itemId(bill.getKey())
 				.name(plain(names.apply(bill.getKey()))).amount(bill.getValue()).build());
 		}
-		Map.Entry<Integer, Long> charged = max(charges);
+		var charged = max(charges);
 		if (charged != null) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.CHARGES_USED).itemId(charged.getKey())
+			facts.add(Fact.builder().section(CHARGES_USED).itemId(charged.getKey())
 				.name(names.apply(charged.getKey())).amount(charged.getValue()).build());
 		}
-		Map.Entry<Integer, Long> weapon = max(weapons);
+		var weapon = max(weapons);
 		long hits = weapons.values().stream().mapToLong(Long::longValue).sum();
 		if (weapon != null && hits > 0) {
-			facts.add(Wrapped.Fact.builder().section(WrappedSection.FAVOURITE_WEAPON).itemId(weapon.getKey())
+			facts.add(Fact.builder().section(FAVOURITE_WEAPON).itemId(weapon.getKey())
 				.name(names.apply(weapon.getKey())).amount(weapon.getValue()).chance((double) weapon.getValue() / hits).build());
 		}
 		return facts;
@@ -217,17 +220,17 @@ final class WrappedFacts {
 	 * Collection Log page) is no more than the tracked trips hold, so none came before tracking. Nothing when the
 	 * all-time counts aren't known.
 	 */
-	private static List<long[]> newSlots(Wrapped.Source source, List<Trip> sorted, WrappedPeriod period, ZoneId zone) {
-		List<long[]> slots = new ArrayList<>();
-		Map<Integer, Integer> ever = source.getEverReceived();
+	private static List<long[]> newSlots(Source source, List<Trip> sorted, WrappedPeriod period, ZoneId zone) {
+		var slots = new ArrayList<long[]>();
+		var ever = source.getEverReceived();
 		if (ever == null) {
 			return slots;
 		}
-		BossDefinition boss = source.getBoss();
+		var boss = source.getBoss();
 		// Item to {how many the tracked trips hold, when the first came}
-		Map<Integer, long[]> tracked = new LinkedHashMap<>();
-		for (Trip trip : sorted) {
-			for (Kill kill : trip.getKills()) {
+		var tracked = new LinkedHashMap<Integer, long[]>();
+		for (var trip : sorted) {
+			for (var kill : trip.getKills()) {
 				kill.getLoot().stream().filter(entry -> boss.isUnique(entry.getItemId())).forEach(entry ->
 					tracked.computeIfAbsent(entry.getItemId(), id -> new long[]{0, trip.getStartedAt()})[0] += entry.getQuantity());
 				if (kill.isPet() && boss.getPet() != null) {
@@ -268,7 +271,7 @@ final class WrappedFacts {
 		return name == null ? null : name.replaceAll("\\s*\\(\\d\\)$", "");
 	}
 
-	private static void add(List<Wrapped.Fact> facts, Wrapped.Fact fact) {
+	private static void add(List<Fact> facts, Fact fact) {
 		if (fact != null) {
 			facts.add(fact);
 		}

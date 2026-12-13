@@ -127,25 +127,25 @@ class ShareCard {
 	 * @return the card, or null if there is nothing to show (not logged in)
 	 */
 	static ShareCard from(PanelState state, boolean showName, long now) {
-		LifetimeView lifetime = state.getLifetime();
+		var lifetime = state.getLifetime();
 		if (lifetime == null) {
 			return null;
 		}
-		BossDefinition boss = state.getBoss();
-		DrynessView dryness = lifetime.getDryness();
-		LuckSummary luck = LuckSummary.of(dryness);
+		var boss = state.getBoss();
+		var dryness = lifetime.getDryness();
+		var luck = LuckSummary.of(dryness);
 
-		List<Drop> drops = new ArrayList<>();
-		for (DrynessView.Drop unique : luck.getUniques()) {
+		var drops = new ArrayList<Drop>();
+		for (var unique : luck.getUniques()) {
 			drops.add(new Drop(unique.getItemId(), unique.getName(), unique.getReceived()));
 		}
-		DrynessView.Drop pet = LuckSummary.pet(dryness);
+		var pet = LuckSummary.pet(dryness);
 		if (pet != null) {
 			drops.add(new Drop(pet.getItemId(), pet.getName(), pet.getReceived()));
 		}
 
-		List<TripLine> recent = new ArrayList<>();
-		for (TripView trip : state.getHistory()) {
+		var recent = new ArrayList<TripLine>();
+		for (var trip : state.getHistory()) {
 			if (recent.size() == RECENT_TRIPS) {
 				break;
 			}
@@ -153,7 +153,7 @@ class ShareCard {
 		}
 
 		String variant = null;
-		for (BossVariant v : boss.getVariants()) {
+		for (var v : boss.getVariants()) {
 			if (v.getId().equals(state.getVariant())) {
 				variant = v.getLabel();
 			}

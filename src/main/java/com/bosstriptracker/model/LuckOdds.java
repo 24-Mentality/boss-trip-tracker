@@ -22,7 +22,7 @@ public final class LuckOdds {
 		// Only counts up to k matter: dist[j] = chance of exactly j so far
 		double[] dist = new double[k + 1];
 		dist[0] = 1;
-		for (Map.Entry<Double, Integer> e : chances.entrySet()) {
+		for (var e : chances.entrySet()) {
 			double p = e.getKey();
 			int n = e.getValue();
 			if (n <= 0 || p <= 0) {
@@ -59,7 +59,7 @@ public final class LuckOdds {
 	 */
 	public static double expected(Map<Double, Integer> chances) {
 		double expected = 0;
-		for (Map.Entry<Double, Integer> e : chances.entrySet()) {
+		for (var e : chances.entrySet()) {
 			expected += e.getKey() * e.getValue();
 		}
 		return expected;

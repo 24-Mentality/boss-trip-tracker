@@ -1,6 +1,8 @@
 package com.bosstriptracker.boss;
 
 import static net.runelite.api.gameval.ItemID.*;
+import static net.runelite.api.gameval.VarbitID.*;
+
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -24,9 +26,9 @@ public final class FracturedArchiveBoss extends BossDefinition {
 	/**
 	 * Health bar slots for up to 8 players (unverified: the logs didn't record them).
 	 */
-	private static final List<Integer> TEAM_SLOTS = ImmutableList.of(VarbitID.TFA_CLIENT_P0, VarbitID.TFA_CLIENT_P1,
-		VarbitID.TFA_CLIENT_P2, VarbitID.TFA_CLIENT_P3, VarbitID.TFA_CLIENT_P4, VarbitID.TFA_CLIENT_P5,
-		VarbitID.TFA_CLIENT_P6, VarbitID.TFA_CLIENT_P7);
+	private static final List<Integer> TEAM_SLOTS = ImmutableList.of(TFA_CLIENT_P0, TFA_CLIENT_P1,
+		TFA_CLIENT_P2, TFA_CLIENT_P3, TFA_CLIENT_P4, TFA_CLIENT_P5,
+		TFA_CLIENT_P6, TFA_CLIENT_P7);
 
 	static final BossData DATA = BossData.builder()
 		.id(ID)
@@ -161,7 +163,7 @@ public final class FracturedArchiveBoss extends BossDefinition {
 	 */
 	@Override
 	public boolean isParticipant(IntUnaryOperator varbits) {
-		return varbits.applyAsInt(VarbitID.TFA_CLIENT_PARTYSTATUS) != 0;
+		return varbits.applyAsInt(TFA_CLIENT_PARTYSTATUS) != 0;
 	}
 
 	@Override

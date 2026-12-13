@@ -39,14 +39,14 @@ final class DropChances {
 	}
 
 	static List<Row> rows(DrynessView dryness) {
-		List<Row> rows = new ArrayList<>();
-		DrynessView.AllTime allTime = dryness.getAllTime();
-		LuckSummary luck = LuckSummary.of(dryness);
+		var rows = new ArrayList<Row>();
+		var allTime = dryness.getAllTime();
+		var luck = LuckSummary.of(dryness);
 		rows.add(new Row(ANY, luck.getExpected(), luck.getReceived()));
-		for (DrynessView.Drop unique : allTime != null ? allTime.getUniques() : dryness.getUniques()) {
+		for (var unique : allTime != null ? allTime.getUniques() : dryness.getUniques()) {
 			rows.add(new Row(unique.getItemId(), unique.getExpected(), unique.getReceived()));
 		}
-		DrynessView.Drop pet = dryness.getPet();
+		var pet = dryness.getPet();
 		if (pet != null) {
 			// Eggs popped add to the pet (the Maggot King); the all-time figures already include them
 			double expected = allTime != null ? allTime.getPet().getExpected() : pet.getExpected() + dryness.getEggPetExpected();
@@ -61,7 +61,7 @@ final class DropChances {
 	 */
 	static double luckScale(List<Row> rows) {
 		double scale = 1;
-		for (Row row : rows) {
+		for (var row : rows) {
 			scale = Math.max(scale, Math.abs(row.luck()));
 		}
 		return scale;
@@ -71,7 +71,7 @@ final class DropChances {
 	 * E.g. "All-time · 2,630 kills · KC 2,752", or "Tracked · 172 kills".
 	 */
 	static String source(DrynessView dryness) {
-		DrynessView.AllTime allTime = dryness.getAllTime();
+		var allTime = dryness.getAllTime();
 		if (allTime != null) {
 			return "All-time · " + dryness.getWords().count(allTime.getLootKills())
 				+ (allTime.getKillCount() != null ? " · KC " + UiFormat.number(allTime.getKillCount()) : "");

@@ -32,27 +32,27 @@ class AllTimeRecords {
 	 */
 	AllTimeCounts read(List<AllTimeSource> sources, String variant) {
 		AllTimeCounts combined = null;
-		for (AllTimeSource source : sources) {
+		for (var source : sources) {
 			if (variant != null && source.getVariant() != null && !variant.equals(source.getVariant())) {
 				continue;
 			}
 			boolean sharedByModes = !source.getVariantKillCountKeys().isEmpty();
 			if (sharedByModes) {
-				Map<String, Integer> killCounts = new LinkedHashMap<>();
+				var killCounts = new LinkedHashMap<String, Integer>();
 				source.getVariantKillCountKeys().forEach((mode, key) -> {
 					Integer count = killCount(key);
 					if (count != null) {
 						killCounts.put(mode, count);
 					}
 				});
-				Map<String, Integer> shown = killCountsShown(variant, killCounts);
+				var shown = killCountsShown(variant, killCounts);
 				if (shown == null) {
 					continue;
 				}
 				combined = combine(combined, byMode(snapshot(record(source), null), shown));
 				continue;
 			}
-			LootTrackerRecord record = record(source);
+			var record = record(source);
 			combined = combine(combined, snapshot(record, record == null ? null : killCount(source.getKillCountKey())));
 		}
 		return combined;
@@ -132,11 +132,11 @@ class AllTimeRecords {
 		if (a == null || b == null) {
 			return a == null ? b : a;
 		}
-		Map<Integer, Integer> drops = new HashMap<>(a.getDrops());
+		var drops = new HashMap<Integer, Integer>(a.getDrops());
 		b.getDrops().forEach((id, quantity) -> drops.merge(id, quantity, Integer::sum));
 		Integer killCount = a.getKillCount() == null ? b.getKillCount()
 			: b.getKillCount() == null ? a.getKillCount() : Integer.valueOf(a.getKillCount() + b.getKillCount());
-		Map<String, Integer> byMode = new LinkedHashMap<>(a.getVariantKillCounts());
+		var byMode = new LinkedHashMap<String, Integer>(a.getVariantKillCounts());
 		b.getVariantKillCounts().forEach((mode, count) -> byMode.merge(mode, count, Integer::sum));
 		return new AllTimeCounts(a.getLootKills() + b.getLootKills(), killCount,
 			Math.min(a.getFirstRecordedAt(), b.getFirstRecordedAt()),
@@ -155,7 +155,7 @@ class AllTimeRecords {
 		if (json == null) {
 			return null;
 		}
-		Cached cached = cache.get(key);
+		var cached = cache.get(key);
 		if (cached != null && json.equals(cached.json)) {
 			return cached.record;
 		}

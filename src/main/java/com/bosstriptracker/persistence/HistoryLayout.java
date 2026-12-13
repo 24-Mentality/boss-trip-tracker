@@ -56,11 +56,11 @@ public final class HistoryLayout {
 		 * Everything in a history: every month of every boss (for migrating a single-file history).
 		 */
 		public static Snapshot of(AccountHistory history) {
-			Map<String, Map<String, List<Trip>>> months = new LinkedHashMap<>();
-			List<OpenTrip> open = new ArrayList<>();
+			var months = new LinkedHashMap<String, Map<String, List<Trip>>>();
+			var open = new ArrayList<OpenTrip>();
 			history.getBosses().forEach((bossId, boss) -> {
-				Map<String, List<Trip>> byMonth = months.computeIfAbsent(bossId, k -> new LinkedHashMap<>());
-				for (Trip trip : boss.getTrips()) {
+				var byMonth = months.computeIfAbsent(bossId, k -> new LinkedHashMap<>());
+				for (var trip : boss.getTrips()) {
 					if (trip.isOpen()) {
 						open.add(new OpenTrip(bossId, trip));
 					}
@@ -113,7 +113,7 @@ public final class HistoryLayout {
 	}
 
 	public static AccountHistory accountWithoutTrips(AccountHistory history) {
-		AccountHistory account = new AccountHistory();
+		var account = new AccountHistory();
 		account.setSchemaVersion(AccountHistory.CURRENT_SCHEMA_VERSION);
 		account.setAccountHash(history.getAccountHash());
 		account.setLastDisplayName(history.getLastDisplayName());
@@ -128,10 +128,10 @@ public final class HistoryLayout {
 	 */
 	static void write(Gson gson, Filepath folder, Snapshot snapshot) throws IOException {
 		folder.createDirectories();
-		for (Map.Entry<String, Map<String, List<Trip>>> boss : snapshot.getMonths().entrySet()) {
-			Filepath bossFolder = folder.joinSegment(boss.getKey());
-			for (Map.Entry<String, List<Trip>> month : boss.getValue().entrySet()) {
-				Filepath file = bossFolder.joinSegment(MONTH_PREFIX + month.getKey() + MONTH_SUFFIX);
+		for (var boss : snapshot.getMonths().entrySet()) {
+			var bossFolder = folder.joinSegment(boss.getKey());
+			for (var month : boss.getValue().entrySet()) {
+				var file = bossFolder.joinSegment(MONTH_PREFIX + month.getKey() + MONTH_SUFFIX);
 				if (month.getValue().isEmpty()) {
 					file.deleteIfExists();
 					continue;
@@ -151,9 +151,9 @@ public final class HistoryLayout {
 	 * @throws JsonParseException never for damaged files; IOException if the folder can't be read at all
 	 */
 	static Loaded read(Gson gson, Filepath folder) throws IOException {
-		List<String> unreadable = new ArrayList<>();
+		var unreadable = new ArrayList<String>();
 		AccountHistory history = null;
-		Filepath accountFile = folder.joinSegment(ACCOUNT_FILE);
+		var accountFile = folder.joinSegment(ACCOUNT_FILE);
 		if (accountFile.exists()) {
 			try {
 				history = gson.fromJson(readString(accountFile), AccountHistory.class);
@@ -171,14 +171,14 @@ public final class HistoryLayout {
 			boss.setTrips(null);
 			boss.fillMissing();
 		});
-		Set<String> accountBosses = new HashSet<>(history.getBosses().keySet());
+		var accountBosses = new HashSet<String>(history.getBosses().keySet());
 
-		Set<String> closedIds = new HashSet<>();
-		for (Filepath bossFolder : children(folder, Filepath::isDirectory)) {
-			BossHistory boss = history.boss(bossFolder.getFileName());
-			for (Filepath file : children(bossFolder, f -> f.getFileName().startsWith(MONTH_PREFIX)
+		var closedIds = new HashSet<String>();
+		for (var bossFolder : children(folder, Filepath::isDirectory)) {
+			var boss = history.boss(bossFolder.getFileName());
+			for (var file : children(bossFolder, f -> f.getFileName().startsWith(MONTH_PREFIX)
 				&& f.getFileName().endsWith(MONTH_SUFFIX))) {
-				List<Trip> trips = new ArrayList<>();
+				var trips = new ArrayList<Trip>();
 				boolean damaged = false;
 				try (BufferedReader reader = file.openBufferedReader()) {
 					String line;
@@ -187,7 +187,7 @@ public final class HistoryLayout {
 							continue;
 						}
 						try {
-							Trip trip = gson.fromJson(line, Trip.class);
+							var trip = gson.fromJson(line, Trip.class);
 							if (trip != null && trip.getId() != null && closedIds.add(trip.getId())) {
 								trips.add(trip);
 							}
@@ -208,12 +208,12 @@ public final class HistoryLayout {
 			}
 		}
 
-		Filepath openFile = folder.joinSegment(OPEN_TRIPS_FILE);
+		var openFile = folder.joinSegment(OPEN_TRIPS_FILE);
 		if (openFile.exists()) {
 			try {
-				OpenTrips open = gson.fromJson(readString(openFile), OpenTrips.class);
+				var open = gson.fromJson(readString(openFile), OpenTrips.class);
 				if (open != null && open.getTrips() != null) {
-					for (OpenTrip entry : open.getTrips()) {
+					for (var entry : open.getTrips()) {
 						// Already in its month: it ended just before the client closed
 						if (entry != null && entry.getBoss() != null && entry.getTrip() != null
 							&& entry.getTrip().getId() != null && !closedIds.contains(entry.getTrip().getId())) {
@@ -228,7 +228,7 @@ public final class HistoryLayout {
 			}
 		}
 
-		for (BossHistory boss : history.getBosses().values()) {
+		for (var boss : history.getBosses().values()) {
 			boss.getTrips().sort(Comparator.comparingLong(Trip::getStartedAt));
 		}
 		return new Loaded(history, unreadable, accountBosses);
@@ -238,9 +238,9 @@ public final class HistoryLayout {
 	 * Whether two histories hold the same trips (by id) for every boss, for checking a migration.
 	 */
 	static boolean sameTrips(AccountHistory a, AccountHistory b) {
-		Set<String> bosses = new HashSet<>(a.getBosses().keySet());
+		var bosses = new HashSet<String>(a.getBosses().keySet());
 		bosses.addAll(b.getBosses().keySet());
-		for (String bossId : bosses) {
+		for (var bossId : bosses) {
 			if (!tripIds(a, bossId).equals(tripIds(b, bossId))) {
 				return false;
 			}
@@ -249,7 +249,7 @@ public final class HistoryLayout {
 	}
 
 	private static Set<String> tripIds(AccountHistory history, String bossId) {
-		BossHistory boss = history.getBosses().get(bossId);
+		var boss = history.getBosses().get(bossId);
 		return boss == null ? new HashSet<>()
 			: boss.getTrips().stream().map(Trip::getId).collect(Collectors.toSet());
 	}
@@ -268,11 +268,11 @@ public final class HistoryLayout {
 	 */
 	static void copyFolder(Filepath from, Filepath to) throws IOException {
 		to.createDirectories();
-		for (Filepath child : children(from, f -> !f.getFileName().endsWith(".tmp"))) {
-			Filepath target = to.joinSegment(child.getFileName());
+		for (var child : children(from, f -> !f.getFileName().endsWith(".tmp"))) {
+			var target = to.joinSegment(child.getFileName());
 			if (child.isDirectory()) {
 				target.createDirectories();
-				for (Filepath file : children(child, f -> f.isFile() && !f.getFileName().endsWith(".tmp"))) {
+				for (var file : children(child, f -> f.isFile() && !f.getFileName().endsWith(".tmp"))) {
 					file.copyTo(target.joinSegment(file.getFileName()), StandardCopyOption.REPLACE_EXISTING);
 				}
 			}
@@ -299,8 +299,8 @@ public final class HistoryLayout {
 	 * Writes a month file: one trip per line.
 	 */
 	private static void writeTrips(Gson gson, Filepath file, List<Trip> trips) throws IOException {
-		StringBuilder lines = new StringBuilder();
-		for (Trip trip : trips) {
+		var lines = new StringBuilder();
+		for (var trip : trips) {
 			lines.append(gson.toJson(trip)).append('\n');
 		}
 		writeAtomically(file, lines.toString());
@@ -313,7 +313,7 @@ public final class HistoryLayout {
 	}
 
 	static void writeAtomically(Filepath target, String content) throws IOException {
-		Filepath temp = target.getParent().joinSegment(target.getFileName() + ".tmp");
+		var temp = target.getParent().joinSegment(target.getFileName() + ".tmp");
 		temp.write(content.getBytes(StandardCharsets.UTF_8),
 			StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
 		try {

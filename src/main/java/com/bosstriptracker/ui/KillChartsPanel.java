@@ -1,13 +1,16 @@
 package com.bosstriptracker.ui;
 
 import static com.bosstriptracker.ui.UiFormat.*;
+import static java.lang.Math.*;
+import static javax.swing.BorderFactory.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
-import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.time.*;
 import java.util.*;
+import java.util.List;
 import java.util.function.*;
 import javax.swing.*;
 import net.runelite.client.ui.*;
@@ -63,11 +66,11 @@ class KillChartsPanel extends JPanel {
 		this.today = today;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
-		setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+		setBorder(createEmptyBorder(0, 0, 6, 0));
 
-		JPanel tabRow = transparent(new GridLayout(1, 0, 4, 0));
-		for (KillCalendar.Period p : KillCalendar.Period.values()) {
-			JLabel tab = muted(new JLabel(p.getLabel(), SwingConstants.CENTER));
+		var tabRow = transparent(new GridLayout(1, 0, 4, 0));
+		for (var p : KillCalendar.Period.values()) {
+			var tab = muted(new JLabel(p.getLabel(), SwingConstants.CENTER));
 			onClick(tab, () -> {
 				period = p;
 				offset = 0;
@@ -76,25 +79,25 @@ class KillChartsPanel extends JPanel {
 			tabs[p.ordinal()] = tab;
 			tabRow.add(tab);
 		}
-		JPanel top = transparent(new BorderLayout(6, 0));
+		var top = transparent(new BorderLayout(6, 0));
 		top.add(heading, BorderLayout.WEST);
 		top.add(tabRow, BorderLayout.EAST);
 
-		small(title, ColorScheme.LIGHT_GRAY_COLOR).setHorizontalAlignment(SwingConstants.CENTER);
-		JPanel nav = transparent(new BorderLayout());
+		small(title, LIGHT_GRAY_COLOR).setHorizontalAlignment(SwingConstants.CENTER);
+		var nav = transparent(new BorderLayout());
 		nav.add(arrow("‹", -1), BorderLayout.WEST);
 		nav.add(title, BorderLayout.CENTER);
 		nav.add(next, BorderLayout.EAST);
 
-		small(gridTitle, ColorScheme.LIGHT_GRAY_COLOR).setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
-		small(weeksTitle, ColorScheme.LIGHT_GRAY_COLOR).setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
-		JPanel totals = transparent(new GridLayout(4, 2, 4, 0));
-		totals.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+		small(gridTitle, LIGHT_GRAY_COLOR).setBorder(createEmptyBorder(6, 0, 2, 0));
+		small(weeksTitle, LIGHT_GRAY_COLOR).setBorder(createEmptyBorder(6, 0, 2, 0));
+		var totals = transparent(new GridLayout(4, 2, 4, 0));
+		totals.setBorder(createEmptyBorder(6, 0, 0, 0));
 		for (int i = 0; i < cells.length; i++) {
 			cells[i] = muted(new JLabel());
 			totals.add(cells[i]);
 		}
-		for (JComponent c : new JComponent[]{top, nav, bars, gridTitle, grid, weeksTitle, weeks, totals}) {
+		for (var c : new JComponent[]{top, nav, bars, gridTitle, grid, weeksTitle, weeks, totals}) {
 			c.setAlignmentX(LEFT_ALIGNMENT);
 			add(c);
 		}
@@ -113,9 +116,9 @@ class KillChartsPanel extends JPanel {
 	}
 
 	private void refresh() {
-		LocalDate now = today.get();
-		LocalDate start = period.step(period.start(now), offset);
-		for (KillCalendar.Period p : KillCalendar.Period.values()) {
+		var now = today.get();
+		var start = period.step(period.start(now), offset);
+		for (var p : KillCalendar.Period.values()) {
 			UiFormat.setForeground(tabs[p.ordinal()], p == period ? Color.WHITE : UiFormat.MUTED_TEXT);
 		}
 		bars.shown = KillCalendar.bars(kills, period, start);
@@ -123,14 +126,14 @@ class KillChartsPanel extends JPanel {
 		next.setVisible(offset < 0);
 
 		jan1 = KillCalendar.Period.YEAR.start(start);
-		LocalDate nextYear = jan1.plusYears(1);
-		KillCalendar.BestDay busiest = KillCalendar.best(kills, jan1, nextYear);
+		var nextYear = jan1.plusYears(1);
+		var busiest = KillCalendar.best(kills, jan1, nextYear);
 		most = busiest == null ? 0 : busiest.getKills();
 		setText(gridTitle, words.unitsTitle() + " in " + jan1.getYear() + " · " + number(KillCalendar.total(kills, jan1, nextYear)));
 		long yearNet = KillCalendar.total(net, jan1, nextYear);
 		setText(weeksTitle, pair("Net by week · " + jan1.getYear(), gp(yearNet), profitColor(yearNet)));
 
-		KillCalendar.Totals totals = KillCalendar.totals(kills, now);
+		var totals = KillCalendar.totals(kills, now);
 		setText(cells[0], pair("Today", number(totals.getToday())));
 		setText(cells[1], pair("This week", number(totals.getWeek())));
 		setText(cells[2], pair("This month", number(totals.getMonth())));
@@ -154,12 +157,12 @@ class KillChartsPanel extends JPanel {
 	}
 
 	private JLabel arrow(String text, int step) {
-		JLabel arrow = new JLabel(text);
-		arrow.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		arrow.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+		var arrow = new JLabel(text);
+		arrow.setForeground(LIGHT_GRAY_COLOR);
+		arrow.setBorder(createEmptyBorder(0, 6, 0, 6));
 		arrow.setToolTipText(step < 0 ? "Earlier" : "Later");
 		onClick(arrow, () -> {
-			offset = Math.min(0, offset + step);
+			offset = min(0, offset + step);
 			refresh();
 		});
 		return arrow;
@@ -176,7 +179,7 @@ class KillChartsPanel extends JPanel {
 	 * A heatmap or weekly bar column's width for a chart this wide.
 	 */
 	private static int cell(int width) {
-		return Math.max(2, width / WEEKS);
+		return max(2, width / WEEKS);
 	}
 
 	/**
@@ -217,24 +220,24 @@ class KillChartsPanel extends JPanel {
 			Graphics2D g2 = (Graphics2D) g.create();
 			g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 			g2.setFont(getFont());
-			FontMetrics metrics = g2.getFontMetrics();
+			var metrics = g2.getFontMetrics();
 			int w = getWidth();
 			int chartHeight = getHeight() - LABEL - 1;
-			long top = Math.max(1, shown.stream().mapToLong(KillCalendar.Bar::getKills).max().orElse(0));
-			g2.setColor(ColorScheme.DARKER_GRAY_COLOR);
+			long top = max(1, shown.stream().mapToLong(KillCalendar.Bar::getKills).max().orElse(0));
+			g2.setColor(DARKER_GRAY_COLOR);
 			g2.fillRect(0, 0, w, chartHeight);
 			int n = shown.size();
 			for (int i = 0; i < n; i++) {
 				int x0 = i * w / n;
 				int x1 = (i + 1) * w / n;
 				int gap = x1 - x0 > 3 ? 1 : 0;
-				KillCalendar.Bar bar = shown.get(i);
-				int h = (int) Math.round((chartHeight - 2) * (double) bar.getKills() / top);
+				var bar = shown.get(i);
+				int h = (int) round((chartHeight - 2) * (double) bar.getKills() / top);
 				g2.setColor(UiFormat.PROFIT);
-				g2.fillRect(x0 + gap, chartHeight - h, Math.max(1, x1 - x0 - 2 * gap), h);
+				g2.fillRect(x0 + gap, chartHeight - h, max(1, x1 - x0 - 2 * gap), h);
 				int labelWidth = metrics.stringWidth(bar.getLabel());
 				g2.setColor(UiFormat.MUTED_TEXT);
-				g2.drawString(bar.getLabel(), Math.max(0, Math.min(w - labelWidth, x0 + (x1 - x0 - labelWidth) / 2)), getHeight() - 1);
+				g2.drawString(bar.getLabel(), max(0, min(w - labelWidth, x0 + (x1 - x0 - labelWidth) / 2)), getHeight() - 1);
 			}
 			String scale = number(top);
 			g2.drawString(scale, w - metrics.stringWidth(scale) - 2, metrics.getAscent());
@@ -258,7 +261,7 @@ class KillChartsPanel extends JPanel {
 		@Override
 		public String getToolTipText(MouseEvent e) {
 			int cell = cell(getWidth());
-			LocalDate day = firstMonday().plusDays(e.getX() / cell * 7L + e.getY() / cell);
+			var day = firstMonday().plusDays(e.getX() / cell * 7L + e.getY() / cell);
 			return e.getY() / cell >= 7 || day.getYear() != jan1.getYear() ? null
 				: UiFormat.WEEKDAY.format(day) + ": " + words.count(kills.getOrDefault(day, 0));
 		}
@@ -266,12 +269,12 @@ class KillChartsPanel extends JPanel {
 		@Override
 		protected void paintComponent(Graphics g) {
 			int cell = cell(getWidth());
-			LocalDate start = firstMonday();
+			var start = firstMonday();
 			for (int i = 0; i < WEEKS * 7; i++) {
-				LocalDate day = start.plusDays(i);
+				var day = start.plusDays(i);
 				if (day.getYear() == jan1.getYear()) {
 					int level = KillCalendar.level(kills.getOrDefault(day, 0), most);
-					g.setColor(level == 0 ? ColorScheme.MEDIUM_GRAY_COLOR : SHADES[level - 1]);
+					g.setColor(level == 0 ? MEDIUM_GRAY_COLOR : SHADES[level - 1]);
 					g.fillRect(i / 7 * cell, i % 7 * cell, cell - 1, cell - 1);
 				}
 			}
@@ -290,8 +293,8 @@ class KillChartsPanel extends JPanel {
 		}
 
 		private long week(int column) {
-			LocalDate start = firstMonday().plusWeeks(column);
-			LocalDate end = start.plusWeeks(1);
+			var start = firstMonday().plusWeeks(column);
+			var end = start.plusWeeks(1);
 			return KillCalendar.total(net, start.isBefore(jan1) ? jan1 : start, end.isAfter(jan1.plusYears(1)) ? jan1.plusYears(1) : end);
 		}
 
@@ -313,13 +316,13 @@ class KillChartsPanel extends JPanel {
 			long top = 1;
 			for (int column = 0; column < WEEKS; column++) {
 				values[column] = week(column);
-				top = Math.max(top, Math.abs(values[column]));
+				top = max(top, abs(values[column]));
 			}
 			int middle = HEIGHT / 2;
-			g.setColor(ColorScheme.MEDIUM_GRAY_COLOR);
+			g.setColor(MEDIUM_GRAY_COLOR);
 			g.drawLine(0, middle, WEEKS * cell - 1, middle);
 			for (int column = 0; column < WEEKS; column++) {
-				int bar = Math.max(1, (int) Math.round((double) Math.abs(values[column]) / top * (middle - 1)));
+				int bar = max(1, (int) round((double) abs(values[column]) / top * (middle - 1)));
 				if (values[column] != 0) {
 					g.setColor(profitColor(values[column]));
 					g.fillRect(column * cell, values[column] > 0 ? middle - bar : middle + 1, cell - 1, bar);

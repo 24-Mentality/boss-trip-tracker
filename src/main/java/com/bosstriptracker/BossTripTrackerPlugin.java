@@ -97,9 +97,9 @@ public class BossTripTrackerPlugin extends Plugin {
 
 	@Override
 	protected void startUp() throws Exception {
-		BossRegistry registry = BossRegistry.standard();
+		var registry = BossRegistry.standard();
 		executor = Executors.newSingleThreadScheduledExecutor(r -> {
-			Thread thread = new Thread(r, "boss-trip-tracker-io");
+			var thread = new Thread(r, "boss-trip-tracker-io");
 			thread.setDaemon(true);
 			return thread;
 		});
@@ -107,13 +107,13 @@ public class BossTripTrackerPlugin extends Plugin {
 		IoHandover.after(retiringExecutor, executor);
 		retiringExecutor = null;
 
-		SectionStates sectionStates = new SectionStates(config.sectionStates(), config::setSectionStates);
-		TrackerPanel trackerPanel = new TrackerPanel(itemManager, spriteManager, sectionStates, new Actions(), registry.first());
+		var sectionStates = new SectionStates(config.sectionStates(), config::setSectionStates);
+		var trackerPanel = new TrackerPanel(itemManager, spriteManager, sectionStates, new Actions(), registry.first());
 		panel = trackerPanel;
 
 		store = new HistoryStore(gson, this::getPluginDirectory, executor);
 		shareCardExporter = new ShareCardExporter(client, itemManager, spriteManager, imageCapture, chatMessageManager, executor);
-		TripTracker tracker = new TripTracker(client, clientThread, config, new PriceService(itemManager), store,
+		var tracker = new TripTracker(client, clientThread, config, new PriceService(itemManager), store,
 			gson, executor, state -> {
 				latestState = state;
 				SwingUtilities.invokeLater(() -> trackerPanel.update(state));
@@ -127,7 +127,7 @@ public class BossTripTrackerPlugin extends Plugin {
 		overlay = new TrackerOverlay(this, config, () -> latestState, itemManager::getImage);
 		overlayManager.add(overlay);
 
-		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "panel_icon.png");
+		var icon = ImageUtil.loadImageResource(getClass(), "panel_icon.png");
 		navigationButton = NavigationButton.builder()
 			.tooltip("Boss Trip Tracker")
 			.icon(icon)
@@ -364,7 +364,7 @@ public class BossTripTrackerPlugin extends Plugin {
 
 		@Override
 		public void shareWrapped(boolean year) {
-			LocalDate today = LocalDate.now();
+			var today = LocalDate.now();
 			shareWrapped(year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today));
 		}
 
@@ -377,9 +377,9 @@ public class BossTripTrackerPlugin extends Plugin {
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
-			Set<WrappedSection> hidden = wrappedHidden();
+			var hidden = wrappedHidden();
 			withTracker(tracker -> {
-				Wrapped tracked = tracker.wrapped(period, showName);
+				var tracked = tracker.wrapped(period, showName);
 				SwingUtilities.invokeLater(() -> exportWrapped(tracked, period, hidden, trackerPanel, exporter));
 			});
 		}
@@ -389,10 +389,10 @@ public class BossTripTrackerPlugin extends Plugin {
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
-			Set<WrappedSection> hidden = wrappedHidden();
+			var hidden = wrappedHidden();
 			withTracker(tracker -> {
 				boolean priced = tracker.pricesLoaded();
-				AllTimePvm read = tracker.allTimePvm(showName);
+				var read = tracker.allTimePvm(showName);
 				SwingUtilities.invokeLater(() -> exportAllTime(read, priced, hidden, trackerPanel, exporter));
 			});
 		}
@@ -452,11 +452,11 @@ public class BossTripTrackerPlugin extends Plugin {
 				return;
 			}
 
-			Filepath file = chosen.get(0);
+			var file = chosen.get(0);
 			TrackerPanel trackerPanel = panel;
 			HistoryStore historyStore = store;
 			withTracker(tracker -> {
-				Supplier<String> data = content.apply(tracker);
+				var data = content.apply(tracker);
 				if (data == null) {
 					SwingUtilities.invokeLater(() -> trackerPanel.showMessage(title, "Log in first.", true));
 					return;

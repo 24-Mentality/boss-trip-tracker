@@ -31,7 +31,7 @@ class PolishTracker {
 	}
 
 	private boolean isOpened(int itemId) {
-		BossDefinition boss = registry.forPendingDrop(itemId);
+		var boss = registry.forPendingDrop(itemId);
 		return boss != null && boss.getOpenedItems().contains(itemId);
 	}
 
@@ -64,7 +64,7 @@ class PolishTracker {
 			polish = new PendingPolish(tarnishedId, tick);
 			pendingPolishes.add(polish);
 		}
-		for (ItemStack stack : event.getItems()) {
+		for (var stack : event.getItems()) {
 			if (isResultCandidate(stack.getId())) {
 				polish.eventItems.merge(stack.getId(), (long) stack.getQuantity(), Long::sum);
 			}
@@ -76,7 +76,7 @@ class PolishTracker {
 	 * tick nets out here, so it can't be mistaken for the result.
 	 */
 	void gained(Map<Integer, Long> gained, int tick) {
-		for (PendingPolish polish : pendingPolishes) {
+		for (var polish : pendingPolishes) {
 			if (tick - polish.tick <= RecentClicks.MATCH_TICKS) {
 				for (int itemId : gained.keySet()) {
 					if (isResultCandidate(itemId)) {
@@ -92,7 +92,7 @@ class PolishTracker {
 	 */
 	void tick(int tick) {
 		for (Iterator<PendingPolish> it = pendingPolishes.iterator(); it.hasNext(); ) {
-			PendingPolish polish = it.next();
+			var polish = it.next();
 			if (tick - polish.tick <= RecentClicks.MATCH_TICKS + 1) {
 				continue;
 			}
@@ -133,7 +133,7 @@ class PolishTracker {
 	 * tallied (a tarnished item always polishes into one item).
 	 */
 	private void resolve(int tarnishedId, int resultId, long quantity) {
-		BossDefinition boss = registry.forPendingDrop(tarnishedId);
+		var boss = registry.forPendingDrop(tarnishedId);
 		BossHistory history = boss == null ? null : host.writableHistory(boss);
 		if (history == null) {
 			return;
@@ -144,7 +144,7 @@ class PolishTracker {
 			history.getPolishOutcomes().computeIfAbsent(tarnishedId, k -> new HashMap<>()).merge(resultId, 1, Integer::sum);
 		}
 
-		ItemEntry pending = oldestPending(history, tarnishedId);
+		var pending = oldestPending(history, tarnishedId);
 		if (pending != null) {
 			long count = polished ? 1 : quantity;
 			pending.setItemId(resultId);
@@ -160,12 +160,12 @@ class PolishTracker {
 	 * The oldest unpolished drop of this type, in a trip that may be changed (a finished trip is replaced by a copy).
 	 */
 	private ItemEntry oldestPending(BossHistory history, int tarnishedId) {
-		for (Trip trip : history.getTrips()) {
+		for (var trip : history.getTrips()) {
 			for (int k = 0; k < trip.getKills().size(); k++) {
-				List<ItemEntry> loot = trip.getKills().get(k).getLoot();
+				var loot = trip.getKills().get(k).getLoot();
 				for (int i = 0; i < loot.size(); i++) {
 					if (loot.get(i).isPending() && loot.get(i).getItemId() == tarnishedId) {
-						Trip editable = host.editable(trip);
+						var editable = host.editable(trip);
 						return editable == null ? null : editable.getKills().get(k).getLoot().get(i);
 					}
 				}
@@ -175,8 +175,8 @@ class PolishTracker {
 	}
 
 	private int tarnishedIdForName(String name) {
-		for (BossDefinition boss : registry.all()) {
-			for (Set<Integer> ids : Arrays.asList(boss.getTarnishedItems(), boss.getOpenedItems())) {
+		for (var boss : registry.all()) {
+			for (var ids : Arrays.asList(boss.getTarnishedItems(), boss.getOpenedItems())) {
 				for (int id : ids) {
 					if (prices.name(id).equalsIgnoreCase(name)) {
 						return id;

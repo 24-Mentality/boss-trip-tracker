@@ -93,7 +93,7 @@ class HistoryKeeper {
 			s.currentTrip.setLastActiveAt(System.currentTimeMillis());
 		}
 		long hash = s.accountHash;
-		PendingMonths.Batch batch = pending.take();
+		var batch = pending.take();
 		store.save(hash, snapshot(batch), saved -> {
 			try {
 				clientThread.invokeLater(() -> saveFinished(hash, batch, saved));
@@ -152,18 +152,18 @@ class HistoryKeeper {
 	 * in progress.
 	 */
 	private HistoryLayout.Snapshot snapshot(PendingMonths.Batch batch) {
-		Map<String, Map<String, List<Trip>>> months = new LinkedHashMap<>();
-		for (String key : batch.getMonths()) {
+		var months = new LinkedHashMap<String, Map<String, List<Trip>>>();
+		for (var key : batch.getMonths()) {
 			int slash = key.lastIndexOf('/');
 			months.computeIfAbsent(key.substring(0, slash), k -> new LinkedHashMap<>()).put(key.substring(slash + 1),
 				new ArrayList<>());
 		}
 		months.forEach((bossId, byMonth) -> {
-			BossHistory boss = s.history.getBosses().get(bossId);
+			var boss = s.history.getBosses().get(bossId);
 			if (boss == null) {
 				return;
 			}
-			for (Trip trip : boss.getTrips()) {
+			for (var trip : boss.getTrips()) {
 				List<Trip> month = trip.isOpen() ? null : byMonth.get(HistoryLayout.month(trip));
 				if (month != null) {
 					month.add(trip);
@@ -171,7 +171,7 @@ class HistoryKeeper {
 			}
 		});
 
-		List<HistoryLayout.OpenTrip> open = new ArrayList<>();
+		var open = new ArrayList<HistoryLayout.OpenTrip>();
 		if (s.currentTrip != null && s.tripBoss != null && s.history.boss(s.tripBoss.getId()).getTrips().contains(s.currentTrip)) {
 			open.add(new HistoryLayout.OpenTrip(s.tripBoss.getId(), s.currentTrip.copy()));
 		}
@@ -189,7 +189,7 @@ class HistoryKeeper {
 
 	void allMonthsChanged() {
 		s.history.getBosses().forEach((bossId, boss) -> {
-			for (Trip trip : boss.getTrips()) {
+			for (var trip : boss.getTrips()) {
 				monthChanged(bossId, trip);
 			}
 		});
@@ -210,17 +210,17 @@ class HistoryKeeper {
 		if (trip == s.currentTrip) {
 			return trip;
 		}
-		for (Map.Entry<String, BossHistory> e : s.history.getBosses().entrySet()) {
-			List<Trip> trips = e.getValue().getTrips();
+		for (var e : s.history.getBosses().entrySet()) {
+			var trips = e.getValue().getTrips();
 			for (int i = 0; i < trips.size(); i++) {
-				Trip found = trips.get(i);
+				var found = trips.get(i);
 				if (!found.getId().equals(trip.getId())) {
 					continue;
 				}
 				if (found == s.currentTrip || found.isOpen()) {
 					return found;
 				}
-				Trip copy = found.copy();
+				var copy = found.copy();
 				trips.set(i, copy);
 				if (s.lastEndedTrip == found) {
 					s.lastEndedTrip = copy;
@@ -247,18 +247,18 @@ class HistoryKeeper {
 
 	private String csv(BiFunction<BossDefinition, Trip, Trip> shown) {
 		BossDefinition boss = s.selectedBoss;
-		StringBuilder csv = new StringBuilder("start,end,active_minutes,end_reason,kills,");
-		for (TripStat column : boss.getCsvColumns()) {
+		var csv = new StringBuilder("start,end,active_minutes,end_reason,kills,");
+		for (var column : boss.getCsvColumns()) {
 			csv.append(column.getLabel()).append(',');
 		}
 		csv.append(Texts.get("HistoryKeeper.1"));
-		DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-		for (Trip saved : s.history.boss(boss.getId()).getTrips()) {
+		var format = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+		for (var saved : s.history.boss(boss.getId()).getTrips()) {
 			if (saved.isOpen()) {
 				continue;
 			}
 			// Valued as the panel shows it (today's prices, and its split)
-			Trip trip = shown.apply(boss, saved);
+			var trip = shown.apply(boss, saved);
 			long net = TripMath.netProfit(trip);
 			Long averageKill = TripMath.averageKillMs(trip);
 			csv.append(format.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()))).append(',')
@@ -266,7 +266,7 @@ class HistoryKeeper {
 				.append(String.format(Locale.ROOT, "%.1f", trip.getActiveMs() / 60_000.0)).append(',')
 				.append(trip.getEndReason()).append(',')
 				.append(trip.getKills().size()).append(',');
-			for (TripStat column : boss.getCsvColumns()) {
+			for (var column : boss.getCsvColumns()) {
 				csv.append(column.valueOf(trip)).append(',');
 			}
 			csv.append(trip.getDeaths().size()).append(',')
@@ -285,7 +285,7 @@ class HistoryKeeper {
 	}
 
 	static Trip findTrip(BossHistory boss, String id) {
-		for (Trip trip : boss.getTrips()) {
+		for (var trip : boss.getTrips()) {
 			if (trip.getId().equals(id)) {
 				return trip;
 			}
@@ -297,8 +297,8 @@ class HistoryKeeper {
 	 * The bosses this version tracks, for checking an import. Any thread.
 	 */
 	public Set<String> knownBossIds() {
-		Set<String> ids = new HashSet<>();
-		for (BossDefinition boss : registry.all()) {
+		var ids = new HashSet<String>();
+		for (var boss : registry.all()) {
 			ids.add(boss.getId());
 		}
 		return ids;

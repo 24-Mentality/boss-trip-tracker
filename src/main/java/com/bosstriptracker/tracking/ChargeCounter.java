@@ -1,7 +1,8 @@
 package com.bosstriptracker.tracking;
 
 import static net.runelite.api.gameval.ItemID.*;
-import net.runelite.api.gameval.AnimationID;
+import static net.runelite.api.gameval.SpotanimID.*;
+
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -9,6 +10,7 @@ import java.util.function.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.gameval.*;
+import net.runelite.api.gameval.AnimationID;
 
 /**
  * Counts charges used from the local player's attacks, since the game does not update its charge varbits live.
@@ -32,18 +34,18 @@ import net.runelite.api.gameval.*;
 @RequiredArgsConstructor
 class ChargeCounter {
 	static final Set<Integer> FIRE_CAST_SPOTANIMS = ImmutableSet.of(
-		SpotanimID.FIRESTRIKE_CASTING,
-		SpotanimID.FIREBOLT_CASTING,
-		SpotanimID.FIREBLAST_CASTING,
-		SpotanimID.FIREWAVE_CASTING,
-		SpotanimID.FIRESURGE_CASTING,
-		SpotanimID.FIRESURGE_CASTING_FAST
+		FIRESTRIKE_CASTING,
+		FIREBOLT_CASTING,
+		FIREBLAST_CASTING,
+		FIREWAVE_CASTING,
+		FIRESURGE_CASTING,
+		FIRESURGE_CASTING_FAST
 	);
 
 	static final Set<Integer> REVENANT_BOW_SPOTANIMS = ImmutableSet.of(
-		SpotanimID.WILD_CAVE_BOW_ARROW_LAUNCH,
-		SpotanimID.WILD_CAVE_BOW_ARROW_LAUNCH02,
-		SpotanimID.FX_WEBWEAVER01_LAUNCH_SPOTANIM
+		WILD_CAVE_BOW_ARROW_LAUNCH,
+		WILD_CAVE_BOW_ARROW_LAUNCH02,
+		FX_WEBWEAVER01_LAUNCH_SPOTANIM
 	);
 
 	/**
@@ -57,7 +59,7 @@ class ChargeCounter {
 
 	static final Set<Integer> SANGUINESTI_STAVES = ImmutableSet.of(SANGUINESTI_STAFF, SANGUINESTI_STAFF_OR);
 	static final Set<Integer> SANGUINESTI_SPOTANIMS = ImmutableSet.of(
-		SpotanimID.SANGUINESTI_STAFF_CASTING, SpotanimID.SANGUINESTI_STAFF_CASTING_JUSTICIAR);
+		SANGUINESTI_STAFF_CASTING, SANGUINESTI_STAFF_CASTING_JUSTICIAR);
 	static final Set<Integer> SWAMP_TRIDENTS = ImmutableSet.of(
 		TOXIC_TOTS_CHARGED, TOXIC_TOTS_I_CHARGED, TOXIC_TOTS_CHARGED_ORN);
 	static final Set<Integer> SEAS_TRIDENTS = ImmutableSet.of(TOTS, TOTS_CHARGED, TOTS_I_CHARGED);
@@ -202,7 +204,7 @@ class ChargeCounter {
 	}
 
 	void animation(int tick, int animationId) {
-		TickEvents events = events(tick);
+		var events = events(tick);
 		events.animation = true;
 		events.animations.add(animationId);
 	}
@@ -211,7 +213,7 @@ class ChargeCounter {
 	 * A hitsplat the local player dealt to an NPC.
 	 */
 	void hitsplat(int tick, int type, int amount) {
-		TickEvents events = events(tick);
+		var events = events(tick);
 		events.hits++;
 		if (amount > 0 && DAMAGE_HITSPLATS.contains(type)) {
 			events.damagingHits++;
@@ -247,10 +249,10 @@ class ChargeCounter {
 	 */
 	void process(int lastCompleteTick, Listener listener, IntConsumer weaponHit) {
 		while (!pending.isEmpty() && pending.firstKey() <= lastCompleteTick) {
-			Map.Entry<Integer, TickEvents> entry = pending.pollFirstEntry();
-			TickEvents events = entry.getValue();
+			var entry = pending.pollFirstEntry();
+			var events = entry.getValue();
 			if (weaponHit != null && events.hits > 0) {
-				Map.Entry<Integer, Gear> worn = gearByTick.floorEntry(entry.getKey());
+				var worn = gearByTick.floorEntry(entry.getKey());
 				int weapon = lastAnimationWeapon > 0 ? lastAnimationWeapon : worn != null ? worn.getValue().getWeapon() : -1;
 				if (weapon > 0) {
 					weaponHit.accept(weapon);
@@ -280,7 +282,7 @@ class ChargeCounter {
 	}
 
 	private void evaluate(int tick, TickEvents events, Listener listener) {
-		Map.Entry<Integer, Gear> gearEntry = gearByTick.floorEntry(tick);
+		var gearEntry = gearByTick.floorEntry(tick);
 		Gear gear = gearEntry != null ? gearEntry.getValue() : Gear.NONE;
 
 		if (events.thrall != null) {
@@ -310,14 +312,14 @@ class ChargeCounter {
 		}
 
 		// The weapon may be switched in the same tick, before or after the attack: either counts
-		Map.Entry<Integer, Gear> before = gearByTick.lowerEntry(tick);
+		var before = gearByTick.lowerEntry(tick);
 		int previousWeapon = before != null ? before.getValue().getWeapon() : -1;
 		if (events.animations.contains(AnimationID.SCYTHE_OF_VITUR_ATTACK)
 			&& (SCYTHES.contains(gear.getWeapon()) || SCYTHES.contains(previousWeapon))) {
 			pendingScytheTick = tick;
 		}
 
-		if (events.spotAnims.contains(SpotanimID.TUMEKENS_SHADOW_CASTING)
+		if (events.spotAnims.contains(TUMEKENS_SHADOW_CASTING)
 			&& (gear.getWeapon() == TUMEKENS_SHADOW || previousWeapon == TUMEKENS_SHADOW)) {
 			castGraphic(ChargeType.TUMEKENS_SHADOW, tick, listener);
 		}
@@ -327,10 +329,10 @@ class ChargeCounter {
 		if (events.spotAnims.stream().anyMatch(SANGUINESTI_SPOTANIMS::contains) && worn(SANGUINESTI_STAVES, gear, previousWeapon)) {
 			castGraphic(ChargeType.SANGUINESTI_STAFF, tick, listener);
 		}
-		if (events.spotAnims.contains(SpotanimID.TOXIC_TOTS_CASTING) && worn(SWAMP_TRIDENTS, gear, previousWeapon)) {
+		if (events.spotAnims.contains(TOXIC_TOTS_CASTING) && worn(SWAMP_TRIDENTS, gear, previousWeapon)) {
 			castGraphic(ChargeType.TRIDENT_OF_THE_SWAMP, tick, listener);
 		}
-		if (events.spotAnims.contains(SpotanimID.SLAYER_TOTS_CASTING) && worn(SEAS_TRIDENTS, gear, previousWeapon)) {
+		if (events.spotAnims.contains(SLAYER_TOTS_CASTING) && worn(SEAS_TRIDENTS, gear, previousWeapon)) {
 			castGraphic(ChargeType.TRIDENT_OF_THE_SEAS, tick, listener);
 		}
 		// A special shows its graphic as it's used and again about 4 ticks later (Yama, 2026-12-11: one energy drop
@@ -338,10 +340,10 @@ class ChargeCounter {
 		// apart, each with its own drop. So a special is counted from the energy drop with its graphic, and the
 		// normal cast graphic still showing in that tick isn't another cast. One charge per special is unverified
 		if (gear.getWeapon() == EYE_OF_AYAK || previousWeapon == EYE_OF_AYAK) {
-			if (events.specialUsed && events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM)) {
+			if (events.specialUsed && events.spotAnims.contains(VFX_AYAK_PLAYER_SPECIAL_SPOTANIM)) {
 				listener.chargesUsed(ChargeType.EYE_OF_AYAK, 1);
 			}
-			else if (events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_NORMAL_SPOTANIM)) {
+			else if (events.spotAnims.contains(VFX_AYAK_PLAYER_NORMAL_SPOTANIM)) {
 				castGraphic(ChargeType.EYE_OF_AYAK, tick, listener);
 			}
 		}
