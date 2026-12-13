@@ -141,11 +141,11 @@ public class HomeView {
 
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
 		long now, ScreenshotLog shots) {
-		return of(sources, records, yearCard, monthCard, zone, now, shots, Map.of());
+		return of(sources, records, yearCard, monthCard, zone, now, shots, Wrapped.Records.NONE);
 	}
 
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
-		long now, ScreenshotLog shots, Map<String, List<LootTrackerRecord>> snapshots) {
+		long now, ScreenshotLog shots, Wrapped.Records snapshots) {
 		var today = Wrapped.day(now, zone);
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();

@@ -4,7 +4,6 @@ import lombok.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.pricing.*;
 import com.bosstriptracker.model.*;
-import java.time.*;
 import com.bosstriptracker.view.*;
 import com.google.gson.*;
 import java.util.*;
@@ -43,7 +42,7 @@ class PvmRecords {
 	 * @return the all-time card, or null when no account is logged in or RuneLite has no boss records for it
 	 */
 	AllTimePvm read(List<BossDefinition> bosses, PriceService prices, String playerName, long now, List<AllTimePvm.Luck> luck) {
-		var saved = load(bosses, prices, null, null, null);
+		var saved = load(bosses, prices);
 		if (saved == null) {
 			return null;
 		}
@@ -68,20 +67,14 @@ class PvmRecords {
 	/**
 	 * @return each boss the Loot Tracker has loot for, tracked here or not; empty when no account is logged in
 	 */
-	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices, ScreenshotLog shots, WrappedPeriod period,
-		Map<String, List<LootTrackerRecord>> months) {
-		var saved = load(bosses, prices, shots, period, months);
+	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices) {
+		var saved = load(bosses, prices);
 		return saved == null ? Collections.emptyList()
 			: AllTimePvm.bossRecords(saved.killCounts, saved.records, saved.hiscoreBosses, saved.hiscoreSprites, saved.supportedIcons);
 	}
 
-	String profile() {
-		return configManager.getRSProfileKey();
-	}
-
-	private Saved load(List<BossDefinition> bosses, PriceService prices, ScreenshotLog shots, WrappedPeriod period,
-		Map<String, List<LootTrackerRecord>> months) {
-		String profile = profile();
+	private Saved load(List<BossDefinition> bosses, PriceService prices) {
+		String profile = configManager.getRSProfileKey();
 		if (profile == null) {
 			return null;
 		}
@@ -98,33 +91,17 @@ class PvmRecords {
 				out.personalBests.put(key, seconds);
 			}
 		}
-		Map<String, List<LootTrackerRecord>> backups = shots != null && profile.equals(shots.getBackupProfile())
-			? shots.getBackups() : Collections.emptyMap();
-		var keys = new LinkedHashSet<String>(configManager.getRSProfileConfigurationKeys(
-			AllTimeRecords.LOOT_TRACKER_GROUP, profile, "drops_"));
-		keys.addAll(backups.keySet());
-		for (var key : keys) {
+		for (var key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.LOOT_TRACKER_GROUP, profile, "drops_")) {
 			boolean event = key.startsWith(EVENT_PREFIX);
 			if (!event && !key.startsWith(NPC_PREFIX)) {
 				continue;
 			}
 			LootTrackerRecord saved = parse(
 				configManager.getRSProfileConfiguration(AllTimeRecords.LOOT_TRACKER_GROUP, key), LootTrackerRecord.class);
-			// Capture every snapshot for the month picker before selecting the year's best record.
-			String name = key.substring((event ? EVENT_PREFIX : NPC_PREFIX).length());
-			if (months != null) {
-				var candidates = months.computeIfAbsent(name, k -> new ArrayList<>());
-				candidates.addAll(backups.getOrDefault(key, List.of()));
-				if (saved != null) {
-					candidates.add(saved);
-				}
-			}
-			if (backups.containsKey(key)) {
-				saved = select(saved, backups.get(key), period, ZoneId.systemDefault());
-			}
 			if (saved == null || saved.getKills() <= 0) {
 				continue;
 			}
+			String name = key.substring((event ? EVENT_PREFIX : NPC_PREFIX).length());
 			// A noted drop is the item itself
 			out.records.add(new AllTimePvm.Record(event, name, saved.getKills(),
 				saved.getFirst(), saved.getLast(), saved.dropMap(prices::canonicalize)));
@@ -140,17 +117,6 @@ class PvmRecords {
 			}
 		}
 		return out;
-	}
-
-	// A mixed-year record is unusable for a month or year. A smaller snapshot may still be fully dated.
-	static LootTrackerRecord select(LootTrackerRecord live, List<LootTrackerRecord> backups, WrappedPeriod period, ZoneId zone) {
-		for (var record : backups) {
-			if (period.covers(record.getFirst(), record.getLast(), zone)
-				&& (live == null || !period.covers(live.getFirst(), live.getLast(), zone) || record.getKills() > live.getKills())) {
-				live = record;
-			}
-		}
-		return live;
 	}
 
 	/**

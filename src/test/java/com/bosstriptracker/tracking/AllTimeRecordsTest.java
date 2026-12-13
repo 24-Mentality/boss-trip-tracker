@@ -8,10 +8,6 @@ import com.google.common.collect.ImmutableMap;
 import com.google.gson.Gson;
 import com.bosstriptracker.model.AllTimeCounts;
 import com.bosstriptracker.model.LootTrackerRecord;
-import com.bosstriptracker.view.WrappedPeriod;
-import java.time.YearMonth;
-import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Collections;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
@@ -34,20 +30,6 @@ public class AllTimeRecordsTest
 		assertEquals(5, snapshot.dropped(ItemID.CRIMSON_KISTEN));
 		assertEquals(0, snapshot.dropped(ItemID.MAGGOTKINGPET));
 		assertEquals(1790544734203L, snapshot.getLastRecordedAt());
-	}
-
-	@Test
-	public void onlyOneSnapshotWhollyInsideTheCardCanReplaceMixedHistory()
-	{
-		Gson gson = new Gson();
-		LootTrackerRecord mixed = gson.fromJson("{\"kills\":928,\"first\":1,\"last\":1787638720000}", LootTrackerRecord.class);
-		LootTrackerRecord august = gson.fromJson("{\"kills\":25,\"first\":1787632414000,\"last\":1787638720000}", LootTrackerRecord.class);
-		LootTrackerRecord year = gson.fromJson("{\"kills\":30,\"first\":1787632414000,\"last\":1796680000000}", LootTrackerRecord.class);
-		List<LootTrackerRecord> backups = List.of(august, year, august);
-		assertSame(august, PvmRecords.select(mixed, backups, WrappedPeriod.month(YearMonth.of(2026, 8)), ZoneOffset.UTC));
-		assertSame(year, PvmRecords.select(mixed, backups, WrappedPeriod.year(2026), ZoneOffset.UTC));
-		assertSame(year, PvmRecords.select(year, List.of(august), WrappedPeriod.year(2026), ZoneOffset.UTC));
-		assertSame(mixed, PvmRecords.select(mixed, backups, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC));
 	}
 
 	@Test

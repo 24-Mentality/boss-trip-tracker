@@ -257,6 +257,9 @@ public class AllTimePvm {
 	 */
 	public static String key(String name) {
 		String key = name.toLowerCase(Locale.ROOT).replace(":", "").trim();
+		if (key.equals("barrows chests")) {
+			return "barrows";
+		}
 		return key.startsWith("the ") ? key.substring(4) : key;
 	}
 
@@ -317,12 +320,14 @@ public class AllTimePvm {
 				tally.iconItemId = supportedIcons.get(record.key());
 			}
 			tally.iconSpriteId = hiscoreSprite(hiscoreSprites, key);
+			if (!tally.recordKeys.add(record.key())) {
+				continue;
+			}
 			tally.lootKills += record.getKills();
 			if (record.getFirst() > 0) {
 				tally.first = Math.min(tally.first, record.getFirst());
 			}
 			tally.last = Math.max(tally.last, record.getLast());
-			tally.recordKeys.add(record.key());
 			record.getDrops().forEach((itemId, quantity) -> tally.drops.merge(itemId, quantity, Integer::sum));
 		}
 		return tallies;

@@ -14,7 +14,6 @@ import java.util.*;
 import java.util.function.*;
 import java.util.stream.*;
 import lombok.*;
-import net.runelite.client.hiscore.HiscoreSkill;
 
 /**
  * A year or month of every boss's tracked trips on one card: time, profit, the best and worst of it. Time, costs,
@@ -295,7 +294,7 @@ public class Wrapped {
 	 * in the period. 0 without them.
 	 */
 	int screenshotKills;
-	boolean importedLoot;
+	boolean importedLoot, clockOverlap;
 	int screenshotPets, tasksGained;
 	/**
 	 * By loot, most first: the tracked trips', and what RuneLite's records add to them.
@@ -524,6 +523,7 @@ public class Wrapped {
 				var line = lootLines.computeIfAbsent(name, LootTally::new);
 				line.boss = boss;
 				line.record = record;
+				line.window(record.getFirst(), record.getLast(), zone);
 				line.first = day(record.getFirst(), zone).getMonthValue();
 				line.last = day(record.getLast(), zone).getMonthValue();
 			}
@@ -584,7 +584,7 @@ public class Wrapped {
 				}
 				int month = day(trip.getStartedAt(), zone).getMonthValue();
 				for (var kill : trip.getKills()) {
-					boolean covered = mine.record != null && kill.getEndedAt() >= mine.record.getFirst()
+					boolean covered = mine.record != null && kill.getEndedAt() >= mine.record.getFirst() - SAVE_LAG * 1000L
 						&& kill.getEndedAt() <= mine.record.getLast();
 					mine.kc.track(month, 1, covered);
 					for (var entry : kill.getLoot()) {
@@ -703,7 +703,7 @@ public class Wrapped {
 				}
 			}
 		}
-		for (var entry : imports(shots, days, records, tracked, lootLines)) {
+		for (var entry : imports(shots, days, records, tracked, lootLines, key)) {
 			var line = entry.getKey().line;
 			int month = entry.getKey().month;
 			String name = line.name;
@@ -711,8 +711,8 @@ public class Wrapped {
 			var source = entry.getValue();
 			importedLoot |= !source.getItems().isEmpty();
 			int count = source.getKills() * line.units();
-			line.reported += (int) line.include(line.reports, month, count);
-			int added = (int) line.include(line.kc, month, count);
+			line.reported += (int) line.include(line.reports, month, count, source, 0);
+			int added = (int) line.include(line.kc, month, count, source, 0);
 			line.kills += added;
 			if (line.units() > 1) {
 				estimatedWaves += added;
@@ -729,7 +729,7 @@ public class Wrapped {
 				}
 				var tally = drops.computeIfAbsent(id, UniqueTally::new);
 				long extra = name == null ? amount.getQuantity() - tally.count
-					: line.include(line.quantity(id), month, amount.getQuantity());
+					: line.include(line.quantity(id), month, amount.getQuantity(), source, id);
 				if (extra > 0) {
 					long value = extra * price;
 					tally.add(name, (int) extra, value);
@@ -843,6 +843,7 @@ public class Wrapped {
 			.trackedSince(firstEver != Long.MAX_VALUE && period.contains(day(firstEver, zone)) ? firstEver : null)
 			.trips(trips).activeMs(activeMs).units(sortedUnits).loot(loot).costs(costs).net(loot - costs)
 			.deaths(deaths).recordLoot(recordLoot).recordKills(recordKills).estimatedWaves(estimatedWaves)
+			.clockOverlap(lootLines.values().stream().anyMatch(line -> line.shift > 0))
 			.inferredKills(inferredKills).screenshotKills(shotKills).importedLoot(importedLoot)
 			.screenshotPets(shots == null ? 0 : ScreenshotLog.countIn(shots.getPets(), days))
 			.tasksGained(shots == null ? 0 : ScreenshotLog.countIn(shots.getTasks(), days))
@@ -852,34 +853,42 @@ public class Wrapped {
 			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId()).createdAt(now).build();
 	}
 
-	/**
-	 * A card spans at most one calendar year. Keep each month's dated evidence separate.
-	 * A Loot Tracker total can overlap several months. Reserve its excess over tracked
-	 * quantities once, then use that up only in months covered by the record.
-	 */
+	// Loot Tracker saves a batch up to five minutes after its first kill, plus the time the save itself takes.
+	private static final int SAVE_LAG = 6 * 60;
+
+	// File names and log lines use the local clock, with one-second precision.
+	private static long localSeconds(long millis, ZoneId zone) {
+		return LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), zone).toEpochSecond(ZoneOffset.UTC);
+	}
+
+	/** Two lower bounds: monthly maxima across sources, and the snapshot plus
+	 * everything provably outside it. Never add a snapshot to overlapping evidence. */
 	private static final class Quantity {
 		final long[] months = new long[13];
-		long overlap;
-		long remaining;
+		final long[] outside = new long[13];
+		long total, floor;
 
 		void track(int month, long n, boolean covered) {
+			total += n;
 			months[month] += n;
-			if (covered) {
-				overlap += n;
+			if (!covered) {
+				outside[month] += n;
+				floor += n;
 			}
 		}
 
 		long reserve(long n) {
-			remaining = max(0, n - overlap);
-			return remaining;
+			floor += n;
+			return max(0, floor - total);
 		}
 
-		long include(int month, long n, boolean covered) {
-			long extra = max(0, n - months[month]);
-			months[month] += extra;
-			long used = covered ? min(remaining, extra) : 0;
-			remaining -= used;
-			return extra - used;
+		long include(int month, long n, long beyond) {
+			long before = max(total, floor);
+			total += max(0, n - months[month]);
+			floor += max(0, beyond - outside[month]);
+			months[month] = max(months[month], n);
+			outside[month] = max(outside[month], beyond);
+			return max(total, floor) - before;
 		}
 	}
 
@@ -922,6 +931,7 @@ public class Wrapped {
 
 		AllTimePvm.BossRecord record;
 		int first, last;
+		long start, end, shift;
 		final Quantity kc = new Quantity();
 		final Quantity reports = new Quantity();
 		final Map<Integer, Quantity> items = new HashMap<>();
@@ -929,18 +939,22 @@ public class Wrapped {
 		void reconcile(Range range, Map<String, Range> periods, String key) {
 			kills = max(kills, range.span());
 			reported = max(reported, range.span());
-			// Only bound reward counts when the last dated KC agrees with Chat Commands.
-			// Earlier periods set a ceiling, never a starting point for filling a gap.
-			if (lifetime != null && lifetime == range.high) {
+			int limit = max(tracked, limit(range, periods, key));
+			kills = min(kills, limit);
+			reported = min(reported, limit);
+			extra = min(extra, kills - tracked);
+		}
+
+		// Only bound reward counts when the last dated KC agrees with Chat Commands.
+		int limit(Range range, Map<String, Range> periods, String key) {
+			if (lifetime != null && lifetime == range.high && range.span() > 0) {
 				int prior = periods.entrySet().stream().filter(e -> e.getKey().compareTo(key) < 0)
 					.mapToInt(e -> e.getValue().high).max().orElse(0);
 				if (prior < range.low) {
-					int limit = max(tracked, range.high - prior);
-					kills = min(kills, limit);
-					reported = min(reported, limit);
-					extra = min(extra, kills - tracked);
+					return range.high - prior;
 				}
 			}
+			return Integer.MAX_VALUE;
 		}
 
 		int units() {
@@ -951,8 +965,67 @@ public class Wrapped {
 			return items.computeIfAbsent(id, k -> new Quantity());
 		}
 
-		long include(Quantity quantity, int month, long n) {
-			return quantity.include(month, n, month >= first && month <= last);
+		void window(long from, long to, ZoneId zone) {
+			shift = 0;
+			start = localSeconds(from, zone) - SAVE_LAG;
+			end = localSeconds(to, zone);
+		}
+
+		// A clock shift is ambiguous. Require an early batch that fits the saved window
+		// at one offset, with no counter reset or item outside the saved quantities.
+		// Events after the last save always count separately.
+		void align(Collection<Loot> months, IntUnaryOperator canonical, AllTimePvm.BossRecord saved) {
+			int count = 0;
+			var items = new HashMap<Integer, Long>();
+			long earliest = start, latestEarly = 0;
+			boolean inside = false;
+			for (var month : months) {
+				for (var event : month.getEvents()) {
+					long time = event[0];
+					if (time > end) {
+						continue;
+					}
+					if (time <= 0) {
+						return;
+					}
+					if (time < start) {
+						earliest = min(earliest, time);
+						latestEarly = max(latestEarly, time);
+					}
+					else {
+						inside = true;
+					}
+					count += event[1];
+					for (int i = 2; i < event.length; i += 2) {
+						items.merge(canonical.applyAsInt((int) event[i]), event[i + 1], Long::sum);
+					}
+				}
+			}
+			long lag = start + SAVE_LAG - earliest;
+			long offset = lag / 3600 * 3600;
+			// If the log also spans sessions inside the record, require the full ledger to match.
+			boolean complete = count == saved.getKills();
+			var drops = saved.getDrops();
+			if (offset > 0 && offset < 86400 && lag % 3600 <= 300 && latestEarly + offset <= end
+				&& (complete ? items.size() >= 2 && items.size() == drops.size()
+					: !inside && count >= 2 && count < saved.getKills() && !items.isEmpty())
+				&& items.entrySet().stream().allMatch(e -> complete
+					? e.getValue().longValue() == drops.getOrDefault(e.getKey(), 0)
+					: e.getValue() <= drops.getOrDefault(e.getKey(), 0))) {
+				shift = offset;
+			}
+		}
+
+		boolean beyond(long time) {
+			if (time < 0) {
+				return -time + 86399 < start || -time > end;
+			}
+			return time > end || time > 0 && time < start && (time + shift < start || time + shift > end);
+		}
+
+		long include(Quantity quantity, int month, long n, Loot source, int id) {
+			long beyond = month < first || month > last ? n : source.getOutside().getOrDefault(id, 0L) * (id == 0 ? units() : 1);
+			return quantity.include(month, n, beyond);
 		}
 	}
 
@@ -962,68 +1035,117 @@ public class Wrapped {
 		int month;
 	}
 
+	private static class MonthCount {
+		int logged, pictured, span, snapshot, outsideLogs, outsideShots, tracked;
+		AllTimePvm.BossRecord record;
+		int limit = Integer.MAX_VALUE;
+
+		int reported() {
+			int dated = max(logged, pictured);
+			int recorded = snapshot + max(outsideLogs, outsideShots);
+			return min(max(limit, tracked), max(span, max(dated, recorded)));
+		}
+	}
+
 	/** Count dated evidence without pricing items or rendering every historical card on the client thread. */
-	static Set<YearMonth> months(List<Source> sources, ScreenshotLog shots, Map<String, List<LootTrackerRecord>> snapshots, ZoneId zone) {
+	static Set<YearMonth> months(List<Source> sources, ScreenshotLog shots, Records records, ZoneId zone) {
 		var tracked = sources.stream().map(Source::getBoss).collect(Collectors.toSet());
+		var counts = new HashMap<YearMonth, Map<String, MonthCount>>();
+		BiFunction<YearMonth, String, MonthCount> at = (date, name) -> counts.computeIfAbsent(date, k -> new HashMap<>())
+			.computeIfAbsent(name, k -> new MonthCount());
 		var lines = new HashMap<String, LootTally>();
-		var counts = new HashMap<YearMonth, Map<String, int[]>>();
-		BiFunction<YearMonth, LootTally, int[]> at = (date, line) -> counts.computeIfAbsent(date, k -> new HashMap<>())
-			.computeIfAbsent(line.name, k -> new int[4]);
+		// The picker and the export use the same merged NPC/event record, including its date span.
+		for (var record : records.getBosses()) {
+			var date = YearMonth.from(day(record.getFirst(), zone));
+			if (WrappedPeriod.month(date).covers(record.getFirst(), record.getLast(), zone)) {
+				var boss = bossOf(record, tracked);
+				var n = at.apply(date, boss == null ? record.getName() : boss.getDisplayName());
+				n.snapshot = record.getKills() * recordUnits(record, tracked);
+				n.record = record;
+			}
+		}
 		if (shots != null) {
 			shots.ranges(false).forEach((name, periods) -> {
-				var line = lineOf(name, shots.getKills().containsKey(name), Records.NONE, tracked, lines);
+				var line = lineOf(name, shots.getKills().containsKey(name), records, tracked, lines);
 				if (line != null) {
 					periods.forEach((month, range) -> {
-						int[] n = at.apply(YearMonth.parse(month), line);
-						n[0] += range.pictured * line.units();
-						n[1] += range.logged * line.units();
+						var date = YearMonth.parse(month);
+						var n = at.apply(date, line.name);
+						if (n.record != null && n.snapshot < WrappedPeriod.MIN_MONTH_KILLS) {
+							line.window(n.record.getFirst(), n.record.getLast(), zone);
+							var loot = shots.getLoot().getOrDefault(name, Map.of()).get(month);
+							if (loot != null) {
+								if (!shots.resetIn(name, month)) {
+									line.align(List.of(loot), records.getCanonical(), n.record);
+								}
+								for (var event : loot.getEvents()) {
+									if (line.beyond(event[0])) {
+										n.outsideLogs += event[1] * line.units();
+									}
+								}
+							}
+							for (int d = 1; d <= date.lengthOfMonth(); d++) {
+								n.outsideShots += shots.getShotTimes().getOrDefault(name + "|" + date.atDay(d), List.of())
+									.stream().filter(line::beyond).count() * line.units();
+							}
+						}
+						n.pictured += range.pictured * line.units();
+						n.logged += range.logged * line.units();
 						if (line.units() == 1) {
-							n[2] = max(n[2], range.span());
+							n.span = max(n.span, range.span());
+							n.limit = min(n.limit, line.limit(range, periods, month));
 						}
 					});
 				}
 			});
 		}
-		snapshots.forEach((name, records) -> {
-			var line = lineOf(name, false, Records.NONE, tracked, lines);
-			if (line != null) {
-				for (var record : records) {
-					var date = YearMonth.from(day(record.getFirst(), zone));
-					if (WrappedPeriod.month(date).covers(record.getFirst(), record.getLast(), zone)) {
-						int[] n = at.apply(date, line);
-						n[3] = max(n[3], record.getKills() * line.units());
-					}
+		for (var source : sources) {
+			for (var trip : source.getTrips()) {
+				if (!trip.isOpen()) {
+					at.apply(YearMonth.from(day(trip.getStartedAt(), zone)), source.getBoss().getDisplayName()).tracked += trip.getKills().size();
 				}
 			}
-		});
-		counts.values().removeIf(bosses -> bosses.values().stream()
-			.mapToInt(n -> max(max(n[0], n[1]), max(n[2], n[3]))).sum() < WrappedPeriod.MIN_MONTH_KILLS);
+		}
+		counts.values().removeIf(bosses -> bosses.values().stream().mapToInt(MonthCount::reported).sum() < WrappedPeriod.MIN_MONTH_KILLS);
 		return counts.keySet();
 	}
 
 	/** Combine modes and noted items within each source before comparing monthly totals. */
 	private static List<Map.Entry<MonthLoot, Loot>> imports(ScreenshotLog shots, Predicate<LocalDate> days, Records records,
-		Set<BossDefinition> tracked, Map<String, LootTally> lines) {
+		Set<BossDefinition> tracked, Map<String, LootTally> lines, String period) {
 		if (shots == null) {
 			return Collections.emptyList();
 		}
 		var logged = new LinkedHashMap<MonthLoot, Loot>();
-		shots.getLoot().forEach((name, months) -> months.forEach((month, items) -> {
-			var date = LocalDate.parse(month + "-01");
-			if (days.test(date)) {
-				var line = lineOf(name, false, records, tracked, lines);
-				if (line != null) {
-					logged.computeIfAbsent(new MonthLoot(line, date.getMonthValue()), k -> new Loot())
-						.include(items, records.getCanonical());
+		shots.getLoot().forEach((name, months) -> {
+			var dated = new LinkedHashMap<LocalDate, Loot>();
+			months.forEach((month, items) -> {
+				var date = LocalDate.parse(month + "-01");
+				if (days.test(date)) {
+					dated.put(date, items);
 				}
+			});
+			var line = dated.isEmpty() ? null : lineOf(name, false, records, tracked, lines);
+			if (line == null) {
+				return;
 			}
-		}));
+			if (line.record != null && !shots.resetIn(name, period)) {
+				line.align(dated.values(), records.getCanonical(), line.record);
+			}
+			dated.forEach((date, items) -> logged.computeIfAbsent(new MonthLoot(line, date.getMonthValue()), k -> new Loot())
+				.include(items, records.getCanonical(), line.record == null ? null : line::beyond));
+		});
 		var pictured = new LinkedHashMap<MonthLoot, Loot>();
 		shots.getKills().forEach((name, kills) -> kills.forEach((day, k) -> {
 			var date = LocalDate.parse(day);
 			if (days.test(date)) {
 				var line = lineOf(name, true, records, tracked, lines);
-				pictured.computeIfAbsent(new MonthLoot(line, date.getMonthValue()), key -> new Loot()).addKills(k[0]);
+				var source = pictured.computeIfAbsent(new MonthLoot(line, date.getMonthValue()), key -> new Loot());
+				source.addKills(k[0]);
+				if (line.record != null) {
+					long outside = shots.getShotTimes().getOrDefault(name + "|" + day, List.of()).stream().filter(line::beyond).count();
+					source.getOutside().merge(0, outside, Long::sum);
+				}
 			}
 		}));
 		var all = new Loot();
@@ -1041,8 +1163,11 @@ public class Wrapped {
 			}
 			else {
 				var line = lineOf(drop.getBoss(), true, records, tracked, lines);
-				pictured.computeIfAbsent(new MonthLoot(line, LocalDate.parse(drop.getDay()).getMonthValue()), k -> new Loot())
-					.add(id, amount);
+				var source = pictured.computeIfAbsent(new MonthLoot(line, LocalDate.parse(drop.getDay()).getMonthValue()), k -> new Loot());
+				source.add(id, amount);
+				if (line.beyond(drop.getTime())) {
+					source.getOutside().merge(id, amount.getQuantity(), Long::sum);
+				}
 			}
 		}
 		// For items without a known boss compare all their screenshots with the whole account's total, last.
@@ -1053,6 +1178,11 @@ public class Wrapped {
 		var result = new ArrayList<Map.Entry<MonthLoot, Loot>>(logged.entrySet());
 		result.addAll(pictured.entrySet());
 		return result;
+	}
+
+	/** Whether a logged name is a boss's: the import keeps no other NPC's loot. */
+	public static boolean isBoss(String name, Records records, Set<BossDefinition> tracked) {
+		return lineOf(name, false, records, tracked, new HashMap<>()) != null;
 	}
 
 	/**
@@ -1073,7 +1203,7 @@ public class Wrapped {
 			return lootLines.get(gameName);
 		}
 		String name = boss != null ? boss.getDisplayName() : record != null ? record.getName()
-			: skill != null && !key.equals(AllTimePvm.key(gameName)) ? skill.getName() : gameName;
+			: skill != null && (key.equals("barrows") || !key.equals(AllTimePvm.key(gameName))) ? skill.getName() : gameName;
 		var line = lootLines.computeIfAbsent(name, LootTally::new);
 		line.boss = boss;
 		line.lifetime = record == null ? null : record.getKillCount();

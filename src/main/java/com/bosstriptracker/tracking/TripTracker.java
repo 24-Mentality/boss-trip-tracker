@@ -474,8 +474,9 @@ public class TripTracker {
 		valuation();
 		var sources = wrappedSources();
 		String name = showName ? s.history.getLastDisplayName() : null;
-		var card = wrappedIn(period, sources, name, null);
-		return card == null && fallback ? wrappedIn(period.previous(), sources, name, null) : card;
+		var records = wrappedRecords();
+		var card = wrappedIn(period, sources, name, records);
+		return card == null && fallback ? wrappedIn(period.previous(), sources, name, records) : card;
 	}
 
 	/** Share the same priced trips between Home and both period summaries. */
@@ -495,25 +496,28 @@ public class TripTracker {
 		return sources;
 	}
 
-	private Wrapped wrappedIn(WrappedPeriod period, List<Wrapped.Source> sources, String name, Map<String, List<LootTrackerRecord>> months) {
-		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
-		long now = System.currentTimeMillis();
+	private Wrapped.Records wrappedRecords() {
 		// The tracked bosses' drops by name, untradeables such as the Elder venator fang included; else the GE's items
 		var drops = new HashMap<String, Integer>();
 		registry.all().forEach(boss -> boss.getDrops().forEach(drop -> drops.putIfAbsent(
 			String.valueOf(prices.name(drop.getItemId())).toLowerCase(Locale.ROOT), drop.getItemId())));
 		ToIntFunction<String> itemId = slot -> drops.computeIfAbsent(slot.toLowerCase(Locale.ROOT), key -> prices.idOf(slot));
 		// What RuneLite's Loot Tracker has for the account, any boss: the card takes the records that fall in its period
-		Wrapped.Records records = loggedIn && prices.pricesLoaded()
-			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices, screenshots, period, months), prices::price, prices::canonicalize, itemId)
+		return client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
+			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices),
+				prices::price, prices::canonicalize, itemId)
 			: new Wrapped.Records(Collections.emptyList(), id -> 0, prices::canonicalize, itemId);
-		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, now, prices::name,
+	}
+
+	private Wrapped wrappedIn(WrappedPeriod period, List<Wrapped.Source> sources, String name, Wrapped.Records records) {
+		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
+		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, System.currentTimeMillis(), prices::name,
 			prices::isFood);
 		if (card == null) {
 			return null;
 		}
 		return card.withLog(screenshots, period, loggedIn ? pvmRecords.pets() : null, prices::name,
-			itemId, prices::price).toBuilder()
+			records.getItemId(), prices::price).toBuilder()
 			// The card travels without the settings beside it, so it says what its tracked loot is valued at
 			.valuedAt("Tracked loot at today's GE prices").combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
@@ -1817,13 +1821,21 @@ public class TripTracker {
 			message.accept(Texts.get("screenshots.login"));
 			return;
 		}
-		store.readScreenshots(hash, folder, pvmRecords.profile(), s.history.getLastDisplayName(), shots -> {
+		// Loot Logger also has every other NPC's loot: what the cards would never count isn't kept
+		var records = new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), id -> 0, id -> id);
+		var bosses = Set.copyOf(registry.all());
+		var known = new HashMap<String, Boolean>();
+		Predicate<String> boss = name -> known.computeIfAbsent(name, n -> Wrapped.isBoss(n, records, bosses));
+		store.readScreenshots(hash, folder, s.history.getLastDisplayName(), boss, (shots, error) -> {
+			if (shots == null) {
+				message.accept(Texts.get(error == null ? "screenshots.none" : "screenshots.failed"));
+				return;
+			}
 			clientThread.invokeLater(() -> screenshotsRead(hash, shots));
-			message.accept(shots == null ? Texts.get("screenshots.none") : String.format(Texts.get("screenshots.read"),
+			message.accept(String.format(Texts.get("screenshots.read"),
 				shots.killsIn(day -> true).values().stream().mapToInt(k -> k[0]).sum(), shots.slotsIn(day -> true).size(),
 				ScreenshotLog.countIn(shots.getTasks(), day -> true), shots.getDrops().size(),
-				shots.getLoot().values().stream().flatMap(m -> m.values().stream()).mapToInt(ScreenshotLog.Loot::getKills).sum(),
-				shots.getBackups().size()));
+				shots.getLoot().values().stream().flatMap(m -> m.values().stream()).mapToInt(ScreenshotLog.Loot::getKills).sum()));
 		});
 	}
 
@@ -2279,11 +2291,11 @@ public class TripTracker {
 		if (homeCache == null || !key.equals(homeCacheKey) || homeValuation != valuation) {
 			var sources = wrappedSources();
 			// This calendar year's Wrapped card says what RuneLite's records add to the year's tracked kills and loot
-			var months = new HashMap<String, List<LootTrackerRecord>>();
-			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), sources, null, months) : null;
-			Wrapped monthCard = readable ? wrappedIn(WrappedPeriod.monthFor(LocalDate.now()), sources, null, null) : null;
+			var records = readable ? wrappedRecords() : Wrapped.Records.NONE;
+			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), sources, null, records) : null;
+			Wrapped monthCard = readable ? wrappedIn(WrappedPeriod.monthFor(LocalDate.now()), sources, null, records) : null;
 			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, yearCard, monthCard, ZoneId.systemDefault(),
-				System.currentTimeMillis(), screenshots, months);
+				System.currentTimeMillis(), screenshots, records);
 			homeCacheKey = key;
 			homeValuation = valuation;
 			homeReadable = readable;

@@ -107,15 +107,17 @@ public class HistoryStore {
 
 	/**
 	 * Indexes screenshot names and optional NPC and event logs in the directory the player picked.
+	 *
+	 * @param boss whether a logged name is a boss's: no other NPC's loot is kept
 	 */
-	public void readScreenshots(long accountHash, Filepath picked, String profile, String playerName,
-		Consumer<ScreenshotLog> callback) {
+	public void readScreenshots(long accountHash, Filepath picked, String playerName, Predicate<String> boss,
+		BiConsumer<ScreenshotLog, Exception> callback) {
 		submit(() -> {
 			try {
 				boolean root = picked.getFileName().equals(".runelite");
 				Filepath folder = root ? picked.join("screenshots") : picked;
 				if (playerName == null || playerName.isBlank()) {
-					callback.accept(null);
+					callback.accept(null, null);
 					return;
 				}
 				String name = playerName.replace('\u00a0', ' ');
@@ -133,81 +135,38 @@ public class HistoryStore {
 						var logged = picked.join("loots", String.valueOf(accountHash), type);
 						if (logged.isDirectory()) {
 							try (Stream<Filepath> files = logged.walk(1)) {
-								files.filter(f -> f.isFile() && f.getFileName().endsWith(".log")).forEach(f -> readLoot(shots, f));
+								files.filter(f -> f.isFile() && f.getFileName().endsWith(".log")).forEach(f -> readLoot(shots, f, boss));
 							}
-						}
-					}
-					if (profile != null) {
-						shots.setBackupProfile(profile);
-						try (Stream<Filepath> files = picked.walk(1)) {
-							files.filter(f -> f.getFileName().matches("profiles2-backup-[0-9]{8}") && f.isDirectory())
-								.forEach(f -> readBackup(shots, f.join("$rsprofile--1.properties"), profile, accountHash));
 						}
 					}
 				}
 				shots.finish();
 				shots.setReadAt(System.currentTimeMillis());
 				boolean found = !shots.getKills().isEmpty() || !shots.getSlots().isEmpty() || !shots.getTasks().isEmpty()
-					|| !shots.getPets().isEmpty() || !shots.getDrops().isEmpty() || !shots.getLoot().isEmpty() || !shots.getBackups().isEmpty();
+					|| !shots.getPets().isEmpty() || !shots.getDrops().isEmpty() || !shots.getLoot().isEmpty();
 				if (found) {
 					var file = directory().join(screenshotsName(accountHash));
+					// The import before this one, kept until the next
 					if (file.exists()) {
-						for (var suffix : List.of(".bak", ".v3.bak", ".v4.bak", ".v5.bak")) {
-							var backup = directory().join(screenshotsName(accountHash) + suffix);
-							if (!backup.exists()) {
-								file.copyTo(backup);
-								break;
-							}
-						}
+						file.copyTo(directory().join(screenshotsName(accountHash) + ".bak"), StandardCopyOption.REPLACE_EXISTING);
 					}
 					HistoryLayout.writeAtomically(file, gson.toJson(shots));
 				}
-				callback.accept(found ? shots : null);
+				callback.accept(found ? shots : null, null);
 			}
 			catch (Exception e) {
 				log.warn("Unable to read the screenshots folder", e);
-				callback.accept(null);
+				callback.accept(null, e);
 			}
 		});
 	}
 
-	// Only read the active RuneScape profile's NPC and event keys. Other profiles can share the same account hash.
-	private void readBackup(ScreenshotLog shots, Filepath file, String profile, long hash) {
-		String prefix = "loottracker." + profile + ".";
-		String account = "rsprofile." + profile + ".accountHash";
-		var props = new Properties();
-		try (BufferedReader in = file.openBufferedReader()) {
-			for (String line; (line = in.readLine()) != null; ) {
-				if (line.startsWith(account + "=") || line.startsWith(prefix + "drops_NPC_") || line.startsWith(prefix + "drops_EVENT_")) {
-					props.load(new StringReader(line));
-				}
-			}
-			if (String.valueOf(hash).equals(props.getProperty(account))) {
-				for (var key : props.stringPropertyNames()) {
-					if (key.startsWith(prefix)) {
-						try {
-							var record = gson.fromJson(props.getProperty(key), LootTrackerRecord.class);
-							if (record != null && record.getKills() > 0 && record.getFirst() > 0 && record.getLast() >= record.getFirst()) {
-								shots.getBackups().computeIfAbsent(key.substring(prefix.length()), k -> new ArrayList<>()).add(record);
-							}
-						}
-						catch (JsonParseException e) {
-							log.debug("Skipped a malformed backup record", e);
-						}
-					}
-				}
-			}
-		}
-		catch (IOException | IllegalArgumentException e) {
-			log.debug("Skipped an unreadable Loot Tracker backup", e);
-		}
-	}
-
-	private void readLoot(ScreenshotLog shots, Filepath file) {
-		try (BufferedReader lines = file.openBufferedReader()) {
+	private void readLoot(ScreenshotLog shots, Filepath file, Predicate<String> boss) {
+		// A strict decoder reports a damaged file instead of silently replacing invalid bytes.
+		try (var lines = new BufferedReader(new InputStreamReader(file.openInputStream(), StandardCharsets.UTF_8.newDecoder()))) {
 			for (String line; (line = lines.readLine()) != null; ) {
 				try {
-					shots.addLoot(gson.fromJson(line, ScreenshotLog.LoggedKill.class));
+					shots.addLoot(gson.fromJson(line, ScreenshotLog.LoggedKill.class), boss);
 				}
 				catch (JsonParseException | DateTimeException e) {
 					log.debug("Skipped a Loot Logger line", e);
@@ -215,7 +174,8 @@ public class HistoryStore {
 			}
 		}
 		catch (IOException e) {
-			log.debug("Skipped an unreadable Loot Logger file", e);
+			// A partial scan must never rotate the previous index or its backup.
+			throw new UncheckedIOException(e);
 		}
 	}
 

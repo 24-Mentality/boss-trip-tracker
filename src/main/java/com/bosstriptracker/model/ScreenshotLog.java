@@ -16,7 +16,7 @@ import lombok.*;
  */
 @Data
 public class ScreenshotLog {
-	public static final int VERSION = 6;
+	public static final int VERSION = 7;
 	/**
 	 * RuneLite's Screenshot plugin ends every name with the computer's local date and time.
 	 */
@@ -32,7 +32,14 @@ public class ScreenshotLog {
 		.withResolverStyle(ResolverStyle.STRICT);
 	private static final Pattern DATE = Pattern.compile("([a-zA-Z]{3} [0-9]{1,2}, [0-9]{4})\\b");
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("h:mm:ss a", Locale.ENGLISH);
-	private transient Map<String, NavigableMap<LocalDateTime, Integer>> counters = new HashMap<>();
+	@Value
+	private static class Reading {
+		LocalDateTime time;
+		int kc;
+		long[] event; // null for a screenshot
+	}
+
+	private transient Map<String, List<Reading>> counters = new HashMap<>();
 	private Set<String> resets = new HashSet<>();
 	private transient Set<String> seen = new HashSet<>();
 
@@ -42,6 +49,7 @@ public class ScreenshotLog {
 	 * Boss kill screenshots by the boss's name as the game gives it, then by day: {kills, lowest KC, highest KC}.
 	 */
 	private Map<String, Map<String, int[]>> kills = new TreeMap<>();
+	private Map<String, List<Long>> shotTimes = new HashMap<>();
 	/**
 	 * New Collection Log slots, in the order read; sorted by when after {@link #finish}.
 	 */
@@ -58,9 +66,6 @@ public class ScreenshotLog {
 	 * The Loot Logger's kills by its NPC or event name, then by month ("2026-07").
 	 */
 	private Map<String, Map<String, Loot>> loot = new TreeMap<>();
-	// Snapshots are alternatives, never additive. Wrapped picks at most one per Loot Tracker key.
-	private String backupProfile;
-	private Map<String, List<LootTrackerRecord>> backups = new HashMap<>();
 	private Map<String, Integer> tasks = new TreeMap<>();
 	private Map<String, Integer> pets = new TreeMap<>();
 
@@ -75,8 +80,7 @@ public class ScreenshotLog {
 		String item, day, boss;
 		Integer kc;
 		int count;
-		long value;
-		transient long time;
+		long value, time;
 	}
 
 	/** A month's total for one item, with the first drop's date and KC for the card. */
@@ -97,6 +101,10 @@ public class ScreenshotLog {
 		private int kills;
 		private final Range kc = new Range();
 		private final Map<Integer, Amount> items = new HashMap<>();
+		// Local clock seconds, kill increment, then item/quantity pairs. Retain only the
+		// evidence needed to measure overlap when the live Loot Tracker cutoff changes.
+		private final List<long[]> events = new ArrayList<>();
+		private final transient Map<Integer, Long> outside = new HashMap<>();
 
 		public void addKills(int count) {
 			kills += count;
@@ -106,9 +114,19 @@ public class ScreenshotLog {
 			items.merge(id, amount, Amount::plus);
 		}
 
-		public void include(Loot other, IntUnaryOperator canonical) {
+		public void include(Loot other, IntUnaryOperator canonical, LongPredicate beyond) {
 			kills += other.kills;
 			other.items.forEach((id, amount) -> add(canonical.applyAsInt(id), amount));
+			if (beyond != null) {
+				for (var event : other.events) {
+					if (beyond.test(event[0])) {
+						outside.merge(0, event[1], Long::sum);
+						for (int i = 2; i < event.length; i += 2) {
+							outside.merge(canonical.applyAsInt((int) event[i]), event[i + 1], Long::sum);
+						}
+					}
+				}
+			}
 		}
 	}
 
@@ -121,6 +139,13 @@ public class ScreenshotLog {
 	private static class LoggedItem {
 		int id;
 		long quantity, price;
+	}
+
+	/** Loot Logger holds every NPC's loot. Keep a boss's only: one with a Boss Kills screenshot, or that the caller knows. */
+	public void addLoot(LoggedKill kill, Predicate<String> boss) {
+		if (kill != null && kill.name != null && (kills.containsKey(kill.name) || boss.test(kill.name))) {
+			addLoot(kill);
+		}
 	}
 
 	public void addLoot(LoggedKill kill) {
@@ -141,36 +166,65 @@ public class ScreenshotLog {
 		}
 		Loot logged = loot.computeIfAbsent(kill.name, k -> new TreeMap<>())
 			.computeIfAbsent(YearMonth.from(day).toString(), k -> new Loot());
-		if (kill.killCount <= 0 || seen.add(key)) {
+		var event = new long[2 + 2 * kill.drops.size()];
+		logged.events.add(event);
+		var time = day.atStartOfDay();
+		try {
+			time = day.atTime(LocalTime.parse(kill.date.substring(date.end()).replace('\u202f', ' ').replaceFirst("^,? *", ""), CLOCK));
+			event[0] = time.toEpochSecond(ZoneOffset.UTC);
+		}
+		catch (DateTimeException ignored) {
+			// Negative timestamps denote date-only rewards. Never invent a time on a boundary day.
+			event[0] = -day.atStartOfDay().toEpochSecond(ZoneOffset.UTC);
+		}
+		if (kill.killCount <= 0 || seen.add(key + "|" + time)) {
 			if (kill.killCount > 0) {
-				try {
-					LocalTime time = LocalTime.parse(kill.date.substring(date.end()).replace('\u202f', ' ').replaceFirst("^,? *", ""), CLOCK);
-					observe(kill.name, day.atTime(time), kill.killCount);
-				}
-				catch (DateTimeException ignored) {
-					// Date-only logger formats still supply rewards.
-				}
+				counters.computeIfAbsent(kill.name, k -> new ArrayList<>()).add(new Reading(time, kill.killCount, event));
 			}
+			event[1] = 1;
 			logged.kills++;
 			logged.kc.include(kill.killCount, kill.killCount, day.toString(), day.toString());
 		}
-		for (LoggedItem item : kill.drops) {
+		int i = 2;
+		for (var item : kill.drops) {
+			event[i++] = item.id;
+			event[i++] = item.quantity;
 			logged.add(item.id, new Amount(item.quantity, item.quantity * Math.max(0, item.price), day.toString(),
 				kill.killCount > 0 ? kill.killCount : null));
 		}
 	}
 
-	// Folder traversal is unordered. Test both time neighbours before discarding the individual timestamps.
-	private void observe(String boss, LocalDateTime time, int kc) {
-		var times = counters.computeIfAbsent(boss, k -> new TreeMap<>());
-		var before = times.lowerEntry(time);
-		var after = times.higherEntry(time);
-		times.put(time, kc);
-		if (before != null && before.getValue() > kc) {
-			reset(boss, before.getKey(), time);
-		}
-		if (after != null && after.getValue() < kc) {
-			reset(boss, time, after.getKey());
+	// Walk the combined timeline in order. Consecutive readings of one KC
+	// count once per source, but a later run may reuse any earlier KC.
+	private void reconcile(String boss, List<Reading> readings) {
+		readings.sort(Comparator.comparing(Reading::getTime).thenComparingInt(Reading::getKc));
+		Reading previous = null;
+		boolean pictured = false, logged = false;
+		for (var r : readings) {
+			if (previous == null || previous.kc != r.kc) {
+				if (previous != null && previous.kc > r.kc) {
+					reset(boss, previous.time, r.time);
+				}
+				pictured = logged = false;
+			}
+			if (r.event == null) {
+				String day = r.time.toLocalDate().toString();
+				if (pictured) {
+					kills.get(boss).get(day)[0]--;
+				}
+				else {
+					shotTimes.computeIfAbsent(boss + "|" + day, k -> new ArrayList<>()).add(r.time.toEpochSecond(ZoneOffset.UTC));
+				}
+				pictured = true;
+			}
+			else {
+				if (logged) {
+					r.event[1] = 0;
+					loot.get(boss).get(YearMonth.from(r.time).toString()).kills--;
+				}
+				logged = true;
+			}
+			previous = r;
 		}
 	}
 
@@ -257,13 +311,14 @@ public class ScreenshotLog {
 		Matcher m;
 		if (folder.equals("Boss Kills") && (m = KILL.matcher(what)).matches()) {
 			int kc = Integer.parseInt(m.group(2).replace(",", ""));
-			if (!seen.add(m.group(1).trim() + "|" + kc)) {
+			String boss = m.group(1).trim();
+			if (!seen.add(boss + "|" + kc + "|" + when)) {
 				return;
 			}
-			observe(m.group(1).trim(), when, kc);
-			kills.computeIfAbsent(m.group(1).trim(), k -> new TreeMap<>())
+			counters.computeIfAbsent(boss, k -> new ArrayList<>()).add(new Reading(when, kc, null));
+			kills.computeIfAbsent(boss, k -> new TreeMap<>())
 				.merge(day, new int[]{1, kc, kc}, (a, b) -> new int[]{a[0] + 1, Math.min(a[1], kc), Math.max(a[2], kc)});
-			killShots.putIfAbsent(time, new Slot(null, day, m.group(1).trim(), kc, 1, 0, time));
+			killShots.putIfAbsent(time, new Slot(null, day, boss, kc, 1, 0, time));
 		}
 		else if (folder.equals("Collection Log") && (m = SLOT.matcher(what)).matches()) {
 			slots.add(new Slot(m.group(1), day, null, null, 1, 0, time));
@@ -306,6 +361,7 @@ public class ScreenshotLog {
 		drops.forEach(drop -> match(drop, 30));
 		killShots.clear();
 		seen.clear();
+		counters.forEach(this::reconcile);
 		counters.clear();
 	}
 

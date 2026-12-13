@@ -89,15 +89,15 @@ You can make cards before your first tracked trip if RuneLite already has enough
    <img src="docs/setup-fill-in-button.png" alt="Import local records below the four card buttons on Home" width="225">
 
 3. Select the **.runelite** folder and click **Open**. On Windows, look in `%USERPROFILE%\.runelite`.
-   On a Mac, use **Cmd+Shift+G** and enter `~/.runelite`. The import reads screenshot filenames,
-   optional Loot Logger entries and dated Loot Tracker backups for your character. Check the counts
-   in the confirmation. This example shows what a successful import looks like.
+   On a Mac, use **Cmd+Shift+G** and enter `~/.runelite`. The import reads screenshot filenames
+   and optional Loot Logger entries for your character. Check the counts in the confirmation.
+   This example shows what a successful import looks like.
 
-   <img src="docs/setup-confirmation.png" alt="Example import summary with screenshot, logged event and matching backup counts" width="432">
+   <img src="docs/setup-confirmation.png" alt="Example import summary with screenshot and logged boss event counts" width="386">
 
 4. Click the **year** or **month** button. Right-click the month to choose an earlier one.
    Import again after new files arrive or to update an older import. A successful import replaces
-   the previous one, so selecting only **screenshots** leaves out logs and backups.
+   the previous one, so selecting only **screenshots** leaves out Loot Logger entries.
 
 For more detail, open **Collection Log** in game and visit **Pets** and the bosses you've done.
 Open **Combat Achievements** for your task count. To correct a dry streak, select **Dry streak off?
@@ -191,16 +191,28 @@ Screenshot plugin to keep dated records for future imports.
       during the period (for example, "+44").
     - **Loot Logger** is optional. If you used it at the time, the plugin reads dated NPC and event
       entries under `loots/<account>/` in the selected folder. Player and pickpocket logs are skipped.
-      Only recognized bosses contribute. Separate rewards with the same positive KC count as one
-      kill and keep their drops. Reimport **.runelite** once to rebuild older summaries with this detail.
-    - **Loot Tracker backups** can fill gaps when a current boss record spans several years.
-      Choosing **.runelite** checks dated `profiles2-backup-YYYYMMDD/$rsprofile--1.properties` files
-      for NPC and event loot matching both the active RuneScape profile and the account hash.
-      The card uses the largest kill count from a single eligible snapshot per key, preferring
-      the current record on ties. Only records entirely within the selected month or year qualify.
-      The plugin leaves the original profiles, backups, tracked history and all-time card alone.
-      A backup covers activity only through its last recorded timestamp. Later dated kills
-      in the same month can still count.
+      Only recognized bosses contribute. Multiple rewards for one KC keep all their drops.
+      If the counter resets, a repeated KC can count again. Reimport **.runelite** once to
+      rebuild older summaries with kill and item timestamps.
+    - **Local files.** The import checks filenames in `screenshots/<character>/` and its immediate
+      subfolders. It uses the logged-in character's current name and skips folders under older names.
+      Choosing **.runelite** also reads `.log` files directly inside `loots/<account>/npc/` and
+      `loots/<account>/event/`. It keeps log entries for bosses recognized at import time.
+      Barrows chests count even without an active Loot Tracker record. The importer does not open
+      screenshot images or profile files. A successful refresh keeps the previous index as a local
+      backup. An unreadable log stops the import before either saved copy changes. Individual
+      malformed log lines are skipped.
+    - **Loot Tracker**'s current record for a boss, read from RuneLite's settings, counts when
+      it lies entirely within the selected month or year. A record that began in an earlier
+      year adds nothing to a year or month card. Dated kills and drops outside the record's
+      span can count even in the same month. To avoid counting the first kill twice, the card
+      allows six minutes for the record's first save. A separate kill just before you enabled or
+      reset Loot Tracker may therefore be counted as part of that first batch.
+    - **Clock differences.** The card flags an inferred whole-hour offset when early log entries
+      fit the record's time window, kills and loot. Partial logs need at least two early kills.
+      When logs also include kills inside the window, the full kill count and item totals must
+      match across multiple items. Later kills still count separately. Dates without times,
+      incomplete logs and similar sessions can leave overlaps uncertain.
     - **New collection log slots** opens the right column in place of the corresponding highlight.
       Its tick under Customize hides it. The heading shows how many of the period's slots are
       displayed. Up to six appear as compact rows, pets included, in this order, with megarares (100M or more) first, then the Infernal cape, Dizana's
@@ -208,9 +220,9 @@ Screenshot plugin to keep dated records for future imports.
       oathplate), then pets, then the rest by price. Each row shows the date on the right and
       the source under the item name. The source is the boss for those end-game items (TzKal-Zuk, Sol Heredit, DT2 Awakened Bosses, Yama),
       the skill for a skilling pet, or else the boss of a kill screenshotted up to five minutes
-      before it, with that kill's KC beside the day. Boss kill screenshots
-      are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills**); Collection Log,
-      combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
+      before it, with that kill's KC beside the day. Boss kill and valuable drop
+      screenshots are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills** and
+      **Screenshot valuable drops**); Collection Log, combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
       the folder again to take in newer screenshots and logs. Nothing leaves your computer, and screenshots
       that name other players (their deaths) are never read.
     - **The top block** has the icon of the boss you fought longest, the card's name ("OSRS: 2026

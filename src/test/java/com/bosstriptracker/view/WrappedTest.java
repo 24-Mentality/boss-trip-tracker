@@ -426,13 +426,17 @@ public class WrappedTest
 	@Test
 	public void pickerRejectsDuplicateAndMixedMonthSnapshots()
 	{
-		var small = new Gson().fromJson("{\"first\":" + DEC_1 + ",\"last\":" + NOW + ",\"kills\":3}",
-			com.bosstriptracker.model.LootTrackerRecord.class);
-		var mixed = new Gson().fromJson("{\"first\":" + (DEC_1 - DAY) + ",\"last\":" + NOW + ",\"kills\":25}",
-			com.bosstriptracker.model.LootTrackerRecord.class);
+		var small = new AllTimePvm.Record(false, "Vorkath", 3, DEC_1, NOW, Map.of());
+		var mixed = new AllTimePvm.Record(true, "Vorkath", 25, DEC_1 - DAY, NOW, Map.of());
+		var cow = new AllTimePvm.Record(false, "Cow", 5, DEC_1, NOW, Map.of());
 		var log = shots("Vorkath", 1, 3, "2026-12-02");
-		var snapshots = Map.of("Vorkath", List.of(small, small, mixed), "Cow", List.of(small));
-		assertTrue(HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log, snapshots).getMonths().isEmpty());
+		for (var input : List.of(List.of(small, small, cow), List.of(small, mixed)))
+		{
+			var data = new Wrapped.Records(AllTimePvm.bossRecords(Map.of("vorkath", 3), input,
+				Map.of(), Map.of(), Map.of()), id -> 1, id -> id);
+			assertTrue(HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log, data).getMonths().isEmpty());
+			assertNull(replay(log, data, WrappedPeriod.month(YearMonth.of(2026, 12))));
+		}
 	}
 
 	@Test
@@ -527,9 +531,7 @@ public class WrappedTest
 		var log = new ScreenshotLog();
 		logged(log, "Fortis Colosseum", -1, "Jul 5, 2026", ORE, 1);
 		var sources = List.of(new Wrapped.Source(new com.bosstriptracker.boss.FortisColosseumBoss(), List.of()));
-		var backup = new Gson().fromJson("{\"first\":" + DEC_1 + ",\"last\":" + NOW + ",\"kills\":25}",
-			com.bosstriptracker.model.LootTrackerRecord.class);
-		var snapshots = Map.of("General Graardor", List.of(backup, backup));
+		var snapshots = records(record("drops_NPC_General Graardor", "General Graardor", 25, DEC_1, NOW));
 		var home = HomeView.of(sources, null, null, null, ZoneOffset.UTC, NOW, log, snapshots);
 		assertEquals(List.of(YearMonth.of(2026, 12), YearMonth.of(2026, 7)), home.getMonths());
 		assertEquals(0, home.getTrips());
@@ -574,7 +576,7 @@ public class WrappedTest
 	}
 
 	@Test
-	public void anEarlyBackupCannotConsumeLaterTripsInTheSameMonth()
+	public void anEarlyRecordCannotConsumeLaterTripsInTheSameMonth()
 	{
 		var early = records(record("drops_NPC_Vorkath", "Vorkath", 10, DEC_1, DEC_1 + HOUR, 995, 1000));
 		var trips = List.of(InsightsTest.trip("later", DEC_1 + 10 * DAY, HOUR, 5, 100, 0, null));
@@ -910,5 +912,313 @@ public class WrappedTest
 			kill.setChoice("STOMACH");
 		}
 		return trip;
+	}
+
+	@Test
+	public void reviewLateMonthRecords()
+	{
+		ScreenshotLog log = new ScreenshotLog();
+		for (int i = 1; i <= 5; i++)
+		{
+			logged(log, "Vorkath", 100 + i, "Dec " + (10 + i) + ", 2026", ORE, 1);
+		}
+		log.finish();
+		var rec = records(record("drops_NPC_Vorkath", "Vorkath", 10, DEC_1, DEC_1 + HOUR, ORE, 10));
+		var result = replay(log, rec, WrappedPeriod.month(YearMonth.of(2026, 12)));
+		assertEquals(15, result.allKills());
+		assertEquals(1500, result.allLoot());
+	}
+
+	@Test
+	public void snapshotOnlyAbsorbsTheMiddleOfTheDayAfterReload()
+	{
+		var log = new ScreenshotLog();
+		for (int hour : new int[]{9, 13, 18})
+		{
+			String time = hour == 9 ? "09" : String.valueOf(hour);
+			log.add("Boss Kills", "Vorkath(" + hour + ") 2026-12-01_" + time + "-08-28.png");
+			log.add("Valuable Drops", "Valuable drop Ore (100 coins) 2026-12-01_" + time + "-08-28.png");
+		}
+		logged(log, "Vorkath", 13, "Dec 1, 2026", ORE_NOTE, 1);
+		// The same late kill appears in both sources.
+		log.addLoot(new Gson().fromJson("{name:'Vorkath',killCount:18,date:'Dec 1, 2026, 6:08:28 PM',"
+			+ "drops:[{id:" + ORE + ",quantity:1,price:100}]}", ScreenshotLog.LoggedKill.class));
+		log.finish();
+		log = new Gson().fromJson(new Gson().toJson(log), ScreenshotLog.class);
+		long start = DEC_1 + 13 * HOUR + 508_999;
+		var rec = records(record("drops_NPC_Vorkath", "Vorkath", 25, start, start + HOUR, ORE, 25));
+		var r = new Wrapped.Records(rec.getBosses(), rec.getPrices(), rec.getCanonical(), name -> ORE);
+		for (var period : List.of(WrappedPeriod.month(YearMonth.of(2026, 12)), WrappedPeriod.year(2026)))
+		{
+			var card = replay(log, r, period);
+			assertEquals(27, card.allKills());
+			assertEquals(2700, card.allLoot());
+		}
+	}
+
+	/**
+	 * The Loot Tracker stamps a record when it first saves it, minutes after the kill: tracked kills from just before
+	 * that stamp are the record's own.
+	 */
+	@Test
+	public void trackedKillsJustBeforeARecordsFirstSaveAreInIt()
+	{
+		Trip trip = InsightsTest.trip("t", DEC_1 + HOUR, HOUR, 10, 100, 0, null);
+		trip.getKills().get(0).getLoot().add(new ItemEntry(HILT, 1, 400_000_000L));
+		long firstKill = trip.getKills().get(0).getEndedAt();
+		var rec = records(record("drops_NPC_Vorkath", "Vorkath", 10, firstKill + 120_000, DEC_1 + 2 * HOUR + 60_000,
+			995, 1000, HILT, 1));
+		List<Trip> trips = List.of(trip, InsightsTest.trip("a", DEC_1 + 5 * DAY, HOUR, 0, 0, 0, null),
+			InsightsTest.trip("b", DEC_1 + 6 * DAY, HOUR, 0, 0, 0, null));
+		Wrapped card = Wrapped.of(List.of(new Wrapped.Source(vorkath, trips)), rec, null,
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> "Item", id -> false);
+		assertEquals(10, card.allKills());
+		assertEquals(400_001_000L, card.allLoot());
+		assertEquals(1, card.getTopDrops().get(0).getCount());
+	}
+
+	/**
+	 * The save runs five minutes after the last one finished, so the first kill can be a little over five minutes old.
+	 */
+	@Test
+	public void aFirstSaveJustOverFiveMinutesAfterTheKillStillCoversIt()
+	{
+		var log = new ScreenshotLog();
+		for (int i = 0; i < 5; i++)
+		{
+			log.addLoot(new Gson().fromJson("{name:'Vorkath',killCount:" + (1 + i) + ",date:'Dec 1, 2026, 1:0" + i
+				+ (i == 0 ? ":00" : ":30") + " PM',drops:[{id:" + (i == 0 ? HILT : ORE) + ",quantity:1,price:100}]}",
+				ScreenshotLog.LoggedKill.class));
+		}
+		log.finish();
+		long first = DEC_1 + 13 * HOUR + 301_000;
+		var rec = records(record("drops_NPC_Vorkath", "Vorkath", 6, first, first + HOUR, ORE, 5, HILT, 1));
+		var card = replay(log, rec, WrappedPeriod.month(YearMonth.of(2026, 12)));
+		assertEquals(6, card.allKills());
+		assertEquals(400_000_500L, card.allLoot());
+	}
+
+	@Test
+	public void npcAndEventKeysShareOneWindowForPickerAndExport()
+	{
+		var npc = new AllTimePvm.Record(false, "Vorkath", 3, DEC_1, DEC_1 + HOUR, Map.of(995, 300));
+		var event = new AllTimePvm.Record(true, "Vorkath", 2, NOW - HOUR, NOW, Map.of(995, 200));
+		var data = new Wrapped.Records(AllTimePvm.bossRecords(Map.of("vorkath", 5), List.of(npc, event, npc),
+			Map.of(), Map.of(), Map.of()), id -> 1, id -> id);
+		var month = YearMonth.of(2026, 12);
+		assertEquals(List.of(month), HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, null, data).getMonths());
+		var card = replay(null, data, WrappedPeriod.month(month));
+		assertEquals(5, card.allKills());
+		assertEquals(500, card.allLoot());
+	}
+
+	private static ScreenshotLog earlyBatch(int kills, boolean reset, boolean later)
+	{
+		var log = new ScreenshotLog();
+		for (int i = 0; i < kills; i++)
+		{
+			int kc = reset && i == kills - 1 ? 1 : i + 1;
+			log.addLoot(new Gson().fromJson("{name:'Vorkath',killCount:" + kc + ",date:'Dec 1, 2026, 1:0" + i
+				+ ":00 PM',drops:[{id:" + (i == 0 ? HILT : ORE_NOTE) + ",quantity:1,price:100}]}", ScreenshotLog.LoggedKill.class));
+		}
+		if (later)
+		{
+			log.addLoot(new Gson().fromJson("{name:'Vorkath',killCount:7,date:'Dec 1, 2026, 6:00:00 PM',"
+				+ "drops:[{id:" + ORE + ",quantity:1,price:100}]}", ScreenshotLog.LoggedKill.class));
+		}
+		log.finish();
+		return new Gson().fromJson(new Gson().toJson(log), ScreenshotLog.class);
+	}
+
+	@Test
+	public void partialClockShiftCountsTheUniqueOnceAndKeepsLaterKills()
+	{
+		long first = DEC_1 + 16 * HOUR;
+		var data = records(record("drops_NPC_Vorkath", "Vorkath", 10, first, first + HOUR, ORE, 9, HILT, 1));
+		var dec = WrappedPeriod.month(YearMonth.of(2026, 12));
+		for (boolean later : new boolean[]{false, true})
+		{
+			var card = replay(earlyBatch(6, false, later), data, dec);
+			assertTrue(card.isClockOverlap());
+			assertEquals(later ? 11 : 10, card.allKills());
+			assertEquals(later ? 400_001_000L : 400_000_900L, card.allLoot());
+			assertEquals(1, card.getTopDrops().get(0).getCount());
+		}
+	}
+
+	@Test
+	public void fullLedgerCanSpanAnEarlierZoneAndLaterLocalSessions()
+	{
+		var log = new ScreenshotLog();
+		logged(log, "Vorkath", 1, "Dec 1, 2026", HILT, 1);
+		for (int i = 2; i <= 5; i++)
+		{
+			logged(log, "Vorkath", i, "Dec " + i + ", 2026", ORE, 1);
+		}
+		log.finish();
+		long first = DEC_1 + 16 * HOUR + 600_000;
+		var data = records(record("drops_NPC_Vorkath", "Vorkath", 5, first, NOW, ORE, 4, HILT, 1));
+		var card = replay(log, data, WrappedPeriod.month(YearMonth.of(2026, 12)));
+		assertTrue(card.isClockOverlap());
+		assertEquals(5, card.allKills());
+		assertEquals(400_000_400L, card.allLoot());
+	}
+
+	@Test
+	public void partialSingleItemLogAlsoUsesTheClockWindow()
+	{
+		var log = new ScreenshotLog();
+		for (int i = 1; i <= 6; i++)
+		{
+			logged(log, "Vorkath", i, "Dec 1, 2026", ORE, 1);
+		}
+		log.finish();
+		long first = DEC_1 + 16 * HOUR + 600_000;
+		var data = records(record("drops_NPC_Vorkath", "Vorkath", 10, first, first + HOUR, ORE, 10));
+		var card = replay(log, data, WrappedPeriod.month(YearMonth.of(2026, 12)));
+		assertTrue(card.isClockOverlap());
+		assertEquals(10, card.allKills());
+		assertEquals(1_000, card.allLoot());
+	}
+
+	@Test
+	public void shiftedCountsRespectResetsDistinctSessionsAndDifferentRewards()
+	{
+		long first = DEC_1 + 16 * HOUR;
+		var data = records(record("drops_NPC_Vorkath", "Vorkath", 10, first, first + HOUR, ORE, 9, HILT, 1));
+		var dec = WrappedPeriod.month(YearMonth.of(2026, 12));
+		assertEquals(16, replay(earlyBatch(6, true, false), data, dec).allKills());
+		var different = records(record("drops_NPC_Vorkath", "Vorkath", 10, first, first + HOUR, ORE, 10));
+		assertEquals(400_001_500L, replay(earlyBatch(6, false, false), different, dec).allLoot());
+		var shortWindow = records(record("drops_NPC_Vorkath", "Vorkath", 10, first, first + 60_000, ORE, 9, HILT, 1));
+		assertEquals(16, replay(earlyBatch(6, false, false), shortWindow, dec).allKills());
+		for (int lag : new int[]{300, 301, 330, 360, 361})
+		{
+			var same = records(record("drops_NPC_Vorkath", "Vorkath", 5, first + lag * 1000L, first + HOUR, ORE, 4, HILT, 1));
+			assertEquals(lag == 300 ? 5 : 10, replay(earlyBatch(5, false, false), same, dec).allKills());
+		}
+	}
+
+	@Test
+	public void partialClockShiftCannotQualifyThePickerWithDuplicateKills()
+	{
+		long first = DEC_1 + 16 * HOUR;
+		var data = records(record("drops_NPC_Vorkath", "Vorkath", 4, first, first + HOUR, ORE, 3, HILT, 1));
+		var log = earlyBatch(3, false, false);
+		assertTrue(Wrapped.months(List.of(), log, data, ZoneOffset.UTC).isEmpty());
+		assertNull(replay(log, data, WrappedPeriod.month(YearMonth.of(2026, 12))));
+	}
+
+	@Test
+	public void firstSaveBoundaryAppliesToTrackedAndLoggedKills()
+	{
+		var dec = WrappedPeriod.month(YearMonth.of(2026, 12));
+		for (int lag : new int[]{360, 361})
+		{
+			long first = DEC_1 + 13 * HOUR + lag * 1000L;
+			var data = records(record("drops_NPC_Vorkath", "Vorkath", 5, first, first + HOUR, 995, 500, HILT, 1));
+			var trip = InsightsTest.trip("x", DEC_1 + 12 * HOUR, HOUR, 1, 100, 0, null);
+			var tracked = Wrapped.of(List.of(new Wrapped.Source(vorkath, List.of(trip))), data, null, dec, ZoneOffset.UTC,
+				null, NOW, id -> "Item", id -> false);
+			assertEquals(lag == 360 ? 5 : 6, tracked.allKills());
+			assertEquals(lag == 360 ? 5 : 6, replay(earlyBatch(1, false, false), data, dec).allKills());
+		}
+	}
+
+	@Test
+	public void matchingLedgerAllowsLocalClockSkewButStillCountsLaterKills()
+	{
+		var log = new ScreenshotLog();
+		for (int i = 1; i <= 5; i++)
+		{
+			logged(log, "Vorkath", i, "Dec 1, 2026", i == 1 ? HILT : ORE, 1);
+		}
+		log.finish();
+		var dec = WrappedPeriod.month(YearMonth.of(2026, 12));
+		long start = DEC_1 + 16 * HOUR + 600_000;
+		var rec = records(record("drops_NPC_Vorkath", "Vorkath", 5, start, start + HOUR, ORE, 4, HILT, 1));
+		var card = replay(log, rec, dec);
+		assertEquals(5, card.allKills());
+		assertEquals(400_000_400L, card.allLoot());
+		var earlier = records(record("drops_NPC_Vorkath", "Vorkath", 5, DEC_1, DEC_1 + HOUR, ORE, 4, HILT, 1));
+		assertEquals(10, replay(log, earlier, dec).allKills());
+	}
+
+	@Test
+	public void reviewRepeatedKC()
+	{
+		var log = new ScreenshotLog();
+		int[] counters = {1, 2, 3, 1, 2};
+		for (int i : new int[]{5, 1, 4, 3, 2})
+		{
+			int kc = counters[i - 1];
+			logged(log, "Vorkath", kc, "Dec " + i + ", 2026", ORE, 1);
+			log.add("Boss Kills", "Vorkath(" + kc + ") 2026-12-0" + i + "_13-08-28.png");
+		}
+		log.finish();
+		log = new Gson().fromJson(new Gson().toJson(log), ScreenshotLog.class);
+		var range = log.ranges(false).get("Vorkath").get("2026-12");
+		assertEquals(5, range.pictured);
+		assertEquals(5, range.logged);
+		assertTrue(log.resetIn("Vorkath", "2026-12"));
+		assertTrue(log.resetIn("Vorkath", "2026"));
+		var card = replay(log, records(), WrappedPeriod.month(YearMonth.of(2026, 12)));
+		assertEquals(5, card.allKills());
+		assertEquals(500, card.allLoot());
+		assertEquals(0, card.getInferredKills());
+	}
+
+	@Test
+	public void splitRewardsAcrossSecondsKeepAllItemsOncePerRun()
+	{
+		var log = new ScreenshotLog();
+		for (int second : new int[]{4, 2, 3, 1, 2})
+		{
+			int kc = second == 3 ? 6 : 5;
+			log.addLoot(new Gson().fromJson("{name:'Vorkath',killCount:" + kc + ",date:'Dec 1, 2026, 1:00:0"
+				+ second + " PM',drops:[{id:" + ORE + ",quantity:1,price:100}]}", ScreenshotLog.LoggedKill.class));
+			log.add("Boss Kills", "Vorkath(" + kc + ") 2026-12-01_13-00-0" + second + ".png");
+		}
+		log.finish();
+		var range = log.ranges(false).get("Vorkath").get("2026-12");
+		assertEquals(3, range.pictured);
+		assertEquals(3, range.logged);
+		assertEquals(4, log.getLoot().get("Vorkath").get("2026-12").getItems().get(ORE).getQuantity());
+		assertTrue(log.resetIn("Vorkath", "2026-12"));
+	}
+
+	@Test
+	public void reviewPickerAfterCap()
+	{
+		var log = new ScreenshotLog();
+		for (int i = 1; i <= 5; i++)
+		{
+			logged(log, "Vorkath", -1, "Dec " + i + ", 2026", ORE, 1);
+		}
+		log.add("Boss Kills", "Vorkath(2) 2026-11-30_10-00-00.png");
+		log.add("Boss Kills", "Vorkath(3) 2026-12-01_10-00-00.png");
+		log.add("Boss Kills", "Vorkath(4) 2026-12-02_10-00-00.png");
+		log.finish();
+		var dec = YearMonth.of(2026, 12);
+		for (int lifetime : new int[]{4, 5})
+		{
+			var data = records(new AllTimePvm.BossRecord("Vorkath", 0, SPRITE, Collections.singleton("drops_NPC_Vorkath"),
+				5, lifetime, DEC_1 - DAY, NOW, Map.of()));
+			boolean picked = HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log, data).getMonths().contains(dec);
+			boolean available = replay(log, data, WrappedPeriod.month(dec)) != null;
+			assertEquals(lifetime != 4, available);
+			assertEquals(available, picked);
+		}
+	}
+
+	@Test
+	public void pickerIncludesSmallSnapshotWithSeparateLaterKills()
+	{
+		var data = records(record("drops_NPC_Vorkath", "Vorkath", 3, DEC_1, DEC_1 + HOUR));
+		var log = shots("Vorkath", 4, 2, "2026-12-01");
+		log.finish();
+		var month = YearMonth.of(2026, 12);
+		assertEquals(List.of(month), HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log, data).getMonths());
+		assertEquals(5, replay(log, data, WrappedPeriod.month(month)).allKills());
 	}
 }

@@ -71,6 +71,9 @@ final class WrappedRenderer extends CardRenderer {
 		if (card.getEstimatedWaves() > 0) {
 			notes.add(number(card.getEstimatedWaves()) + Texts.get("WrappedRenderer.2"));
 		}
+		if (card.isClockOverlap()) {
+			notes.add(Texts.get("WrappedRenderer.clock"));
+		}
 		if (card.getInferredKills() > 0) {
 			notes.add("Kills inferred from KC gaps: " + number(card.getInferredKills()) + ". Loot may be incomplete.");
 		}
