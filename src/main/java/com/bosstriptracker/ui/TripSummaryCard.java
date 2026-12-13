@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.view.*;
@@ -44,12 +46,12 @@ class TripSummaryCard extends JPanel {
 
 	private final JPanel timeCard;
 	private final JPanel profitCard;
-	private final JPanel eyeHolder = UiFormat.transparent(new BorderLayout());
+	private final JPanel eyeHolder = transparent(new BorderLayout());
 	/**
 	 * Where the profit card's collapsed state is saved; null to keep it for the session (History cards).
 	 */
 	private SectionStates states;
-	private final JPanel profitGrid = UiFormat.transparent(new FlowLayout());
+	private final JPanel profitGrid = transparent(new FlowLayout());
 	private final JLabel eye = new JLabel();
 	/**
 	 * Collapsed with the eye icon.
@@ -75,16 +77,16 @@ class TripSummaryCard extends JPanel {
 
 		// Two rows in the profit card's three columns: five cells in one row cut off their captions at sidebar width
 		// with longer units ("Avg wave", "Waves")
-		JPanel timeCells = UiFormat.transparent(new GridLayout(2, 3, 4, 3));
-		for (JPanel cell : new JPanel[]{time, kills, currentKill, averageKill, fastestKill, UiFormat.transparent(new FlowLayout())}) {
+		JPanel timeCells = transparent(new GridLayout(2, 3, 4, 3));
+		for (JPanel cell : new JPanel[]{time, kills, currentKill, averageKill, fastestKill, transparent(new FlowLayout())}) {
 			timeCells.add(cell);
 		}
-		timeCard = UiFormat.card(new JPanel(new BorderLayout(3, 0)));
+		timeCard = card(new JPanel(new BorderLayout(3, 0)));
 		timeCard.add(timeCells, BorderLayout.CENTER);
 
 		// The profit card collapses with the eye icon to just net profit and net GP/hr
 		eye.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 0));
-		UiFormat.onClick(eye, () -> {
+		onClick(eye, () -> {
 			profitCollapsed = !profitCollapsed;
 			if (states != null) {
 				states.setOpen(PROFIT_STATE, !profitCollapsed);
@@ -92,13 +94,13 @@ class TripSummaryCard extends JPanel {
 			layoutProfit();
 		});
 		eyeHolder.add(eye, BorderLayout.NORTH);
-		profitCard = UiFormat.card(new JPanel(new BorderLayout()));
+		profitCard = card(new JPanel(new BorderLayout()));
 		profitCard.add(profitGrid, BorderLayout.CENTER);
 		profitCard.add(eyeHolder, BorderLayout.EAST);
 		layoutProfit();
 
 		add(timeCard);
-		add(UiFormat.spacer(1));
+		add(spacer(1));
 		add(profitCard);
 	}
 
@@ -133,14 +135,14 @@ class TripSummaryCard extends JPanel {
 		this.trip = trip;
 		setWords(trip.getWords());
 		kills.setValue(String.valueOf(trip.getKills()));
-		averageKill.setValue(UiFormat.killTime(trip.getAverageKillMs()));
-		fastestKill.setValue(UiFormat.killTime(trip.getFastestKillMs()));
+		averageKill.setValue(killTime(trip.getAverageKillMs()));
+		fastestKill.setValue(killTime(trip.getFastestKillMs()));
 
-		net.setValue(UiFormat.gp(trip.getNetProfit()), UiFormat.profitColor(trip.getNetProfit()), UiFormat.fullGp(trip.getNetProfit()));
-		loot.setValue(UiFormat.gp(trip.getLootValue()), ColorScheme.LIGHT_GRAY_COLOR, UiFormat.fullGp(trip.getLootValue()));
+		net.setValue(gp(trip.getNetProfit()), profitColor(trip.getNetProfit()), fullGp(trip.getNetProfit()));
+		loot.setValue(gp(trip.getLootValue()), ColorScheme.LIGHT_GRAY_COLOR, fullGp(trip.getLootValue()));
 		long totalCosts = trip.getSupplyCost() + trip.getDroppedCost() + trip.getDeathCost();
-		costs.setValue(UiFormat.gp(totalCosts), ColorScheme.LIGHT_GRAY_COLOR,
-			UiFormat.costsHelp(trip.getSupplyCost(), trip.getDroppedCost(), trip.getDeathCost()));
+		costs.setValue(gp(totalCosts), ColorScheme.LIGHT_GRAY_COLOR,
+			costsHelp(trip.getSupplyCost(), trip.getDroppedCost(), trip.getDeathCost()));
 		bossStat.setCaption(trip.getBossStat().getLabel());
 		bossStat.help(trip.getBossStat().getHelp());
 		bossStat.setValue(trip.getBossStat().getValue());
@@ -180,10 +182,10 @@ class TripSummaryCard extends JPanel {
 			return;
 		}
 		long activeMs = trip.activeMsAt(now);
-		time.setValue(UiFormat.duration(activeMs), paused ? UiFormat.MUTED_TEXT : ColorScheme.LIGHT_GRAY_COLOR,
+		time.setValue(duration(activeMs), paused ? UiFormat.MUTED_TEXT : ColorScheme.LIGHT_GRAY_COLOR,
 			paused ? Texts.get("TripSummaryCard.9") : null);
 		long rate = TripMath.gpPerHour(trip.getNetProfit(), activeMs);
-		gpPerHour.setValue(UiFormat.gp(rate), UiFormat.profitColor(rate), UiFormat.fullGp(rate) + " net per hour in the "
+		gpPerHour.setValue(gp(rate), profitColor(rate), fullGp(rate) + " net per hour in the "
 			+ words.getArea());
 
 		if (killStartedAt != null) {
@@ -193,13 +195,13 @@ class TripSummaryCard extends JPanel {
 				? Texts.get("TripSummaryCard.10")
 				: "Time since this " + words.getUnit() + " began, by the game's own timer. It stops when the " + words.getUnit()
 				+ " is completed.");
-			currentKill.setValue(UiFormat.duration(now - killStartedAt), ColorScheme.LIGHT_GRAY_COLOR, null);
+			currentKill.setValue(duration(now - killStartedAt), ColorScheme.LIGHT_GRAY_COLOR, null);
 		}
 		else {
 			currentKill.setCaption("Last");
 			currentKill.help("The time of this trip's last " + words.getUnit() + ", by the game's own timer. During a "
 				+ words.getUnit() + " this shows a live timer.");
-			currentKill.setValue(UiFormat.killTime(trip.getLastKillMs()), UiFormat.MUTED_TEXT, null);
+			currentKill.setValue(killTime(trip.getLastKillMs()), UiFormat.MUTED_TEXT, null);
 		}
 	}
 }

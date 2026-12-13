@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
@@ -49,9 +51,9 @@ class HomePanel extends JPanel {
 	private final BiConsumer<String, String> onShowTrip;
 	private final Consumer<String> onShowBoss;
 	private final JLabel status = new JLabel();
-	private final JPanel content = UiFormat.column();
-	private final JPanel allTimePage = UiFormat.column();
-	private final JPanel recentPage = UiFormat.column();
+	private final JPanel content = column();
+	private final JPanel allTimePage = column();
+	private final JPanel recentPage = column();
 	private final IconBox headerIcon = new IconBox(BIG_W, BIG_H);
 	private final JLabel playerName = new ClippedLabel();
 	private final JLabel trackedNote = new JLabel();
@@ -66,19 +68,19 @@ class HomePanel extends JPanel {
 	private final PeriodTile week = new PeriodTile("Since Monday" + TRACKED);
 	private final PeriodTile month = new PeriodTile("This month" + TRACKED);
 	private final Section lootCard = new Section("Top bosses by loot");
-	private final JPanel lootRows = UiFormat.column();
+	private final JPanel lootRows = column();
 	private final Section killedCard = new Section("Most killed");
-	private final JPanel killedRows = UiFormat.column();
+	private final JPanel killedRows = column();
 	private final Section bestCard = new Section("Best drops");
-	private final JPanel bestRows = UiFormat.column();
+	private final JPanel bestRows = column();
 	private final Section dropsCard = new Section("Most valuable drops");
-	private final JPanel dropRows = UiFormat.column();
+	private final JPanel dropRows = column();
 	private final Section highlightsCard = new Section("Highlights");
-	private final JPanel highlightRows = UiFormat.column();
+	private final JPanel highlightRows = column();
 	private final Section petsCard = new Section("Pets");
 	private final JPanel petGrid = new JPanel(new GridLayout(0, GRID_COLUMNS, 3, 3));
 	private final Section recentCard = new Section("Recent trips" + TRACKED);
-	private final JPanel recentRows = UiFormat.column();
+	private final JPanel recentRows = column();
 	private final JLabel trackedFoot = new JLabel();
 	private final JLabel recordsFoot = new JLabel("The rest: RuneLite's all-time records");
 	private final JButton wrappedYear = new CardButton();
@@ -110,16 +112,16 @@ class HomePanel extends JPanel {
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		UiFormat.muted(status).setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
+		muted(status).setBorder(BorderFactory.createEmptyBorder(0, 0, 3, 0));
 		status.setAlignmentX(LEFT_ALIGNMENT);
 		add(status);
 		add(shareCard());
-		add(UiFormat.spacer(2));
+		add(spacer(2));
 		add(content);
 		content.add(header());
 
 		// Two tabs under the account's header: RuneLite's all-time records first, then what the tracked trips say lately
-		JPanel tabDisplay = UiFormat.transparent(new BorderLayout());
+		JPanel tabDisplay = transparent(new BorderLayout());
 		tabDisplay.setAlignmentX(LEFT_ALIGNMENT);
 		MaterialTabGroup homeTabs = new MaterialTabGroup(tabDisplay);
 		homeTabs.setLayout(new GridLayout(1, 0));
@@ -158,8 +160,8 @@ class HomePanel extends JPanel {
 		addSection(recentPage, bestCard, bestRows);
 
 		for (JLabel foot : new JLabel[]{trackedFoot, recordsFoot}) {
-			UiFormat.muted(foot).setAlignmentX(LEFT_ALIGNMENT);
-			foot.setToolTipText(UiFormat.tooltip("Figures marked " + TRACKED + Texts.get("HomePanel.3")));
+			muted(foot).setAlignmentX(LEFT_ALIGNMENT);
+			foot.setToolTipText(tooltip("Figures marked " + TRACKED + Texts.get("HomePanel.3")));
 			content.add(foot);
 		}
 		trackedFoot.setBorder(BorderFactory.createEmptyBorder(5, 3, 0, 0));
@@ -168,7 +170,7 @@ class HomePanel extends JPanel {
 
 	private void addSection(JPanel page, Section card, JPanel rows) {
 		// The gap goes with the card: see show()
-		JPanel gap = UiFormat.spacer(2);
+		JPanel gap = spacer(2);
 		card.putClientProperty("gap", gap);
 		card.body.add(rows);
 		page.add(gap);
@@ -180,12 +182,12 @@ class HomePanel extends JPanel {
 	 */
 	private final class Section extends WidePanel {
 		private final JLabel title;
-		private final JPanel body = UiFormat.column();
+		private final JPanel body = column();
 
 		Section(String text) {
 			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-			UiFormat.card(this);
-			title = UiFormat.heading(text);
+			card(this);
+			title = heading(text);
 			JPanel top = new WidePanel(new BorderLayout(4, 0));
 			top.setOpaque(false);
 			top.setAlignmentX(LEFT_ALIGNMENT);
@@ -216,9 +218,9 @@ class HomePanel extends JPanel {
 	 * The Wrapped and all-time cards, first on the page.
 	 */
 	private JPanel shareCard() {
-		JPanel card = UiFormat.card(new WidePanel());
+		JPanel card = card(new WidePanel());
 		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-		JLabel title = UiFormat.heading(SHARE_TITLE);
+		JLabel title = heading(SHARE_TITLE);
 		title.setIcon(new CameraIcon(ColorScheme.LIGHT_GRAY_COLOR));
 		title.setIconTextGap(6);
 		title.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
@@ -246,9 +248,9 @@ class HomePanel extends JPanel {
 			}
 		});
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
-		wrappedAllTime.setToolTipText(UiFormat.tooltip(Texts.get("HomePanel.4")));
+		wrappedAllTime.setToolTipText(tooltip(Texts.get("HomePanel.4")));
 		wrappedCustomise.addActionListener(e -> customiseWrapped());
-		wrappedCustomise.setToolTipText(UiFormat.tooltip("Choose what goes on the three cards."));
+		wrappedCustomise.setToolTipText(tooltip("Choose what goes on the three cards."));
 		for (JButton button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise}) {
 			buttons.add(button);
 		}
@@ -303,26 +305,26 @@ class HomePanel extends JPanel {
 		header.setAlignmentX(LEFT_ALIGNMENT);
 		playerName.setFont(FontManager.getRunescapeBoldFont());
 		playerName.setForeground(Color.WHITE);
-		UiFormat.muted(trackedNote);
-		JPanel names = UiFormat.transparent(new GridLayout(2, 1));
+		muted(trackedNote);
+		JPanel names = transparent(new GridLayout(2, 1));
 		names.add(playerName);
 		names.add(trackedNote);
-		JPanel top = UiFormat.transparent(new BorderLayout(6, 0));
+		JPanel top = transparent(new BorderLayout(6, 0));
 		top.add(headerIcon, BorderLayout.WEST);
 		top.add(names, BorderLayout.CENTER);
-		JPanel grid = UiFormat.transparent(new GridLayout(2, 3, 4, 4));
+		JPanel grid = transparent(new GridLayout(2, 3, 4, 4));
 		for (StatCell cell : new StatCell[]{time, trips, deaths, net, bossKills, allLoot}) {
 			grid.add(cell);
 		}
 		// The game's own counts, two to the row: "1,045/1,699" needs more than a third of the width
-		JPanel game = UiFormat.transparent(new GridLayout(1, 2, 4, 4));
+		JPanel game = transparent(new GridLayout(1, 2, 4, 4));
 		game.add(combatTasks);
 		game.add(logSlots);
 		time.help(Texts.get("HomePanel.5"));
 		trips.help("Finished trips this plugin tracked, any boss.");
 		deaths.help("Deaths on tracked trips, any boss.");
 		net.help("Loot less supplies, dropped items and death costs, over every tracked trip.");
-		JPanel figures = UiFormat.transparent(new BorderLayout(0, 4));
+		JPanel figures = transparent(new BorderLayout(0, 4));
 		figures.add(grid, BorderLayout.CENTER);
 		figures.add(game, BorderLayout.SOUTH);
 		header.add(top, BorderLayout.NORTH);
@@ -332,17 +334,17 @@ class HomePanel extends JPanel {
 
 	void update(PanelState state) {
 		HomeView home = state.getHome();
-		UiFormat.setText(status, statusText(state));
+		setText(status, statusText(state));
 		status.setVisible(!status.getText().isEmpty());
 		content.setVisible(home != null);
 
 		LocalDate today = LocalDate.now();
-		UiFormat.setText(wrappedYear, WrappedPeriod.yearFor(today).getName());
+		setText(wrappedYear, WrappedPeriod.yearFor(today).getName());
 		months = home == null || home.getMonths() == null ? Collections.emptyList() : home.getMonths();
-		UiFormat.setText(wrappedMonth, monthButton(chosenMonth, YearMonth.from(today)));
+		setText(wrappedMonth, monthButton(chosenMonth, YearMonth.from(today)));
 		String wrappedHelp = Texts.get("HomePanel.7");
-		UiFormat.setToolTip(wrappedYear, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
-		UiFormat.setToolTip(wrappedMonth, UiFormat.tooltip(String.format(Locale.ROOT, wrappedHelp, "month")
+		setToolTip(wrappedYear, tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
+		setToolTip(wrappedMonth, tooltip(String.format(Locale.ROOT, wrappedHelp, "month")
 			+ " Right-click to pick another month."));
 		if (home == null) {
 			revalidate();
@@ -350,34 +352,34 @@ class HomePanel extends JPanel {
 			return;
 		}
 
-		UiFormat.setText(playerName, state.getPlayerName() == null || state.getPlayerName().isEmpty() ? "Your PvM" : state.getPlayerName());
-		time.setValue(UiFormat.hoursShort(home.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR, UiFormat.duration(home.getActiveMs()));
-		trips.setValue(UiFormat.number(home.getTrips()));
-		deaths.setValue(UiFormat.number(home.getDeaths()));
-		net.setValue(UiFormat.gp(home.getNet()), UiFormat.profitColor(home.getNet()), UiFormat.fullGp(home.getNet()));
+		setText(playerName, state.getPlayerName() == null || state.getPlayerName().isEmpty() ? "Your PvM" : state.getPlayerName());
+		time.setValue(hoursShort(home.getActiveMs()), ColorScheme.LIGHT_GRAY_COLOR, duration(home.getActiveMs()));
+		trips.setValue(number(home.getTrips()));
+		deaths.setValue(number(home.getDeaths()));
+		net.setValue(gp(home.getNet()), profitColor(home.getNet()), fullGp(home.getNet()));
 		boolean read = home.getBossKills() != null;
 		String unread = Texts.get("HomePanel.8");
-		bossKills.setValue(read ? UiFormat.number(home.getBossKills()) : NOT_READ);
-		bossKills.help(!read ? unread : "Every boss's kill count together, " + UiFormat.number(home.getBosses()) + (home.getBosses() == 1 ? " boss" : " bosses")
-			+ Texts.get("HomePanel.9") + UiFormat.number(home.getKills()) + " of them were on tracked trips.");
-		allLoot.setValue(read ? UiFormat.gp(home.getAllLoot()) : NOT_READ, read ? UiFormat.PROFIT : ColorScheme.LIGHT_GRAY_COLOR,
-			read ? UiFormat.fullGp(home.getAllLoot()) : null);
+		bossKills.setValue(read ? number(home.getBossKills()) : NOT_READ);
+		bossKills.help(!read ? unread : "Every boss's kill count together, " + number(home.getBosses()) + (home.getBosses() == 1 ? " boss" : " bosses")
+			+ Texts.get("HomePanel.9") + number(home.getKills()) + " of them were on tracked trips.");
+		allLoot.setValue(read ? gp(home.getAllLoot()) : NOT_READ, read ? UiFormat.PROFIT : ColorScheme.LIGHT_GRAY_COLOR,
+			read ? fullGp(home.getAllLoot()) : null);
 		allLoot.help(!read ? unread : "Everything RuneLite's Loot Tracker has recorded from those bosses"
-			+ (home.getLootSince() != null ? " since " + UiFormat.date(home.getLootSince()) : "")
+			+ (home.getLootSince() != null ? " since " + date(home.getLootSince()) : "")
 			+ Texts.get("HomePanel.10"));
 		AllTimePvm game = home.getAllTime();
 		int tasks = game == null ? 0 : game.getCombatTasks();
-		combatTasks.setValue(tasks > 0 ? UiFormat.number(tasks) : NOT_READ);
+		combatTasks.setValue(tasks > 0 ? number(tasks) : NOT_READ);
 		combatTasks.help(tasks > 0 ? "Combat achievement tasks done, every tier, as the game counts them."
 			: Texts.get("HomePanel.11"));
 		int slots = game == null ? 0 : game.getLogSlots();
 		logSlots.setValue(slots > 0 ? AllTimePvmRenderer.logSlots(slots, game.getLogSlotsMax()) : NOT_READ);
-		logSlots.help(slots > 0 ? "Collection Log slots filled" + (game.getLogSlotsMax() > 0 ? ", of the " + UiFormat.number(game.getLogSlotsMax())
+		logSlots.help(slots > 0 ? "Collection Log slots filled" + (game.getLogSlotsMax() > 0 ? ", of the " + number(game.getLogSlotsMax())
 			+ " there are" : "") + ", as the game counts them."
 			: Texts.get("HomePanel.12"));
-		UiFormat.setText(trackedNote, home.getTrackedSince() == null ? "Nothing tracked yet"
-			: "Tracked since " + UiFormat.date(home.getTrackedSince()));
-		UiFormat.setText(trackedFoot, trackedFoot(home.getTrackedSince()));
+		setText(trackedNote, home.getTrackedSince() == null ? "Nothing tracked yet"
+			: "Tracked since " + date(home.getTrackedSince()));
+		setText(trackedFoot, trackedFoot(home.getTrackedSince()));
 
 		week.set(home.getWeek(), "since Monday");
 		month.setTitle(today.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + TRACKED);
@@ -411,7 +413,7 @@ class HomePanel extends JPanel {
 	 * "* Tracked trips only (since 30 Sep 2026)": what the asterisk on a figure means.
 	 */
 	static String trackedFoot(Long trackedSince) {
-		return TRACKED + " Tracked trips only" + (trackedSince == null ? "" : " (since " + UiFormat.date(trackedSince) + ")");
+		return TRACKED + " Tracked trips only" + (trackedSince == null ? "" : " (since " + date(trackedSince) + ")");
 	}
 
 	private static String statusText(PanelState state) {
@@ -436,8 +438,8 @@ class HomePanel extends JPanel {
 		show(lootCard, !top.isEmpty());
 		long most = Math.max(1, top.stream().mapToLong(AllTimePvm.Boss::getLoot).max().orElse(1));
 		for (AllTimePvm.Boss boss : top) {
-			lootRows.add(new IconRow(bossIcon(boss), boss.getName(), true, lootDetail(boss), UiFormat.gp(boss.getLoot()),
-				UiFormat.profitColor(boss.getLoot()), boss.getLoot() / (double) most, bossHelp(home, boss), bossClick(home, boss.getName())));
+			lootRows.add(new IconRow(bossIcon(boss), boss.getName(), true, lootDetail(boss), gp(boss.getLoot()),
+				profitColor(boss.getLoot()), boss.getLoot() / (double) most, bossHelp(home, boss), bossClick(home, boss.getName())));
 		}
 	}
 
@@ -445,22 +447,22 @@ class HomePanel extends JPanel {
 	 * "4,342 kills · 10K a kill", as the all-time card says it.
 	 */
 	static String lootDetail(AllTimePvm.Boss boss) {
-		return UiFormat.number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " · " + UiFormat.gp(boss.lootPerKill()) + " per kill";
+		return number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " · " + gp(boss.lootPerKill()) + " per kill";
 	}
 
 	private static String bossHelp(HomeView home, AllTimePvm.Boss boss) {
-		String help = boss.getName() + ": " + UiFormat.number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " all-time";
+		String help = boss.getName() + ": " + number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " all-time";
 		if (boss.getLootKills() > 0) {
 			help += ". RuneLite's Loot Tracker has the loot of " + (AllTimePvmRenderer.partial(boss) ? "only " : "")
-				+ UiFormat.number(boss.getLootKills()) + " of them: " + UiFormat.fullGp(boss.getLoot()) + " at today's prices, before costs";
+				+ number(boss.getLootKills()) + " of them: " + fullGp(boss.getLoot()) + " at today's prices, before costs";
 		}
 		if (boss.getPersonalBest() != null) {
 			help += ". Best time " + AllTimePvmRenderer.time(boss.getPersonalBest());
 		}
 		HomeView.BossLine tracked = home.getTrackedBosses().get(boss.getName());
 		if (tracked != null) {
-			help += ".\nTracked here" + TRACKED + ": " + UiFormat.number(tracked.getTrips()) + (tracked.getTrips() == 1 ? " trip" : " trips") + ", "
-				+ tracked.getWords().count(tracked.getKills()) + ", net " + UiFormat.gp(tracked.getNet()) + " (" + UiFormat.gp(tracked.gpPerHour())
+			help += ".\nTracked here" + TRACKED + ": " + number(tracked.getTrips()) + (tracked.getTrips() == 1 ? " trip" : " trips") + ", "
+				+ tracked.getWords().count(tracked.getKills()) + ", net " + gp(tracked.getNet()) + " (" + gp(tracked.gpPerHour())
 				+ " an hour)";
 		}
 		return help + (home.getBossIds().containsKey(boss.getName()) ? ".\nClick to show this boss." : ".\nNot a boss this plugin tracks.");
@@ -493,7 +495,7 @@ class HomePanel extends JPanel {
 		for (AllTimePvm.Boss boss : top) {
 			killedRows.add(new IconRow(bossIcon(boss), boss.getName(), true,
 				boss.getPersonalBest() == null ? "No best time saved" : "PB " + AllTimePvmRenderer.time(boss.getPersonalBest()),
-				UiFormat.number(boss.kills()), ColorScheme.LIGHT_GRAY_COLOR, -1, bossHelp(home, boss), bossClick(home, boss.getName())));
+				number(boss.kills()), ColorScheme.LIGHT_GRAY_COLOR, -1, bossHelp(home, boss), bossClick(home, boss.getName())));
 		}
 	}
 
@@ -512,9 +514,9 @@ class HomePanel extends JPanel {
 			return;
 		}
 		String name = drop.getItemName() == null ? "Item" : drop.getItemName();
-		addHighlight(bestRows, caption, UiFormat.gp(drop.getValue()), UiFormat.profitColor(drop.getValue()), itemIcon(drop.getItemId()),
+		addHighlight(bestRows, caption, gp(drop.getValue()), profitColor(drop.getValue()), itemIcon(drop.getItemId()),
 			name, bestDetail(drop),
-			name + ": your most valuable single drop " + when + ", " + UiFormat.fullGp(drop.getValue())
+			name + ": your most valuable single drop " + when + ", " + fullGp(drop.getValue())
 				+ (drop.getAt() != null ? " at today's GE price, on a tracked trip."
 				: Texts.get("HomePanel.14")),
 			drop.getBossName() == null ? null : bossClick(home, drop.getBossName()));
@@ -525,7 +527,7 @@ class HomePanel extends JPanel {
 	 */
 	static String bestDetail(Wrapped.DropLine drop) {
 		return (drop.getBossName() == null ? "" : drop.getBossName())
-			+ (drop.getKillCount() != null ? " · KC " + UiFormat.number(drop.getKillCount()) : "")
+			+ (drop.getKillCount() != null ? " · KC " + number(drop.getKillCount()) : "")
 			+ (drop.getAt() != null ? " · " + UiFormat.DAY.format(Instant.ofEpochMilli(drop.getAt()).atZone(ZoneId.systemDefault())) : "");
 	}
 
@@ -538,11 +540,11 @@ class HomePanel extends JPanel {
 		show(dropsCard, !drops.isEmpty());
 		for (AllTimePvm.DropLine drop : drops) {
 			String name = drop.getItemName() == null ? "Item" : drop.getItemName();
-			String help = name + (drop.getCount() > 1 ? " x" + UiFormat.number(drop.getCount()) + ", " + UiFormat.fullGp(drop.getPriceEach()) + " each" : "")
-				+ ": " + UiFormat.fullGp(drop.total()) + " at today's prices. From " + drop.getBossName()
+			String help = name + (drop.getCount() > 1 ? " x" + number(drop.getCount()) + ", " + fullGp(drop.getPriceEach()) + " each" : "")
+				+ ": " + fullGp(drop.total()) + " at today's prices. From " + drop.getBossName()
 				+ ", by RuneLite's Loot Tracker.";
-			dropRows.add(new IconRow(itemIcon(drop.getItemId()), name, true, dropDetail(drop), UiFormat.gp(drop.total()),
-				UiFormat.profitColor(drop.total()), -1, help, bossClick(home, drop.getBossName())));
+			dropRows.add(new IconRow(itemIcon(drop.getItemId()), name, true, dropDetail(drop), gp(drop.total()),
+				profitColor(drop.total()), -1, help, bossClick(home, drop.getBossName())));
 		}
 	}
 
@@ -550,7 +552,7 @@ class HomePanel extends JPanel {
 	 * "x6 · 92M each · Maggot King", or the boss alone for a single drop.
 	 */
 	static String dropDetail(AllTimePvm.DropLine drop) {
-		return (drop.getCount() > 1 ? "x" + UiFormat.number(drop.getCount()) + " · " + UiFormat.gp(drop.getPriceEach()) + " each · " : "")
+		return (drop.getCount() > 1 ? "x" + number(drop.getCount()) + " · " + gp(drop.getPriceEach()) + " each · " : "")
 			+ drop.getBossName();
 	}
 
@@ -563,10 +565,10 @@ class HomePanel extends JPanel {
 		AllTimePvm.DropLine ever = home.getAllTime() == null ? null : home.getAllTime().getTopDrop();
 		if (ever != null) {
 			String name = ever.getItemName() == null ? "Item" : ever.getItemName();
-			addHighlight(highlightRows, AllTimePvmRenderer.TOP_DROP_CAPTION, UiFormat.gp(ever.getPriceEach()),
-				UiFormat.profitColor(ever.getPriceEach()), itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
+			addHighlight(highlightRows, AllTimePvmRenderer.TOP_DROP_CAPTION, gp(ever.getPriceEach()),
+				profitColor(ever.getPriceEach()), itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
 				name + Texts.get("HomePanel.15")
-					+ UiFormat.fullGp(ever.getPriceEach()) + ". From " + ever.getBossName() + ".", bossClick(home, ever.getBossName()));
+					+ fullGp(ever.getPriceEach()) + ". From " + ever.getBossName() + ".", bossClick(home, ever.getBossName()));
 		}
 		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
 		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
@@ -590,10 +592,10 @@ class HomePanel extends JPanel {
 	private static String highlightHelp(AllTimePvm.Highlight line) {
 		switch (line.getKind()) {
 			case LOOT_PER_KILL:
-				return line.getName() + " gave the most loot a kill, " + UiFormat.fullGp(line.getAmount()) + Texts.get("HomePanel.16") + AllTimePvm.MIN_RATED_KILLS + " kills of.";
+				return line.getName() + " gave the most loot a kill, " + fullGp(line.getAmount()) + Texts.get("HomePanel.16") + AllTimePvm.MIN_RATED_KILLS + " kills of.";
 			case MOST_OF_ONE:
 				return Texts.get("HomePanel.17")
-					+ UiFormat.number(line.getAmount()) + " of them" + (line.getDetail() == null ? "" : ", from " + line.getDetail()) + ".";
+					+ number(line.getAmount()) + " of them" + (line.getDetail() == null ? "" : ", from " + line.getDetail()) + ".";
 			default:
 				return null;
 		}
@@ -604,12 +606,12 @@ class HomePanel extends JPanel {
 	 */
 	private void addHighlight(JPanel rows, String caption, String figure, Color color, IconBox icon, String name, String detail,
 		String help, Runnable click) {
-		JLabel label = UiFormat.small(new ClippedLabel(), ColorScheme.BRAND_ORANGE);
+		JLabel label = small(new ClippedLabel(), ColorScheme.BRAND_ORANGE);
 		label.setText(caption);
 		JLabel value = new JLabel(figure);
 		value.setFont(FontManager.getRunescapeFont());
 		value.setForeground(color);
-		String tooltip = help == null ? null : UiFormat.tooltip(help);
+		String tooltip = help == null ? null : tooltip(help);
 		label.setToolTipText(tooltip);
 		value.setToolTipText(tooltip);
 		JPanel top = new WidePanel(new BorderLayout(6, 0));
@@ -642,13 +644,13 @@ class HomePanel extends JPanel {
 	 * "Top 8%": the share of players with that luck or more of it, never shown as less than 1%.
 	 */
 	static String share(String end, HomeView.Luck luck) {
-		return end + " " + UiFormat.tailPercent(luck.getTail()) + "%";
+		return end + " " + tailPercent(luck.getTail()) + "%";
 	}
 
 	private static String luckHelp(HomeView.Luck luck, String than) {
 		return String.format(Locale.ROOT, Texts.get("HomePanel.18"),
 			luck.getReceived(), luck.getReceived() == 1 ? "unique" : "uniques", luck.getExpected(),
-			UiFormat.tailPercent(luck.getTail()), than);
+			tailPercent(luck.getTail()), than);
 	}
 
 	/**
@@ -658,8 +660,8 @@ class HomePanel extends JPanel {
 		petGrid.removeAll();
 		List<Integer> pets = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getPets();
 		show(petsCard, !pets.isEmpty());
-		UiFormat.setText(petsCard.title, "Pets: " + UiFormat.number(pets.size()));
-		UiFormat.setToolTip(petsCard.title, UiFormat.tooltip(Texts.get("HomePanel.19")));
+		setText(petsCard.title, "Pets: " + number(pets.size()));
+		setToolTip(petsCard.title, tooltip(Texts.get("HomePanel.19")));
 		Map<Integer, String> names = home.getAllTime() == null ? Collections.emptyMap() : home.getAllTime().getPetNames();
 		for (int pet : pets) {
 			IconBox icon = new IconBox(GRID_W, GRID_H);
@@ -678,9 +680,9 @@ class HomePanel extends JPanel {
 		for (HomeView.TripLine trip : home.getRecentTrips()) {
 			String day = UiFormat.DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
 			recentRows.add(new IconRow(itemIcon(trip.getIconItemId()), trip.getBossName(), false, day + " · " + tripDetail(trip),
-				UiFormat.gp(trip.getNet()), UiFormat.profitColor(trip.getNet()), -1,
-				UiFormat.dateTime(trip.getStartedAt()) + " · " + trip.getWords().count(trip.getKills()) + " in "
-					+ UiFormat.duration(trip.getActiveMs()) + " · net " + UiFormat.fullGp(trip.getNet())
+				gp(trip.getNet()), profitColor(trip.getNet()), -1,
+				dateTime(trip.getStartedAt()) + " · " + trip.getWords().count(trip.getKills()) + " in "
+					+ duration(trip.getActiveMs()) + " · net " + fullGp(trip.getNet())
 					+ ". Click to open it in History.",
 				() -> onShowTrip.accept(trip.getBossId(), trip.getTripId())));
 		}
@@ -690,7 +692,7 @@ class HomePanel extends JPanel {
 	 * "3 kills · 25m": what a trip was, under its boss's name.
 	 */
 	static String tripDetail(HomeView.TripLine trip) {
-		return trip.getWords().count(trip.getKills()) + " · " + UiFormat.hours(trip.getActiveMs());
+		return trip.getWords().count(trip.getKills()) + " · " + hours(trip.getActiveMs());
 	}
 
 	/**
@@ -736,7 +738,7 @@ class HomePanel extends JPanel {
 
 	private void chooseMonth(YearMonth month) {
 		chosenMonth = month;
-		UiFormat.setText(wrappedMonth, monthButton(chosenMonth, YearMonth.now()));
+		setText(wrappedMonth, monthButton(chosenMonth, YearMonth.now()));
 	}
 
 	/**
@@ -774,10 +776,10 @@ class HomePanel extends JPanel {
 			setLayout(new GridLayout(0, 1));
 			setBackground(ColorScheme.DARK_GRAY_COLOR);
 			setBorder(BorderFactory.createEmptyBorder(3, 5, 3, 5));
-			UiFormat.muted(heading).setText(title);
+			muted(heading).setText(title);
 			net.setFont(FontManager.getRunescapeFont());
-			UiFormat.small(kills, ColorScheme.LIGHT_GRAY_COLOR);
-			UiFormat.small(rate, ColorScheme.LIGHT_GRAY_COLOR);
+			small(kills, ColorScheme.LIGHT_GRAY_COLOR);
+			small(rate, ColorScheme.LIGHT_GRAY_COLOR);
 			add(heading);
 			add(net);
 			add(kills);
@@ -785,20 +787,20 @@ class HomePanel extends JPanel {
 		}
 
 		void setTitle(String title) {
-			UiFormat.setText(heading, title);
+			setText(heading, title);
 		}
 
 		void set(HomeView.Period period, String when) {
-			UiFormat.setText(net, UiFormat.gp(period.getNet()));
-			UiFormat.setForeground(net, UiFormat.profitColor(period.getNet()));
-			UiFormat.setToolTip(net, UiFormat.tooltip("Net profit of the " + UiFormat.number(period.getTrips())
-				+ (period.getTrips() == 1 ? " trip" : " trips") + " tracked " + when + ", any boss: " + UiFormat.fullGp(period.getNet()) + "."));
-			UiFormat.setText(kills, UiFormat.number(period.getKills()) + (period.getKills() == 1 ? " kill" : " kills"));
-			UiFormat.setToolTip(kills, UiFormat.tooltip("Kills, raids and waves on those trips."));
-			UiFormat.setText(rate, UiFormat.gp(period.gpPerHour()) + "/hr");
-			UiFormat.setForeground(rate, UiFormat.profitColor(period.gpPerHour()));
-			UiFormat.setToolTip(rate, UiFormat.tooltip(UiFormat.fullGp(period.gpPerHour()) + " net per hour of fighting ("
-				+ UiFormat.hours(period.getActiveMs()) + ")."));
+			setText(net, gp(period.getNet()));
+			UiFormat.setForeground(net, profitColor(period.getNet()));
+			setToolTip(net, tooltip("Net profit of the " + number(period.getTrips())
+				+ (period.getTrips() == 1 ? " trip" : " trips") + " tracked " + when + ", any boss: " + fullGp(period.getNet()) + "."));
+			setText(kills, number(period.getKills()) + (period.getKills() == 1 ? " kill" : " kills"));
+			setToolTip(kills, tooltip("Kills, raids and waves on those trips."));
+			setText(rate, gp(period.gpPerHour()) + "/hr");
+			UiFormat.setForeground(rate, profitColor(period.gpPerHour()));
+			setToolTip(rate, tooltip(fullGp(period.gpPerHour()) + " net per hour of fighting ("
+				+ hours(period.getActiveMs()) + ")."));
 		}
 	}
 
@@ -907,12 +909,12 @@ class HomePanel extends JPanel {
 			JLabel valueLabel = new JLabel(value == null ? "" : value);
 			valueLabel.setFont(FontManager.getRunescapeFont());
 			valueLabel.setForeground(valueColor);
-			JLabel detailLabel = UiFormat.muted(clip ? new ClippedLabel() : new JLabel());
+			JLabel detailLabel = muted(clip ? new ClippedLabel() : new JLabel());
 			detailLabel.setText(detail == null ? "" : detail);
-			JPanel top = UiFormat.transparent(new BorderLayout(6, 0));
+			JPanel top = transparent(new BorderLayout(6, 0));
 			top.add(nameLabel, BorderLayout.CENTER);
 			top.add(valueLabel, BorderLayout.EAST);
-			JPanel text = UiFormat.transparent(new BorderLayout());
+			JPanel text = transparent(new BorderLayout());
 			text.add(top, detail == null ? BorderLayout.CENTER : BorderLayout.NORTH);
 			if (detail != null) {
 				text.add(detailLabel, BorderLayout.CENTER);
@@ -923,7 +925,7 @@ class HomePanel extends JPanel {
 			add(icon, BorderLayout.WEST);
 			add(text, BorderLayout.CENTER);
 
-			String help = tooltip == null ? null : UiFormat.tooltip(tooltip);
+			String help = tooltip == null ? null : tooltip(tooltip);
 			MouseAdapter mouse = new MouseAdapter() {
 				@Override
 				public void mousePressed(MouseEvent e) {

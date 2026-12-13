@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.view.*;
@@ -40,24 +42,24 @@ class TripCard extends JPanel {
 		header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 		header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-		JLabel date = UiFormat.heading(UiFormat.dateTime(trip.getStartedAt()));
+		JLabel date = heading(dateTime(trip.getStartedAt()));
 
-		JLabel net = new JLabel(UiFormat.gp(trip.getNetProfit()));
+		JLabel net = new JLabel(gp(trip.getNetProfit()));
 		net.setFont(FontManager.getRunescapeBoldFont());
-		net.setForeground(UiFormat.profitColor(trip.getNetProfit()));
-		net.setToolTipText(UiFormat.fullGp(trip.getNetProfit()));
+		net.setForeground(profitColor(trip.getNetProfit()));
+		net.setToolTipText(fullGp(trip.getNetProfit()));
 
 		JLabel summary = new JLabel((trip.getDetail() != null ? trip.getDetail()
 			: trip.getKills() == 0 ? "No " + trip.getWords().units() : trip.getWords().count(trip.getKills()))
-			+ " · " + UiFormat.hours(trip.getActiveMs())
+			+ " · " + hours(trip.getActiveMs())
 			// A completed raid is the usual end, so only other ends are named
 			+ (trip.getEndReason() == TripEndReason.COMPLETED ? ""
 			: " · " + CurrentTripPanel.endReason(trip.getEndReason(), trip.getWords())));
-		UiFormat.muted(summary);
+		muted(summary);
 
 		header.add(date, BorderLayout.WEST);
 		header.add(net, BorderLayout.EAST);
-		JPanel below = UiFormat.transparent(new GridLayout(0, 1));
+		JPanel below = transparent(new GridLayout(0, 1));
 		below.add(summary);
 		if (trip.getDeaths() > 0 && trip.getDeathCost() + trip.getDeathAttemptCost() > 0) {
 			below.add(note(deathLine(trip), UiFormat.LOSS,
@@ -68,9 +70,9 @@ class TripCard extends JPanel {
 			long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
 			below.add(note(splitLine(trip), moved < 0 ? UiFormat.LOSS : UiFormat.PROFIT,
 				"This trip's uniques are split " + trip.getSplitSize() + " ways: yours count for your share ("
-					+ UiFormat.fullGp(trip.getSplitGiven()) + " goes to the team) and your teammates' "
+					+ fullGp(trip.getSplitGiven()) + " goes to the team) and your teammates' "
 					+ trip.getTeamDrops().size() + (trip.getTeamDrops().size() == 1 ? " unique pays" : " uniques pay") + " you "
-					+ UiFormat.fullGp(trip.getSplitFromTeam()) + (trip.getTeamDrops().isEmpty() ? "" : " ("
+					+ fullGp(trip.getSplitFromTeam()) + (trip.getTeamDrops().isEmpty() ? "" : " ("
 					+ String.join(", ", trip.getTeamDrops()) + ")") + Texts.get("TripCard.3")));
 		}
 		header.add(below, BorderLayout.SOUTH);
@@ -135,18 +137,18 @@ class TripCard extends JPanel {
 	 */
 	static String splitLine(TripView trip) {
 		long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
-		return "Split " + trip.getSplitSize() + " ways: " + (moved > 0 ? "+" : "") + UiFormat.gp(moved);
+		return "Split " + trip.getSplitSize() + " ways: " + (moved > 0 ? "+" : "") + gp(moved);
 	}
 
 	static String deathLine(TripView trip) {
-		return (trip.getDeaths() == 1 ? "Death cost " : "Deaths cost ") + UiFormat.gp(trip.getDeathCost())
+		return (trip.getDeaths() == 1 ? "Death cost " : "Deaths cost ") + gp(trip.getDeathCost())
 			+ (trip.getDeathAttemptCost() > 0 ? " + " + (trip.isDeathAttemptEstimated() ? "about " : "")
-			+ UiFormat.gp(trip.getDeathAttemptCost()) + " supplies" : "");
+			+ gp(trip.getDeathAttemptCost()) + " supplies" : "");
 	}
 
 	private static JLabel note(String text, Color color, String tooltip) {
-		JLabel label = UiFormat.small(new JLabel(text), color);
-		label.setToolTipText(UiFormat.tooltip(tooltip));
+		JLabel label = small(new JLabel(text), color);
+		label.setToolTipText(tooltip(tooltip));
 		return label;
 	}
 

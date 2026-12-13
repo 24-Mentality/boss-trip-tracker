@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.view.*;
@@ -28,8 +30,8 @@ class GoalCard extends JPanel {
 	private final JButton pauseButton = smallButton("Pause");
 	private final JButton setButton = smallButton("Set goal");
 	private final JPanel top;
-	private final JPanel buttons = UiFormat.transparent(new FlowLayout());
-	private final JPanel progressRow = UiFormat.transparent(new BorderLayout(4, 0));
+	private final JPanel buttons = transparent(new FlowLayout());
+	private final JPanel progressRow = transparent(new BorderLayout(4, 0));
 	/**
 	 * Without a goal, only Set kill goal and Pause are shown.
 	 */
@@ -57,14 +59,14 @@ class GoalCard extends JPanel {
 		icon.setPreferredSize(new Dimension(30, 28));
 		icon.setHorizontalAlignment(SwingConstants.CENTER);
 
-		JPanel stats = UiFormat.transparent(new GridLayout(2, 2, 3, 0));
+		JPanel stats = transparent(new GridLayout(2, 2, 3, 0));
 		for (JLabel label : new JLabel[]{kph, done, ttg, left}) {
 			label.setFont(FontManager.getRunescapeSmallFont());
 			stats.add(label);
 		}
 
 		// The icon sits at the top left beside the stats, as in RuneLite's XP tracker
-		top = UiFormat.transparent(new BorderLayout(3, 0));
+		top = transparent(new BorderLayout(3, 0));
 		top.add(icon, BorderLayout.WEST);
 		top.add(stats, BorderLayout.CENTER);
 
@@ -77,9 +79,9 @@ class GoalCard extends JPanel {
 
 		setButton.addActionListener(e -> onSetGoal.run());
 		pauseButton.addActionListener(e -> onPause.run());
-		pauseButton.setToolTipText(UiFormat.tooltip(Texts.get("GoalCard.1")));
+		pauseButton.setToolTipText(tooltip(Texts.get("GoalCard.1")));
 		resetButton.addActionListener(e -> onReset.run());
-		resetButton.setToolTipText(UiFormat.tooltip(Texts.get("GoalCard.2")));
+		resetButton.setToolTipText(tooltip(Texts.get("GoalCard.2")));
 
 		progressRow.add(progress, BorderLayout.CENTER);
 
@@ -119,9 +121,9 @@ class GoalCard extends JPanel {
 		Words newWords = Words.of(boss);
 		if (!newWords.equals(words)) {
 			words = newWords;
-			pauseButton.setToolTipText(UiFormat.tooltip("Stop the trip and goal clocks now, before the automatic idle"
+			pauseButton.setToolTipText(tooltip("Stop the trip and goal clocks now, before the automatic idle"
 				+ " pause. " + words.unitsTitle() + Texts.get("GoalCard.3") + words.getArea() + " while you're fighting."));
-			resetButton.setToolTipText(UiFormat.tooltip("Count the goal's " + words.units() + " again, from now or from"
+			resetButton.setToolTipText(tooltip("Count the goal's " + words.units() + " again, from now or from"
 				+ " one of your recent trips."));
 			setButtonText();
 		}
@@ -199,15 +201,15 @@ class GoalCard extends JPanel {
 		progress.setValue(Math.min(doneKills, target));
 		double percent = Math.min(100, doneKills * 100.0 / Math.max(1, target));
 		progress.setCenterLabel(String.format(Locale.ROOT, "%.1f%%", percent));
-		UiFormat.setToolTip(this, "Goal: " + words.count(target) + " · " + UiFormat.duration(activeMs)
-			+ " of fighting time" + (paused ? " · clock stopped" : "") + " · counting since " + UiFormat.dateTime(goal.getStartedAt()));
+		setToolTip(this, "Goal: " + words.count(target) + " · " + duration(activeMs)
+			+ " of fighting time" + (paused ? " · clock stopped" : "") + " · counting since " + dateTime(goal.getStartedAt()));
 	}
 
 	/**
 	 * Exact up to 9,999, then compact ("12.3K") so the stat still fits beside the icon.
 	 */
 	static String count(int n) {
-		return n >= 10_000 ? String.format(Locale.ROOT, "%.1fK", n / 1000.0) : UiFormat.number(n);
+		return n >= 10_000 ? String.format(Locale.ROOT, "%.1fK", n / 1000.0) : number(n);
 	}
 
 	/**
@@ -219,15 +221,15 @@ class GoalCard extends JPanel {
 	}
 
 	static String timeToGoal(long ms) {
-		return ms >= 100L * 3_600_000 ? "100h+" : UiFormat.duration(ms);
+		return ms >= 100L * 3_600_000 ? "100h+" : duration(ms);
 	}
 
 	private void setStats(String kphValue, String doneValue, String ttgValue, String leftValue) {
 		// Time-based values are greyed while paused
 		Color clock = paused ? UiFormat.MUTED_TEXT : null;
-		UiFormat.setText(kph, UiFormat.pair("KPH", kphValue, clock));
-		UiFormat.setText(done, UiFormat.pair(words.unitsTitle() + " done", doneValue));
-		UiFormat.setText(ttg, UiFormat.pair("TTG", ttgValue, clock));
-		UiFormat.setText(left, UiFormat.pair(words.unitsTitle() + " left", leftValue));
+		setText(kph, pair("KPH", kphValue, clock));
+		setText(done, pair(words.unitsTitle() + " done", doneValue));
+		setText(ttg, pair("TTG", ttgValue, clock));
+		setText(left, pair(words.unitsTitle() + " left", leftValue));
 	}
 }

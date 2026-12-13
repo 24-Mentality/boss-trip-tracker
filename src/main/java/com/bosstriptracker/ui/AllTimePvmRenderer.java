@@ -1,5 +1,8 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.CardPaint.*;
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
@@ -97,7 +100,7 @@ final class AllTimePvmRenderer extends CardRenderer {
 					.collect(Collectors.toList())));
 			}
 			if (!card.getPets().isEmpty()) {
-				blocks.add(pets("Pets: " + UiFormat.number(card.getPets().size()), card.getPets(), PET_ROW, icons));
+				blocks.add(pets("Pets: " + number(card.getPets().size()), card.getPets(), PET_ROW, icons));
 			}
 			return blocks;
 		}, best == null ? null : new Strip(best.getItemId(), TOP_DROP_CAPTION, best.getItemName(), topDropDetail(best),
@@ -124,24 +127,24 @@ final class AllTimePvmRenderer extends CardRenderer {
 	private CardHeader.Content header(AllTimePvm card, IntFunction<Image> icons, IntFunction<Image> sprites) {
 		CardHeader.Content content = new CardHeader.Content();
 		AllTimePvm.Boss boss = headerBoss(card);
-		content.picture = boss == null ? null : CardPaint.bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId());
+		content.picture = boss == null ? null : bossIcon(icons, sprites, boss.getIconItemId(), boss.getIconSpriteId());
 		content.title = CardPaint.TITLE_PREFIX + AllTimePvm.TITLE;
 		content.player(card.getPlayerName());
 		// With the game's own counts, when it has sent them, the pets go with the short figures in one row and the
 		// long ones in the other; without them, the pets end the second row
 		boolean game = card.getCombatTasks() > 0 || card.getLogSlots() > 0;
-		String pets = UiFormat.number(card.getPets().size());
-		content.add("Boss kills", UiFormat.number(card.getKills()), null);
-		content.add("Bosses", UiFormat.number(card.getBosses()), null);
+		String pets = number(card.getPets().size());
+		content.add("Boss kills", number(card.getKills()), null);
+		content.add("Bosses", number(card.getBosses()), null);
 		if (game) {
 			content.add("Pets", pets, null);
 		}
 		if (card.getCombatTasks() > 0) {
-			content.add("Combat tasks", UiFormat.number(card.getCombatTasks()), null);
+			content.add("Combat tasks", number(card.getCombatTasks()), null);
 		}
 		content.firstRow = content.captions.size();
-		content.add("All loot", UiFormat.gp(card.getLoot()), UiFormat.profitColor(card.getLoot()));
-		content.add("Kills with loot", UiFormat.number(card.getLootKills()), null);
+		content.add("All loot", gp(card.getLoot()), profitColor(card.getLoot()));
+		content.add("Kills with loot", number(card.getLootKills()), null);
 		if (!game) {
 			content.add("Pets", pets, null);
 		}
@@ -185,11 +188,11 @@ final class AllTimePvmRenderer extends CardRenderer {
 		switch (line.getKind()) {
 			case LUCKIEST:
 			case DRIEST:
-				return (lucky(line) ? "Top " : "Driest ") + UiFormat.tailPercent(line.getTail()) + "%";
+				return (lucky(line) ? "Top " : "Driest ") + tailPercent(line.getTail()) + "%";
 			case LOOT_PER_KILL:
-				return UiFormat.gp(line.getAmount());
+				return gp(line.getAmount());
 			default:
-				return "x" + UiFormat.number(line.getAmount());
+				return "x" + number(line.getAmount());
 		}
 	}
 
@@ -201,7 +204,7 @@ final class AllTimePvmRenderer extends CardRenderer {
 		switch (line.getKind()) {
 			case LUCKIEST:
 			case LOOT_PER_KILL:
-				return UiFormat.profitColor(1);
+				return profitColor(1);
 			case DRIEST:
 				return UiFormat.LOSS;
 			case MOST_OF_ONE:
@@ -215,26 +218,26 @@ final class AllTimePvmRenderer extends CardRenderer {
 	 * "4,342 kills · 10K per kill", or "4,342 kills (3,900 with loot) · 10K per kill" when the loot is from fewer kills.
 	 */
 	static String detail(AllTimePvm.Boss boss) {
-		String kills = UiFormat.number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills");
-		return kills + (partial(boss) ? " (" + UiFormat.number(boss.getLootKills()) + " with loot)" : "") + " · "
-			+ UiFormat.gp(boss.lootPerKill()) + " per kill";
+		String kills = number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills");
+		return kills + (partial(boss) ? " (" + number(boss.getLootKills()) + " with loot)" : "") + " · "
+			+ gp(boss.lootPerKill()) + " per kill";
 	}
 
 	private void drawMostKilled(Graphics2D g, AllTimePvm card, int y) {
 		card(g, y, 24 + card.getMostKilled().size() * KILL_ROW + 4);
-		CardPaint.text(g, bold, TEXT, "Most killed", LEFT, y + 17);
+		text(g, bold, TEXT, "Most killed", LEFT, y + 17);
 		int row = y + 22;
 		for (AllTimePvm.Boss boss : card.getMostKilled()) {
-			String kills = UiFormat.number(boss.kills());
-			int killsWidth = CardPaint.width(g, bold, kills) + 6;
+			String kills = number(boss.kills());
+			int killsWidth = width(g, bold, kills) + 6;
 			String best = boss.getPersonalBest() == null ? "" : "PB " + time(boss.getPersonalBest());
-			int bestWidth = best.isEmpty() ? 0 : CardPaint.width(g, small, best) + 6;
+			int bestWidth = best.isEmpty() ? 0 : width(g, small, best) + 6;
 			String name = fit(g, regular, boss.getName(), RIGHT - LEFT - killsWidth - bestWidth);
-			CardPaint.text(g, regular, Color.WHITE, name, LEFT, row + 13);
+			text(g, regular, Color.WHITE, name, LEFT, row + 13);
 			if (!best.isEmpty()) {
-				CardPaint.text(g, small, UiFormat.MUTED_TEXT, best, LEFT + CardPaint.width(g, regular, name) + 6, row + 13);
+				text(g, small, UiFormat.MUTED_TEXT, best, LEFT + width(g, regular, name) + 6, row + 13);
 			}
-			CardPaint.textRight(g, bold, TEXT, kills, RIGHT, row + 13);
+			textRight(g, bold, TEXT, kills, RIGHT, row + 13);
 			row += KILL_ROW;
 		}
 	}
@@ -245,14 +248,14 @@ final class AllTimePvmRenderer extends CardRenderer {
 	 * "Theatre of Blood · x2 received"; what is on the strip beside it is the price of one.
 	 */
 	static String topDropDetail(AllTimePvm.DropLine drop) {
-		return drop.getBossName() + (drop.getCount() > 1 ? " · x" + UiFormat.number(drop.getCount()) + " received" : "");
+		return drop.getBossName() + (drop.getCount() > 1 ? " · x" + number(drop.getCount()) + " received" : "");
 	}
 
 	/**
 	 * "1,045/1,699", or the filled slots alone when the game didn't say how many there are.
 	 */
 	static String logSlots(int filled, int max) {
-		return max > 0 ? UiFormat.number(filled) + "/" + UiFormat.number(max) : UiFormat.number(filled);
+		return max > 0 ? number(filled) + "/" + number(max) : number(filled);
 	}
 
 	/**

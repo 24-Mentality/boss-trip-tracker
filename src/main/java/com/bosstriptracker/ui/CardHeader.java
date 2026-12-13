@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.CardPaint.*;
+
 import lombok.*;
 import java.util.List;
 import java.awt.*;
@@ -178,7 +180,7 @@ final class CardHeader {
 	}
 
 	private int namesWidth(Graphics2D g, Content content, String title) {
-		return Math.max(CardPaint.width(g, bold, title), CardPaint.width(g, regular, content.name));
+		return Math.max(width(g, bold, title), width(g, regular, content.name));
 	}
 
 	private void drawBeside(Graphics2D g, Content content, Beside beside, int y, int width, int height) {
@@ -187,11 +189,11 @@ final class CardHeader {
 		// The names' lines, centred on the block's height
 		int middle = y + height / 2;
 		if (content.picture != null) {
-			CardPaint.icon(g, content.picture, x, y + height / 2 - 16, 36, 32);
+			icon(g, content.picture, x, y + height / 2 - 16, 36, 32);
 			x += ICON;
 		}
-		CardPaint.text(g, bold, Color.WHITE, beside.title, x, middle - 3);
-		CardPaint.text(g, regular, content.named ? TEXT : UiFormat.MUTED_TEXT, content.name, x, middle + 14);
+		text(g, bold, Color.WHITE, beside.title, x, middle - 3);
+		text(g, regular, content.named ? TEXT : UiFormat.MUTED_TEXT, content.name, x, middle + 14);
 
 		int cells = span(beside.columns, CELL_GAP);
 		// One row sits a little higher than two, centred on the names
@@ -211,15 +213,15 @@ final class CardHeader {
 		int right = width - PAD - INNER;
 		int x = left;
 		if (content.picture != null) {
-			CardPaint.icon(g, content.picture, left, y + 6, 36, 32);
+			icon(g, content.picture, left, y + 6, 36, 32);
 			x += ICON;
 		}
 		String title = CardPaint.fit(g, bold, content.title, right - x);
 		int cut = title.equals(content.title) ? 0 : 1;
-		CardPaint.text(g, bold, Color.WHITE, title, x, y + 19);
+		text(g, bold, Color.WHITE, title, x, y + 19);
 		String name = CardPaint.fit(g, regular, content.name, right - x);
 		cut += name.equals(content.name) ? 0 : 1;
-		CardPaint.text(g, regular, content.named ? TEXT : UiFormat.MUTED_TEXT, name, x, y + 36);
+		text(g, regular, content.named ? TEXT : UiFormat.MUTED_TEXT, name, x, y + 36);
 
 		int[][] rows = stackedRows(g, content, width);
 		int[] starts = starts(g, content, rows, right - left);
@@ -271,9 +273,9 @@ final class CardHeader {
 	 * One total: its caption and its figure under it.
 	 */
 	private void cell(Graphics2D g, Content content, int i, int x, int captionBaseline, String value) {
-		CardPaint.text(g, small, UiFormat.MUTED_TEXT, content.captions.get(i), x, captionBaseline);
+		text(g, small, UiFormat.MUTED_TEXT, content.captions.get(i), x, captionBaseline);
 		Color color = content.colors.get(i) != null ? content.colors.get(i) : TEXT;
-		CardPaint.text(g, bold, color, value, x, captionBaseline + 16);
+		text(g, bold, color, value, x, captionBaseline + 16);
 	}
 
 	/**
@@ -324,6 +326,6 @@ final class CardHeader {
 	}
 
 	private int cellWidth(Graphics2D g, Content content, int i) {
-		return Math.max(CardPaint.width(g, small, content.captions.get(i)), CardPaint.width(g, bold, content.values.get(i)));
+		return Math.max(width(g, small, content.captions.get(i)), width(g, bold, content.values.get(i)));
 	}
 }

@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import net.runelite.client.ui.overlay.components.ComponentOrientation;
 import java.util.List;
 import com.bosstriptracker.*;
@@ -84,7 +86,7 @@ public class TrackerOverlay extends OverlayPanel {
 	 * time: 9:59.9" is wider than the standard box.
 	 */
 	static String lastUnitTime(Long ms, Words words) {
-		return "kill".equals(words.getUnit()) || ms == null ? UiFormat.killTime(ms) : UiFormat.duration(ms);
+		return "kill".equals(words.getUnit()) || ms == null ? killTime(ms) : duration(ms);
 	}
 
 	/**
@@ -200,7 +202,7 @@ public class TrackerOverlay extends OverlayPanel {
 	 * Trip time as h:mm:ss; from 10 hours of fighting time on, "10h+" so the row still fits the box.
 	 */
 	static String tripTime(long ms) {
-		return ms >= TEN_HOURS_MS ? "10h+" : UiFormat.duration(ms);
+		return ms >= TEN_HOURS_MS ? "10h+" : duration(ms);
 	}
 
 	/**
@@ -262,28 +264,28 @@ public class TrackerOverlay extends OverlayPanel {
 				}
 				Long start = s.getKillStartedAt();
 				// Counts from the boss spawning, like the game's Fight duration; the last kill's time between kills
-				return start != null ? line(unitTimer(true, words), UiFormat.duration(now - start), Color.WHITE)
+				return start != null ? line(unitTimer(true, words), duration(now - start), Color.WHITE)
 					: line(unitTimer(false, words), lastUnitTime(trip.getLastKillMs(), words), MUTED);
 			case TRIP_TIME:
 				return trip == null ? null : line(TRIP_TIME, tripTime(trip.activeMsAt(now)), s.getPauseText() != null ? MUTED : Color.WHITE);
 			case KILLS:
 				return trip == null ? null : line(inUnits(TRIP_KC, words), String.valueOf(trip.getKills()), Color.WHITE);
 			case AVERAGE_KILL:
-				return trip == null ? null : line(inUnits(AVERAGE_KC, words), UiFormat.killTime(trip.getAverageKillMs()), Color.WHITE);
+				return trip == null ? null : line(inUnits(AVERAGE_KC, words), killTime(trip.getAverageKillMs()), Color.WHITE);
 			case PB:
-				return trip == null ? null : line(PB, UiFormat.killTime(trip.getFastestKillMs()), Color.WHITE);
+				return trip == null ? null : line(PB, killTime(trip.getFastestKillMs()), Color.WHITE);
 			case NET_PROFIT:
-				return trip == null ? null : line(NET_PROFIT, UiFormat.gp(trip.getNetProfit()), UiFormat.profitColor(trip.getNetProfit()));
+				return trip == null ? null : line(NET_PROFIT, gp(trip.getNetProfit()), profitColor(trip.getNetProfit()));
 			case NET_GP_PER_HOUR:
 				if (trip == null) {
 					return null;
 				}
 				long rate = TripMath.gpPerHour(trip.getNetProfit(), trip.activeMsAt(now));
-				return line(NET_GP_PER_HOUR, UiFormat.gp(rate), UiFormat.profitColor(rate));
+				return line(NET_GP_PER_HOUR, gp(rate), profitColor(rate));
 			case LUCK:
 				// The Luck card's tier, from the same numbers
 				LuckTier tier = luckTier(s.getLifetime().getDryness());
-				return tier == null ? line(LUCK, GoalCard.NOT_AVAILABLE, MUTED) : line(LUCK, tier.getLabel(), UiFormat.tierColor(tier));
+				return tier == null ? line(LUCK, GoalCard.NOT_AVAILABLE, MUTED) : line(LUCK, tier.getLabel(), tierColor(tier));
 			case KC_TODAY:
 			case KC_THIS_WEEK:
 			case KC_THIS_MONTH:
@@ -292,7 +294,7 @@ public class TrackerOverlay extends OverlayPanel {
 				long count = stat == OverlayStat.KC_TODAY ? kc.getToday()
 					: stat == OverlayStat.KC_THIS_WEEK ? kc.getWeek() : kc.getMonth();
 				String label = stat == OverlayStat.KC_TODAY ? TODAY_KC : stat == OverlayStat.KC_THIS_WEEK ? WEEK_KC : MONTH_KC;
-				return line(label, UiFormat.number(count), Color.WHITE);
+				return line(label, number(count), Color.WHITE);
 			default:
 				return null;
 		}

@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.view.*;
 import java.util.*;
@@ -59,10 +61,10 @@ class TripDetails extends JPanel {
 	private static List<SectionStat> lootStats(TripView trip) {
 		long lootPerKill = trip.getKills() > 0 ? trip.getLootValue() / trip.getKills() : 0;
 		List<SectionStat> lootStats = new ArrayList<>();
-		lootStats.add(SectionStat.of("Loot", UiFormat.gp(trip.getLootValue()),
-			UiFormat.fullGp(trip.getLootValue()) + Texts.get("TripDetails.1")));
-		lootStats.add(SectionStat.of("GP/" + trip.getWords().getUnit(), UiFormat.gp(lootPerKill),
-			"Loot value divided by " + trip.getWords().units() + ": " + UiFormat.fullGp(trip.getLootValue()) + " / "
+		lootStats.add(SectionStat.of("Loot", gp(trip.getLootValue()),
+			fullGp(trip.getLootValue()) + Texts.get("TripDetails.1")));
+		lootStats.add(SectionStat.of("GP/" + trip.getWords().getUnit(), gp(lootPerKill),
+			"Loot value divided by " + trip.getWords().units() + ": " + fullGp(trip.getLootValue()) + " / "
 				+ trip.getKills() + "."));
 		lootStats.addAll(categoryStats(trip.getLootCategories()));
 		return lootStats;
@@ -70,17 +72,17 @@ class TripDetails extends JPanel {
 
 	private static List<SectionStat> supplyStats(TripView trip) {
 		List<SectionStat> supplyStats = new ArrayList<>();
-		supplyStats.add(SectionStat.of("Supplies", UiFormat.gp(trip.getSupplyCost()),
+		supplyStats.add(SectionStat.of("Supplies", gp(trip.getSupplyCost()),
 			"Everything used up in the " + trip.getWords().getArea() + Texts.get("TripDetails.2")));
 		for (SupplyCategory category : trip.getSupplyCategories()) {
-			supplyStats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), categoryHelp(category.getName())));
+			supplyStats.add(SectionStat.of(category.getName(), gp(category.getValue()), categoryHelp(category.getName())));
 		}
 		return supplyStats;
 	}
 
 	private static List<SectionStat> droppedStats(TripView trip) {
 		List<SectionStat> droppedStats = new ArrayList<>();
-		droppedStats.add(SectionStat.of("Dropped", UiFormat.gp(trip.getDroppedCost()),
+		droppedStats.add(SectionStat.of("Dropped", gp(trip.getDroppedCost()),
 			"Items dropped in the " + trip.getWords().getArea() + Texts.get("TripDetails.3")));
 		return droppedStats;
 	}
@@ -91,7 +93,7 @@ class TripDetails extends JPanel {
 	static List<SectionStat> categoryStats(List<LootCategory> categories) {
 		List<SectionStat> stats = new ArrayList<>();
 		for (LootCategory category : categories) {
-			stats.add(SectionStat.of(category.getName(), UiFormat.gp(category.getValue()), categoryTooltip(category)));
+			stats.add(SectionStat.of(category.getName(), gp(category.getValue()), categoryTooltip(category)));
 		}
 		return stats;
 	}
@@ -100,12 +102,12 @@ class TripDetails extends JPanel {
 	 * "Elder venator fang x 1: 41.2M" per item, highest value first, at most {@link #MAX_TOOLTIP_ITEMS} lines.
 	 */
 	static String categoryTooltip(LootCategory category) {
-		StringBuilder sb = new StringBuilder(category.getName()).append(": ").append(UiFormat.fullGp(category.getValue()));
+		StringBuilder sb = new StringBuilder(category.getName()).append(": ").append(fullGp(category.getValue()));
 		List<ItemView> items = category.getItems();
 		for (int i = 0; i < items.size() && i < MAX_TOOLTIP_ITEMS; i++) {
 			ItemView item = items.get(i);
-			sb.append('\n').append(item.getName()).append(" x").append(UiFormat.number(item.getQuantity())).append(": ")
-				.append(UiFormat.gp(item.getTotalValue()));
+			sb.append('\n').append(item.getName()).append(" x").append(number(item.getQuantity())).append(": ")
+				.append(gp(item.getTotalValue()));
 		}
 		if (items.size() > MAX_TOOLTIP_ITEMS) {
 			sb.append("\nand ").append(items.size() - MAX_TOOLTIP_ITEMS).append(" more");

@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.boss.*;
@@ -32,7 +34,7 @@ class DropChancesCard extends JPanel {
 	private final JLabel expectedTab = tabLabel("Expected");
 	private final JLabel receivedTab = tabLabel("Received");
 	private final JLabel help = new JLabel(new HelpIcon());
-	private final JPanel rowPanel = UiFormat.transparent(new GridLayout(0, 1, 0, 3));
+	private final JPanel rowPanel = transparent(new GridLayout(0, 1, 0, 3));
 	private final List<Row> rows = new ArrayList<>();
 	private final JLabel source = new JLabel();
 	private DrynessView dryness;
@@ -48,15 +50,15 @@ class DropChancesCard extends JPanel {
 
 		expectedTab.addMouseListener(select(false));
 		receivedTab.addMouseListener(select(true));
-		JPanel tabs = UiFormat.transparent(new GridLayout(1, 2, 4, 0));
+		JPanel tabs = transparent(new GridLayout(1, 2, 4, 0));
 		tabs.add(expectedTab);
 		tabs.add(receivedTab);
 
-		JPanel header = UiFormat.transparent(new BorderLayout(4, 0));
+		JPanel header = transparent(new BorderLayout(4, 0));
 		header.add(tabs, BorderLayout.CENTER);
 		header.add(help, BorderLayout.EAST);
 
-		UiFormat.muted(source);
+		muted(source);
 
 		add(header, BorderLayout.NORTH);
 		add(rowPanel, BorderLayout.CENTER);
@@ -111,12 +113,12 @@ class DropChancesCard extends JPanel {
 		// Rates unpublished (the Fractured Archive at release): counts only, nothing expected
 		boolean pending = dryness.isRatesPending();
 		String unpublished = " (rate unpublished)";
-		names.add(pending ? "Any unique" + unpublished : "Any unique (1/" + UiFormat.oneIn(dryness.getAnyUniqueRate()) + ")");
+		names.add(pending ? "Any unique" + unpublished : "Any unique (1/" + oneIn(dryness.getAnyUniqueRate()) + ")");
 		extras.add(pending ? "" : String.format(Locale.ROOT, " You're on a %,d " + dryness.getWords().getUnit()
 			+ " dry streak: %s of players would have had a unique by now.",
 			dryness.getKillsSinceUnique(), percent(1 - dryness.getChanceThisDry())));
 		for (DrynessView.Drop unique : uniques) {
-			names.add(unique.getName() + (pending ? unpublished : " (1/" + UiFormat.oneIn(unique.getRate()) + ")"));
+			names.add(unique.getName() + (pending ? unpublished : " (1/" + oneIn(unique.getRate()) + ")"));
 			extras.add(trackedKcs(unique.getItemId()));
 		}
 
@@ -126,7 +128,7 @@ class DropChancesCard extends JPanel {
 		if (pet != null) {
 			names.add(boss.getDisplayName() + " pet" + (pending ? unpublished
 				: " (" + (dryness.getPetRateNote() != null ? dryness.getPetRateNote()
-				: "1/" + UiFormat.oneIn(pet.getRate()) + " per " + dryness.getWords().getUnit())
+				: "1/" + oneIn(pet.getRate()) + " per " + dryness.getWords().getUnit())
 				+ (hasEggs ? ", plus eggs" : "") + ")"));
 			extras.add("");
 		}
@@ -137,10 +139,10 @@ class DropChancesCard extends JPanel {
 			// All-time: the Loot Tracker records every loot-dropping kill and its drops
 			int kills = allTime.getLootKills();
 			basis = dryness.getWords().count(kills) + " recorded by RuneLite's Loot Tracker"
-				+ (allTime.getFirstRecordedAt() > 0 ? " since " + UiFormat.date(allTime.getFirstRecordedAt()) : "")
+				+ (allTime.getFirstRecordedAt() > 0 ? " since " + date(allTime.getFirstRecordedAt()) : "")
 				+ (allTime.getCollectionLogReadAt() != null
-				? " and your Collection Log (read " + UiFormat.date(allTime.getCollectionLogReadAt()) + ")" : "")
-				+ (allTime.getKillCount() != null ? " (KC " + UiFormat.number(allTime.getKillCount()) + ")" : "");
+				? " and your Collection Log (read " + date(allTime.getCollectionLogReadAt()) + ")" : "")
+				+ (allTime.getKillCount() != null ? " (KC " + number(allTime.getKillCount()) + ")" : "");
 			source.setText(DropChances.source(dryness));
 		}
 		else {
@@ -148,7 +150,7 @@ class DropChancesCard extends JPanel {
 			basis = kills + " " + boss.getLuckKillsName() + " tracked by this plugin";
 			source.setText("Tracked · " + dryness.getWords().count(kills) + " (enable Loot Tracker for all-time)");
 		}
-		source.setToolTipText(UiFormat.tooltip("Based on " + basis + "."));
+		source.setToolTipText(tooltip("Based on " + basis + "."));
 
 		double scale = DropChances.luckScale(chances);
 		for (int i = 0; i < rows.size() && i < chances.size(); i++) {
@@ -169,8 +171,8 @@ class DropChancesCard extends JPanel {
 				+ "."
 				+ (i == petRow && allTime != null ? Texts.get("DropChancesCard.2") : "")
 				+ extras.get(i);
-			row.panel.setToolTipText(UiFormat.tooltip(help));
-			row.bar.setToolTipText(UiFormat.tooltip(help));
+			row.panel.setToolTipText(tooltip(help));
+			row.bar.setToolTipText(tooltip(help));
 		}
 	}
 
@@ -180,7 +182,7 @@ class DropChancesCard extends JPanel {
 	private String trackedKcs(int itemId) {
 		for (DrynessView.Drop tracked : dryness.getUniques()) {
 			if (tracked.getItemId() == itemId && !tracked.getKillCounts().isEmpty()) {
-				return " Tracked at KC " + tracked.getKillCounts().stream().map(kc -> kc == null ? "?" : UiFormat.number(kc))
+				return " Tracked at KC " + tracked.getKillCounts().stream().map(kc -> kc == null ? "?" : number(kc))
 					.collect(Collectors.joining(", ")) + ".";
 			}
 		}
@@ -227,7 +229,7 @@ class DropChancesCard extends JPanel {
 	}
 
 	private static JLabel anyLabel() {
-		return UiFormat.small(new JLabel("Any", SwingConstants.CENTER), Color.YELLOW);
+		return small(new JLabel("Any", SwingConstants.CENTER), Color.YELLOW);
 	}
 
 	private JLabel itemIcon(int itemId) {
@@ -240,13 +242,13 @@ class DropChancesCard extends JPanel {
 	}
 
 	private static class Row {
-		final JPanel panel = UiFormat.transparent(new BorderLayout(4, 0));
+		final JPanel panel = transparent(new BorderLayout(4, 0));
 		final DropBar bar = new DropBar();
 		final JLabel number = new JLabel("0", SwingConstants.RIGHT);
 
 		Row(JLabel icon) {
 			icon.setPreferredSize(new Dimension(26, 20));
-			UiFormat.small(number, new Color(229, 229, 229));
+			small(number, new Color(229, 229, 229));
 			number.setPreferredSize(new Dimension(22, 20));
 			panel.add(icon, BorderLayout.WEST);
 			panel.add(bar, BorderLayout.CENTER);

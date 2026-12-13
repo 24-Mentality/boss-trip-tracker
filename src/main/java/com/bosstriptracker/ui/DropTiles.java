@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.CardPaint.*;
+
 import java.util.Arrays;
 import java.util.List;
 import java.awt.*;
@@ -133,12 +135,12 @@ final class DropTiles {
 			int x = left + (i % COLUMNS) * (width + GAP);
 			g.setColor(TILE);
 			g.fillRect(x, top, width, height);
-			CardPaint.icon(g, icons.apply(tile.getItemId()), x + PAD, top + (height - ICON_H) / 2, ICON_W, ICON_H);
+			icon(g, icons.apply(tile.getItemId()), x + PAD, top + (height - ICON_H) / 2, ICON_W, ICON_H);
 			if (tile.getCount() > 1) {
 				// On the icon's corner, as the game writes a stack's size
 				String count = "x" + UiFormat.number(tile.getCount());
-				CardPaint.text(g, small, Color.BLACK, count, x + 4, top + 12);
-				CardPaint.text(g, small, UiFormat.UNIQUE_BORDER, count, x + 3, top + 11);
+				text(g, small, Color.BLACK, count, x + 4, top + 12);
+				text(g, small, UiFormat.UNIQUE_BORDER, count, x + 3, top + 11);
 			}
 			int textX = x + TEXT_LEFT;
 			int room = width - TEXT_LEFT - TEXT_RIGHT;
@@ -146,16 +148,16 @@ final class DropTiles {
 			String worth = tile.getValue() == 0 ? "" : UiFormat.gp(tile.getValue());
 			String fitted = CardPaint.fit(g, bold, worth, room);
 			cut += fitted.equals(worth) ? 0 : 1;
-			CardPaint.text(g, bold, UiFormat.profitColor(tile.getValue()), fitted, textX, top + FIRST_LINE);
+			text(g, bold, UiFormat.profitColor(tile.getValue()), fitted, textX, top + FIRST_LINE);
 			String[][] lines = lines(metrics, tile, width);
 			int baseline = top + FIRST_LINE;
 			for (String line : lines[0]) {
 				baseline += LINE;
-				CardPaint.text(g, small, Color.WHITE, line, textX, baseline);
+				text(g, small, Color.WHITE, line, textX, baseline);
 			}
 			for (String line : lines[1]) {
 				baseline += LINE;
-				CardPaint.text(g, small, UiFormat.MUTED_TEXT, line, textX, baseline);
+				text(g, small, UiFormat.MUTED_TEXT, line, textX, baseline);
 			}
 			cut += String.join(" ", lines[0]).equals(name(tile)) ? 0 : 1;
 			cut += tile.getBossName() == null || String.join(" ", lines[1]).equals(tile.getBossName().replace('\n', ' ')) ? 0 : 1;
@@ -180,22 +182,22 @@ final class DropTiles {
 		g.fillRect(left, y, right - left, STRIP_HEIGHT);
 		g.setColor(ColorScheme.BRAND_ORANGE);
 		g.fillRect(left, y, 2, STRIP_HEIGHT);
-		CardPaint.icon(g, icon, left + inner, y + 7, 32, 28);
+		icon(g, icon, left + inner, y + 7, 32, 28);
 		int x = left + inner + 38;
 		String worth = UiFormat.gp(value);
 		int textRight = right - inner;
-		int room = textRight - x - CardPaint.width(g, bold, worth) - 8;
+		int room = textRight - x - width(g, bold, worth) - 8;
 		int cut = 0;
-		CardPaint.text(g, small, ColorScheme.BRAND_ORANGE, caption, x, y + 13);
+		text(g, small, ColorScheme.BRAND_ORANGE, caption, x, y + 13);
 		String fitted = CardPaint.fit(g, regular, name, room);
 		cut += fitted.equals(name) ? 0 : 1;
-		CardPaint.text(g, regular, Color.WHITE, fitted, x, y + 26);
+		text(g, regular, Color.WHITE, fitted, x, y + 26);
 		if (detail != null) {
 			String fittedDetail = CardPaint.fit(g, small, detail, textRight - x);
 			cut += fittedDetail.equals(detail) ? 0 : 1;
-			CardPaint.text(g, small, UiFormat.MUTED_TEXT, fittedDetail, x, y + 37);
+			text(g, small, UiFormat.MUTED_TEXT, fittedDetail, x, y + 37);
 		}
-		CardPaint.textRight(g, bold, UiFormat.profitColor(value), worth, textRight, y + 26);
+		textRight(g, bold, UiFormat.profitColor(value), worth, textRight, y + 26);
 		return cut;
 	}
 }

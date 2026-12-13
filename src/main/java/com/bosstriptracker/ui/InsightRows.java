@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
@@ -19,13 +21,13 @@ final class InsightRows {
 	static String recordValue(InsightsView.Record record) {
 		switch (record.getKind()) {
 			case BEST_GP_HOUR:
-				return UiFormat.gp(record.getValue()) + "/hr";
+				return gp(record.getValue()) + "/hr";
 			case MOST_KILLS:
-				return UiFormat.number(record.getValue());
+				return number(record.getValue());
 			case FASTEST:
-				return UiFormat.killTime(record.getValue());
+				return killTime(record.getValue());
 			default:
-				return UiFormat.gp(record.getValue());
+				return gp(record.getValue());
 		}
 	}
 
@@ -40,8 +42,8 @@ final class InsightRows {
 				default:
 					help = "";
 			}
-			rows.add(new String[]{UiFormat.pair(recordLabel(record.getKind(), words), recordValue(record)),
-				(help.isEmpty() ? "" : help + " ") + "Trip of " + UiFormat.dateTime(record.getTripStartedAt())
+			rows.add(new String[]{pair(recordLabel(record.getKind(), words), recordValue(record)),
+				(help.isEmpty() ? "" : help + " ") + "Trip of " + dateTime(record.getTripStartedAt())
 					+ ": click to show it in History."});
 		}
 		if (rows.isEmpty()) {
@@ -56,11 +58,11 @@ final class InsightRows {
 			rows.add(new String[]{"No deaths tracked", null});
 			return rows;
 		}
-		rows.add(new String[]{UiFormat.pair("Deaths", UiFormat.number(deaths.getDeaths())), null});
-		rows.add(new String[]{UiFormat.pair("Fees", UiFormat.gp(deaths.getFees())),
-			UiFormat.fullGp(deaths.getFees()) + " in reclaim and gravestone fees and grave moves."});
-		rows.add(new String[]{UiFormat.pair("Failed attempts", (deaths.isAttemptEstimated() ? "about " : "")
-			+ UiFormat.gp(deaths.getAttemptSupplies())),
+		rows.add(new String[]{pair("Deaths", number(deaths.getDeaths())), null});
+		rows.add(new String[]{pair("Fees", gp(deaths.getFees())),
+			fullGp(deaths.getFees()) + " in reclaim and gravestone fees and grave moves."});
+		rows.add(new String[]{pair("Failed attempts", (deaths.isAttemptEstimated() ? "about " : "")
+			+ gp(deaths.getAttemptSupplies())),
 			Texts.get("InsightRows.2")
 				+ (deaths.isAttemptEstimated() ? Texts.get("InsightRows.3") : "")});
 		return rows;

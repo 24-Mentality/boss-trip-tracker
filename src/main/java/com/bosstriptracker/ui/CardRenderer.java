@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.CardPaint.*;
+
 import java.util.List;
 import java.awt.*;
 import java.awt.image.*;
@@ -121,7 +123,7 @@ abstract class CardRenderer {
 				sections.stream().mapToInt(block -> block.side).toArray());
 			width = layout.getColumns() * (WIDTH - PAD) + PAD;
 			for (String paragraph : paragraphs) {
-				notes.addAll(CardPaint.wrap(measuring, small, paragraph, width - 2 * PAD - 4));
+				notes.addAll(wrap(measuring, small, paragraph, width - 2 * PAD - 4));
 			}
 			headerHeight = header.height(measuring, top, width);
 		}
@@ -132,7 +134,7 @@ abstract class CardRenderer {
 		int height = layout.getHeight() + stripHeight + PAD + headerHeight + GAP + GAP + notes.size() * NOTE_LINE + 3
 			+ CardPaint.BRAND_LINE + PAD;
 		BufferedImage image = new BufferedImage(width * SCALE, height * SCALE, BufferedImage.TYPE_INT_RGB);
-		Graphics2D g = CardPaint.canvas(image, SCALE, BACKGROUND);
+		Graphics2D g = canvas(image, SCALE, BACKGROUND);
 		try {
 			truncations += header.draw(g, top, PAD, width);
 			int first = PAD + headerHeight + GAP;
@@ -149,7 +151,7 @@ abstract class CardRenderer {
 				}
 				y[column] += sections.get(i).height + GAP;
 			}
-			CardPaint.levelColumns(g, layout, CARD, PAD, WIDTH - PAD, WIDTH - 2 * PAD, first);
+			levelColumns(g, layout, CARD, PAD, WIDTH - PAD, WIDTH - 2 * PAD, first);
 
 			int foot = first + layout.getHeight() + GAP;
 			if (strip != null) {
@@ -158,12 +160,12 @@ abstract class CardRenderer {
 				foot += DropTiles.STRIP_HEIGHT + GAP;
 			}
 			for (String note : notes) {
-				CardPaint.text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
+				text(g, small, UiFormat.MUTED_TEXT, note, PAD + 2, foot + 9);
 				foot += NOTE_LINE;
 			}
 			foot += 3;
-			CardPaint.brand(g, bold, small, PAD + 2, foot + 13);
-			CardPaint.textRight(g, small, UiFormat.MUTED_TEXT, date(createdAt), width - PAD - 2, foot + 13);
+			brand(g, bold, small, PAD + 2, foot + 13);
+			textRight(g, small, UiFormat.MUTED_TEXT, date(createdAt), width - PAD - 2, foot + 13);
 		}
 		finally {
 			g.dispose();
@@ -178,17 +180,17 @@ abstract class CardRenderer {
 	Block bossRows(String title, List<BossRow> rows, IntFunction<Image> icons, IntFunction<Image> sprites) {
 		return new Block(24 + rows.size() * BOSS_ROW, (g, y) -> {
 			card(g, y, 24 + rows.size() * BOSS_ROW);
-			CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
+			text(g, bold, TEXT, title, LEFT, y + 17);
 			int row = y + 22;
 			for (BossRow boss : rows) {
-				CardPaint.icon(g, CardPaint.bossIcon(icons, sprites, boss.iconItemId, boss.iconSpriteId), LEFT, row + 3, 25, 22);
+				icon(g, bossIcon(icons, sprites, boss.iconItemId, boss.iconSpriteId), LEFT, row + 3, 25, 22);
 				int x = LEFT + 30;
 				// Kills from screenshots alone come with no loot
 				String loot = boss.loot == 0 ? "" : UiFormat.gp(boss.loot);
-				int lootWidth = CardPaint.width(g, bold, loot) + 6;
-				CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.name, RIGHT - x - lootWidth), x, row + 13);
-				CardPaint.textRight(g, bold, UiFormat.profitColor(boss.loot), loot, RIGHT, row + 13);
-				CardPaint.text(g, small, UiFormat.MUTED_TEXT, fit(g, small, boss.detail, RIGHT - x), x, row + 26);
+				int lootWidth = width(g, bold, loot) + 6;
+				text(g, regular, Color.WHITE, fit(g, regular, boss.name, RIGHT - x - lootWidth), x, row + 13);
+				textRight(g, bold, UiFormat.profitColor(boss.loot), loot, RIGHT, row + 13);
+				text(g, small, UiFormat.MUTED_TEXT, fit(g, small, boss.detail, RIGHT - x), x, row + 26);
 				row += BOSS_ROW;
 			}
 		});
@@ -205,7 +207,7 @@ abstract class CardRenderer {
 		int height = 24 + DropTiles.height(measuring, small, tiles, LEFT, RIGHT) + 6;
 		return new Block(height, (g, y) -> {
 			card(g, y, height);
-			CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
+			text(g, bold, TEXT, title, LEFT, y + 17);
 			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, y + 24);
 		}, side);
 	}
@@ -218,15 +220,15 @@ abstract class CardRenderer {
 		int height = 22 + lines.size() * HIGHLIGHT_ROW;
 		return new Block(height, (g, y) -> {
 			card(g, y, height);
-			CardPaint.text(g, bold, TEXT, "Highlights", LEFT, y + 17);
+			text(g, bold, TEXT, "Highlights", LEFT, y + 17);
 			int row = y + 22;
 			for (Highlight line : lines) {
 				g.setColor(BACKGROUND);
 				g.fillRect(LEFT, row, RIGHT - LEFT, 1);
-				CardPaint.text(g, small, ColorScheme.BRAND_ORANGE, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 14);
-				int valueWidth = line.value.isEmpty() ? 0 : CardPaint.width(g, bold, line.value) + 6;
-				CardPaint.text(g, regular, Color.WHITE, fit(g, regular, line.what, RIGHT - LEFT - valueWidth), LEFT, row + 29);
-				CardPaint.textRight(g, bold, line.color, line.value, RIGHT, row + 29);
+				text(g, small, ColorScheme.BRAND_ORANGE, fit(g, small, line.caption, RIGHT - LEFT), LEFT, row + 14);
+				int valueWidth = line.value.isEmpty() ? 0 : width(g, bold, line.value) + 6;
+				text(g, regular, Color.WHITE, fit(g, regular, line.what, RIGHT - LEFT - valueWidth), LEFT, row + 29);
+				textRight(g, bold, line.color, line.value, RIGHT, row + 29);
 				row += HIGHLIGHT_ROW;
 			}
 		}, CardColumns.RIGHT);
@@ -241,9 +243,9 @@ abstract class CardRenderer {
 		int height = 24 + ((itemIds.size() + PETS_PER_ROW - 1) / PETS_PER_ROW) * rowHeight;
 		return new Block(height, (g, y) -> {
 			card(g, y, height);
-			CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
+			text(g, bold, TEXT, title, LEFT, y + 17);
 			for (int i = 0; i < itemIds.size(); i++) {
-				CardPaint.icon(g, icons.apply(itemIds.get(i)), LEFT + (i % PETS_PER_ROW) * PET_CELL,
+				icon(g, icons.apply(itemIds.get(i)), LEFT + (i % PETS_PER_ROW) * PET_CELL,
 					y + 22 + (i / PETS_PER_ROW) * rowHeight, 27, 24);
 			}
 		}, CardColumns.RIGHT);

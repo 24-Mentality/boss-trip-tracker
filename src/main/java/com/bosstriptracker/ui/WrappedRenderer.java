@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import java.util.List;
 import com.bosstriptracker.view.*;
@@ -125,23 +127,23 @@ final class WrappedRenderer extends CardRenderer {
 		content.player(card.getPlayerName());
 
 		boolean none = card.getTrips() == 0;
-		content.add("PvM time", none ? "-" : UiFormat.hours(card.getActiveMs()), null);
+		content.add("PvM time", none ? "-" : hours(card.getActiveMs()), null);
 		// Kills, raids and delves are one count here: each boss's own word is on its own line. "All" kills and loot take
 		// in what the Loot Tracker has beyond the tracked trips, whether it adds any or not, so a year's card and a month's
 		// read the same; the footnote says so
-		content.add("All kills", UiFormat.number(card.allKills()), null);
-		content.add("Trips", UiFormat.number(card.getTrips()), null);
+		content.add("All kills", number(card.allKills()), null);
+		content.add("Trips", number(card.getTrips()), null);
 		// The account's total now, as on the all-time card: "-" when the game hasn't sent it
-		content.add("Combat tasks", card.getTasksGained() > 0 ? "+" + UiFormat.number(card.getTasksGained())
-			: card.getCombatTasks() > 0 ? UiFormat.number(card.getCombatTasks()) : "-", null);
-		content.add("All loot", card.allLoot() == 0 ? "-" : UiFormat.gp(card.allLoot()),
-			card.allLoot() == 0 ? null : UiFormat.profitColor(card.allLoot()));
+		content.add("Combat tasks", card.getTasksGained() > 0 ? "+" + number(card.getTasksGained())
+			: card.getCombatTasks() > 0 ? number(card.getCombatTasks()) : "-", null);
+		content.add("All loot", card.allLoot() == 0 ? "-" : gp(card.allLoot()),
+			card.allLoot() == 0 ? null : profitColor(card.allLoot()));
 		content.firstRow = content.captions.size();
-		content.add("Tracked loot", none ? "-" : UiFormat.gp(card.getLoot()), null);
-		content.add("Costs", none ? "-" : UiFormat.gp(card.getCosts()), null);
-		content.add("Deaths", none ? "-" : UiFormat.number(card.getDeaths()), null);
-		content.add("Pets", UiFormat.number(card.petCount()), null);
-		content.add("Net profit", none ? "-" : UiFormat.gp(card.getNet()), none ? null : UiFormat.profitColor(card.getNet()));
+		content.add("Tracked loot", none ? "-" : gp(card.getLoot()), null);
+		content.add("Costs", none ? "-" : gp(card.getCosts()), null);
+		content.add("Deaths", none ? "-" : number(card.getDeaths()), null);
+		content.add("Pets", number(card.petCount()), null);
+		content.add("Net profit", none ? "-" : gp(card.getNet()), none ? null : profitColor(card.getNet()));
 		// When the totals have to go under a very long name and five to a row don't fit: PvM time, All kills, Trips,
 		// Combat tasks / All loot, Tracked loot, Costs / Deaths, Pets, Net profit
 		content.narrowRows = new int[]{4, 7};
@@ -182,8 +184,8 @@ final class WrappedRenderer extends CardRenderer {
 	 */
 	static String detail(Wrapped.LootLine boss) {
 		return (boss.getKills() == 0 ? "none completed" : boss.getWords().count(boss.getKills()))
-			+ (boss.getActiveMs() > 0 ? " · " + UiFormat.hours(boss.getActiveMs()) : "")
-			+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + UiFormat.gp(boss.gpPerHour()) + "/hr" : "");
+			+ (boss.getActiveMs() > 0 ? " · " + hours(boss.getActiveMs()) : "")
+			+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + gp(boss.gpPerHour()) + "/hr" : "");
 	}
 
 	private List<Highlight> highlights(Graphics2D g, Wrapped card) {
@@ -195,12 +197,12 @@ final class WrappedRenderer extends CardRenderer {
 		Map<WrappedSection, Highlight> lines = new EnumMap<>(WrappedSection.class);
 		if (card.getBestBoss() != null) {
 			lines.put(WrappedSection.BEST_BOSS, new Highlight("Most profitable boss per hour", card.getBestBoss().getName(),
-				UiFormat.gp(card.getBestBoss().gpPerHour()) + "/hr", UiFormat.profitColor(card.getBestBoss().gpPerHour())));
+				gp(card.getBestBoss().gpPerHour()) + "/hr", profitColor(card.getBestBoss().gpPerHour())));
 		}
 		if (card.getBestTrip() != null) {
 			lines.put(WrappedSection.BEST_TRIP, new Highlight("Most profitable trip",
 				card.getBestTrip().getBossName() + ", " + day(card.getBestTrip().getStartedAt()),
-				UiFormat.gp(card.getBestTrip().getNet()), UiFormat.profitColor(card.getBestTrip().getNet())));
+				gp(card.getBestTrip().getNet()), profitColor(card.getBestTrip().getNet())));
 		}
 		if (card.getMostDeaths() != null) {
 			lines.put(WrappedSection.MOST_DEATHS, new Highlight("Most deaths at one boss", card.getMostDeaths().getBossName(),
@@ -229,29 +231,29 @@ final class WrappedRenderer extends CardRenderer {
 			case DEATHLESS_RUN:
 				return new Highlight("Longest run without dying", name, fact.getWords().count(n), Color.WHITE);
 			case BEST_DAY:
-				return new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
+				return new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), gp(n), profitColor(n));
 			case MOST_USED_SUPPLY:
-				return new Highlight("Most used food or potion", name, UiFormat.number(n) + " " + fact.getDetail(), Color.WHITE);
+				return new Highlight("Most used food or potion", name, number(n) + " " + fact.getDetail(), Color.WHITE);
 			case NEW_BOSSES:
 				// The count goes in the caption: the names get the whole line
 				return new Highlight("First killed in " + card.getTitle().replace(" Wrapped", "") + " · "
-					+ UiFormat.number(n) + (n == 1 ? " boss" : " bosses"), listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
+					+ number(n) + (n == 1 ? " boss" : " bosses"), listed(g, fact.getNames(), RIGHT - LEFT), "", Color.WHITE);
 			case LUCK:
 				return new Highlight(String.format(Locale.ROOT, "Luck on uniques · %.1f expected", fact.getChance()) + standing(fact.getTail()),
-					count(n, "unique"), fact.getTier().getLabel(), UiFormat.tierColor(fact.getTier()));
+					count(n, "unique"), fact.getTier().getLabel(), tierColor(fact.getTier()));
 			case BEST_MONTH:
 				// On a month card it is the month's most profitable day
 				return fact.getDetail() != null
-					? new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n))
-					: new Highlight("Most profitable month", MONTH.format(fact.getDay()), UiFormat.gp(n), UiFormat.profitColor(n));
+					? new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), gp(n), profitColor(n))
+					: new Highlight("Most profitable month", MONTH.format(fact.getDay()), gp(n), profitColor(n));
 			case BEST_TRIP_RATE:
-				return new Highlight("Highest net GP/hr on a trip", name + ", " + day(fact.getAt()), UiFormat.gp(n) + "/hr",
-					UiFormat.profitColor(n));
+				return new Highlight("Highest net GP/hr on a trip", name + ", " + day(fact.getAt()), gp(n) + "/hr",
+					profitColor(n));
 			case BIGGEST_TRIP:
 				return new Highlight("Most " + fact.getWords().units() + " in one trip · " + day(fact.getAt()), name,
 					fact.getWords().count(n), Color.WHITE);
 			case SUPPLY_BILL:
-				return new Highlight("Most spent on one supply", name, UiFormat.gp(-n), UiFormat.LOSS);
+				return new Highlight("Most spent on one supply", name, gp(-n), UiFormat.LOSS);
 			case CHARGES_USED:
 				return new Highlight("Most charges used", name, count(n, "charge"), Color.WHITE);
 			case FAVOURITE_WEAPON:
@@ -259,19 +261,19 @@ final class WrappedRenderer extends CardRenderer {
 			case KC_MILESTONE:
 				return new Highlight("KC milestone passed", name, fact.getWords().count(n), Color.WHITE);
 			case NEW_LOG_SLOTS:
-				return new Highlight("New collection log slots · " + UiFormat.number(n), listed(g, fact.getNames(), RIGHT - LEFT), "",
+				return new Highlight("New collection log slots · " + number(n), listed(g, fact.getNames(), RIGHT - LEFT), "",
 					Color.WHITE);
 			case RETURN_ON_SUPPLIES:
-				return new Highlight("Loot for every GP spent", UiFormat.gp(fact.getOther()) + " loot on " + UiFormat.gp(n) + " costs",
+				return new Highlight("Loot for every GP spent", gp(fact.getOther()) + " loot on " + gp(n) + " costs",
 					times(fact.getChance()), fact.getChance() >= 1 ? UiFormat.PROFIT : UiFormat.LOSS);
 			case MOST_OF_ONE_UNIQUE:
 				return new Highlight(fact.getDetail() == null ? "Most of one unique" : "Most of one unique · " + fact.getDetail(),
 					fact.getName() != null ? fact.getName() : "Unique", "x" + n, UiFormat.UNIQUE_BORDER);
 			case POTIONS_DRUNK:
 				return new Highlight("Potions drunk · " + count(n, "dose"), count((n + Wrapped.DOSES - 1) / Wrapped.DOSES, "potion"),
-					fact.getOther() > 0 ? UiFormat.number(fact.getOther()) + " food" : "", Color.WHITE);
+					fact.getOther() > 0 ? number(fact.getOther()) + " food" : "", Color.WHITE);
 			case BEST_WEEKDAY:
-				return new Highlight("Most profitable weekday", name, UiFormat.gp(n), UiFormat.profitColor(n));
+				return new Highlight("Most profitable weekday", name, gp(n), profitColor(n));
 			default:
 				return null;
 		}
@@ -288,7 +290,7 @@ final class WrappedRenderer extends CardRenderer {
 	 * "14x", or "2.4x" under ten.
 	 */
 	static String times(double ratio) {
-		return ratio >= 10 ? UiFormat.number(Math.round(ratio)) + "x" : String.format(Locale.ROOT, "%.1fx", ratio);
+		return ratio >= 10 ? number(Math.round(ratio)) + "x" : String.format(Locale.ROOT, "%.1fx", ratio);
 	}
 
 	/**
@@ -314,7 +316,7 @@ final class WrappedRenderer extends CardRenderer {
 		if (tail == 0) {
 			return "";
 		}
-		return (tail > 0 ? " · top " : " · driest ") + UiFormat.tailPercent(Math.abs(tail)) + "%";
+		return (tail > 0 ? " · top " : " · driest ") + tailPercent(Math.abs(tail)) + "%";
 	}
 
 	/**
@@ -331,7 +333,7 @@ final class WrappedRenderer extends CardRenderer {
 	String dropDetail(Wrapped.DropLine drop) {
 		StringBuilder detail = new StringBuilder(drop.getBossName() == null ? "" : drop.getBossName());
 		if (drop.getKillCount() != null) {
-			detail.append(detail.length() > 0 ? " · " : "").append("KC ").append(UiFormat.number(drop.getKillCount()));
+			detail.append(detail.length() > 0 ? " · " : "").append("KC ").append(number(drop.getKillCount()));
 		}
 		if (drop.getAt() != null) {
 			detail.append(detail.length() > 0 ? " · " : "").append(day(drop.getAt()));
@@ -345,6 +347,6 @@ final class WrappedRenderer extends CardRenderer {
 
 	static String odds(double chance) {
 		double n = 1 / chance;
-		return n < 10 ? String.format(Locale.ROOT, "%.1f", n) : UiFormat.number(Math.round(n));
+		return n < 10 ? String.format(Locale.ROOT, "%.1f", n) : number(Math.round(n));
 	}
 }

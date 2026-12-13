@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import java.util.List;
 import com.bosstriptracker.view.*;
 import java.awt.*;
@@ -61,7 +63,7 @@ class ItemGrid extends JPanel {
 			if (before.getQuantity() != after.getQuantity()) {
 				setImage(itemManager, cell, after);
 			}
-			UiFormat.setToolTip(cell, tooltip(after));
+			setToolTip(cell, tooltip(after));
 		}
 		items = newItems;
 		return true;
@@ -115,16 +117,16 @@ class ItemGrid extends JPanel {
 
 	private static String tooltip(ItemView item) {
 		StringBuilder sb = new StringBuilder("<html>")
-			.append(UiFormat.html(item.getName()));
+			.append(html(item.getName()));
 		if (item.isCharges()) {
 			sb.append(": ").append(QuantityFormatter.formatNumber(item.getQuantity()))
 				.append(item.getQuantity() == 1 ? " charge" : " charges")
 				.append("<br>").append(QuantityFormatter.formatNumber(item.getChargesPerItem()))
 				.append(item.getChargesPerItem() == 1 ? " charge from " : " charges from ")
-				.append(UiFormat.html(item.getChargeItemName()))
-				.append("<br>").append(UiFormat.fullGp(item.getTotalValue()));
+				.append(html(item.getChargeItemName()))
+				.append("<br>").append(fullGp(item.getTotalValue()));
 			if (item.getNote() != null) {
-				sb.append("<br><i>").append(UiFormat.html(item.getNote())).append("</i>");
+				sb.append("<br><i>").append(html(item.getNote())).append("</i>");
 			}
 			return sb.append("</html>").toString();
 		}
@@ -133,22 +135,22 @@ class ItemGrid extends JPanel {
 			sb.append(item.getQuantity() == 1 ? " dose" : " doses");
 		}
 		if (item.getPolishedFromName() != null) {
-			sb.append("<br>From ").append(UiFormat.html(item.getPolishedFromName()));
+			sb.append("<br>From ").append(html(item.getPolishedFromName()));
 		}
 		if (item.isPending()) {
 			sb.append("<br>Pending: value is known once polished or opened");
 		}
 		else {
-			sb.append("<br>").append(UiFormat.fullGp(item.getTotalValue()));
+			sb.append("<br>").append(fullGp(item.getTotalValue()));
 		}
 		if (item.getNote() != null) {
-			sb.append("<br><i>").append(UiFormat.html(item.getNote())).append("</i>");
+			sb.append("<br><i>").append(html(item.getNote())).append("</i>");
 		}
 		return sb.append("</html>").toString();
 	}
 
 	static JLabel emptyMessage(String text) {
-		JLabel label = UiFormat.muted(new JLabel(text));
+		JLabel label = muted(new JLabel(text));
 		label.setBorder(BorderFactory.createEmptyBorder(1, 2, 1, 2));
 		return label;
 	}

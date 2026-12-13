@@ -1,5 +1,7 @@
 package com.bosstriptracker.ui;
 
+import static com.bosstriptracker.ui.UiFormat.*;
+
 import com.bosstriptracker.Texts;
 import java.util.List;
 import javax.swing.Timer;
@@ -140,32 +142,32 @@ public class TrackerPanel extends PluginPanel {
 
 		bossSelector = new BossSelector(itemManager, icons, this::chosen);
 		variantChips = new VariantChips(actions::selectVariant);
-		JPanel header = UiFormat.transparent(new BorderLayout());
+		JPanel header = transparent(new BorderLayout());
 		header.setBorder(BorderFactory.createEmptyBorder(6, 5, 0, 5));
 		shareButton.setDisabledIcon(new CameraIcon(UiFormat.MUTED_TEXT.darker()));
 		shareButton.setToolTipText(Texts.get("TrackerPanel.3"));
 		shareButton.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 2));
 		shareButton.setEnabled(false);
-		UiFormat.onClick(shareButton, () -> {
+		onClick(shareButton, () -> {
 			if (shareButton.isEnabled()) {
 				actions.shareCard();
 			}
 		});
-		UiFormat.small(betaNote, ColorScheme.LIGHT_GRAY_COLOR).setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
+		small(betaNote, ColorScheme.LIGHT_GRAY_COLOR).setBorder(BorderFactory.createEmptyBorder(3, 3, 0, 3));
 		betaNote.setToolTipText(Texts.get("TrackerPanel.4"));
 		betaNote.setVisible(false);
-		JPanel underSelector = UiFormat.transparent(new BorderLayout());
+		JPanel underSelector = transparent(new BorderLayout());
 		underSelector.add(betaNote, BorderLayout.NORTH);
 		underSelector.add(variantChips, BorderLayout.CENTER);
 		header.add(bossSelector, BorderLayout.CENTER);
 		header.add(shareButton, BorderLayout.EAST);
 		header.add(underSelector, BorderLayout.SOUTH);
 
-		JPanel north = UiFormat.transparent(new BorderLayout());
+		JPanel north = transparent(new BorderLayout());
 		north.add(header, BorderLayout.NORTH);
 		north.add(tabs, BorderLayout.CENTER);
 		noticeTimer.setRepeats(false);
-		JPanel messages = UiFormat.column();
+		JPanel messages = column();
 		messages.add(message(notice, UiFormat.PROFIT));
 		messages.add(message(readOnlyWarning, UiFormat.LOSS));
 		messages.add(message(corruptWarning, UiFormat.LOSS));
@@ -191,7 +193,7 @@ public class TrackerPanel extends PluginPanel {
 	 * A line under the tabs, hidden until it has something to say.
 	 */
 	private static JLabel message(JLabel label, Color color) {
-		UiFormat.small(label, color).setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
+		small(label, color).setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
 		label.setAlignmentX(LEFT_ALIGNMENT);
 		label.setVisible(false);
 		return label;
@@ -415,7 +417,7 @@ public class TrackerPanel extends PluginPanel {
 	}
 
 	private void confirmDelete(TripView trip) {
-		if (confirm("Delete the trip from " + UiFormat.dateTime(trip.getStartedAt()) + "? This can't be undone.", "Delete trip")) {
+		if (confirm("Delete the trip from " + dateTime(trip.getStartedAt()) + "? This can't be undone.", "Delete trip")) {
 			actions.deleteTrip(trip.getId());
 		}
 	}
