@@ -48,6 +48,15 @@ public class PriceService implements ItemInfo
 		return itemManager.getItemComposition(itemId).isTradeable();
 	}
 
+	/**
+	 * @return the id of the Grand Exchange item with exactly this name, any case; 0 if there is none
+	 */
+	public int idOf(String name)
+	{
+		return itemManager.search(name).stream().filter(item -> item.getName().equalsIgnoreCase(name)).mapToInt(ItemPrice::getId)
+			.findFirst().orElse(0);
+	}
+
 	@Override
 	public String name(int itemId)
 	{

@@ -1,6 +1,7 @@
 package com.bosstriptracker.view;
 
 import com.bosstriptracker.model.ScreenshotLog;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -263,7 +264,6 @@ public class WrappedTest
 		assertEquals(25, year.getLootByBoss().get(0).getKills());
 		assertEquals("Kree'arra", year.getLootByBoss().get(1).getName());
 		assertEquals(1_000, fact(year, WrappedSection.KC_MILESTONE).getAmount());
-		assertEquals(Collections.singletonList("Vorkath's head"), fact(year, WrappedSection.NEW_LOG_SLOTS).getNames());
 
 		// Too few kills for a month: no card, as with too few trips
 		assertNull(Wrapped.of(none, Wrapped.Records.NONE, shots("Vorkath", 1, 4, "2026-12-07"), WrappedPeriod.month(YearMonth.of(2026, 12)),
@@ -271,22 +271,43 @@ public class WrappedTest
 	}
 
 	@Test
-	public void petsAreNamedFromTheirCollectionLogScreenshots()
+	public void newLogSlotsComeInOrderOfWhatTheyTookToGet()
 	{
 		ScreenshotLog log = shots("Vorkath", 1, 25, "2026-12-07");
-		log.add("Collection Log", "Collection log (Lil' Zik) 2026-07-29_19-30-00.png");
-		log.add("Collection Log", "Collection log (Beaver) 2025-05-01_10-00-00.png");
+		for (String slot : new String[]{"Venator tooth", "Lil' Zik", "Twisted bow", "Infernal cape", "Beaver", "Gem bag",
+			"Dizana's quiver (uncharged)", "Unknown thing"})
+		{
+			log.add("Collection Log", "Collection log (" + slot + ") 2026-07-29_19-30-00.png");
+		}
+		log.add("Collection Log", "Collection log (Ancient blood ornament kit) 2025-01-01_10-00-00.png");
 		log.add("Pets", "Pet 2026-07-29_19-29-58.png");
-		log.add("Pets", "Pet 2026-08-27_22-20-20.png");
+		Map<Integer, String> names = new HashMap<>();
+		names.put(22473, "Lil' zik");
+		names.put(13322, "Beaver");
+		names.put(net.runelite.api.gameval.ItemID.INFERNAL_CAPE, "Infernal cape");
+		names.put(net.runelite.api.gameval.ItemID.DIZANAS_QUIVER_UNCHARGED, "Dizana's quiver (uncharged)");
+		Map<String, Integer> tradeable = new HashMap<>();
+		tradeable.put("Venator tooth", 1);
+		tradeable.put("Twisted bow", 2);
+		tradeable.put("Gem bag", 3);
+		Map<Integer, Long> prices = new HashMap<>();
+		prices.put(1, 6_000_000L);
+		prices.put(2, 1_500_000_000L);
+		prices.put(3, 300_000L);
+
+		WrappedPeriod year = WrappedPeriod.year(2026);
 		Wrapped card = Wrapped.of(Collections.singletonList(new Wrapped.Source(vorkath, Collections.emptyList())), Wrapped.Records.NONE, log,
-			WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> null, id -> false)
-			.withLoggedPets(log, WrappedPeriod.year(2026), new int[]{22473, 13322}, id -> id == 22473 ? "Lil' zik" : "Beaver");
-		// Lil' Zik's slot is in 2026 (names match whatever the case); the Beaver's was the year before
-		assertEquals(1, card.getPets().size());
-		assertEquals(22473, card.getPets().get(0).getItemId());
-		// Two pet screenshots, one of them named
-		assertEquals(2, card.petCount());
-		assertEquals(card, card.withLoggedPets(null, WrappedPeriod.year(2026), null, id -> null));
+			year, ZoneOffset.UTC, null, NOW, id -> null, id -> false)
+			.withLog(log, year, new int[]{22473, 13322}, names::get, slot -> tradeable.getOrDefault(slot, 0), id -> prices.getOrDefault(id, 0L));
+		// The megarare, then the hardest-won, the pets, then by price; the unknown item is counted but has no tile
+		assertEquals(Arrays.asList("Twisted bow", "Infernal cape", "Dizana's quiver (uncharged)", "Lil' Zik", "Beaver", "Venator tooth"),
+			card.getLogSlots().stream().map(Wrapped.Drop::getItemName).collect(Collectors.toList()));
+		assertEquals(8, card.getLogSlotCount());
+		// The pets go to the pets too, and the section takes the highlight's place
+		assertEquals(2, card.getPets().size());
+		assertNull(fact(card, WrappedSection.NEW_LOG_SLOTS));
+		assertTrue(card.without(Collections.singleton(WrappedSection.NEW_LOG_SLOTS)).getLogSlots().isEmpty());
+		assertEquals(card, card.withLog(null, year, null, id -> null, slot -> 0, id -> 0));
 	}
 
 	@Test

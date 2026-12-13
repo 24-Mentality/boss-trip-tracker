@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.function.*;
 import java.util.stream.*;
 import lombok.*;
+import net.runelite.api.gameval.ItemID;
 
 /**
  * A year or month of every boss's tracked trips on one card: time, profit, the best and worst of it. Time, costs,
@@ -329,6 +330,13 @@ public class Wrapped
 	List<Drop> topDrops = Collections.emptyList();
 	List<Drop> pets;
 	/**
+	 * New Collection Log slots in the period, from the player's screenshots: the most notable first (see withLog), and
+	 * how many there were in all.
+	 */
+	@Builder.Default
+	List<Drop> logSlots = Collections.emptyList();
+	int logSlotCount;
+	/**
 	 * The icon of the boss fought longest, for the card's header; 0 for none.
 	 */
 	int iconItemId;
@@ -356,26 +364,58 @@ public class Wrapped
 	}
 
 	/**
-	 * Adds the pets whose Collection Log screenshot falls in the period: the account's pets (from RuneLite's Chat
-	 * Commands) by the item name the screenshot gives.
+	 * The hardest-won items, in this order, after the megarares: they can't be traded, so their price says nothing.
 	 */
-	public Wrapped withLoggedPets(ScreenshotLog shots, WrappedPeriod period, int[] owned, IntFunction<String> names)
+	static final int[] PRESTIGE = {ItemID.INFERNAL_CAPE, ItemID.DIZANAS_QUIVER_UNCHARGED, ItemID.DT2_SANGUINE_TORVA_KIT,
+		ItemID.PURIFYING_SIGIL_TOP, ItemID.PURIFYING_SIGIL_MIDDLE, ItemID.PURIFYING_SIGIL_BOTTOM, ItemID.PURIFYING_SIGIL_LEFT,
+		ItemID.PURIFYING_SIGIL_RIGHT};
+	static final long MEGARARE = 100_000_000;
+
+	/**
+	 * Adds the period's new Collection Log slots from the player's screenshots, by the item name each gives: megarares
+	 * (by price), then {@link #PRESTIGE}, the account's pets (from RuneLite's Chat Commands; also added to the pets), and
+	 * the rest by price. The slots take the place of the new log slots highlight.
+	 *
+	 * @param tradeable an item's id by its name, for items on the Grand Exchange; 0 for any other
+	 */
+	public Wrapped withLog(ScreenshotLog shots, WrappedPeriod period, int[] owned, IntFunction<String> names,
+		ToIntFunction<String> tradeable, IntToLongFunction prices)
 	{
-		if (shots == null || owned == null)
+		List<String> slots = shots == null ? Collections.emptyList() : shots.slotsIn(period::contains);
+		if (slots.isEmpty())
 		{
 			return this;
 		}
-		Set<String> slots = shots.slotsIn(period::contains).stream().map(String::toLowerCase).collect(Collectors.toSet());
-		List<Drop> all = new ArrayList<>(pets);
-		for (int pet : owned)
+		List<Integer> special = new ArrayList<>();
+		Arrays.stream(PRESTIGE).forEach(special::add);
+		int prestige = special.size();
+		if (owned != null)
 		{
-			String name = names.apply(pet);
-			if (name != null && slots.contains(name.toLowerCase()) && all.stream().noneMatch(p -> p.getItemId() == pet))
+			Arrays.stream(owned).forEach(special::add);
+		}
+		List<Drop> found = new ArrayList<>();
+		List<Drop> allPets = new ArrayList<>(pets);
+		for (String slot : slots)
+		{
+			int item = special.stream().filter(id -> slot.equalsIgnoreCase(names.apply(id))).findFirst()
+				.orElseGet(() -> tradeable.applyAsInt(slot));
+			if (special.indexOf(item) >= prestige && allPets.stream().noneMatch(p -> p.getItemId() == item))
 			{
-				all.add(new Drop(pet, name, null, 1, 0));
+				allPets.add(new Drop(item, slot, null, 1, 0));
+			}
+			if (item > 0)
+			{
+				found.add(new Drop(item, slot, null, 1, prices.applyAsLong(item)));
 			}
 		}
-		return toBuilder().pets(all).build();
+		ToIntFunction<Drop> rank = drop ->
+		{
+			int at = special.indexOf(drop.getItemId());
+			return drop.getValue() >= MEGARARE ? 0 : at < 0 ? 100 : at < prestige ? 1 + at : 50;
+		};
+		found.sort(Comparator.comparingInt(rank).thenComparing(Comparator.comparingLong(Drop::getValue).reversed()));
+		return toBuilder().pets(allPets).logSlots(AllTimePvm.first(found, TOP_DROPS)).logSlotCount(slots.size())
+			.facts(facts.stream().filter(f -> f.getSection() != WrappedSection.NEW_LOG_SLOTS).collect(Collectors.toList())).build();
 	}
 
 	public int petCount()
@@ -491,6 +531,7 @@ public class Wrapped
 			.driest(hidden.contains(WrappedSection.DRIEST_STREAK) ? null : driest)
 			.topDrops(uniques ? Collections.emptyList() : topDrops)
 			.pets(uniques ? Collections.emptyList() : pets)
+			.logSlots(hidden.contains(WrappedSection.NEW_LOG_SLOTS) ? Collections.emptyList() : logSlots)
 			.build();
 	}
 
@@ -755,18 +796,11 @@ public class Wrapped
 		}
 
 		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone, itemNames, food));
-		List<String> slots = shots == null ? Collections.emptyList() : shots.slotsIn(days);
 		Fact milestone = facts.stream().filter(f -> f.getSection() == WrappedSection.KC_MILESTONE).findFirst().orElse(null);
-		Fact logFact = facts.stream().filter(f -> f.getSection() == WrappedSection.NEW_LOG_SLOTS).findFirst().orElse(null);
 		if (shotMilestone != null && (milestone == null || shotMilestone.getAmount() > milestone.getAmount()))
 		{
 			facts.remove(milestone);
 			facts.add(shotMilestone);
-		}
-		if (slots.size() > (logFact == null ? 0 : logFact.getAmount()))
-		{
-			facts.remove(logFact);
-			facts.add(Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).names(slots).amount(slots.size()).build());
 		}
 		// Bosses whose record began in the period, and holds about every kill the game has counted: first killed in it
 		List<String> fresh = records.getBosses().stream()

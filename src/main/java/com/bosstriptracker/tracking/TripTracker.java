@@ -543,8 +543,17 @@ public class TripTracker
 			: Wrapped.Records.NONE;
 		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, now, prices::name,
 			prices::isFood);
-		// The card travels without the settings beside it, so it says what its tracked loot is valued at
-		return card == null ? null : card.withLoggedPets(screenshots, period, loggedIn ? pvmRecords.pets() : null, prices::name).toBuilder()
+		if (card == null)
+		{
+			return null;
+		}
+		// The tracked bosses' drops by name, untradeables such as the Elder venator fang included; else the GE's items
+		Map<String, Integer> drops = new HashMap<>();
+		registry.all().forEach(boss -> boss.getDrops().forEach(drop -> drops.putIfAbsent(
+			String.valueOf(prices.name(drop.getItemId())).toLowerCase(), drop.getItemId())));
+		return card.withLog(screenshots, period, loggedIn ? pvmRecords.pets() : null, prices::name,
+			slot -> drops.containsKey(slot.toLowerCase()) ? drops.get(slot.toLowerCase()) : prices.idOf(slot), prices::price).toBuilder()
+			// The card travels without the settings beside it, so it says what its tracked loot is valued at
 			.valuedAt("Tracked loot at today's GE prices").combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
 

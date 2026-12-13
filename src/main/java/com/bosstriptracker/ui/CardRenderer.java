@@ -221,13 +221,18 @@ abstract class CardRenderer
 	 */
 	Block drops(Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons)
 	{
+		return drops(DROPS_TITLE, CardColumns.LEFT, measuring, tiles, icons);
+	}
+
+	Block drops(String title, int side, Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons)
+	{
 		int height = 24 + DropTiles.height(measuring, small, tiles, LEFT, RIGHT) + 6;
 		return new Block(height, (g, y) ->
 		{
 			card(g, y, height);
-			CardPaint.text(g, bold, TEXT, DROPS_TITLE, LEFT, y + 17);
+			CardPaint.text(g, bold, TEXT, title, LEFT, y + 17);
 			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, y + 24);
-		}, CardColumns.LEFT);
+		}, side);
 	}
 
 	/**

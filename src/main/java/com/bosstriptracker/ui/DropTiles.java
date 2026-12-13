@@ -156,7 +156,8 @@ final class DropTiles
 			}
 			int textX = x + TEXT_LEFT;
 			int room = width - TEXT_LEFT - TEXT_RIGHT;
-			String worth = UiFormat.gp(tile.getValue());
+			// Untradeables, such as an Infernal cape in the log section, have no price to show
+			String worth = tile.getValue() == 0 ? "" : UiFormat.gp(tile.getValue());
 			String fitted = CardPaint.fit(g, bold, worth, room);
 			cut += fitted.equals(worth) ? 0 : 1;
 			CardPaint.text(g, bold, UiFormat.profitColor(tile.getValue()), fitted, textX, top + FIRST_LINE);

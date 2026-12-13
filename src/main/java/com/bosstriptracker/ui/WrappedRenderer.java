@@ -43,6 +43,7 @@ final class WrappedRenderer extends CardRenderer
 			ids.add(card.getBiggestDrop().getItemId());
 		}
 		card.getPets().forEach(pet -> ids.add(pet.getItemId()));
+		card.getLogSlots().forEach(slot -> ids.add(slot.getItemId()));
 		ids.remove(0);
 		return ids;
 	}
@@ -89,14 +90,17 @@ final class WrappedRenderer extends CardRenderer
 			}
 			if (!card.getTopDrops().isEmpty())
 			{
-				blocks.add(drops(measuring, card.getTopDrops().stream()
-					.map(top -> new DropTiles.Tile(top.getItemId(), top.getCount(), top.getValue(), top.getItemName(), top.getBossName()))
-					.collect(Collectors.toList()), icons));
+				blocks.add(drops(measuring, tiles(card.getTopDrops()), icons));
 			}
 			List<Highlight> highlights = highlights(measuring, card);
 			if (!highlights.isEmpty())
 			{
 				blocks.add(highlights(highlights));
+			}
+			if (!card.getLogSlots().isEmpty())
+			{
+				blocks.add(drops("New collection log slots: " + card.getLogSlotCount(), CardColumns.RIGHT, measuring,
+					tiles(card.getLogSlots()), icons));
 			}
 			if (!card.getPets().isEmpty())
 			{
@@ -159,6 +163,12 @@ final class WrappedRenderer extends CardRenderer
 		// Combat tasks / All loot, Tracked loot, Costs / Deaths, Pets, Net profit
 		content.narrowRows = new int[]{4, 7};
 		return content;
+	}
+
+	private static List<DropTiles.Tile> tiles(List<Wrapped.Drop> drops)
+	{
+		return drops.stream().map(top -> new DropTiles.Tile(top.getItemId(), top.getCount(), top.getValue(), top.getItemName(),
+			top.getBossName())).collect(Collectors.toList());
 	}
 
 	/**
