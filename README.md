@@ -78,6 +78,27 @@ If something looks wrong at any boss, please open an issue.
   Loot Tracker's loot events (for the Maggot King, if no loot event arrives, it falls back to
   inventory changes after you open the corpse).
 
+## First-time setup
+
+Do this once, before making your first cards, so they start complete:
+
+1. In RuneLite's plugin list, make sure **Loot Tracker** and **Chat Commands** are both on. They are
+   RuneLite's own plugins, and they hold your all-time kills, loot, best times and pets.
+2. Log in to your character.
+3. Open your **Collection Log**: the **Pets** page (RuneLite saves your pets from it), then each boss
+   you've done (fills in the uniques and kill counts RuneLite's Loot Tracker has forgotten).
+4. Open the **Combat Achievements** window once (for your task count).
+5. If you've had a unique before, click **Dry streak off? Set last unique's KC** on that boss's
+   Luck card and enter the kill count of your last one.
+6. On Home, click **Customize...** > **Fill in from screenshots...**, pick your **.runelite** folder
+   and press **Open**: `C:\Users\YourName\.runelite` on Windows (the window may open in Documents:
+   go up one folder), `/Users/YourName/.runelite` on a Mac (the window shows hidden folders). To
+   find it outside RuneLite: Win+R and `%USERPROFILE%\.runelite` on Windows, Cmd+Shift+G and
+   `~/.runelite` in the Mac Finder.
+
+Then make your cards from the top of Home: **All-time**, the year or the month. From now on, turning
+on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year and month cards fuller.
+
 ## Details
 
 ### Side panel
