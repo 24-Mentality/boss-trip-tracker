@@ -80,35 +80,29 @@ If something looks wrong at any boss, please open an issue.
 
 ## First-time setup
 
-Do this once, before making your first cards, so they start complete:
+You can make cards before your first tracked trip if RuneLite already has enough records for your character.
 
-1. In RuneLite's plugin list, make sure **Loot Tracker** and **Chat Commands** are both on. They are
-   RuneLite's own plugins, and they hold your all-time kills, loot, best times and pets.
-2. Log in to your character.
-3. Open your **Collection Log**: the **Pets** page (RuneLite saves your pets from it), then each boss
-   you've done (fills in the uniques and kill counts RuneLite's Loot Tracker has forgotten).
-4. Open the **Combat Achievements** window once (for your task count).
-5. If you've had a unique before, click **Dry streak off? Set last unique's KC** on that boss's
-   Luck card and enter the kill count of your last one.
-6. On Home, click **Customize...**, then **Fill in from screenshots...** at the bottom of the window,
-   left of Defaults:
+1. Enable RuneLite's **Loot Tracker** and **Chat Commands**, log in and wait for prices to load.
+   **All-time** on Home uses your current RuneLite records immediately.
+2. For year and month cards, click **Import local records...** on Home. Review the sources and click **OK**.
 
-   <img src="docs/setup-fill-in-button.png" alt="The Fill in from screenshots button, beside Defaults, Cancel and Save" width="420">
+   <img src="docs/setup-fill-in-button.png" alt="Import local records below the four card buttons on Home" width="225">
 
-   Pick your **.runelite** folder and press **Open**: `C:\Users\YourName\.runelite` on Windows (the
-   window may open in Documents: go up one folder), `/Users/YourName/.runelite` on a Mac (the window
-   shows hidden folders). To find it outside RuneLite: Win+R and `%USERPROFILE%\.runelite` on
-   Windows, Cmd+Shift+G and `~/.runelite` in the Mac Finder. A message then says what was read,
-   including counts for valuable drops and, if you use **Loot Logger**, NPC and event entries.
-   The message also reports matching Loot Tracker backup keys. Selecting just the screenshots folder skips both loot sources. This example shows the earlier message.
+3. Select the **.runelite** folder and click **Open**. On Windows, look in `%USERPROFILE%\.runelite`.
+   On a Mac, use **Cmd+Shift+G** and enter `~/.runelite`. The import reads screenshot filenames,
+   optional Loot Logger entries and dated Loot Tracker backups for your character. Check the counts
+   in the confirmation. This example shows what a successful import looks like.
 
-   <img src="docs/setup-confirmation.png" alt="The confirmation: Read 19,293 boss kills, 276 Collection Log slots and 224 combat tasks from your screenshots" width="520">
+   <img src="docs/setup-confirmation.png" alt="Example import summary with screenshot, logged event and matching backup counts" width="432">
 
-   If it says nothing was found instead, check that you're logged in to the character whose
-   screenshots they are, and that you picked .runelite (or the screenshots folder inside it).
+4. Click the **year** or **month** button. Right-click the month to choose an earlier one.
+   Import again after new files arrive or to update an older import. A successful import replaces
+   the previous one, so selecting only **screenshots** leaves out logs and backups.
 
-Then make your cards from the top of Home: **All-time**, the year or the month. From now on, turning
-on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year and month cards fuller.
+For more detail, open **Collection Log** in game and visit **Pets** and the bosses you've done.
+Open **Combat Achievements** for your task count. To correct a dry streak, select **Dry streak off?
+Set last unique's KC** on the boss's Luck card. Enable **Screenshot boss kills** in RuneLite's
+Screenshot plugin to keep dated records for future imports.
 
 ## Details
 
@@ -142,15 +136,13 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
 - **Home** (the dropdown's first entry, and what the panel shows when you open it from the
   sidebar, unless a trip is in progress: then that boss's Trip tab): your account across every
   boss. At the top:
-  - **Share PvM Wrapped cards:** the **2026**, month, **All-time** and **Customize...** buttons
-    (described below).
+  - **Share PvM Wrapped cards:** the **2026**, month, **All-time** and **Customize...** buttons,
+    with **Import local records...** below them.
   - **Totals,** under your character's name: **PvM time\***, **Trips\***, **Deaths\*** and
     **Net profit\*** over every finished trip this plugin tracked, then **Boss kills** and
     **All loot** from RuneLite's own records (Chat Commands' kill counts and the Loot
-    Tracker's loot, at today's prices). Those two count every kill on the account, on any
-    client and from before the plugin was installed, for bosses tracked here or not, so they
-    are far larger than the tracked figures; they show "-" until you're logged in and
-    RuneLite's prices have loaded. Under them, **Combat tasks** (every tier together) and
+    Tracker's loot, at today's prices). Both can include activity before installation and depend on what
+    RuneLite has retained. They show "-" until you're logged in and prices have loaded. Under them, **Combat tasks** (every tier together) and
     **Log slots** (filled of all there are), as the game counts them; they show "-" until the
     game has sent them (if they stay that way, open the Combat Achievements interface or the
     Collection Log once). Hover a label for what it counts.
@@ -179,20 +171,17 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       the day, its kills, how long it took and its net profit. Click one to open it in History
       (its boss is selected for you).
     - **Best drops:** the **Drop of the month** and the **Drop of the year**, as their cards close
-      with them (below). Each shows once its card can be made (3 finished trips this month, 10
-      this year).
-  - **Wrapped** (the year and month buttons under **Share PvM Wrapped cards**): one image of every boss's tracked
-    trips this year (in January, last year) or this month. Right-click the month button to
-    pick another month with 3 finished trips or 5 imported boss kills. Longer lists group months
-    by year. The button then names that month until
-    you pick again or restart the client. A year needs 10 finished trips and a month 3, or 20 and
-    5 boss kills from RuneLite's records, screenshots or Loot Logger (below); with fewer, the year or
-    month before is used. It is copied to the clipboard and saved in "Boss
+      with them (below). Each shows once its card can be made.
+  - **Wrapped** combines earlier RuneLite records with tracked trips. A year needs 10 finished trips
+    or 20 recorded boss kills. A month needs 3 trips or 5 kills. The default buttons try the current
+    year (last year in January) or month, then the previous period if needed. Right-click the month
+    to choose an eligible month. The button keeps that exact month until you change it or restart
+    the client. The card is copied to the clipboard and saved in "Boss
     Trip Tracker/Wrapped" in your screenshots folder (the all-time card too), with your name per
     **Show my name on share cards**. Cards are always two columns, 1,184 pixels wide, close to
     the shape a chat app such as Discord shows a picture in before it is clicked, so every card
     is the same width and only its length changes.
-  - **Fill in from screenshots...** in **Customize...** adds dated results to year and month cards.
+  - **Import local records...** on Home adds dated results to year and month cards.
     Choose **.runelite** to read all sources for the logged-in character, or choose **screenshots**
     or your character's folder inside it for screenshots alone. Each import replaces the last one.
     - **Screenshot** supplies boss kills with their KC, valuable drops, Collection Log slots, combat tasks
@@ -210,7 +199,8 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       The card uses the largest kill count from a single eligible snapshot per key, preferring
       the current record on ties. Only records entirely within the selected month or year qualify.
       The plugin leaves the original profiles, backups, tracked history and all-time card alone.
-      Run the import again to include backups in a previously saved screenshot index.
+      A backup covers activity only through its last recorded timestamp. Later dated kills
+      in the same month can still count.
     - **New collection log slots** opens the right column in place of the corresponding highlight.
       Its tick under Customize hides it. The heading shows how many of the period's slots are
       displayed. Up to six appear as compact rows, pets included, in this order, with megarares (100M or more) first, then the Infernal cape, Dizana's
@@ -271,7 +261,9 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       A record spanning months can therefore add kills and loot to a year without assigning
       them to a particular month. When dated screenshots or Loot Logger entries show a gap in
       the same boss's cumulative KC, Wrapped counts the intervening kills only in periods that
-      contain both endpoints. It flags inferred kills on the card and leaves missing loot unpriced.
+      contain both endpoints. If KC goes backwards, the affected period skips the gap estimate
+      and KC milestone for that boss. Reimport after updating to enable this check on older data.
+      The card flags inferred kills and leaves missing loot unpriced.
       If the latest dated KC matches Chat Commands, Wrapped can also exclude excess reward events
       from the count. These checks preserve tracked kills and skip wave estimates. Incomplete
       records can still leave gaps. Imported items use today's GE price when available and their recorded value
