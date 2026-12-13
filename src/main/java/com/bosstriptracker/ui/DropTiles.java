@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import java.util.Arrays;
 import java.util.List;
 import java.awt.*;
 import java.util.function.*;
@@ -91,17 +92,19 @@ final class DropTiles
 	}
 
 	/**
-	 * The lines under a tile's figure: its name, then its boss, each on one line or two.
+	 * The lines under a tile's figure: its name, then its boss, each on one line or two (the boss line may hold line
+	 * breaks of its own, as a log slot's day and source do).
 	 */
 	private static String[][] lines(FontMetrics small, Tile tile, int width)
 	{
 		int room = width - TEXT_LEFT - TEXT_RIGHT;
 		return new String[][]{wrap(small, name(tile), room),
-			tile.getBossName() == null ? new String[0] : wrap(small, tile.getBossName(), room)};
+			tile.getBossName() == null ? new String[0] : Arrays.stream(tile.getBossName().split("\n"))
+				.flatMap(part -> Arrays.stream(wrap(small, part, room))).toArray(String[]::new)};
 	}
 
 	/**
-	 * Each row of tiles is as tall as the one in it with the most lines needs.
+	 * Every tile is as tall as the one with the most lines needs, so a section's tiles are all one size.
 	 */
 	private static int[] rowHeights(FontMetrics small, List<Tile> tiles, int width)
 	{
@@ -110,8 +113,9 @@ final class DropTiles
 		{
 			String[][] lines = lines(small, tiles.get(i), width);
 			int height = Math.max(ICON_H + 2 * PAD, FIRST_LINE + (lines[0].length + lines[1].length) * LINE + BELOW);
-			heights[i / COLUMNS] = Math.max(heights[i / COLUMNS], height);
+			heights[0] = Math.max(heights[0], height);
 		}
+		Arrays.fill(heights, heights.length == 0 ? 0 : heights[0]);
 		return heights;
 	}
 
@@ -174,7 +178,7 @@ final class DropTiles
 				CardPaint.text(g, small, UiFormat.MUTED_TEXT, line, textX, baseline);
 			}
 			cut += String.join(" ", lines[0]).equals(name(tile)) ? 0 : 1;
-			cut += tile.getBossName() == null || String.join(" ", lines[1]).equals(tile.getBossName()) ? 0 : 1;
+			cut += tile.getBossName() == null || String.join(" ", lines[1]).equals(tile.getBossName().replace('\n', ' ')) ? 0 : 1;
 			if (i % COLUMNS == COLUMNS - 1)
 			{
 				top += height + GAP;

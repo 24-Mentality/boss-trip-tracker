@@ -376,8 +376,8 @@ public class Wrapped
 
 	/**
 	 * Adds the period's new Collection Log slots from the player's screenshots, by the item name each gives: megarares
-	 * (by price), then {@link #PRESTIGE}, the account's pets (from RuneLite's Chat Commands), and the rest by price. The
-	 * slots take the place of the new log slots highlight, and of the pets when there are any.
+	 * (by price), then {@link #PRESTIGE}, the account's pets (from RuneLite's Chat Commands; also added to the pets), and
+	 * the rest by price. The slots take the place of the new log slots highlight.
 	 *
 	 * @param tradeable an item's id by its name, for items on the Grand Exchange; 0 for any other
 	 */
@@ -393,17 +393,22 @@ public class Wrapped
 		List<Integer> special = IntStream.concat(Arrays.stream(PRESTIGE), Arrays.stream(owned == null ? new int[0] : owned)).boxed()
 			.collect(Collectors.toList());
 		List<Drop> found = new ArrayList<>();
+		List<Drop> allPets = new ArrayList<>(pets);
 		for (ScreenshotLog.Slot slot : slots)
 		{
 			int item = special.stream().filter(id -> slot.getItem().equalsIgnoreCase(names.apply(id))).findFirst()
 				.orElseGet(() -> tradeable.applyAsInt(slot.getItem()));
 			if (item > 0)
 			{
-				// Under the name: the day, then where an end-game item or skilling pet comes from (text.properties), else the
-				// KC of the boss kill it came from
+				// Under the name: the day (with the KC of the boss kill screenshotted just before it), then on a line of
+				// its own where an end-game item or skilling pet comes from (text.properties), else that boss
 				String from = Texts.get("logFrom." + slot.getItem().toLowerCase().replaceAll("[^a-z]+", "_"));
-				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (!from.isEmpty() ? " · " + from
-					: slot.getKc() == null ? "" : String.format(Locale.ENGLISH, " · KC %,d", slot.getKc()));
+				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (!from.isEmpty() ? "\n" + from
+					: slot.getKc() == null ? "" : String.format(Locale.ENGLISH, " · KC %,d\n%s", slot.getKc(), slot.getBoss()));
+				if (special.indexOf(item) >= prestige && allPets.stream().noneMatch(p -> p.getItemId() == item))
+				{
+					allPets.add(new Drop(item, slot.getItem(), null, 1, 0));
+				}
 				found.add(new Drop(item, slot.getItem(), caption, 1, prices.applyAsLong(item)));
 			}
 		}
@@ -413,7 +418,7 @@ public class Wrapped
 			return drop.getValue() >= MEGARARE ? 0 : at < 0 ? 100 : at < prestige ? 1 + at : 50;
 		};
 		found.sort(Comparator.comparingInt(rank).thenComparing(Comparator.comparingLong(Drop::getValue).reversed()));
-		return toBuilder().logSlots(AllTimePvm.first(found, TOP_DROPS)).logSlotCount(slots.size())
+		return toBuilder().pets(allPets).logSlots(AllTimePvm.first(found, TOP_DROPS)).logSlotCount(slots.size())
 			.facts(facts.stream().filter(f -> f.getSection() != WrappedSection.NEW_LOG_SLOTS).collect(Collectors.toList())).build();
 	}
 

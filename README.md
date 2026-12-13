@@ -203,9 +203,10 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
     that highlight; its tick under Customize hides it) shows six of the period's new
     slots, pets included: megarares (100M or more) first, then the Infernal cape, Dizana's
     quiver, the Ancient blood ornament kit and the Purifying sigil pieces (for radiant
-    oathplate), then pets, then the rest by price. Under each is the day it came, then the boss
-    for those end-game items (TzKal-Zuk, Sol Heredit, DT2 Awakened Bosses, Yama), the skill for
-    a skilling pet, or else the KC of a boss kill screenshotted up to five minutes before it. Boss kill screenshots
+    oathplate), then pets, then the rest by price. Under each is the day it came, then on its own
+    line the boss for those end-game items (TzKal-Zuk, Sol Heredit, DT2 Awakened Bosses, Yama),
+    the skill for a skilling pet, or else the boss of a kill screenshotted up to five minutes
+    before it, with that kill's KC beside the day. Every tile in a section is the same size. Boss kill screenshots
     are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills**); Collection Log,
     combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
     the folder again to take in newer screenshots. Nothing leaves your computer, and screenshots
@@ -219,11 +220,9 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       and, for tracked trips, the time fighting and net GP/hr (from an hour of fighting); under
       it your six **Most valuable drops** (every one of an item together, for items worth 1M or
       more each: the all-time card's list for the period), as small tiles with how many, what
-      they came to and the boss under each.
-    - **Right column:** up to eight highlights, and your pets when there are no log slots.
-    - The **New collection log slots** (once your screenshots have been read, below) go under
-      whichever column leaves the card shorter: under the highlights when the left column would
-      otherwise run on past them, else under the drops.
+      they came to and the boss under each; then your **Pets**.
+    - **Right column:** the **New collection log slots** (once your screenshots have been read,
+      below), then up to eight highlights.
     - **Across the bottom:** the **Drop of the year** or **Drop of the month**: your most
       valuable single drop, with its boss and, when it dropped on a tracked trip, the kill
       count and the day.

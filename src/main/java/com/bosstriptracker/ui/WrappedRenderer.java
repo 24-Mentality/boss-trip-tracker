@@ -79,8 +79,8 @@ final class WrappedRenderer extends CardRenderer
 		return draw(header(card, icons), measuring ->
 		{
 			List<Block> blocks = new ArrayList<>();
-			// Loot by boss and the most valuable drops on the left, the highlights and (with no log slots) pets on the
-			// right; the new log slots go under whichever column leaves the card shorter (the left on a tie)
+			// Loot by boss, the most valuable drops and pets on the left; the new log slots open the right column, the
+			// highlights under them
 			if (!card.getLootByBoss().isEmpty())
 			{
 				Block loot = bossRows(LOOT_TITLE, card.getLootByBoss().stream()
@@ -92,20 +92,21 @@ final class WrappedRenderer extends CardRenderer
 			{
 				blocks.add(drops(measuring, tiles(card.getTopDrops()), icons));
 			}
+			if (!card.getPets().isEmpty())
+			{
+				Block pets = pets("Pets: " + card.petCount(), card.getPets().stream().map(Wrapped.Drop::getItemId).collect(Collectors.toList()),
+					PET_ROW, icons);
+				blocks.add(new Block(pets.height, pets.painter, CardColumns.LEFT));
+			}
+			if (!card.getLogSlots().isEmpty())
+			{
+				blocks.add(drops("New collection log slots: " + card.getLogSlotCount(), CardColumns.RIGHT, measuring,
+					tiles(card.getLogSlots()), icons));
+			}
 			List<Highlight> highlights = highlights(measuring, card);
 			if (!highlights.isEmpty())
 			{
 				blocks.add(highlights(highlights));
-			}
-			if (!card.getLogSlots().isEmpty())
-			{
-				blocks.add(drops("New collection log slots: " + card.getLogSlotCount(), CardColumns.ANY, measuring,
-					tiles(card.getLogSlots()), icons));
-			}
-			else if (!card.getPets().isEmpty())
-			{
-				blocks.add(pets("Pets: " + card.petCount(), card.getPets().stream().map(Wrapped.Drop::getItemId).collect(Collectors.toList()),
-					PET_ROW, icons));
 			}
 			return blocks;
 		}, drop == null ? null : new Strip(drop.getItemId(), dropCaption(card), drop.getItemName(), dropDetail(drop), drop.getValue()),

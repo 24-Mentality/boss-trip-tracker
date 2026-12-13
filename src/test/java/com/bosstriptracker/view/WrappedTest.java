@@ -305,8 +305,10 @@ public class WrappedTest
 		assertEquals(8, card.getLogSlotCount());
 		// Each with the day it came, and the section takes the highlight's place
 		// End-game items name their boss and skilling pets their skill, in place of a KC
-		assertEquals("29 Jul · TzKal-Zuk", card.getLogSlots().get(1).getBossName());
-		assertEquals("29 Jul · Woodcutting", card.getLogSlots().get(4).getBossName());
+		assertEquals("29 Jul\nTzKal-Zuk", card.getLogSlots().get(1).getBossName());
+		assertEquals("29 Jul\nWoodcutting", card.getLogSlots().get(4).getBossName());
+		// The pets go to the pets too
+		assertEquals(2, card.getPets().size());
 		assertNull(fact(card, WrappedSection.NEW_LOG_SLOTS));
 		assertTrue(card.without(Collections.singleton(WrappedSection.NEW_LOG_SLOTS)).getLogSlots().isEmpty());
 		assertEquals(card, card.withLog(null, year, null, id -> null, slot -> 0, id -> 0));
