@@ -189,7 +189,7 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
     tracked trips and RuneLite's records (never counting one twice), list those bosses under Loot
     by boss (kills only: the names say nothing about loot), take the KC
     milestone from them, show the combat tasks done in the period as "+44", and count the pets
-    received in it. A **New collection log slots** section (under Loot by boss, in place of
+    received in it. A **New collection log slots** section (on the side with room, in place of
     that highlight; its tick under Customize hides it) shows six of the period's new
     slots, pets included: megarares (100M or more) first, then the Infernal cape, Dizana's
     quiver, the Ancient blood ornament kit and the Purifying sigil pieces (for radiant
@@ -207,11 +207,13 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       tracked loot, costs, deaths, pets and net profit.
     - **Left column:** **Loot by boss**, your bosses by loot (the top six), each with its kills
       and, for tracked trips, the time fighting and net GP/hr (from an hour of fighting); under
-      it the **New collection log slots** when your screenshots have been read (below).
-    - **Right column:** your six **Most valuable drops** (every one of an item together, for
-      items worth 1M or more each: the all-time card's list for the period), as small tiles with
-      how many, what they came to and the boss under each; then up to eight highlights, and your
-      pets when there are no log slots.
+      it your six **Most valuable drops** (every one of an item together, for items worth 1M or
+      more each: the all-time card's list for the period), as small tiles with how many, what
+      they came to and the boss under each.
+    - **Right column:** up to eight highlights, and your pets when there are no log slots.
+    - The **New collection log slots** (once your screenshots have been read, below) go under
+      whichever column leaves the card shorter: under the highlights when the left column would
+      otherwise run on past them, else under the drops.
     - **Across the bottom:** the **Drop of the year** or **Drop of the month**: your most
       valuable single drop, with its boss and, when it dropped on a tracked trip, the kill
       count and the day.
