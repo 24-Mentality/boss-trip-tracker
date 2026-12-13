@@ -259,6 +259,14 @@ class HomePanel extends JPanel {
 			buttons.add(button);
 		}
 		card.add(buttons);
+		JButton local = new CardButton();
+		local.setText("Import local records...");
+		local.setToolTipText(tooltip(Texts.get("screenshots.tip")));
+		local.setAlignmentX(LEFT_ALIGNMENT);
+		local.setMaximumSize(new Dimension(Integer.MAX_VALUE, local.getPreferredSize().height));
+		local.addActionListener(e -> actions.readScreenshots(this));
+		card.add(Box.createVerticalStrut(4));
+		card.add(local);
 		return card;
 	}
 

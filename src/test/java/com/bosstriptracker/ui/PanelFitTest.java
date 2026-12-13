@@ -442,6 +442,11 @@ public class PanelFitTest
 			homeTab(panel, 1);
 			assertNotNull(find(panel, JButton.class, b -> "All-time".equals(b.getText())));
 			assertNotNull(find(panel, JButton.class, b -> "Customize...".equals(b.getText())));
+			assertNotNull(find(panel, JButton.class, b -> "Import local records...".equals(b.getText())));
+			for (var section : com.bosstriptracker.view.WrappedSection.values())
+			{
+				assertTrue(section.name(), !section.getLabel().isBlank());
+			}
 			homeTab(panel, 0);
 
 			// Entering a boss's area with the panel opened for you: its Trip tab
@@ -910,33 +915,6 @@ public class PanelFitTest
 		}
 
 		@Override
-		public boolean openPanelOnEntry()
-		{
-			return true;
-		}
-
-		@Override
-		public java.util.Set<String> panelOnEntryOff()
-		{
-			return Collections.emptySet();
-		}
-
-		@Override
-		public void setPanelOnEntryOff(java.util.Set<String> bossIds)
-		{
-		}
-
-		@Override
-		public void setProfitGoal(long targetGp, int itemId)
-		{
-		}
-
-		@Override
-		public void showMoreHistory()
-		{
-		}
-
-		@Override
 		public void selectBoss(String bossId)
 		{
 		}
@@ -983,16 +961,6 @@ public class PanelFitTest
 
 		@Override
 		public void shareCard()
-		{
-		}
-
-		@Override
-		public void exportJson()
-		{
-		}
-
-		@Override
-		public void importJson()
 		{
 		}
 

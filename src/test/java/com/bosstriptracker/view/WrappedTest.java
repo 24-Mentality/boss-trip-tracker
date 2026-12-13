@@ -399,6 +399,43 @@ public class WrappedTest
 	}
 
 	@Test
+	public void sameDayResetSurvivesOutOfOrderImportAndReload()
+	{
+		ScreenshotLog log = new ScreenshotLog();
+		log.add("Boss Kills", "Vorkath(1) 2026-12-01_13-00-00.png");
+		log.add("Boss Kills", "Vorkath(800) 2026-12-01_12-00-00.png");
+		log.add("Boss Kills", "Vorkath(801) 2026-12-02_12-00-00.png");
+		log.finish();
+		log = new Gson().fromJson(new Gson().toJson(log), ScreenshotLog.class);
+		assertNull(replay(log, records(), WrappedPeriod.month(YearMonth.of(2026, 12))));
+		assertNull(replay(log, records(), WrappedPeriod.year(2026)));
+		assertTrue(HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log).getMonths().isEmpty());
+	}
+
+	@Test
+	public void aResetAcrossTwoSourcesDoesNotInventKillsOrMilestones()
+	{
+		ScreenshotLog log = shots("Vorkath", 800, 1, "2026-12-01");
+		logged(log, "Vorkath", 1, "Dec 1, 2026", ORE, 1);
+		logged(log, "Vorkath", 2, "Dec 2, 2026", ORE, 1);
+		log.finish();
+		assertNull(replay(log, records(), WrappedPeriod.month(YearMonth.of(2026, 12))));
+		assertEquals(2, log.getLoot().get("Vorkath").get("2026-12").getKills());
+	}
+
+	@Test
+	public void pickerRejectsDuplicateAndMixedMonthSnapshots()
+	{
+		var small = new Gson().fromJson("{\"first\":" + DEC_1 + ",\"last\":" + NOW + ",\"kills\":3}",
+			com.bosstriptracker.model.LootTrackerRecord.class);
+		var mixed = new Gson().fromJson("{\"first\":" + (DEC_1 - DAY) + ",\"last\":" + NOW + ",\"kills\":25}",
+			com.bosstriptracker.model.LootTrackerRecord.class);
+		var log = shots("Vorkath", 1, 3, "2026-12-02");
+		var snapshots = Map.of("Vorkath", List.of(small, small, mixed), "Cow", List.of(small));
+		assertTrue(HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log, snapshots).getMonths().isEmpty());
+	}
+
+	@Test
 	public void corroboratedKcBoundsAnInflatedAnnualRecordWithoutRemovingLoot()
 	{
 		ScreenshotLog log = shots("Vorkath", 1, 20, "2026-12-02");
@@ -485,6 +522,24 @@ public class WrappedTest
 	}
 
 	@Test
+	public void monthPickerIncludesSnapshotOnlyAndWaveOnlyMonthsOnFreshInstall()
+	{
+		var log = new ScreenshotLog();
+		logged(log, "Fortis Colosseum", -1, "Jul 5, 2026", ORE, 1);
+		var sources = List.of(new Wrapped.Source(new com.bosstriptracker.boss.FortisColosseumBoss(), List.of()));
+		var backup = new Gson().fromJson("{\"first\":" + DEC_1 + ",\"last\":" + NOW + ",\"kills\":25}",
+			com.bosstriptracker.model.LootTrackerRecord.class);
+		var snapshots = Map.of("General Graardor", List.of(backup, backup));
+		var home = HomeView.of(sources, null, null, null, ZoneOffset.UTC, NOW, log, snapshots);
+		assertEquals(List.of(YearMonth.of(2026, 12), YearMonth.of(2026, 7)), home.getMonths());
+		assertEquals(0, home.getTrips());
+		Wrapped card = Wrapped.of(sources, records(), log, WrappedPeriod.month(YearMonth.of(2026, 7)), ZoneOffset.UTC,
+			null, NOW, id -> "Ore", id -> false);
+		assertEquals(12, card.getEstimatedWaves());
+		assertEquals(100, card.allLoot());
+	}
+
+	@Test
 	public void monthPickerCountsEachImportedKillOnceEvenOnTrackedTrips()
 	{
 		ScreenshotLog log = shots("Vorkath", 1, 4, "2026-12-02");
@@ -516,6 +571,17 @@ public class WrappedTest
 		assertEquals(20, card.allKills());
 		assertEquals(20, card.getTopDrops().get(0).getCount());
 		assertEquals(8_000_000_000L, card.allLoot());
+	}
+
+	@Test
+	public void anEarlyBackupCannotConsumeLaterTripsInTheSameMonth()
+	{
+		var early = records(record("drops_NPC_Vorkath", "Vorkath", 10, DEC_1, DEC_1 + HOUR, 995, 1000));
+		var trips = List.of(InsightsTest.trip("later", DEC_1 + 10 * DAY, HOUR, 5, 100, 0, null));
+		Wrapped card = Wrapped.of(List.of(new Wrapped.Source(vorkath, trips)), early, null,
+			WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> "Coins", id -> false);
+		assertEquals(15, card.allKills());
+		assertEquals(1500, card.allLoot());
 	}
 
 	@Test

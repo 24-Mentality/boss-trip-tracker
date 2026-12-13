@@ -112,29 +112,37 @@ public class HistoryStore {
 		Consumer<ScreenshotLog> callback) {
 		submit(() -> {
 			try {
-				// The .runelite folder, its screenshots folder or the character's own folder in that: go down to the last
-				Filepath folder = picked;
-				for (var step : new String[]{"screenshots", playerName}) {
-					Filepath next = step == null ? null : folder.join(step);
-					folder = next != null && next.isDirectory() ? next : folder;
+				boolean root = picked.getFileName().equals(".runelite");
+				Filepath folder = root ? picked.join("screenshots") : picked;
+				if (playerName == null || playerName.isBlank()) {
+					callback.accept(null);
+					return;
+				}
+				String name = playerName.replace('\u00a0', ' ');
+				if (root || folder.getFileName().equals("screenshots")) {
+					folder = folder.joinSegment(name);
 				}
 				var shots = new ScreenshotLog();
-				try (Stream<Filepath> files = folder.walk(2)) {
-					files.filter(Filepath::isFile).forEach(f -> shots.add(f.getParent().getFileName(), f.getFileName()));
-				}
-				for (var type : List.of("npc", "event")) {
-					var logged = picked.join("loots", String.valueOf(accountHash), type);
-					if (logged.isDirectory()) {
-						try (Stream<Filepath> files = logged.walk(1)) {
-							files.filter(f -> f.isFile() && f.getFileName().endsWith(".log")).forEach(f -> readLoot(shots, f));
-						}
+				if (name.equalsIgnoreCase(folder.getFileName()) && folder.isDirectory()) {
+					try (Stream<Filepath> files = folder.walk(2)) {
+						files.filter(Filepath::isFile).forEach(f -> shots.add(f.getParent().getFileName(), f.getFileName()));
 					}
 				}
-				if (profile != null) {
-					shots.setBackupProfile(profile);
-					try (Stream<Filepath> files = picked.walk(1)) {
-						files.filter(f -> f.getFileName().matches("profiles2-backup-[0-9]{8}") && f.isDirectory())
-							.forEach(f -> readBackup(shots, f.join("$rsprofile--1.properties"), profile, accountHash));
+				if (root) {
+					for (var type : List.of("npc", "event")) {
+						var logged = picked.join("loots", String.valueOf(accountHash), type);
+						if (logged.isDirectory()) {
+							try (Stream<Filepath> files = logged.walk(1)) {
+								files.filter(f -> f.isFile() && f.getFileName().endsWith(".log")).forEach(f -> readLoot(shots, f));
+							}
+						}
+					}
+					if (profile != null) {
+						shots.setBackupProfile(profile);
+						try (Stream<Filepath> files = picked.walk(1)) {
+							files.filter(f -> f.getFileName().matches("profiles2-backup-[0-9]{8}") && f.isDirectory())
+								.forEach(f -> readBackup(shots, f.join("$rsprofile--1.properties"), profile, accountHash));
+						}
 					}
 				}
 				shots.finish();
@@ -143,18 +151,16 @@ public class HistoryStore {
 					|| !shots.getPets().isEmpty() || !shots.getDrops().isEmpty() || !shots.getLoot().isEmpty() || !shots.getBackups().isEmpty();
 				if (found) {
 					var file = directory().join(screenshotsName(accountHash));
-					var backup = directory().join(screenshotsName(accountHash) + ".bak");
-					if (backup.exists()) {
-						backup = directory().join(screenshotsName(accountHash) + ".v3.bak");
+					if (file.exists()) {
+						for (var suffix : List.of(".bak", ".v3.bak", ".v4.bak", ".v5.bak")) {
+							var backup = directory().join(screenshotsName(accountHash) + suffix);
+							if (!backup.exists()) {
+								file.copyTo(backup);
+								break;
+							}
+						}
 					}
-					if (backup.exists()) {
-						backup = directory().join(screenshotsName(accountHash) + ".v4.bak");
-					}
-					if (file.exists() && !backup.exists()) {
-						file.copyTo(backup);
-					}
-					file.write(gson.toJson(shots), StandardOpenOption.CREATE,
-						StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+					HistoryLayout.writeAtomically(file, gson.toJson(shots));
 				}
 				callback.accept(found ? shots : null);
 			}

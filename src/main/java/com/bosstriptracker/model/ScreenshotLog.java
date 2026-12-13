@@ -16,7 +16,7 @@ import lombok.*;
  */
 @Data
 public class ScreenshotLog {
-	public static final int VERSION = 5;
+	public static final int VERSION = 6;
 	/**
 	 * RuneLite's Screenshot plugin ends every name with the computer's local date and time.
 	 */
@@ -31,6 +31,9 @@ public class ScreenshotLog {
 	private static final DateTimeFormatter LOGGED = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH)
 		.withResolverStyle(ResolverStyle.STRICT);
 	private static final Pattern DATE = Pattern.compile("([a-zA-Z]{3} [0-9]{1,2}, [0-9]{4})\\b");
+	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("h:mm:ss a", Locale.ENGLISH);
+	private transient Map<String, NavigableMap<LocalDateTime, Integer>> counters = new HashMap<>();
+	private Set<String> resets = new HashSet<>();
 	private transient Set<String> seen = new HashSet<>();
 
 	private int version = VERSION;
@@ -144,12 +147,44 @@ public class ScreenshotLog {
 		Loot logged = loot.computeIfAbsent(kill.name, k -> new TreeMap<>())
 			.computeIfAbsent(YearMonth.from(day).toString(), k -> new Loot());
 		if (kill.killCount <= 0 || seen.add(key)) {
+			if (kill.killCount > 0) {
+				try {
+					LocalTime time = LocalTime.parse(kill.date.substring(date.end()).replace('\u202f', ' ').replaceFirst("^,? *", ""), CLOCK);
+					observe(kill.name, day.atTime(time), kill.killCount);
+				}
+				catch (DateTimeException ignored) {
+					// Date-only logger formats still supply rewards.
+				}
+			}
 			logged.kills++;
 			logged.kc.include(kill.killCount, kill.killCount, day.toString(), day.toString());
 		}
 		for (LoggedItem item : kill.drops) {
 			logged.add(item.id, new Amount(item.quantity, item.quantity * Math.max(0, item.price), day.toString(),
 				kill.killCount > 0 ? kill.killCount : null));
+		}
+	}
+
+	// Folder traversal is unordered. Test both time neighbours before discarding the individual timestamps.
+	private void observe(String boss, LocalDateTime time, int kc) {
+		var times = counters.computeIfAbsent(boss, k -> new TreeMap<>());
+		var before = times.lowerEntry(time);
+		var after = times.higherEntry(time);
+		times.put(time, kc);
+		if (before != null && before.getValue() > kc) {
+			reset(boss, before.getKey(), time);
+		}
+		if (after != null && after.getValue() < kc) {
+			reset(boss, time, after.getKey());
+		}
+	}
+
+	private void reset(String boss, LocalDateTime a, LocalDateTime b) {
+		if (a.getYear() == b.getYear()) {
+			resets.add(boss + "|" + a.getYear());
+			if (a.getMonth() == b.getMonth()) {
+				resets.add(boss + "|" + YearMonth.from(a));
+			}
 		}
 	}
 
@@ -175,6 +210,10 @@ public class ScreenshotLog {
 		}
 	}
 
+	public boolean resetIn(String boss, String period) {
+		return resets.contains(boss + "|" + period);
+	}
+
 	public Map<String, Map<String, Range>> ranges(boolean year) {
 		Map<String, Map<String, Range>> result = new HashMap<>();
 		BiFunction<String, String, Range> at = (boss, date) -> result.computeIfAbsent(boss, k -> new HashMap<>())
@@ -188,6 +227,12 @@ public class ScreenshotLog {
 			Range range = at.apply(boss, month);
 			range.logged += items.kills;
 			range.include(items.kc.low, items.kc.high, items.kc.first, items.kc.last);
+		}));
+		result.forEach((boss, periods) -> periods.forEach((period, range) -> {
+			if (resetIn(boss, period)) {
+				range.low = range.high = 0;
+				range.first = null;
+			}
 		}));
 		return result;
 	}
@@ -212,14 +257,15 @@ public class ScreenshotLog {
 		}
 		String what = name.group(1);
 		String day = name.group(2);
-		long time = LocalDateTime.parse(day + "T" + name.group(3) + ":" + name.group(4) + ":" + name.group(5))
-			.toEpochSecond(ZoneOffset.UTC);
+		LocalDateTime when = LocalDateTime.parse(day + "T" + name.group(3) + ":" + name.group(4) + ":" + name.group(5));
+		long time = when.toEpochSecond(ZoneOffset.UTC);
 		Matcher m;
 		if (folder.equals("Boss Kills") && (m = KILL.matcher(what)).matches()) {
 			int kc = Integer.parseInt(m.group(2).replace(",", ""));
 			if (!seen.add(m.group(1).trim() + "|" + kc)) {
 				return;
 			}
+			observe(m.group(1).trim(), when, kc);
 			kills.computeIfAbsent(m.group(1).trim(), k -> new TreeMap<>())
 				.merge(day, new int[]{1, kc, kc}, (a, b) -> new int[]{a[0] + 1, Math.min(a[1], kc), Math.max(a[2], kc)});
 			killShots.putIfAbsent(time, new Slot(null, day, m.group(1).trim(), kc, 1, 0, time));
@@ -265,6 +311,7 @@ public class ScreenshotLog {
 		drops.forEach(drop -> match(drop, 30));
 		killShots.clear();
 		seen.clear();
+		counters.clear();
 	}
 
 	private void match(Slot slot, long seconds) {

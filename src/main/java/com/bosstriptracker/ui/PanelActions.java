@@ -83,7 +83,7 @@ public interface PanelActions {
 	void setWrappedHidden(Set<WrappedSection> hidden);
 
 	/**
-	 * Ask for the player's RuneLite screenshots folder and read its names, for the Wrapped cards.
+	 * Ask the player to choose which local records to import for Wrapped.
 	 */
 	default void readScreenshots(java.awt.Component parent) {
 	}

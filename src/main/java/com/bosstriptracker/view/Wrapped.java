@@ -394,7 +394,7 @@ public class Wrapped {
 			if (item > 0) {
 				// Under the name: the day (with the KC of the boss kill screenshotted just before it), then on a line of
 				// its own where an end-game item or skilling pet comes from (text.properties), else that boss
-				String from = Texts.get("logFrom." + slot.getItem().toLowerCase().replaceAll("[^a-z]+", "_"));
+				String from = Texts.get("logFrom." + slot.getItem().toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "_"));
 				String caption = LocalDate.parse(slot.getDay()).format(DAY) + (!from.isEmpty() ? "\n" + from
 					: slot.getKc() == null ? "" : String.format(Locale.ENGLISH, " · KC %,d\n%s", slot.getKc(), slot.getBoss()));
 				if (special.indexOf(item) >= prestige && allPets.stream().noneMatch(p -> p.getItemId() == item)) {
@@ -593,7 +593,8 @@ public class Wrapped {
 				}
 				int month = day(trip.getStartedAt(), zone).getMonthValue();
 				for (var kill : trip.getKills()) {
-					boolean covered = mine.record != null && kill.getEndedAt() >= mine.record.getFirst() && month <= mine.last;
+					boolean covered = mine.record != null && kill.getEndedAt() >= mine.record.getFirst()
+						&& kill.getEndedAt() <= mine.record.getLast();
 					mine.kc.track(month, 1, covered);
 					for (var entry : kill.getLoot()) {
 						int id = records.getCanonical().applyAsInt(entry.getItemId());
@@ -685,8 +686,8 @@ public class Wrapped {
 			line.loot += extraLoot;
 			line.kills += extraKills;
 			line.extra = extraKills;
-			line.reported = extraKills;
-			line.reports.reserve(extraKills);
+			line.reported = record.getKills() * line.units();
+			line.reports.reserve(line.reported);
 			if (line.units() > 1) {
 				estimatedWaves += extraKills;
 			}
@@ -697,7 +698,11 @@ public class Wrapped {
 		boolean importedLoot = false;
 		Fact shotMilestone = null;
 		Map<String, int[]> shotBosses = shots == null ? Collections.emptyMap() : shots.killsIn(days);
+		String key = period.getFrom().toString().substring(0, period.isYear() ? 4 : 7);
 		for (var shot : shotBosses.entrySet()) {
+			if (shots.resetIn(shot.getKey(), key)) {
+				continue;
+			}
 			var line = lineOf(shot.getKey(), true, records, tracked, lootLines);
 			int[] k = shot.getValue();
 			for (int at : WrappedFacts.MILESTONES) {
@@ -753,7 +758,6 @@ public class Wrapped {
 		// A dated KC span is a lower bound, not another source to add. Never extrapolate across a period boundary.
 		int inferredKills = 0;
 		if (shots != null) {
-			String key = period.getFrom().toString().substring(0, period.isYear() ? 4 : 7);
 			for (var entry : shots.ranges(period.isYear()).entrySet()) {
 				var range = entry.getValue().get(key);
 				if (range == null || range.span() == 0) {
@@ -988,6 +992,45 @@ public class Wrapped {
 	private static class MonthLoot {
 		LootTally line;
 		int month;
+	}
+
+	/** Count dated evidence without pricing items or rendering every historical card on the client thread. */
+	static Set<YearMonth> months(List<Source> sources, ScreenshotLog shots, Map<String, List<LootTrackerRecord>> snapshots, ZoneId zone) {
+		var tracked = sources.stream().map(Source::getBoss).collect(Collectors.toSet());
+		var lines = new HashMap<String, LootTally>();
+		var counts = new HashMap<YearMonth, Map<String, int[]>>();
+		BiFunction<YearMonth, LootTally, int[]> at = (date, line) -> counts.computeIfAbsent(date, k -> new HashMap<>())
+			.computeIfAbsent(line.name, k -> new int[4]);
+		if (shots != null) {
+			shots.ranges(false).forEach((name, periods) -> {
+				var line = lineOf(name, shots.getKills().containsKey(name), Records.NONE, tracked, lines);
+				if (line != null) {
+					periods.forEach((month, range) -> {
+						int[] n = at.apply(YearMonth.parse(month), line);
+						n[0] += range.pictured * line.units();
+						n[1] += range.logged * line.units();
+						if (line.units() == 1) {
+							n[2] = max(n[2], range.span());
+						}
+					});
+				}
+			});
+		}
+		snapshots.forEach((name, records) -> {
+			var line = lineOf(name, false, Records.NONE, tracked, lines);
+			if (line != null) {
+				for (var record : records) {
+					var date = YearMonth.from(day(record.getFirst(), zone));
+					if (WrappedPeriod.month(date).covers(record.getFirst(), record.getLast(), zone)) {
+						int[] n = at.apply(date, line);
+						n[3] = max(n[3], record.getKills() * line.units());
+					}
+				}
+			}
+		});
+		counts.values().removeIf(bosses -> bosses.values().stream()
+			.mapToInt(n -> max(max(n[0], n[1]), max(n[2], n[3]))).sum() < WrappedPeriod.MIN_MONTH_KILLS);
+		return counts.keySet();
 	}
 
 	/** Combine modes and noted items within each source before comparing monthly totals. */

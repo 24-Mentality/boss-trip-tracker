@@ -43,12 +43,12 @@ class PvmRecords {
 	 * @return the all-time card, or null when no account is logged in or RuneLite has no boss records for it
 	 */
 	AllTimePvm read(List<BossDefinition> bosses, PriceService prices, String playerName, long now, List<AllTimePvm.Luck> luck) {
-		Saved saved = load(bosses, prices, null, null);
+		var saved = load(bosses, prices, null, null, null);
 		if (saved == null) {
 			return null;
 		}
 		int[] pets = pets();
-		List<Integer> petIds = new ArrayList<>();
+		var petIds = new ArrayList<Integer>();
 		if (pets != null) {
 			for (int pet : pets) {
 				petIds.add(pet);
@@ -68,8 +68,9 @@ class PvmRecords {
 	/**
 	 * @return each boss the Loot Tracker has loot for, tracked here or not; empty when no account is logged in
 	 */
-	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices, ScreenshotLog shots, WrappedPeriod period) {
-		Saved saved = load(bosses, prices, shots, period);
+	List<AllTimePvm.BossRecord> bossRecords(List<BossDefinition> bosses, PriceService prices, ScreenshotLog shots, WrappedPeriod period,
+		Map<String, List<LootTrackerRecord>> months) {
+		var saved = load(bosses, prices, shots, period, months);
 		return saved == null ? Collections.emptyList()
 			: AllTimePvm.bossRecords(saved.killCounts, saved.records, saved.hiscoreBosses, saved.hiscoreSprites, saved.supportedIcons);
 	}
@@ -78,19 +79,20 @@ class PvmRecords {
 		return configManager.getRSProfileKey();
 	}
 
-	private Saved load(List<BossDefinition> bosses, PriceService prices, ScreenshotLog shots, WrappedPeriod period) {
+	private Saved load(List<BossDefinition> bosses, PriceService prices, ScreenshotLog shots, WrappedPeriod period,
+		Map<String, List<LootTrackerRecord>> months) {
 		String profile = profile();
 		if (profile == null) {
 			return null;
 		}
-		Saved out = new Saved();
-		for (String key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.KILL_COUNT_GROUP, profile, "")) {
+		var out = new Saved();
+		for (var key : configManager.getRSProfileConfigurationKeys(AllTimeRecords.KILL_COUNT_GROUP, profile, "")) {
 			Integer count = parse(configManager.getRSProfileConfiguration(AllTimeRecords.KILL_COUNT_GROUP, key), Integer.class);
 			if (count != null) {
 				out.killCounts.put(key, count);
 			}
 		}
-		for (String key : configManager.getRSProfileConfigurationKeys(PERSONAL_BEST_GROUP, profile, "")) {
+		for (var key : configManager.getRSProfileConfigurationKeys(PERSONAL_BEST_GROUP, profile, "")) {
 			Double seconds = parse(configManager.getRSProfileConfiguration(PERSONAL_BEST_GROUP, key), Double.class);
 			if (seconds != null && seconds > 0) {
 				out.personalBests.put(key, seconds);
@@ -98,16 +100,25 @@ class PvmRecords {
 		}
 		Map<String, List<LootTrackerRecord>> backups = shots != null && profile.equals(shots.getBackupProfile())
 			? shots.getBackups() : Collections.emptyMap();
-		Set<String> keys = new LinkedHashSet<>(configManager.getRSProfileConfigurationKeys(
+		var keys = new LinkedHashSet<String>(configManager.getRSProfileConfigurationKeys(
 			AllTimeRecords.LOOT_TRACKER_GROUP, profile, "drops_"));
 		keys.addAll(backups.keySet());
-		for (String key : keys) {
+		for (var key : keys) {
 			boolean event = key.startsWith(EVENT_PREFIX);
 			if (!event && !key.startsWith(NPC_PREFIX)) {
 				continue;
 			}
 			LootTrackerRecord saved = parse(
 				configManager.getRSProfileConfiguration(AllTimeRecords.LOOT_TRACKER_GROUP, key), LootTrackerRecord.class);
+			// Capture every snapshot for the month picker before selecting the year's best record.
+			String name = key.substring((event ? EVENT_PREFIX : NPC_PREFIX).length());
+			if (months != null) {
+				var candidates = months.computeIfAbsent(name, k -> new ArrayList<>());
+				candidates.addAll(backups.getOrDefault(key, List.of()));
+				if (saved != null) {
+					candidates.add(saved);
+				}
+			}
 			if (backups.containsKey(key)) {
 				saved = select(saved, backups.get(key), period, ZoneId.systemDefault());
 			}
@@ -115,7 +126,7 @@ class PvmRecords {
 				continue;
 			}
 			// A noted drop is the item itself
-			out.records.add(new AllTimePvm.Record(event, key.substring((event ? EVENT_PREFIX : NPC_PREFIX).length()), saved.getKills(),
+			out.records.add(new AllTimePvm.Record(event, name, saved.getKills(),
 				saved.getFirst(), saved.getLast(), saved.dropMap(prices::canonicalize)));
 		}
 
@@ -123,8 +134,8 @@ class PvmRecords {
 			out.hiscoreBosses.put(key, skill.getName());
 			out.hiscoreSprites.put(key, skill.getSpriteId());
 		});
-		for (BossDefinition boss : bosses) {
-			for (AllTimeSource source : boss.getAllTimeSources()) {
+		for (var boss : bosses) {
+			for (var source : boss.getAllTimeSources()) {
 				out.supportedIcons.putIfAbsent(source.getLootTrackerKey(), boss.getIconItemId());
 			}
 		}
@@ -133,7 +144,7 @@ class PvmRecords {
 
 	// A mixed-year record is unusable for a month or year. A smaller snapshot may still be fully dated.
 	static LootTrackerRecord select(LootTrackerRecord live, List<LootTrackerRecord> backups, WrappedPeriod period, ZoneId zone) {
-		for (LootTrackerRecord record : backups) {
+		for (var record : backups) {
 			if (period.covers(record.getFirst(), record.getLast(), zone)
 				&& (live == null || !period.covers(live.getFirst(), live.getLast(), zone) || record.getKills() > live.getKills())) {
 				live = record;

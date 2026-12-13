@@ -365,21 +365,25 @@ public class BossTripTrackerPlugin extends Plugin {
 		@Override
 		public void shareWrapped(boolean year) {
 			var today = LocalDate.now();
-			shareWrapped(year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today));
+			shareWrapped(year ? WrappedPeriod.yearFor(today) : WrappedPeriod.monthFor(today), true);
 		}
 
 		@Override
 		public void shareWrappedMonth(YearMonth month) {
-			shareWrapped(WrappedPeriod.month(month));
+			shareWrapped(WrappedPeriod.month(month), false);
 		}
 
-		private void shareWrapped(WrappedPeriod period) {
+		private void shareWrapped(WrappedPeriod period, boolean fallback) {
 			TrackerPanel trackerPanel = panel;
 			ShareCardExporter exporter = shareCardExporter;
 			boolean showName = config.shareShowName();
 			var hidden = wrappedHidden();
 			withTracker(tracker -> {
-				var tracked = tracker.wrapped(period, showName);
+				if (!tracker.pricesLoaded()) {
+					SwingUtilities.invokeLater(() -> trackerPanel.showMessage("Wrapped", NO_PRICES, false));
+					return;
+				}
+				var tracked = tracker.wrapped(period, showName, fallback);
 				SwingUtilities.invokeLater(() -> exportWrapped(tracked, period, hidden, trackerPanel, exporter));
 			});
 		}
@@ -421,6 +425,10 @@ public class BossTripTrackerPlugin extends Plugin {
 
 		@Override
 		public void readScreenshots(java.awt.Component parent) {
+			if (JOptionPane.showConfirmDialog(parent, Texts.get("screenshots.consent"), "Import local records",
+				JOptionPane.OK_CANCEL_OPTION, JOptionPane.INFORMATION_MESSAGE) != JOptionPane.OK_OPTION) {
+				return;
+			}
 			List<Filepath> chosen = new Filepath.Chooser().setIsOpen().setAcceptsDirectories().setFileHidingEnabled(false)
 				.setDialogTitle(Texts.get("screenshots.title")).showDialog(parent);
 			if (chosen == null || chosen.isEmpty()) {
@@ -428,7 +436,7 @@ public class BossTripTrackerPlugin extends Plugin {
 			}
 			TrackerPanel trackerPanel = panel;
 			withTracker(tracker -> tracker.readScreenshots(chosen.get(0),
-				message -> SwingUtilities.invokeLater(() -> trackerPanel.showMessage("Screenshots", message, false))));
+				message -> SwingUtilities.invokeLater(() -> trackerPanel.showMessage("Local records", message, false))));
 		}
 
 		@Override

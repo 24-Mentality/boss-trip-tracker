@@ -154,6 +154,11 @@ public class HomeView {
 
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
 		long now, ScreenshotLog shots) {
+		return of(sources, records, yearCard, monthCard, zone, now, shots, Map.of());
+	}
+
+	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
+		long now, ScreenshotLog shots, Map<String, List<LootTrackerRecord>> snapshots) {
 		var today = Wrapped.day(now, zone);
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
@@ -215,26 +220,7 @@ public class HomeView {
 		}
 		recent.sort(Comparator.comparingLong(TripLine::getStartedAt).reversed());
 		var months = new TreeSet<YearMonth>(Comparator.reverseOrder());
-		if (shots != null) {
-			var counts = new HashMap<YearMonth, Map<String, int[]>>();
-			shots.ranges(false).forEach((boss, logged) -> {
-				String key = AllTimePvm.base(AllTimePvm.key(boss));
-				if (AllTimePvm.HISCORES.containsKey(key) || shots.getKills().containsKey(boss)) {
-					logged.forEach((monthKey, range) -> {
-						int[] totals = counts.computeIfAbsent(YearMonth.parse(monthKey), k -> new HashMap<>())
-							.computeIfAbsent(key, k -> new int[3]);
-						totals[0] += range.pictured;
-						totals[1] = Math.max(totals[1], range.logged);
-						totals[2] = Math.max(totals[2], range.span());
-					});
-				}
-			});
-			counts.forEach((date, byBoss) -> {
-				if (byBoss.values().stream().mapToInt(n -> Math.max(n[0], Math.max(n[1], n[2]))).sum() >= WrappedPeriod.MIN_MONTH_KILLS) {
-					months.add(date);
-				}
-			});
-		}
+		months.addAll(Wrapped.months(sources, shots, snapshots, zone));
 		tripsByMonth.forEach((tripMonth, count) -> {
 			if (count >= WrappedPeriod.MIN_MONTH_TRIPS) {
 				months.add(tripMonth);

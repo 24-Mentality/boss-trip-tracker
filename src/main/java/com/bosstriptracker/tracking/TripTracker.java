@@ -467,21 +467,21 @@ public class TripTracker {
 	 *
 	 * @param showName whether the card carries the account's name
 	 */
-	public Wrapped wrapped(WrappedPeriod period, boolean showName) {
-		var card = wrappedIn(period, showName);
-		return card != null ? card : wrappedIn(period.previous(), showName);
-	}
-
-	/**
-	 * The Wrapped card of exactly this period; null when it has too few trips, or no history is loaded.
-	 */
-	private Wrapped wrappedIn(WrappedPeriod period, boolean showName) {
+	public Wrapped wrapped(WrappedPeriod period, boolean showName, boolean fallback) {
 		if (s.history == null) {
 			return null;
 		}
+		valuation();
+		var sources = wrappedSources();
+		String name = showName ? s.history.getLastDisplayName() : null;
+		var card = wrappedIn(period, sources, name, null);
+		return card == null && fallback ? wrappedIn(period.previous(), sources, name, null) : card;
+	}
+
+	/** Share the same priced trips between Home and both period summaries. */
+	private List<Wrapped.Source> wrappedSources() {
 		var sources = new ArrayList<Wrapped.Source>();
 		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
-		valuation();
 		for (var boss : registry.all()) {
 			var bossHistory = s.bossHistory(boss);
 			if (bossHistory != null) {
@@ -492,7 +492,11 @@ public class TripTracker {
 				sources.add(new Wrapped.Source(boss, shown, ever == null ? null : ever.getDrops()));
 			}
 		}
-		String name = showName ? s.history.getLastDisplayName() : null;
+		return sources;
+	}
+
+	private Wrapped wrappedIn(WrappedPeriod period, List<Wrapped.Source> sources, String name, Map<String, List<LootTrackerRecord>> months) {
+		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
 		long now = System.currentTimeMillis();
 		// The tracked bosses' drops by name, untradeables such as the Elder venator fang included; else the GE's items
 		var drops = new HashMap<String, Integer>();
@@ -500,8 +504,8 @@ public class TripTracker {
 			String.valueOf(prices.name(drop.getItemId())).toLowerCase(Locale.ROOT), drop.getItemId())));
 		ToIntFunction<String> itemId = slot -> drops.computeIfAbsent(slot.toLowerCase(Locale.ROOT), key -> prices.idOf(slot));
 		// What RuneLite's Loot Tracker has for the account, any boss: the card takes the records that fall in its period
-		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
-			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices, screenshots, period), prices::price, prices::canonicalize, itemId)
+		Wrapped.Records records = loggedIn && prices.pricesLoaded()
+			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices, screenshots, period, months), prices::price, prices::canonicalize, itemId)
 			: new Wrapped.Records(Collections.emptyList(), id -> 0, prices::canonicalize, itemId);
 		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, now, prices::name,
 			prices::isFood);
@@ -1805,16 +1809,15 @@ public class TripTracker {
 	}
 
 	/**
-	 * Reads the names in a screenshots folder the player picked, for the Wrapped cards. Client thread; the message
-	 * comes on the IO thread.
+	 * Starts the selected local import on the client thread. The worker reads files and reports the result.
 	 */
 	public void readScreenshots(Filepath folder, Consumer<String> message) {
 		long hash = s.accountHash;
-		if (hash == -1) {
+		if (hash == -1 || s.history == null || client.getGameState() != GameState.LOGGED_IN) {
 			message.accept(Texts.get("screenshots.login"));
 			return;
 		}
-		store.readScreenshots(hash, folder, pvmRecords.profile(), s.history == null ? null : s.history.getLastDisplayName(), shots -> {
+		store.readScreenshots(hash, folder, pvmRecords.profile(), s.history.getLastDisplayName(), shots -> {
 			clientThread.invokeLater(() -> screenshotsRead(hash, shots));
 			message.accept(shots == null ? Texts.get("screenshots.none") : String.format(Texts.get("screenshots.read"),
 				shots.killsIn(day -> true).values().stream().mapToInt(k -> k[0]).sum(), shots.slotsIn(day -> true).size(),
@@ -2287,21 +2290,13 @@ public class TripTracker {
 		String key = s.historyVersion + "/" + recordsVersion + "/" + readable + "/" + LocalDate.now()
 			+ (readable ? "/" + combatTasks() + "/" + client.getVarpValue(VarPlayerID.COLLECTION_COUNT) : "");
 		if (homeCache == null || !key.equals(homeCacheKey) || homeValuation != valuation) {
-			var sources = new ArrayList<Wrapped.Source>();
-			for (var boss : registry.all()) {
-				var bossHistory = s.bossHistory(boss);
-				if (bossHistory == null) {
-					continue;
-				}
-				List<Trip> shown = bossHistory.getTrips().stream().filter(trip -> !trip.isOpen())
-					.map(trip -> viewBuilder.shown(boss, trip)).collect(Collectors.toList());
-				sources.add(new Wrapped.Source(boss, shown));
-			}
+			var sources = wrappedSources();
 			// This calendar year's Wrapped card says what RuneLite's records add to the year's tracked kills and loot
-			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), false) : null;
-			Wrapped monthCard = readable ? wrappedIn(WrappedPeriod.monthFor(LocalDate.now()), false) : null;
+			var months = new HashMap<String, List<LootTrackerRecord>>();
+			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), sources, null, months) : null;
+			Wrapped monthCard = readable ? wrappedIn(WrappedPeriod.monthFor(LocalDate.now()), sources, null, null) : null;
 			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, yearCard, monthCard, ZoneId.systemDefault(),
-				System.currentTimeMillis(), screenshots);
+				System.currentTimeMillis(), screenshots, months);
 			homeCacheKey = key;
 			homeValuation = valuation;
 			homeReadable = readable;

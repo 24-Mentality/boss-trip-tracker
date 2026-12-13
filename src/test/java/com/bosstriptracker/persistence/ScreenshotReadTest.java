@@ -64,6 +64,18 @@ public class ScreenshotReadTest
 	}
 
 	@Test
+	public void anotherCharactersFolderCannotReplaceTheActiveImport()
+	{
+		read(dotRunelite, "24 Mentality");
+		Path other = dotRunelite.resolve("screenshots/Other Name");
+		assertNull(read(other, "24 Mentality"));
+		assertNull(read(other, null));
+		AtomicReference<ScreenshotLog> saved = new AtomicReference<>();
+		store.loadScreenshots(42, saved::set);
+		assertEquals(java.util.Set.of("Vorkath"), saved.get().getKills().keySet());
+	}
+
+	@Test
 	public void keepsWhatWasReadForTheNextLogin()
 	{
 		read(dotRunelite, "24 Mentality");
@@ -179,12 +191,30 @@ public class ScreenshotReadTest
 			row + "\n" + row.replace(":28 PM", ":29 PM").replace("quantity\":2", "quantity\":1"));
 		read(dotRunelite, "24 Mentality");
 		store.loadScreenshots(42, loaded::set);
-		assertEquals(5, loaded.get().getVersion());
+		assertEquals(ScreenshotLog.VERSION, loaded.get().getVersion());
 		ScreenshotLog.Loot loot = loaded.get().getLoot().get("Vorkath").get("2026-12");
 		assertEquals(1, loot.getKills());
 		assertEquals(3, loot.getItems().get(ItemID.DRAGON_BONES_SUPERIOR).getQuantity());
 		assertEquals(old, Files.readString(index.resolveSibling("screenshots-42.json.v4.bak")));
 		assertEquals("third", Files.readString(index.resolveSibling("screenshots-42.json.v3.bak")));
+	}
+
+	@Test
+	public void versionFiveCanBeRefreshedWithoutLosingThePreviousIndex() throws Exception
+	{
+		Path index = dotRunelite.resolve("plugin-data/boss-trip-tracker/screenshots-42.json");
+		String old = "{\"version\":5,\"kills\":{\"Vorkath\":{\"2026-12-01\":[1,77,77]}}}";
+		Files.writeString(index, old);
+		for (String suffix : new String[]{".bak", ".v3.bak", ".v4.bak"})
+		{
+			Files.writeString(index.resolveSibling(index.getFileName() + suffix), "older");
+		}
+		AtomicReference<ScreenshotLog> loaded = new AtomicReference<>();
+		store.loadScreenshots(42, loaded::set);
+		assertEquals(77, loaded.get().killsIn(day -> true).get("Vorkath")[2]);
+		read(dotRunelite, "24 Mentality");
+		assertEquals(old, Files.readString(index.resolveSibling(index.getFileName() + ".v5.bak")));
+		assertEquals(6, new Gson().fromJson(Files.readString(index), ScreenshotLog.class).getVersion());
 	}
 
 	@Test
