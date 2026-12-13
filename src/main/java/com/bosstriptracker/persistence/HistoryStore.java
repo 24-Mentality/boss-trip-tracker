@@ -121,7 +121,7 @@ public class HistoryStore
 	}
 
 	/**
-	 * Reads the names in a screenshots folder the player picked (or its subfolder of the player's own name), keeps what
+	 * Reads the names in the screenshots folder under the one the player picked, keeps what
 	 * they say and saves it. The callback gets the result, or null when the folder holds no screenshots it knows.
 	 */
 	public void readScreenshots(long accountHash, Filepath picked, String playerName, Consumer<ScreenshotLog> callback)
@@ -130,8 +130,13 @@ public class HistoryStore
 		{
 			try
 			{
-				Filepath own = playerName == null ? null : picked.join(playerName);
-				Filepath folder = own != null && own.isDirectory() ? own : picked;
+				// The .runelite folder, its screenshots folder or the character's own folder in that: go down to the last
+				Filepath folder = picked;
+				for (String step : new String[]{"screenshots", playerName})
+				{
+					Filepath next = step == null ? null : folder.join(step);
+					folder = next != null && next.isDirectory() ? next : folder;
+				}
 				ScreenshotLog shots = new ScreenshotLog();
 				try (Stream<Filepath> files = folder.walk(2))
 				{

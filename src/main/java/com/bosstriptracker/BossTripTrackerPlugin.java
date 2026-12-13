@@ -473,7 +473,7 @@ public class BossTripTrackerPlugin extends Plugin
 		@Override
 		public void readScreenshots(java.awt.Component parent)
 		{
-			List<Filepath> chosen = new Filepath.Chooser().setIsOpen().setAcceptsDirectories()
+			List<Filepath> chosen = new Filepath.Chooser().setIsOpen().setAcceptsDirectories().setFileHidingEnabled(false)
 				.setDialogTitle(Texts.get("screenshots.title")).showDialog(parent);
 			if (chosen == null || chosen.isEmpty())
 			{

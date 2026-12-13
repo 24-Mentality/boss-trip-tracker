@@ -1,0 +1,81 @@
+package com.bosstriptracker.persistence;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import com.bosstriptracker.model.ScreenshotLog;
+import com.google.common.util.concurrent.MoreExecutors;
+import com.google.gson.Gson;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicReference;
+import net.runelite.client.util.Filepath;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+public class ScreenshotReadTest
+{
+	@Rule
+	public TemporaryFolder temp = new TemporaryFolder();
+
+	private Path dotRunelite;
+	private HistoryStore store;
+
+	@Before
+	public void setUp() throws Exception
+	{
+		dotRunelite = temp.newFolder(".runelite").toPath();
+		Path pluginData = Files.createDirectories(dotRunelite.resolve("plugin-data/boss-trip-tracker"));
+		store = new HistoryStore(new Gson(), () -> Filepath.Unchecked.getRooted(pluginData), MoreExecutors.newDirectExecutorService());
+		// Two characters' screenshots: only the logged-in one's are read
+		shot("24 Mentality", "Boss Kills", "Vorkath(4342) 2026-12-07_13-05-22.png");
+		shot("24 Mentality", "Collection Log", "Collection log (Vorkath's head) 2026-12-07_13-05-30.png");
+		shot("Other Name", "Boss Kills", "Zulrah(10) 2026-12-07_13-05-22.png");
+	}
+
+	private void shot(String character, String folder, String name) throws Exception
+	{
+		Path dir = Files.createDirectories(dotRunelite.resolve("screenshots").resolve(character).resolve(folder));
+		Files.createFile(dir.resolve(name));
+	}
+
+	private ScreenshotLog read(Path picked, String player)
+	{
+		AtomicReference<ScreenshotLog> result = new AtomicReference<>();
+		store.readScreenshots(42, Filepath.Unchecked.getRooted(picked), player, result::set);
+		return result.get();
+	}
+
+	@Test
+	public void findsTheCharactersScreenshotsFromWhicheverFolderIsPicked()
+	{
+		for (Path picked : new Path[]{dotRunelite, dotRunelite.resolve("screenshots"), dotRunelite.resolve("screenshots/24 Mentality")})
+		{
+			ScreenshotLog log = read(picked, "24 Mentality");
+			assertNotNull(picked.toString(), log);
+			assertEquals(1, log.getKills().size());
+			assertArrayEquals(new int[]{1, 4342, 4342}, log.killsIn(day -> true).get("Vorkath"));
+			assertEquals(1, log.slotsIn(day -> true).size());
+		}
+	}
+
+	@Test
+	public void keepsWhatWasReadForTheNextLogin()
+	{
+		read(dotRunelite, "24 Mentality");
+		AtomicReference<ScreenshotLog> loaded = new AtomicReference<>();
+		store.loadScreenshots(42, loaded::set);
+		assertArrayEquals(new int[]{1, 4342, 4342}, loaded.get().killsIn(day -> true).get("Vorkath"));
+	}
+
+	@Test
+	public void findsNothingWithoutTheCharactersName()
+	{
+		// Without a name it can't tell the characters apart, so it reads neither
+		assertNull(read(dotRunelite, null));
+		assertNull(read(dotRunelite, "Nobody"));
+	}
+}

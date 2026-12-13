@@ -160,8 +160,9 @@ If something looks wrong at any boss, please open an issue.
     the shape a chat app such as Discord shows a picture in before it is clicked, so every card
     is the same width and only its length changes.
   - **Fill in from screenshots...** (in the **Customize...** window), for a year or month with few
-    tracked trips: pick your RuneLite screenshots folder (or the folder with your character's
-    name in it) and the plugin reads the names of the pictures RuneLite's Screenshot plugin saved,
+    tracked trips: pick the **.runelite** folder in your home folder (the window shows hidden
+    folders; the screenshots folder in it, or your character's folder in that, works too) and the
+    plugin finds your character's screenshots and reads the names of the pictures RuneLite's Screenshot plugin saved,
     never the pictures: boss kills with their kill count, new Collection Log slots, combat tasks
     and pets, each with its date. The year's and month's cards then add those kills to your
     tracked trips and RuneLite's records (never counting one twice), list those bosses under Loot
