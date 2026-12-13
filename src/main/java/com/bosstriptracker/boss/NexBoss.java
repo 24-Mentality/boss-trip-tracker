@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
@@ -60,24 +61,24 @@ public final class NexBoss extends BossDefinition {
 		.nameNpcId(NpcID.NEX)
 		.bossNpcIds(ImmutableSet.of(NpcID.NEX, NpcID.NEX_SPAWNING, NpcID.NEX_SOULSPLIT, NpcID.NEX_DEFLECT, NpcID.NEX_DYING))
 		.drops(ImmutableList.of(
-			shared(ItemID.BROKEN_TORVA_HELM, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
-			shared(ItemID.BROKEN_TORVA_CHEST, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
-			shared(ItemID.BROKEN_TORVA_LEGS, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
-			shared(ItemID.NIHIL_HORN, DropKind.UNIQUE, 1 / 258.0),
-			shared(ItemID.ZARYTE_VAMBRACES, DropKind.UNIQUE, 1 / 172.0),
-			shared(ItemID.GODWARS_GODSWORD_HILT_ANCIENT, DropKind.UNIQUE, 1 / 516.0),
-			shared(ItemID.NEXPET, DropKind.PET, TEAM_PET_RATE)))
+			shared(BROKEN_TORVA_HELM, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
+			shared(BROKEN_TORVA_CHEST, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
+			shared(BROKEN_TORVA_LEGS, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
+			shared(NIHIL_HORN, DropKind.UNIQUE, 1 / 258.0),
+			shared(ZARYTE_VAMBRACES, DropKind.UNIQUE, 1 / 172.0),
+			shared(GODWARS_GODSWORD_HILT_ANCIENT, DropKind.UNIQUE, 1 / 516.0),
+			shared(NEXPET, DropKind.PET, TEAM_PET_RATE)))
 		.dropModel((uniques, context) -> TEAM_UNIQUE_RATE * yourShare(context))
 		// The OSRS Wiki's drop table groups (coins go to Coins by the generic rules)
 		.lootCategories(LootCategories.builder()
-			.gear(ItemID.RUNE_SWORD)
-			.runesAndAmmo(ItemID.AIRRUNE, ItemID.FIRERUNE, ItemID.WATERRUNE, ItemID.BLOODRUNE, ItemID.DEATHRUNE,
-				ItemID.SOULRUNE, ItemID.DRAGON_BOLTS_UNFEATHERED, ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX_ENCHANTED,
-				ItemID.MCANNONBALL)
-			.resources(ItemID.AIR_ORB, ItemID.COAL, ItemID.RUNITE_ORE, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND,
-				ItemID.WINE_OF_ZAMORAK, ItemID.BIG_BONES)
-			.consumables(ItemID.SHARK, ItemID._4DOSEPRAYERRESTORE, ItemID._4DOSEPOTIONOFSARADOMIN, ItemID._4DOSE2RESTORE)
-			.other(ItemID.BLOOD_ESSENCE_INACTIVE, ItemID.ECUMENICAL_KEY_SHARD, ItemID.NIHIL_SHARD)
+			.gear(RUNE_SWORD)
+			.runesAndAmmo(AIRRUNE, FIRERUNE, WATERRUNE, BLOODRUNE, DEATHRUNE,
+				SOULRUNE, DRAGON_BOLTS_UNFEATHERED, XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX_ENCHANTED,
+				MCANNONBALL)
+			.resources(AIR_ORB, COAL, RUNITE_ORE, UNCUT_RUBY, UNCUT_DIAMOND,
+				WINE_OF_ZAMORAK, BIG_BONES)
+			.consumables(SHARK, ItemID._4DOSEPRAYERRESTORE, ItemID._4DOSEPOTIONOFSARADOMIN, ItemID._4DOSE2RESTORE)
+			.other(BLOOD_ESSENCE_INACTIVE, ECUMENICAL_KEY_SHARD, NIHIL_SHARD)
 			.build())
 		.profitCell(new TripStat("MVP", Texts.get("NexBoss.1"),
 			trip -> trip.getKills().stream().filter(NexBoss::isMvp).count() + " / " + trip.getKills().size()))
@@ -150,7 +151,7 @@ public final class NexBoss extends BossDefinition {
 	@Override
 	public EntryCost entryCost(String text) {
 		Matcher m = DOOR.matcher(text.trim());
-		return m.matches() ? new EntryCost(ItemID.ANCIENT_ESSENCE, number(m.group(1))) : null;
+		return m.matches() ? new EntryCost(ANCIENT_ESSENCE, number(m.group(1))) : null;
 	}
 
 	@Override

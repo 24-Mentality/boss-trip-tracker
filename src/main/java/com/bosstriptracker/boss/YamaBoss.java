@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.google.common.collect.*;
 import java.util.*;
 import net.runelite.api.gameval.*;
@@ -36,22 +37,22 @@ public final class YamaBoss extends BossDefinition {
 		// every kill, and the Judge of Yama appearing mid-fight mustn't restart the clock
 		.nameNpcId(NpcID.YAMA)
 		.drops(ImmutableList.of(
-			ExpectedDrop.unique(ItemID.OATHPLATE_HELM, OATHPLATE_PIECE_RATE),
-			ExpectedDrop.unique(ItemID.OATHPLATE_CHEST, OATHPLATE_PIECE_RATE),
-			ExpectedDrop.unique(ItemID.OATHPLATE_LEGS, OATHPLATE_PIECE_RATE),
-			ExpectedDrop.unique(ItemID.SOULFLAME_HORN, 1 / 300.0),
-			ExpectedDrop.pet(ItemID.YAMAPET, 1 / 2_500.0),
-			ExpectedDrop.tertiary(ItemID.YAMA_DOSSIER, DOSSIER_RATE)))
+			ExpectedDrop.unique(OATHPLATE_HELM, OATHPLATE_PIECE_RATE),
+			ExpectedDrop.unique(OATHPLATE_CHEST, OATHPLATE_PIECE_RATE),
+			ExpectedDrop.unique(OATHPLATE_LEGS, OATHPLATE_PIECE_RATE),
+			ExpectedDrop.unique(SOULFLAME_HORN, 1 / 300.0),
+			ExpectedDrop.pet(YAMAPET, 1 / 2_500.0),
+			ExpectedDrop.tertiary(YAMA_DOSSIER, DOSSIER_RATE)))
 		// The OSRS Wiki's drop table groups
 		.lootCategories(LootCategories.builder()
-			.consumables(ItemID.PINEAPPLE_PIZZA, ItemID.WILD_PIE, ItemID._3DOSEPRAYERRESTORE, ItemID.BRUTAL_2DOSE2RESTORE,
-				ItemID.BRUTAL_2DOSEPOTIONOFZAMORAK)
-			.gear(ItemID.RUNE_CHAINBODY, ItemID.BATTLESTAFF, ItemID.RUNE_PLATEBODY, ItemID.DRAGON_PLATESKIRT,
-				ItemID.DRAGON_PLATELEGS)
-			.runesAndAmmo(ItemID.BLOODRUNE, ItemID.LAWRUNE, ItemID.SMOKERUNE, ItemID.SOULRUNE, ItemID.FIRERUNE,
-				ItemID.WRATHRUNE, ItemID.XBOWS_BOLT_TIPS_ONYX)
-			.resources(ItemID.EMERALD, ItemID.RUBY, ItemID.DIAMOND, ItemID.DIABOLIC_WORMS, ItemID.DEMONIC_TALLOW_BARREL_FULL)
-			.other(ItemID.TELEPORTSCROLL_CHASMOFFIRE, ItemID.YAMA_DOSSIER, ItemID.FORGOTTEN_LOCKBOX, ItemID.OATHPLATE_SHARDS)
+			.consumables(PINEAPPLE_PIZZA, WILD_PIE, ItemID._3DOSEPRAYERRESTORE, BRUTAL_2DOSE2RESTORE,
+				BRUTAL_2DOSEPOTIONOFZAMORAK)
+			.gear(RUNE_CHAINBODY, BATTLESTAFF, RUNE_PLATEBODY, DRAGON_PLATESKIRT,
+				DRAGON_PLATELEGS)
+			.runesAndAmmo(BLOODRUNE, LAWRUNE, SMOKERUNE, SOULRUNE, FIRERUNE,
+				WRATHRUNE, XBOWS_BOLT_TIPS_ONYX)
+			.resources(EMERALD, RUBY, DIAMOND, DIABOLIC_WORMS, DEMONIC_TALLOW_BARREL_FULL)
+			.other(TELEPORTSCROLL_CHASMOFFIRE, YAMA_DOSSIER, FORGOTTEN_LOCKBOX, OATHPLATE_SHARDS)
 			.build())
 		// Always a dangerous death: items go to a grave by the Voice of Yama, outside the instance (OSRS Wiki). The fee
 		// is estimated at death and replaced by the bank payment message when the grave is checked, as at the other
@@ -70,7 +71,7 @@ public final class YamaBoss extends BossDefinition {
 	 */
 	@Override
 	public Set<Integer> getOpenedItems() {
-		return ImmutableSet.of(ItemID.FORGOTTEN_LOCKBOX);
+		return ImmutableSet.of(FORGOTTEN_LOCKBOX);
 	}
 
 	/**

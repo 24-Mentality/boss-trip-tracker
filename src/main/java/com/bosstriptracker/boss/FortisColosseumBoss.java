@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
 import com.google.common.collect.*;
@@ -56,25 +57,25 @@ public final class FortisColosseumBoss extends BossDefinition {
 		.bossNpcIds(ImmutableSet.of(NpcID.COLOSSEUM_SOL_P1))
 		.variants(waves())
 		.drops(ImmutableList.of(
-			new ExpectedDrop(ItemID.ECHO_CRYSTAL, DropKind.UNIQUE, c -> rate(c, ECHO_RATES)),
+			new ExpectedDrop(ECHO_CRYSTAL, DropKind.UNIQUE, c -> rate(c, ECHO_RATES)),
 			// Each Sunfire fanatic piece is a third of the armour chance
-			new ExpectedDrop(ItemID.SUNFIRE_HELM, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
-			new ExpectedDrop(ItemID.SUNFIRE_BODY, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
-			new ExpectedDrop(ItemID.SUNFIRE_LEGS, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
-			new ExpectedDrop(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, DropKind.UNIQUE, c -> rate(c, TONALZTICS_RATES)),
-			new ExpectedDrop(ItemID.SOLHEREDITPET, DropKind.PET, c -> rate(c, PET_RATES))))
+			new ExpectedDrop(SUNFIRE_HELM, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+			new ExpectedDrop(SUNFIRE_BODY, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+			new ExpectedDrop(SUNFIRE_LEGS, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
+			new ExpectedDrop(TONALZTICS_OF_RALOS_UNCHARGED, DropKind.UNIQUE, c -> rate(c, TONALZTICS_RATES)),
+			new ExpectedDrop(SOLHEREDITPET, DropKind.PET, c -> rate(c, PET_RATES))))
 		// RuneLite's Loot Tracker records each claim as one kill of the "Fortis Colosseum" event (5 claims on the
 		// account, read 2026-12-09); Chat Commands' "sol heredit" counts wave-12 completions only.
 		.allTimeSources(ImmutableList.of(new AllTimeSource("drops_EVENT_" + LOOT_EVENT, "sol heredit", null)))
 		// The OSRS Wiki's reward table groups, with what the two logged runs showed
 		.lootCategories(LootCategories.builder()
-			.put(LootCategories.UNIQUES, ItemID.DIZANAS_QUIVER_UNCHARGED)
-			.gear(ItemID.RUNE_PLATEBODY, ItemID.RUNE_CHAINBODY, ItemID.RUNE_PLATELEGS, ItemID.RUNE_PLATESKIRT,
-				ItemID.RUNE_FULL_HELM, ItemID.RUNE_KITESHIELD, ItemID.RUNE_2H_SWORD, ItemID.DRAGON_PLATELEGS)
-			.runesAndAmmo(ItemID.DEATHRUNE, ItemID.CHAOSRUNE, ItemID.MCANNONBALL,
-				ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, ItemID.DRAGON_ARROWHEADS)
-			.resources(ItemID.SUNFIRESPLINTER, ItemID.RUNITE_ORE)
-			.herbsAndSeeds(ItemID.SNAPDRAGON_SEED, ItemID.RANARR_SEED, ItemID.TORSTOL_SEED)
+			.put(LootCategories.UNIQUES, DIZANAS_QUIVER_UNCHARGED)
+			.gear(RUNE_PLATEBODY, RUNE_CHAINBODY, RUNE_PLATELEGS, RUNE_PLATESKIRT,
+				RUNE_FULL_HELM, RUNE_KITESHIELD, RUNE_2H_SWORD, DRAGON_PLATELEGS)
+			.runesAndAmmo(DEATHRUNE, CHAOSRUNE, MCANNONBALL,
+				XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, DRAGON_ARROWHEADS)
+			.resources(SUNFIRESPLINTER, RUNITE_ORE)
+			.herbsAndSeeds(SNAPDRAGON_SEED, RANARR_SEED, TORSTOL_SEED)
 			.build())
 		// An ordinary gravestone in the lobby: "Check", "Unlock", then "Payment has been taken from your bank: 422,000 x
 		// Coins" on both logged deaths. The payment message replaces the estimate made at death.

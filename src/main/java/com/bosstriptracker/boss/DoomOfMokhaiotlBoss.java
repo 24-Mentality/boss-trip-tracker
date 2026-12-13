@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.bosstriptracker.model.*;
 import com.bosstriptracker.tracking.*;
 import com.google.common.collect.*;
@@ -65,22 +66,22 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 		.bossNpcIds(ImmutableSet.of(NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS_BURROWED))
 		.variants(levels())
 		.drops(ImmutableList.of(
-			new ExpectedDrop(ItemID.MOKHAIOTL_CLOTH, DropKind.UNIQUE, c -> rate(c, CLOTH_RATES)),
-			new ExpectedDrop(ItemID.EYE_OF_AYAK_UNCHARGED, DropKind.UNIQUE, c -> rate(c, EYE_RATES)),
-			new ExpectedDrop(ItemID.AVERNIC_TREADS, DropKind.UNIQUE, c -> rate(c, TREADS_RATES)),
-			new ExpectedDrop(ItemID.DOMPET, DropKind.PET, c -> rate(c, PET_RATES))))
+			new ExpectedDrop(MOKHAIOTL_CLOTH, DropKind.UNIQUE, c -> rate(c, CLOTH_RATES)),
+			new ExpectedDrop(EYE_OF_AYAK_UNCHARGED, DropKind.UNIQUE, c -> rate(c, EYE_RATES)),
+			new ExpectedDrop(AVERNIC_TREADS, DropKind.UNIQUE, c -> rate(c, TREADS_RATES)),
+			new ExpectedDrop(DOMPET, DropKind.PET, c -> rate(c, PET_RATES))))
 		// RuneLite's Loot Tracker records each claim as one kill of the "Doom of Mokhaiotl" event. No kill-count message
 		// was seen over 9 levels and a claim, so there is no Chat Commands key.
 		.allTimeSources(ImmutableList.of(new AllTimeSource("drops_EVENT_" + LOOT_EVENT, null, null)))
 		// The OSRS Wiki's drop table groups
 		.lootCategories(LootCategories.builder()
-			.gear(ItemID.DRAGON_MED_HELM, ItemID.DRAGON_PLATELEGS, ItemID.MYSTIC_EARTH_STAFF, ItemID.RUNE_PICKAXE)
-			.runesAndAmmo(ItemID.DEATHRUNE, ItemID.CHAOSRUNE, ItemID.EARTHRUNE, ItemID.FIRERUNE, ItemID.MCANNONBALL,
-				ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX)
-			.resources(ItemID.COAL, ItemID.GOLD_ORE, ItemID.RUNITE_ORE, ItemID.DRAGON_DART_TIP, ItemID.RAW_SHARK,
-				ItemID.SHARK_LURE, ItemID.SUN_KISSED_BONE)
-			.herbsAndSeeds(ItemID.RANARR_SEED, ItemID.SPIRIT_TREE_SEED)
-			.other(ItemID.DEMON_TEAR, ItemID.DOM_TELEPORT_ITEM)
+			.gear(DRAGON_MED_HELM, DRAGON_PLATELEGS, MYSTIC_EARTH_STAFF, RUNE_PICKAXE)
+			.runesAndAmmo(DEATHRUNE, CHAOSRUNE, EARTHRUNE, FIRERUNE, MCANNONBALL,
+				XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX)
+			.resources(COAL, GOLD_ORE, RUNITE_ORE, DRAGON_DART_TIP, RAW_SHARK,
+				SHARK_LURE, SUN_KISSED_BONE)
+			.herbsAndSeeds(RANARR_SEED, SPIRIT_TREE_SEED)
+			.other(DEMON_TEAR, DOM_TELEPORT_ITEM)
 			.build())
 		// The gravestone in the lobby: "Check", "Unlock", then "Payment has been taken from your bank: 115,000 x Coins"
 		// in the log. The estimate made at death can't know the 75% reduction the game gives until 20 delves; the

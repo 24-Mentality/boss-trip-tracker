@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
@@ -46,8 +47,8 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 	 * Each purple's share of the purple roll, out of 19 in Normal and 18 in Hard (OSRS Wiki). Order: hilt, rapier,
 	 * staff, faceguard, chestguard, legguards, scythe.
 	 */
-	private static final int[] PURPLES = {ItemID.INFERNAL_DEFENDER_HILT, ItemID.GHRAZI_RAPIER, ItemID.SANGUINESTI_STAFF_UNCHARGED,
-		ItemID.JUSTICIAR_FACEGUARD, ItemID.JUSTICIAR_CHESTGUARD, ItemID.JUSTICIAR_LEG_GUARDS, ItemID.SCYTHE_OF_VITUR_UNCHARGED};
+	private static final int[] PURPLES = {INFERNAL_DEFENDER_HILT, GHRAZI_RAPIER, SANGUINESTI_STAFF_UNCHARGED,
+		JUSTICIAR_FACEGUARD, JUSTICIAR_CHESTGUARD, JUSTICIAR_LEG_GUARDS, SCYTHE_OF_VITUR_UNCHARGED};
 	private static final int[] NORMAL_WEIGHTS = {8, 2, 2, 2, 2, 2, 1};
 	private static final int[] HARD_WEIGHTS = {7, 2, 2, 2, 2, 2, 1};
 
@@ -82,17 +83,17 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 			ImmutableMap.of(NORMAL, "theatre of blood", HARD, "theatre of blood hard mode"))))
 		// The OSRS Wiki's Monumental chest groups. The Hard Mode kits and dust go with the uniques (the user's choice).
 		.lootCategories(LootCategories.builder()
-			.put(LootCategories.UNIQUES, ItemID.TOB_HARDMODE_KIT, ItemID.TOB_HARDMODE_KIT_BLOOD, ItemID.TOB_HARDMODE_DUST)
-			.put(LootCategories.RUNES, ItemID.DEATHRUNE, ItemID.BLOODRUNE)
-			.resources(ItemID.VIAL_BLOOD, ItemID.SWAMP_TAR, ItemID.COAL, ItemID.GOLD_ORE, ItemID.MOLTEN_GLASS,
-				ItemID.ADAMANTITE_ORE, ItemID.RUNITE_ORE, ItemID.WINE_OF_ZAMORAK, ItemID.CACTUS_POTATO)
-			.herbsAndSeeds(ItemID.UNIDENTIFIED_CADANTINE, ItemID.UNIDENTIFIED_AVANTOE, ItemID.UNIDENTIFIED_TOADFLAX,
-				ItemID.UNIDENTIFIED_KWUARM, ItemID.UNIDENTIFIED_IRIT, ItemID.UNIDENTIFIED_RANARR,
-				ItemID.UNIDENTIFIED_SNAPDRAGON, ItemID.UNIDENTIFIED_LANTADYME, ItemID.UNIDENTIFIED_DWARF_WEED,
-				ItemID.UNIDENTIFIED_TORSTOL, ItemID.PALM_TREE_SEED, ItemID.YEW_SEED, ItemID.MAGIC_TREE_SEED,
-				ItemID.MAHOGANY_SEED)
-			.gear(ItemID.BATTLESTAFF, ItemID.RUNE_BATTLEAXE, ItemID.RUNE_PLATEBODY, ItemID.RUNE_CHAINBODY)
-			.other(ItemID.CABBAGE)
+			.put(LootCategories.UNIQUES, TOB_HARDMODE_KIT, TOB_HARDMODE_KIT_BLOOD, TOB_HARDMODE_DUST)
+			.put(LootCategories.RUNES, DEATHRUNE, BLOODRUNE)
+			.resources(VIAL_BLOOD, SWAMP_TAR, COAL, GOLD_ORE, MOLTEN_GLASS,
+				ADAMANTITE_ORE, RUNITE_ORE, WINE_OF_ZAMORAK, CACTUS_POTATO)
+			.herbsAndSeeds(UNIDENTIFIED_CADANTINE, UNIDENTIFIED_AVANTOE, UNIDENTIFIED_TOADFLAX,
+				UNIDENTIFIED_KWUARM, UNIDENTIFIED_IRIT, UNIDENTIFIED_RANARR,
+				UNIDENTIFIED_SNAPDRAGON, UNIDENTIFIED_LANTADYME, UNIDENTIFIED_DWARF_WEED,
+				UNIDENTIFIED_TORSTOL, PALM_TREE_SEED, YEW_SEED, MAGIC_TREE_SEED,
+				MAHOGANY_SEED)
+			.gear(BATTLESTAFF, RUNE_BATTLEAXE, RUNE_PLATEBODY, RUNE_CHAINBODY)
+			.other(CABBAGE)
 			.build())
 		.profitCell(PURPLES_STAT)
 		.luckApproximate(true)
@@ -243,12 +244,12 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 			}));
 		}
 		// Lil' Zik
-		drops.add(new ExpectedDrop(ItemID.VERZIKPET, DropKind.PET, context ->
+		drops.add(new ExpectedDrop(VERZIKPET, DropKind.PET, context ->
 			ENTRY.equals(context.getVariant()) ? 0 : HARD.equals(context.getVariant()) ? 1 / 500.0 : 1 / 650.0));
 		// Hard Mode only
-		drops.add(hardOnly(ItemID.TOB_HARDMODE_KIT, 1 / 100.0));
-		drops.add(hardOnly(ItemID.TOB_HARDMODE_KIT_BLOOD, 1 / 150.0));
-		drops.add(hardOnly(ItemID.TOB_HARDMODE_DUST, 1 / 275.0));
+		drops.add(hardOnly(TOB_HARDMODE_KIT, 1 / 100.0));
+		drops.add(hardOnly(TOB_HARDMODE_KIT_BLOOD, 1 / 150.0));
+		drops.add(hardOnly(TOB_HARDMODE_DUST, 1 / 275.0));
 		return drops.build();
 	}
 

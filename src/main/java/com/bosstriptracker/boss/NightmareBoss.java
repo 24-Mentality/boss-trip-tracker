@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.bosstriptracker.Texts;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
@@ -45,7 +46,7 @@ public final class NightmareBoss extends BossDefinition {
 	 */
 	private static final Set<Integer> RECLAIM_NPCS = ImmutableSet.of(NpcID.NIGHTMARE_CHALLENGE_SISTER_2OP, NpcID.SHURA_2OP);
 
-	private static final Set<Integer> STAKES = ImmutableSet.of(ItemID.BLISTERWOOD_STAKE);
+	private static final Set<Integer> STAKES = ImmutableSet.of(BLISTERWOOD_STAKE);
 
 	/**
 	 * The Nightmare's table entry; its own mechanics (the fight clock, Sister Senga's fee, blisterwood stakes) are the
@@ -69,16 +70,16 @@ public final class NightmareBoss extends BossDefinition {
 			new BossVariant(REGULAR, "Regular", false, false)))
 		.killNames(ImmutableMap.of("Phosani's Nightmare", PHOSANI))
 		.drops(ImmutableList.of(
-			ExpectedDrop.unique(ItemID.INQUISITORS_HELM, INQUISITOR_PIECE_RATE),
-			ExpectedDrop.unique(ItemID.INQUISITORS_BODY, INQUISITOR_PIECE_RATE),
-			ExpectedDrop.unique(ItemID.INQUISITORS_SKIRT, INQUISITOR_PIECE_RATE),
-			ExpectedDrop.unique(ItemID.INQUISITORS_MACE, MACE_RATE),
-			ExpectedDrop.unique(ItemID.NIGHTMARE_STAFF, STAFF_RATE),
-			ExpectedDrop.unique(ItemID.ELDRITCH_ORB, ORB_RATE),
-			ExpectedDrop.unique(ItemID.HARMONISED_ORB, ORB_RATE),
-			ExpectedDrop.unique(ItemID.VOLATILE_ORB, ORB_RATE),
-			ExpectedDrop.pet(ItemID.NIGHTMAREPET, 1 / 1_400.0),
-			ExpectedDrop.tertiary(ItemID.JAR_OF_DREAMS, 1 / 4_000.0)))
+			ExpectedDrop.unique(INQUISITORS_HELM, INQUISITOR_PIECE_RATE),
+			ExpectedDrop.unique(INQUISITORS_BODY, INQUISITOR_PIECE_RATE),
+			ExpectedDrop.unique(INQUISITORS_SKIRT, INQUISITOR_PIECE_RATE),
+			ExpectedDrop.unique(INQUISITORS_MACE, MACE_RATE),
+			ExpectedDrop.unique(NIGHTMARE_STAFF, STAFF_RATE),
+			ExpectedDrop.unique(ELDRITCH_ORB, ORB_RATE),
+			ExpectedDrop.unique(HARMONISED_ORB, ORB_RATE),
+			ExpectedDrop.unique(VOLATILE_ORB, ORB_RATE),
+			ExpectedDrop.pet(NIGHTMAREPET, 1 / 1_400.0),
+			ExpectedDrop.tertiary(JAR_OF_DREAMS, 1 / 4_000.0)))
 		// Any unique: the sum of the unique rates, about 1/111 as the wiki gives
 		.dropModel(DropModel.anyUniqueRate(3 * INQUISITOR_PIECE_RATE + MACE_RATE + STAFF_RATE + 3 * ORB_RATE))
 		// Keys seen in the RS profile config. The regular Nightmare's ("drops_NPC_The Nightmare", "nightmare") is left
@@ -87,14 +88,14 @@ public final class NightmareBoss extends BossDefinition {
 		// The OSRS Wiki's Phosani's Nightmare drop table groups (the regular Nightmare drops the same items;
 		// coins go to Coins by the generic rules)
 		.lootCategories(LootCategories.builder()
-			.runesAndAmmo(ItemID.COSMICRUNE, ItemID.NATURERUNE, ItemID.DEATHRUNE, ItemID.BLOODRUNE, ItemID.SOULRUNE,
-				ItemID.MCANNONBALL, ItemID.RUNE_ARROW)
-			.resources(ItemID.MITHRIL_ORE, ItemID.COAL, ItemID.GOLD_ORE, ItemID.ADAMANTITE_ORE, ItemID.RUNITE_ORE,
-				ItemID.MAGIC_LOGS, ItemID.UNIDENTIFIED_CADANTINE, ItemID.UNIDENTIFIED_TORSTOL, ItemID.SNAPDRAGON_SEED,
-				ItemID.UNCUT_EMERALD, ItemID.UNCUT_RUBY)
-			.consumables(ItemID.BASS, ItemID.SHARK, ItemID._3DOSEPRAYERRESTORE, ItemID.SANFEW_SALVE_3_DOSE,
+			.runesAndAmmo(COSMICRUNE, NATURERUNE, DEATHRUNE, BLOODRUNE, SOULRUNE,
+				MCANNONBALL, RUNE_ARROW)
+			.resources(MITHRIL_ORE, COAL, GOLD_ORE, ADAMANTITE_ORE, RUNITE_ORE,
+				MAGIC_LOGS, UNIDENTIFIED_CADANTINE, UNIDENTIFIED_TORSTOL, SNAPDRAGON_SEED,
+				UNCUT_EMERALD, UNCUT_RUBY)
+			.consumables(BASS, SHARK, ItemID._3DOSEPRAYERRESTORE, SANFEW_SALVE_3_DOSE,
 				ItemID._3DOSEPOTIONOFSARADOMIN, ItemID._3DOSEPOTIONOFZAMORAK)
-			.other(ItemID.BIG_BONES, ItemID.JAR_OF_DREAMS)
+			.other(BIG_BONES, JAR_OF_DREAMS)
 			.build())
 		.build();
 

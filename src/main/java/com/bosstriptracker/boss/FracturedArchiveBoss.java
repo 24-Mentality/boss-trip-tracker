@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -38,20 +39,20 @@ public final class FracturedArchiveBoss extends BossDefinition {
 		.drops(ImmutableList.of(
 			// The uniques, most to least common by the OSRS Wiki's ordering: Rondache, Zorya's tome and the Horn of
 			// Bran, Ascension crossbows, Obligator. Rates unpublished (0 until Jagex releases them).
-			ExpectedDrop.unique(ItemID.RONDACHE, 0),
-			ExpectedDrop.unique(ItemID.ZORYAS_TOME_UNCHARGED, 0),
-			ExpectedDrop.unique(ItemID.TFA_ZEAL_REWARD, 0),
-			ExpectedDrop.unique(ItemID.ASCENSION_CROSSBOWS, 0),
-			ExpectedDrop.unique(ItemID.OBLIGATOR_UNCHARGED, 0),
+			ExpectedDrop.unique(RONDACHE, 0),
+			ExpectedDrop.unique(ZORYAS_TOME_UNCHARGED, 0),
+			ExpectedDrop.unique(TFA_ZEAL_REWARD, 0),
+			ExpectedDrop.unique(ASCENSION_CROSSBOWS, 0),
+			ExpectedDrop.unique(OBLIGATOR_UNCHARGED, 0),
 			// Orion, Ocellus's pet
-			ExpectedDrop.pet(ItemID.OCELLUSPET, 0),
+			ExpectedDrop.pet(OCELLUSPET, 0),
 			// The Archivist's folio and the four elemental fragments: the wiki lists them as tertiary (about 1/20 and
 			// 1/80), but nothing is shown as expected until Jagex publishes the table
-			ExpectedDrop.tertiary(ItemID.ARCHIVISTS_FOLIO_EMPTY, 0),
-			ExpectedDrop.tertiary(ItemID.TFA_MOTE_AIR, 0),
-			ExpectedDrop.tertiary(ItemID.TFA_MOTE_WATER, 0),
-			ExpectedDrop.tertiary(ItemID.TFA_MOTE_EARTH, 0),
-			ExpectedDrop.tertiary(ItemID.TFA_MOTE_FIRE, 0)))
+			ExpectedDrop.tertiary(ARCHIVISTS_FOLIO_EMPTY, 0),
+			ExpectedDrop.tertiary(TFA_MOTE_AIR, 0),
+			ExpectedDrop.tertiary(TFA_MOTE_WATER, 0),
+			ExpectedDrop.tertiary(TFA_MOTE_EARTH, 0),
+			ExpectedDrop.tertiary(TFA_MOTE_FIRE, 0)))
 		// A team rolls for one unique; the rate is unknown, so every player's chance is 0 for now
 		.dropModel(DropModel.anyUniqueRate(0))
 		// RuneLite's record keys for the raid, by its Loot Tracker event name and Chat Commands' lower-cased boss name
@@ -60,16 +61,16 @@ public final class FracturedArchiveBoss extends BossDefinition {
 		// The OSRS Wiki's chest table groups. The folio and the elemental fragments are tertiary drops, kept apart from
 		// the uniques.
 		.lootCategories(LootCategories.builder()
-			.put(LootCategories.RUNES, ItemID.NATURERUNE, ItemID.ASTRALRUNE, ItemID.BLOODRUNE, ItemID.SOULRUNE, ItemID.EARTHRUNE)
-			.resources(ItemID.SAPPHIRE, ItemID.EMERALD, ItemID.RUBY, ItemID.DIAMOND, ItemID.UNCUT_SAPPHIRE,
-				ItemID.UNCUT_EMERALD, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND, ItemID.IRON_ORE, ItemID.ADAMANTITE_ORE,
-				ItemID.RUNITE_ORE, ItemID.ASCENSION_SHARDS, ItemID.EARTH_ORB, ItemID.DESICCATED_PAGE, ItemID.BLANKRUNE_HIGH,
-				ItemID.MAHOGANY_LOGS, ItemID.RAW_SHARK, ItemID.WINE_OF_ZAMORAK)
-			.herbsAndSeeds(ItemID.UNIDENTIFIED_HARRALANDER, ItemID.UNIDENTIFIED_RANARR, ItemID.UNIDENTIFIED_TOADFLAX,
-				ItemID.SNAPDRAGON_SEED, ItemID.KWUARM_SEED, ItemID.SNAPE_GRASS_SEED, ItemID.YEW_SEED)
-			.gear(ItemID.BATTLESTAFF, ItemID.DRAGON_PLATELEGS, ItemID.DRAGON_PLATESKIRT, ItemID.RUNE_KITESHIELD)
-			.other(ItemID.ARCHIVISTS_FOLIO_EMPTY, ItemID.TFA_MOTE_AIR, ItemID.TFA_MOTE_WATER, ItemID.TFA_MOTE_EARTH,
-				ItemID.TFA_MOTE_FIRE, ItemID.CABBAGE)
+			.put(LootCategories.RUNES, NATURERUNE, ASTRALRUNE, BLOODRUNE, SOULRUNE, EARTHRUNE)
+			.resources(SAPPHIRE, EMERALD, RUBY, DIAMOND, UNCUT_SAPPHIRE,
+				UNCUT_EMERALD, UNCUT_RUBY, UNCUT_DIAMOND, IRON_ORE, ADAMANTITE_ORE,
+				RUNITE_ORE, ASCENSION_SHARDS, EARTH_ORB, DESICCATED_PAGE, BLANKRUNE_HIGH,
+				MAHOGANY_LOGS, RAW_SHARK, WINE_OF_ZAMORAK)
+			.herbsAndSeeds(UNIDENTIFIED_HARRALANDER, UNIDENTIFIED_RANARR, UNIDENTIFIED_TOADFLAX,
+				SNAPDRAGON_SEED, KWUARM_SEED, SNAPE_GRASS_SEED, YEW_SEED)
+			.gear(BATTLESTAFF, DRAGON_PLATELEGS, DRAGON_PLATESKIRT, RUNE_KITESHIELD)
+			.other(ARCHIVISTS_FOLIO_EMPTY, TFA_MOTE_AIR, TFA_MOTE_WATER, TFA_MOTE_EARTH,
+				TFA_MOTE_FIRE, CABBAGE)
 			.build())
 		.luckApproximate(true)
 		.build();

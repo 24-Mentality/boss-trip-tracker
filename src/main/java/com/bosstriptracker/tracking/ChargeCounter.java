@@ -1,7 +1,7 @@
 package com.bosstriptracker.tracking;
 
+import static net.runelite.api.gameval.ItemID.*;
 import net.runelite.api.gameval.AnimationID;
-import net.runelite.api.gameval.ItemID;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -55,29 +55,29 @@ class ChargeCounter {
 		HitsplatID.DAMAGE_ME_YELLOW, HitsplatID.DAMAGE_MAX_ME_YELLOW, HitsplatID.DAMAGE_ME_WHITE, HitsplatID.DAMAGE_MAX_ME_WHITE,
 		HitsplatID.DAMAGE_ME_POISE, HitsplatID.DAMAGE_MAX_ME_POISE);
 
-	static final Set<Integer> SANGUINESTI_STAVES = ImmutableSet.of(ItemID.SANGUINESTI_STAFF, ItemID.SANGUINESTI_STAFF_OR);
+	static final Set<Integer> SANGUINESTI_STAVES = ImmutableSet.of(SANGUINESTI_STAFF, SANGUINESTI_STAFF_OR);
 	static final Set<Integer> SANGUINESTI_SPOTANIMS = ImmutableSet.of(
 		SpotanimID.SANGUINESTI_STAFF_CASTING, SpotanimID.SANGUINESTI_STAFF_CASTING_JUSTICIAR);
 	static final Set<Integer> SWAMP_TRIDENTS = ImmutableSet.of(
-		ItemID.TOXIC_TOTS_CHARGED, ItemID.TOXIC_TOTS_I_CHARGED, ItemID.TOXIC_TOTS_CHARGED_ORN);
-	static final Set<Integer> SEAS_TRIDENTS = ImmutableSet.of(ItemID.TOTS, ItemID.TOTS_CHARGED, ItemID.TOTS_I_CHARGED);
-	static final Set<Integer> BLOWPIPES = ImmutableSet.of(ItemID.TOXIC_BLOWPIPE_LOADED, ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT);
+		TOXIC_TOTS_CHARGED, TOXIC_TOTS_I_CHARGED, TOXIC_TOTS_CHARGED_ORN);
+	static final Set<Integer> SEAS_TRIDENTS = ImmutableSet.of(TOTS, TOTS_CHARGED, TOTS_I_CHARGED);
+	static final Set<Integer> BLOWPIPES = ImmutableSet.of(TOXIC_BLOWPIPE_LOADED, TOXIC_BLOWPIPE_LOADED_ORNAMENT);
 	static final Set<Integer> BLOWPIPE_ANIMATIONS = ImmutableSet.of(AnimationID.SNAKEBOSS_BLOWPIPE_ATTACK,
 		AnimationID.SNAKEBOSS_BLOWPIPE_ATTACK_ORNAMENT, AnimationID.TOXIC_BLOWPIPE_SPECIAL_UPDATED);
 	/**
 	 * Capes that save 80% of blowpipe darts: Ava's assembler, Dizana's quiver and their max capes.
 	 */
 	static final Set<Integer> DART_SAVE_80 = ImmutableSet.of(
-		ItemID.AVAS_ASSEMBLER, ItemID.AVAS_ASSEMBLER_TROUVER, ItemID.AVAS_ASSEMBLER_MASORI, ItemID.AVAS_ASSEMBLER_MASORI_TROUVER,
-		ItemID.SKILLCAPE_MAX_ASSEMBLER, ItemID.SKILLCAPE_MAX_ASSEMBLER_TROUVER, ItemID.SKILLCAPE_MAX_ASSEMBLER_MASORI,
-		ItemID.SKILLCAPE_MAX_ASSEMBLER_MASORI_TROUVER, ItemID.DIZANAS_QUIVER_CHARGED, ItemID.DIZANAS_QUIVER_CHARGED_TROUVER,
-		ItemID.DIZANAS_QUIVER_INFINITE, ItemID.DIZANAS_QUIVER_INFINITE_TROUVER, ItemID.SKILLCAPE_MAX_DIZANAS,
-		ItemID.SKILLCAPE_MAX_DIZANAS_TROUVER);
+		AVAS_ASSEMBLER, AVAS_ASSEMBLER_TROUVER, AVAS_ASSEMBLER_MASORI, AVAS_ASSEMBLER_MASORI_TROUVER,
+		SKILLCAPE_MAX_ASSEMBLER, SKILLCAPE_MAX_ASSEMBLER_TROUVER, SKILLCAPE_MAX_ASSEMBLER_MASORI,
+		SKILLCAPE_MAX_ASSEMBLER_MASORI_TROUVER, DIZANAS_QUIVER_CHARGED, DIZANAS_QUIVER_CHARGED_TROUVER,
+		DIZANAS_QUIVER_INFINITE, DIZANAS_QUIVER_INFINITE_TROUVER, SKILLCAPE_MAX_DIZANAS,
+		SKILLCAPE_MAX_DIZANAS_TROUVER);
 	/**
 	 * Ava's accumulator (and Ava's max cape) saves 72%; Ava's attractor 60%.
 	 */
-	static final Set<Integer> DART_SAVE_72 = ImmutableSet.of(ItemID.ANMA_50_REWARD, ItemID.SKILLCAPE_MAX_ANMA);
-	static final Set<Integer> DART_SAVE_60 = ImmutableSet.of(ItemID.ANMA_30_REWARD);
+	static final Set<Integer> DART_SAVE_72 = ImmutableSet.of(ANMA_50_REWARD, SKILLCAPE_MAX_ANMA);
+	static final Set<Integer> DART_SAVE_60 = ImmutableSet.of(ANMA_30_REWARD);
 
 	/**
 	 * A greater thrall's max hit (OSRS Wiki); lesser and superior thralls hit less.
@@ -108,7 +108,7 @@ class ChargeCounter {
 	 * Charged scythes, ornamented ones included.
 	 */
 	static final Set<Integer> SCYTHES = ImmutableSet.of(
-		ItemID.SCYTHE_OF_VITUR, ItemID.SCYTHE_OF_VITUR_OR, ItemID.SCYTHE_OF_VITUR_BL);
+		SCYTHE_OF_VITUR, SCYTHE_OF_VITUR_OR, SCYTHE_OF_VITUR_BL);
 
 	interface Listener {
 		void chargesUsed(ChargeType type, int charges);
@@ -291,7 +291,7 @@ class ChargeCounter {
 		}
 
 		boolean fireCast = events.spotAnims.stream().anyMatch(FIRE_CAST_SPOTANIMS::contains);
-		if (fireCast && gear.getShield() == ItemID.TOME_OF_FIRE) {
+		if (fireCast && gear.getShield() == TOME_OF_FIRE) {
 			castGraphic(ChargeType.TOME_OF_FIRE, tick, listener);
 		}
 
@@ -318,7 +318,7 @@ class ChargeCounter {
 		}
 
 		if (events.spotAnims.contains(SpotanimID.TUMEKENS_SHADOW_CASTING)
-			&& (gear.getWeapon() == ItemID.TUMEKENS_SHADOW || previousWeapon == ItemID.TUMEKENS_SHADOW)) {
+			&& (gear.getWeapon() == TUMEKENS_SHADOW || previousWeapon == TUMEKENS_SHADOW)) {
 			castGraphic(ChargeType.TUMEKENS_SHADOW, tick, listener);
 		}
 
@@ -337,7 +337,7 @@ class ChargeCounter {
 		// each at ticks 616 and 1062, the graphic at 616 / 620 and 1062 / 1066); two specials in a row are 5 ticks
 		// apart, each with its own drop. So a special is counted from the energy drop with its graphic, and the
 		// normal cast graphic still showing in that tick isn't another cast. One charge per special is unverified
-		if (gear.getWeapon() == ItemID.EYE_OF_AYAK || previousWeapon == ItemID.EYE_OF_AYAK) {
+		if (gear.getWeapon() == EYE_OF_AYAK || previousWeapon == EYE_OF_AYAK) {
 			if (events.specialUsed && events.spotAnims.contains(SpotanimID.VFX_AYAK_PLAYER_SPECIAL_SPOTANIM)) {
 				listener.chargesUsed(ChargeType.EYE_OF_AYAK, 1);
 			}
@@ -356,7 +356,7 @@ class ChargeCounter {
 		}
 
 		if (events.animations.stream().anyMatch(HALBERD_ANIMATIONS::contains)
-			&& (gear.getWeapon() == ItemID.CRYSTAL_HALBERD || previousWeapon == ItemID.CRYSTAL_HALBERD)) {
+			&& (gear.getWeapon() == CRYSTAL_HALBERD || previousWeapon == CRYSTAL_HALBERD)) {
 			listener.chargesUsed(ChargeType.CRYSTAL_HALBERD, 1);
 		}
 
@@ -369,7 +369,7 @@ class ChargeCounter {
 		if (thrallRaisedTick != null && !hitTickOfMeleeAttack) {
 			furyHits -= events.smallDamagingHits;
 		}
-		if (furyHits > 0 && Boolean.TRUE.equals(lastAttackMelee) && gear.getAmulet() == ItemID.BLOOD_AMULET) {
+		if (furyHits > 0 && Boolean.TRUE.equals(lastAttackMelee) && gear.getAmulet() == BLOOD_AMULET) {
 			listener.chargesUsed(ChargeType.BLOOD_FURY, furyHits);
 		}
 

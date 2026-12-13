@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.google.common.collect.*;
 import java.util.*;
 import net.runelite.api.gameval.*;
@@ -26,24 +27,24 @@ public final class VorkathBoss extends BossDefinition {
 		// his name, were listed on the account in the diagnostic log of 2026-12-07.
 		.nameNpcId(NpcID.VORKATH)
 		.drops(ImmutableList.of(
-			ExpectedDrop.unique(ItemID.DRAGONBONE_NECKLACE, 1 / 1_000.0),
-			ExpectedDrop.unique(ItemID.SKELETAL_VISAGE, VISAGE_RATE),
-			ExpectedDrop.unique(ItemID.DRAGONFIRE_VISAGE, VISAGE_RATE),
-			ExpectedDrop.pet(ItemID.VORKATHPET, 1 / 3_000.0),
-			ExpectedDrop.tertiary(ItemID.JAR_OF_DECAY, 1 / 3_000.0)))
+			ExpectedDrop.unique(DRAGONBONE_NECKLACE, 1 / 1_000.0),
+			ExpectedDrop.unique(SKELETAL_VISAGE, VISAGE_RATE),
+			ExpectedDrop.unique(DRAGONFIRE_VISAGE, VISAGE_RATE),
+			ExpectedDrop.pet(VORKATHPET, 1 / 3_000.0),
+			ExpectedDrop.tertiary(JAR_OF_DECAY, 1 / 3_000.0)))
 		// The OSRS Wiki's drop table groups (coins go to Coins by the generic rules)
 		.lootCategories(LootCategories.builder()
-			.gear(ItemID.RUNE_LONGSWORD, ItemID.RUNE_KITESHIELD, ItemID.BATTLESTAFF, ItemID.DRAGON_BATTLEAXE,
-				ItemID.DRAGON_LONGSWORD, ItemID.DRAGON_PLATELEGS, ItemID.DRAGON_PLATESKIRT)
-			.runesAndAmmo(ItemID.CHAOSRUNE, ItemID.DEATHRUNE, ItemID.WRATHRUNE)
-			.resources(ItemID.DRAGON_BONES_SUPERIOR, ItemID.DRAGON_BONES, ItemID.DRAGONHIDE_BLUE, ItemID.DRAGONHIDE_GREEN,
-				ItemID.DRAGONHIDE_RED, ItemID.DRAGONHIDE_BLACK, ItemID.SCALY_BLUEHIDE, ItemID.DRAGON_BOLTS_UNFEATHERED,
-				ItemID.XBOWS_BOLT_TIPS_DRAGONSTONE, ItemID.XBOWS_BOLT_TIPS_ONYX, ItemID.XBOWS_BOLT_TIPS_DIAMOND,
-				ItemID.XBOWS_BOLT_TIPS_EMERALD, ItemID.XBOWS_BOLT_TIPS_RUBY, ItemID.XBOWS_BOLT_TIPS_SAPPHIRE,
-				ItemID.RUNE_DART_TIP, ItemID.DRAGON_DART_TIP, ItemID.DRAGON_ARROWHEADS, ItemID.ADAMANTITE_ORE,
-				ItemID.MAGIC_LOGS, ItemID.DIAMOND, ItemID.DRAGONSTONE)
+			.gear(RUNE_LONGSWORD, RUNE_KITESHIELD, BATTLESTAFF, DRAGON_BATTLEAXE,
+				DRAGON_LONGSWORD, DRAGON_PLATELEGS, DRAGON_PLATESKIRT)
+			.runesAndAmmo(CHAOSRUNE, DEATHRUNE, WRATHRUNE)
+			.resources(DRAGON_BONES_SUPERIOR, DRAGON_BONES, DRAGONHIDE_BLUE, DRAGONHIDE_GREEN,
+				DRAGONHIDE_RED, DRAGONHIDE_BLACK, SCALY_BLUEHIDE, DRAGON_BOLTS_UNFEATHERED,
+				XBOWS_BOLT_TIPS_DRAGONSTONE, XBOWS_BOLT_TIPS_ONYX, XBOWS_BOLT_TIPS_DIAMOND,
+				XBOWS_BOLT_TIPS_EMERALD, XBOWS_BOLT_TIPS_RUBY, XBOWS_BOLT_TIPS_SAPPHIRE,
+				RUNE_DART_TIP, DRAGON_DART_TIP, DRAGON_ARROWHEADS, ADAMANTITE_ORE,
+				MAGIC_LOGS, DIAMOND, DRAGONSTONE)
 			.herbsAndSeeds(LootCategories.RARE_SEEDS)
-			.other(ItemID.GRAPES, ItemID.WRATH_TALISMAN, ItemID.VORKATH_HEAD, ItemID.JAR_OF_DECAY, ItemID.KONAR_KEY)
+			.other(GRAPES, WRATH_TALISMAN, VORKATH_HEAD, JAR_OF_DECAY, KONAR_KEY)
 			.build())
 		.build();
 

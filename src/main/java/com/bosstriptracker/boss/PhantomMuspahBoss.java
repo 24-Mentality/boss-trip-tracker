@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.google.common.collect.*;
 import net.runelite.api.gameval.*;
 
@@ -25,25 +26,25 @@ public final class PhantomMuspahBoss extends BossDefinition {
 		.bossNpcIds(ImmutableSet.of(NpcID.MUSPAH, NpcID.MUSPAH_MELEE, NpcID.MUSPAH_SOULSPLIT, NpcID.MUSPAH_FINAL,
 			NpcID.MUSPAH_TELEPORT))
 		.drops(ImmutableList.of(
-			ExpectedDrop.unique(ItemID.VENATOR_SHARD, 1 / 100.0),
-			ExpectedDrop.pet(ItemID.MUSPAHPET, 1 / 2_500.0),
-			ExpectedDrop.tertiary(ItemID.ANCIENT_ICON, 2 / 100.0),
-			ExpectedDrop.tertiary(ItemID.FROZEN_CACHE, 4 / 100.0)))
+			ExpectedDrop.unique(VENATOR_SHARD, 1 / 100.0),
+			ExpectedDrop.pet(MUSPAHPET, 1 / 2_500.0),
+			ExpectedDrop.tertiary(ANCIENT_ICON, 2 / 100.0),
+			ExpectedDrop.tertiary(FROZEN_CACHE, 4 / 100.0)))
 		// The OSRS Wiki's drop table groups
 		.lootCategories(LootCategories.builder()
-			.consumables(ItemID.SHARK, ItemID.SUMMER_PIE, ItemID._3DOSEANCIENTBREW, ItemID._3DOSERANGERSPOTION,
+			.consumables(SHARK, SUMMER_PIE, ItemID._3DOSEANCIENTBREW, ItemID._3DOSERANGERSPOTION,
 				ItemID._3DOSE2RESTORE, ItemID._3DOSEPRAYERRESTORE)
-			.gear(ItemID.RUNE_KITESHIELD, ItemID.DRAGON_PLATESKIRT, ItemID.RUNE_PLATELEGS, ItemID.BLACK_DRAGONHIDE_BODY,
-				ItemID.DRAGON_PLATELEGS, ItemID.RUNE_SWORD)
-			.runesAndAmmo(ItemID.LAWRUNE, ItemID.SOULRUNE, ItemID.DEATHRUNE, ItemID.SMOKERUNE, ItemID.CHAOSRUNE,
-				ItemID.FIRERUNE, ItemID.MCANNONBALL)
-			.herbsAndSeeds(ItemID.UNIDENTIFIED_TOADFLAX, ItemID.UNIDENTIFIED_KWUARM, ItemID.UNIDENTIFIED_DWARF_WEED,
-				ItemID.UNIDENTIFIED_CADANTINE, ItemID.UNIDENTIFIED_LANTADYME)
+			.gear(RUNE_KITESHIELD, DRAGON_PLATESKIRT, RUNE_PLATELEGS, BLACK_DRAGONHIDE_BODY,
+				DRAGON_PLATELEGS, RUNE_SWORD)
+			.runesAndAmmo(LAWRUNE, SOULRUNE, DEATHRUNE, SMOKERUNE, CHAOSRUNE,
+				FIRERUNE, MCANNONBALL)
+			.herbsAndSeeds(UNIDENTIFIED_TOADFLAX, UNIDENTIFIED_KWUARM, UNIDENTIFIED_DWARF_WEED,
+				UNIDENTIFIED_CADANTINE, UNIDENTIFIED_LANTADYME)
 			.herbsAndSeeds(LootCategories.RARE_SEEDS)
-			.resources(ItemID.ADAMANTITE_ORE, ItemID.GOLD_ORE, ItemID.PLANK_TEAK, ItemID.MOLTEN_GLASS, ItemID.BLANKRUNE_HIGH,
-				ItemID.COAL, ItemID.RUNITE_ORE, ItemID.SILVER_ORE, ItemID.WATER_ORB, ItemID.DRAGON_BOLTS_UNFEATHERED,
-				ItemID.LIMPWURT_ROOT, ItemID.RAW_SHARK, ItemID.SHARK_LURE, ItemID.MANTARAY)
-			.other(ItemID.ANCIENT_ESSENCE, ItemID.ANCIENT_ICON, ItemID.FROZEN_CACHE, ItemID.KONAR_KEY)
+			.resources(ADAMANTITE_ORE, GOLD_ORE, PLANK_TEAK, MOLTEN_GLASS, BLANKRUNE_HIGH,
+				COAL, RUNITE_ORE, SILVER_ORE, WATER_ORB, DRAGON_BOLTS_UNFEATHERED,
+				LIMPWURT_ROOT, RAW_SHARK, SHARK_LURE, MANTARAY)
+			.other(ANCIENT_ESSENCE, ANCIENT_ICON, FROZEN_CACHE, KONAR_KEY)
 			.build())
 		// Dying leaves your items in a gravestone outside the instance (OSRS Wiki); the fee is estimated at death and
 		// replaced by the bank payment message when the grave is checked (the message is the one seen at the Doom of

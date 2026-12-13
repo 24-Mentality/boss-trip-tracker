@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import lombok.*;
 import com.bosstriptracker.Texts;
 import com.google.common.collect.*;
@@ -66,17 +67,17 @@ public final class ForgottenFourBoss extends BossDefinition {
 	 * out into the Stranglewood pauses the trip.
 	 */
 	public static ForgottenFourBoss vardorvis() {
-		Table table = new Table(136, ItemID.ULTOR_VESTIGE, ItemID.SOULREAPER_AXE_HEAD, ItemID.VARDORVISPET, 1 / 3_000.0,
-			1 / 80.6, ItemID.BLOOD_QUARTZ, 1 / 204.0);
+		Table table = new Table(136, ULTOR_VESTIGE, SOULREAPER_AXE_HEAD, VARDORVISPET, 1 / 3_000.0,
+			1 / 80.6, BLOOD_QUARTZ, 1 / 204.0);
 		return new ForgottenFourBoss(table.data(VARDORVIS_ID, "Vardorvis")
 			.nameNpcId(NpcID.VARDORVIS)
-			.lootCategories(table.categories(ItemID.VARDORVIS_TABLET)
-				.consumables(ItemID.POTATO_TUNA_SWEETCORN, ItemID._2DOSE2COMBAT)
-				.resources(ItemID.BLANKRUNE_HIGH, ItemID.SILVER_ORE, ItemID.MITHRIL_ORE, ItemID.RUNE_JAVELIN_HEAD,
-					ItemID.DRAGON_DART_TIP, ItemID.RAW_SHARK)
-				.runesAndAmmo(ItemID.BRONZE_JAVELIN, ItemID.MITHRIL_JAVELIN, ItemID.ADAMANT_JAVELIN,
-					ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX_ENCHANTED, ItemID.MINDRUNE, ItemID.FIRERUNE,
-					ItemID.LAVARUNE, ItemID.BLOODRUNE)
+			.lootCategories(table.categories(VARDORVIS_TABLET)
+				.consumables(POTATO_TUNA_SWEETCORN, ItemID._2DOSE2COMBAT)
+				.resources(BLANKRUNE_HIGH, SILVER_ORE, MITHRIL_ORE, RUNE_JAVELIN_HEAD,
+					DRAGON_DART_TIP, RAW_SHARK)
+				.runesAndAmmo(BRONZE_JAVELIN, MITHRIL_JAVELIN, ADAMANT_JAVELIN,
+					XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX_ENCHANTED, MINDRUNE, FIRERUNE,
+					LAVARUNE, BLOODRUNE)
 				.build())
 			.build(),
 			FightStart.FIRST_HIT, Collections.emptySet(), table);
@@ -87,30 +88,30 @@ public final class ForgottenFourBoss extends BossDefinition {
 	 * supplies.
 	 */
 	public static ForgottenFourBoss dukeSucellus() {
-		Table table = new Table(90, ItemID.MAGUS_VESTIGE, ItemID.SOULREAPER_AXE_EYE, ItemID.DUKESUCELLUSPET, 1 / 2_500.0,
-			1 / 48.5, ItemID.ICE_QUARTZ, 1 / 206.6);
+		Table table = new Table(90, MAGUS_VESTIGE, SOULREAPER_AXE_EYE, DUKESUCELLUSPET, 1 / 2_500.0,
+			1 / 48.5, ICE_QUARTZ, 1 / 206.6);
 		return new ForgottenFourBoss(table.data(DUKE_ID, "Duke Sucellus")
 			.nameNpcId(NpcID.DUKE_SUCELLUS_AWAKE)
 			.bossNpcIds(ImmutableSet.of(NpcID.DUKE_SUCELLUS_ASLEEP, NpcID.DUKE_SUCELLUS_AWAKE, NpcID.DUKE_SUCELLUS_DEAD))
-			.lootCategories(table.categories(ItemID.DUKE_SUCELLUS_TABLET)
-				.consumables(ItemID.PINEAPPLE_PIZZA, ItemID._2DOSE2COMBAT)
-				.gear(ItemID.BRONZE_CHAINBODY, ItemID.MITHRIL_CHAINBODY, ItemID.ADAMANT_CHAINBODY, ItemID.DRAGON_PLATELEGS)
-				.resources(ItemID.BLANKRUNE_HIGH, ItemID.MITHRIL_ORE, ItemID.BRONZE_BAR, ItemID.DRAGON_ARROWHEADS,
-					ItemID.RUNE_JAVELIN_HEAD, ItemID.RAW_SEATURTLE)
-				.runesAndAmmo(ItemID.AIRRUNE, ItemID.MISTRUNE, ItemID.CHAOSRUNE)
+			.lootCategories(table.categories(DUKE_SUCELLUS_TABLET)
+				.consumables(PINEAPPLE_PIZZA, ItemID._2DOSE2COMBAT)
+				.gear(BRONZE_CHAINBODY, MITHRIL_CHAINBODY, ADAMANT_CHAINBODY, DRAGON_PLATELEGS)
+				.resources(BLANKRUNE_HIGH, MITHRIL_ORE, BRONZE_BAR, DRAGON_ARROWHEADS,
+					RUNE_JAVELIN_HEAD, RAW_SEATURTLE)
+				.runesAndAmmo(AIRRUNE, MISTRUNE, CHAOSRUNE)
 				.build())
 			.build(),
 			// Mushrooms picked, ground and mixed in the chamber to wake him, and the pestle and mortar taken from the
 			// table there and left behind: never supplies, and never a dropped item's cost
 			FightStart.AWAKENS_MESSAGE, ImmutableSet.of(
-				ItemID.PESTLE_AND_MORTAR,
-				ItemID.DUKE_SUCELLUS_MUSHROOM_1, ItemID.DUKE_SUCELLUS_MUSHROOM_1_GROUND,
-				ItemID.DUKE_SUCELLUS_MUSHROOM_2, ItemID.DUKE_SUCELLUS_MUSHROOM_2_GROUND,
-				ItemID.DUKE_SUCELLUS_MUSHROOM_3, ItemID.DUKE_SUCELLUS_MUSHROOM_3_GROUND,
-				ItemID.DUKE_SUCELLUS_MUSHROOM_4, ItemID.DUKE_SUCELLUS_MUSHROOM_4_GROUND,
-				ItemID.DUKE_SUCELLUS_SALT, ItemID.DUKE_SUCELLUS_POTION_1_2, ItemID.DUKE_SUCELLUS_POTION_1_3,
-				ItemID.DUKE_SUCELLUS_POTION_1_4, ItemID.DUKE_SUCELLUS_POTION_2_3, ItemID.DUKE_SUCELLUS_POTION_2_4,
-				ItemID.DUKE_SUCELLUS_POTION_3_4),
+				PESTLE_AND_MORTAR,
+				DUKE_SUCELLUS_MUSHROOM_1, DUKE_SUCELLUS_MUSHROOM_1_GROUND,
+				DUKE_SUCELLUS_MUSHROOM_2, DUKE_SUCELLUS_MUSHROOM_2_GROUND,
+				DUKE_SUCELLUS_MUSHROOM_3, DUKE_SUCELLUS_MUSHROOM_3_GROUND,
+				DUKE_SUCELLUS_MUSHROOM_4, DUKE_SUCELLUS_MUSHROOM_4_GROUND,
+				DUKE_SUCELLUS_SALT, DUKE_SUCELLUS_POTION_1_2, DUKE_SUCELLUS_POTION_1_3,
+				DUKE_SUCELLUS_POTION_1_4, DUKE_SUCELLUS_POTION_2_3, DUKE_SUCELLUS_POTION_2_4,
+				DUKE_SUCELLUS_POTION_3_4),
 			table);
 	}
 
@@ -118,42 +119,42 @@ public final class ForgottenFourBoss extends BossDefinition {
 	 * The Whisperer, in the Lassar Undercity. The shadow realm is part of the fight.
 	 */
 	public static ForgottenFourBoss whisperer() {
-		Table table = new Table(64, ItemID.BELLATOR_VESTIGE, ItemID.SOULREAPER_AXE_STAFF, ItemID.WHISPERERPET, 1 / 2_000.0,
-			1 / 34.5, ItemID.SHADOW_QUARTZ, 1 / 209.3);
+		Table table = new Table(64, BELLATOR_VESTIGE, SOULREAPER_AXE_STAFF, WHISPERERPET, 1 / 2_000.0,
+			1 / 34.5, SHADOW_QUARTZ, 1 / 209.3);
 		return new ForgottenFourBoss(table.data(WHISPERER_ID, "Whisperer")
 			.nameNpcId(NpcID.WHISPERER)
 			// The Odd Figure (WHISPERER_SPAWN) is left out: it turning into the Whisperer is the start of the fight
 			.bossNpcIds(ImmutableSet.of(NpcID.WHISPERER, NpcID.WHISPERER_MELEE))
 			.allTimeSources(ImmutableList.of(new AllTimeSource("drops_NPC_The Whisperer", "whisperer", null)))
-			.lootCategories(table.categories(ItemID.WHISPERER_TABLET)
-				.consumables(ItemID._2DOSEANCIENTBREW, ItemID.MANTARAY)
-				.gear(ItemID.BRONZE_LONGSWORD, ItemID.MITHRIL_LONGSWORD, ItemID.ADAMANT_LONGSWORD, ItemID.BATTLESTAFF,
-					ItemID.DRAGON_PLATESKIRT)
-				.resources(ItemID.BLANKRUNE_HIGH, ItemID.GOLD_ORE, ItemID.MITHRIL_ORE,
-					ItemID.XBOWS_CROSSBOW_BOLTS_RUNITE_UNFEATHERED, ItemID.RAW_MONKFISH)
-				.runesAndAmmo(ItemID.WATERRUNE, ItemID.STEAMRUNE, ItemID.CHAOSRUNE, ItemID.DEATHRUNE)
+			.lootCategories(table.categories(WHISPERER_TABLET)
+				.consumables(ItemID._2DOSEANCIENTBREW, MANTARAY)
+				.gear(BRONZE_LONGSWORD, MITHRIL_LONGSWORD, ADAMANT_LONGSWORD, BATTLESTAFF,
+					DRAGON_PLATESKIRT)
+				.resources(BLANKRUNE_HIGH, GOLD_ORE, MITHRIL_ORE,
+					XBOWS_CROSSBOW_BOLTS_RUNITE_UNFEATHERED, RAW_MONKFISH)
+				.runesAndAmmo(WATERRUNE, STEAMRUNE, CHAOSRUNE, DEATHRUNE)
 				.build())
 			.build(),
 			// The Blackstone fragment the fight is done with: activating it and coming back from the shadow realm swap
 			// its two forms, which is never a supply
-			FightStart.SPAWN, ImmutableSet.of(ItemID.BLACKSTONE_FRAGMENT, ItemID.BLACKSTONE_FRAGMENT_ACTIVE), table);
+			FightStart.SPAWN, ImmutableSet.of(BLACKSTONE_FRAGMENT, BLACKSTONE_FRAGMENT_ACTIVE), table);
 	}
 
 	/**
 	 * The Leviathan, on its island in the Scar. The rowboat's dock is where a trip waits.
 	 */
 	public static ForgottenFourBoss leviathan() {
-		Table table = new Table(96, ItemID.VENATOR_VESTIGE, ItemID.SOULREAPER_AXE_LURE, ItemID.LEVIATHANPET, 1 / 2_500.0,
-			1 / 53.6, ItemID.SMOKE_QUARTZ, 1 / 206.0);
+		Table table = new Table(96, VENATOR_VESTIGE, SOULREAPER_AXE_LURE, LEVIATHANPET, 1 / 2_500.0,
+			1 / 53.6, SMOKE_QUARTZ, 1 / 206.0);
 		return new ForgottenFourBoss(table.data(LEVIATHAN_ID, "Leviathan")
 			.nameNpcId(NpcID.LEVIATHAN)
 			.allTimeSources(ImmutableList.of(new AllTimeSource("drops_NPC_The Leviathan", "leviathan", null)))
-			.lootCategories(table.categories(ItemID.LEVIATHAN_TABLET)
-				.consumables(ItemID._2DOSERANGERSPOTION, ItemID.SEATURTLE)
-				.resources(ItemID.SILVER_ORE, ItemID.GOLD_ORE, ItemID.DRAGON_BOLTS_UNFEATHERED, ItemID.XBOWS_BOLT_TIPS_ONYX,
-					ItemID.RAW_MANTARAY, ItemID.ANGLERFISH)
-				.runesAndAmmo(ItemID.BRONZE_ARROW, ItemID.MITHRIL_ARROW, ItemID.ADAMANT_ARROW, ItemID.RUNE_ARROW,
-					ItemID.BODYRUNE, ItemID.EARTHRUNE, ItemID.SMOKERUNE)
+			.lootCategories(table.categories(LEVIATHAN_TABLET)
+				.consumables(ItemID._2DOSERANGERSPOTION, SEATURTLE)
+				.resources(SILVER_ORE, GOLD_ORE, DRAGON_BOLTS_UNFEATHERED, XBOWS_BOLT_TIPS_ONYX,
+					RAW_MANTARAY, ANGLERFISH)
+				.runesAndAmmo(BRONZE_ARROW, MITHRIL_ARROW, ADAMANT_ARROW, RUNE_ARROW,
+					BODYRUNE, EARTHRUNE, SMOKERUNE)
 				.build())
 			.build(),
 			FightStart.SPAWN, Collections.emptySet(), table);
@@ -214,12 +215,12 @@ public final class ForgottenFourBoss extends BossDefinition {
 				.drops(ImmutableList.of(
 					onTable(vestige, 1),
 					onTable(axePiece, 1),
-					onTable(ItemID.VIRTUS_MASK, 1 / 3.0),
-					onTable(ItemID.VIRTUS_TOP, 1 / 3.0),
-					onTable(ItemID.VIRTUS_LEGS, 1 / 3.0),
-					onTable(ItemID.CHROMIUM_INGOT, 3),
+					onTable(VIRTUS_MASK, 1 / 3.0),
+					onTable(VIRTUS_TOP, 1 / 3.0),
+					onTable(VIRTUS_LEGS, 1 / 3.0),
+					onTable(CHROMIUM_INGOT, 3),
 					ExpectedDrop.pet(pet, petRate),
-					ExpectedDrop.tertiary(ItemID.DT2_AWAKENERS_ORB, orbRate),
+					ExpectedDrop.tertiary(DT2_AWAKENERS_ORB, orbRate),
 					ExpectedDrop.tertiary(quartz, quartzRate)))
 				.luckApproximate(true)
 				// Dying puts your items in a gravestone outside the instance (OSRS Wiki). The fee is estimated from what
@@ -234,12 +235,12 @@ public final class ForgottenFourBoss extends BossDefinition {
 		 */
 		LootCategories.Builder categories(int tablet) {
 			return LootCategories.builder()
-				.put(LootCategories.SECONDARY_UNIQUES, tablet, ItemID.DT2_AWAKENERS_ORB, quartz)
+				.put(LootCategories.SECONDARY_UNIQUES, tablet, DT2_AWAKENERS_ORB, quartz)
 				.consumables(ItemID._3DOSEPRAYERRESTORE)
-				.resources(ItemID.IRON_ORE, ItemID.COAL, ItemID.ADAMANTITE_ORE, ItemID.RUNITE_ORE, ItemID.SAPPHIRE,
-					ItemID.EMERALD, ItemID.RUBY, ItemID.UNCUT_RUBY, ItemID.UNCUT_DIAMOND, ItemID.DRAGON_JAVELIN_HEAD)
-				.runesAndAmmo(ItemID.SOULRUNE)
-				.other(ItemID.GOLD_RING, ItemID.KONAR_KEY, ItemID.DT2_SANGUINE_TORVA_KIT);
+				.resources(IRON_ORE, COAL, ADAMANTITE_ORE, RUNITE_ORE, SAPPHIRE,
+					EMERALD, RUBY, UNCUT_RUBY, UNCUT_DIAMOND, DRAGON_JAVELIN_HEAD)
+				.runesAndAmmo(SOULRUNE)
+				.other(GOLD_RING, KONAR_KEY, DT2_SANGUINE_TORVA_KIT);
 		}
 	}
 
@@ -249,8 +250,8 @@ public final class ForgottenFourBoss extends BossDefinition {
 	 */
 	@Override
 	public boolean isCollectionLogShared(int itemId) {
-		return itemId == ItemID.VIRTUS_MASK || itemId == ItemID.VIRTUS_TOP || itemId == ItemID.VIRTUS_LEGS
-			|| itemId == ItemID.CHROMIUM_INGOT;
+		return itemId == VIRTUS_MASK || itemId == VIRTUS_TOP || itemId == VIRTUS_LEGS
+			|| itemId == CHROMIUM_INGOT;
 	}
 
 	@Override

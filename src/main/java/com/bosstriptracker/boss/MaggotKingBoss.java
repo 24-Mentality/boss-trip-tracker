@@ -1,5 +1,6 @@
 package com.bosstriptracker.boss;
 
+import static net.runelite.api.gameval.ItemID.*;
 import com.bosstriptracker.model.*;
 import com.google.common.collect.*;
 import java.util.*;
@@ -11,7 +12,7 @@ import net.runelite.api.gameval.*;
  */
 public final class MaggotKingBoss extends BossDefinition {
 	public static final String ID = "maggot_king";
-	public static final int FANG = ItemID.ELDER_VENATOR_FANG;
+	public static final int FANG = ELDER_VENATOR_FANG;
 
 	/**
 	 * Open-stomach rolls the drop table (uniques and the kill pet); Take-eggs rolls the egg table.
@@ -20,24 +21,24 @@ public final class MaggotKingBoss extends BossDefinition {
 	public static final LootChoice EGGS = new LootChoice("Take-eggs", "EGGS", "Eggs", false);
 
 	private static final Map<Integer, Double> EGG_PET = ImmutableMap.<Integer, Double>builder()
-		.put(ItemID.MAGGOT_EGG, 1 / 3000.0)
-		.put(ItemID.SICKLY_MAGGOT_EGG, 1 / 2500.0)
-		.put(ItemID.WARM_MAGGOT_EGG, 1 / 1250.0)
-		.put(ItemID.PULSATING_MAGGOT_EGG, 1 / 500.0)
-		.put(ItemID.WRIGGLING_MAGGOT_EGG, 1 / 10.0)
-		.put(ItemID.WRITHING_MAGGOT_EGG, 1 / 2.0)
+		.put(MAGGOT_EGG, 1 / 3000.0)
+		.put(SICKLY_MAGGOT_EGG, 1 / 2500.0)
+		.put(WARM_MAGGOT_EGG, 1 / 1250.0)
+		.put(PULSATING_MAGGOT_EGG, 1 / 500.0)
+		.put(WRIGGLING_MAGGOT_EGG, 1 / 10.0)
+		.put(WRITHING_MAGGOT_EGG, 1 / 2.0)
 		.build();
 
 	private static final Set<Integer> TARNISHED = ImmutableSet.of(
-		ItemID.TARNISHED_LONGSWORD,
-		ItemID.TARNISHED_SPEAR,
-		ItemID.TARNISHED_2H_SWORD,
-		ItemID.TARNISHED_BATTLEAXE,
-		ItemID.TARNISHED_HALBERD,
-		ItemID.TARNISHED_RING,
-		ItemID.TARNISHED_BRACELET,
-		ItemID.TARNISHED_NECKLACE,
-		ItemID.TARNISHED_AMULET
+		TARNISHED_LONGSWORD,
+		TARNISHED_SPEAR,
+		TARNISHED_2H_SWORD,
+		TARNISHED_BATTLEAXE,
+		TARNISHED_HALBERD,
+		TARNISHED_RING,
+		TARNISHED_BRACELET,
+		TARNISHED_NECKLACE,
+		TARNISHED_AMULET
 	);
 
 	private static final Set<Integer> CORPSE_NPCS = ImmutableSet.of(NpcID.MAGGOT_KING_CORPSE);
@@ -54,7 +55,7 @@ public final class MaggotKingBoss extends BossDefinition {
 		NpcID.VAMPYRIUM_ARANEI_DEATH_HELPER,
 		NpcID.VAMPYRIUM_ARANEI_DEATH_HELPER_1OP,
 		NpcID.VAMPYRIUM_ARANEI_DEATH_HELPER_3OP);
-	private static final Set<Integer> GRAVE_PAYMENTS = ImmutableSet.of(ItemID.COINS, ItemID.VIAL_BLOOD, ItemID.STYMPHIKE_FEATHER);
+	private static final Set<Integer> GRAVE_PAYMENTS = ImmutableSet.of(COINS, VIAL_BLOOD, STYMPHIKE_FEATHER);
 	private static final List<TripStat> CSV_COLUMNS = ImmutableList.of(
 		new TripStat("stomach", null, trip -> String.valueOf(TripMath.countChoice(trip, STOMACH.getKey()))),
 		new TripStat("eggs", null, trip -> String.valueOf(TripMath.countChoice(trip, EGGS.getKey()))));
@@ -71,23 +72,23 @@ public final class MaggotKingBoss extends BossDefinition {
 		.nameNpcId(NpcID.MAGGOT_KING)
 		.drops(ImmutableList.of(
 			ExpectedDrop.unique(FANG, 1 / 340.0),
-			ExpectedDrop.unique(ItemID.CRIMSON_KISTEN, 1 / 520.0),
-			ExpectedDrop.pet(ItemID.MAGGOTKINGPET, 1 / 3500.0)))
+			ExpectedDrop.unique(CRIMSON_KISTEN, 1 / 520.0),
+			ExpectedDrop.pet(MAGGOTKINGPET, 1 / 3500.0)))
 		// The OSRS Wiki's "any unique 1/205.6"
 		.dropModel(DropModel.anyUniqueRate(1 / 205.6))
 		.lootCategories(LootCategories.builder()
 			// The OSRS Wiki drop table groups. Tarnished items are filed by type, and a polished drop with the
 			// tarnished item it came from (see lootCategory)
-			.put(LootCategories.JEWELLERY, ItemID.TARNISHED_RING, ItemID.TARNISHED_BRACELET, ItemID.TARNISHED_NECKLACE,
-				ItemID.TARNISHED_AMULET)
-			.put(LootCategories.WEAPONS, ItemID.TARNISHED_SPEAR, ItemID.TARNISHED_BATTLEAXE, ItemID.TARNISHED_LONGSWORD,
-				ItemID.TARNISHED_HALBERD, ItemID.TARNISHED_2H_SWORD)
-			.resources(ItemID.UNCUT_RUBY, ItemID.MORTMYREMUSHROOM, ItemID.STYMPHIKE_FEATHER, ItemID.LETVEK,
-				ItemID.ADAMANTITE_ORE, ItemID.RUNITE_ORE, ItemID.GOLD_ORE, ItemID.MITHRIL_ORE, ItemID.BLOOD_SAC,
-				ItemID.ORIKALKUM_GRAVEL, ItemID.VENATOR_FANG, ItemID.VENATOR_TOOTH)
-			.put(LootCategories.EGGS, ItemID.MAGGOT_EGG, ItemID.SICKLY_MAGGOT_EGG, ItemID.WARM_MAGGOT_EGG,
-				ItemID.PULSATING_MAGGOT_EGG, ItemID.WRIGGLING_MAGGOT_EGG, ItemID.WRITHING_MAGGOT_EGG)
-			.other(ItemID.STYMPHIKE_TARTARE, ItemID.DULL_ZAROSIAN_MEDAL, ItemID.KONAR_KEY)
+			.put(LootCategories.JEWELLERY, TARNISHED_RING, TARNISHED_BRACELET, TARNISHED_NECKLACE,
+				TARNISHED_AMULET)
+			.put(LootCategories.WEAPONS, TARNISHED_SPEAR, TARNISHED_BATTLEAXE, TARNISHED_LONGSWORD,
+				TARNISHED_HALBERD, TARNISHED_2H_SWORD)
+			.resources(UNCUT_RUBY, MORTMYREMUSHROOM, STYMPHIKE_FEATHER, LETVEK,
+				ADAMANTITE_ORE, RUNITE_ORE, GOLD_ORE, MITHRIL_ORE, BLOOD_SAC,
+				ORIKALKUM_GRAVEL, VENATOR_FANG, VENATOR_TOOTH)
+			.put(LootCategories.EGGS, MAGGOT_EGG, SICKLY_MAGGOT_EGG, WARM_MAGGOT_EGG,
+				PULSATING_MAGGOT_EGG, WRIGGLING_MAGGOT_EGG, WRITHING_MAGGOT_EGG)
+			.other(STYMPHIKE_TARTARE, DULL_ZAROSIAN_MEDAL, KONAR_KEY)
 			.build())
 		.profitCell(new TripStat("Stom / Eggs", "Kills where you chose Open-stomach / Take-eggs on the corpse.",
 			trip -> TripMath.countChoice(trip, STOMACH.getKey()) + " / " + TripMath.countChoice(trip, EGGS.getKey())))
