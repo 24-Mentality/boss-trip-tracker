@@ -86,6 +86,13 @@ public interface PanelActions
 	void setWrappedHidden(Set<WrappedSection> hidden);
 
 	/**
+	 * Ask for the player's RuneLite screenshots folder and read its names, for the Wrapped cards.
+	 */
+	default void readScreenshots(java.awt.Component parent)
+	{
+	}
+
+	/**
 	 * Show a finished trip in the History tab, paging in older trips if it isn't listed yet.
 	 */
 	void showTrip(String tripId);

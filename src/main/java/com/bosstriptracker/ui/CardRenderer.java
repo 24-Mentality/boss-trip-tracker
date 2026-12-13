@@ -205,7 +205,8 @@ abstract class CardRenderer
 			{
 				CardPaint.icon(g, CardPaint.bossIcon(icons, sprites, boss.iconItemId, boss.iconSpriteId), LEFT, row + 3, 25, 22);
 				int x = LEFT + 30;
-				String loot = UiFormat.gp(boss.loot);
+				// Kills from screenshots alone come with no loot
+				String loot = boss.loot == 0 ? "" : UiFormat.gp(boss.loot);
 				int lootWidth = CardPaint.width(g, bold, loot) + 6;
 				CardPaint.text(g, regular, Color.WHITE, fit(g, regular, boss.name, RIGHT - x - lootWidth), x, row + 13);
 				CardPaint.textRight(g, bold, UiFormat.profitColor(boss.loot), loot, RIGHT, row + 13);

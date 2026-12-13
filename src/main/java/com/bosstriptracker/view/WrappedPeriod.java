@@ -16,6 +16,11 @@ public class WrappedPeriod
 	 */
 	public static final int MIN_YEAR_TRIPS = 10;
 	public static final int MIN_MONTH_TRIPS = 3;
+	/**
+	 * Or as many kills from RuneLite's records or the player's screenshots, with fewer tracked trips.
+	 */
+	static final int MIN_YEAR_KILLS = 20;
+	static final int MIN_MONTH_KILLS = 5;
 
 	/**
 	 * "2026" or "December 2026".
@@ -31,6 +36,11 @@ public class WrappedPeriod
 	public static WrappedPeriod year(int year)
 	{
 		return new WrappedPeriod(String.valueOf(year), LocalDate.of(year, 1, 1), LocalDate.of(year + 1, 1, 1), MIN_YEAR_TRIPS);
+	}
+
+	public int minKills()
+	{
+		return isYear() ? MIN_YEAR_KILLS : MIN_MONTH_KILLS;
 	}
 
 	public static WrappedPeriod month(YearMonth month)

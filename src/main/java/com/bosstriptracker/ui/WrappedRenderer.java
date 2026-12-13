@@ -67,6 +67,10 @@ final class WrappedRenderer extends CardRenderer
 		truncations = 0;
 		Wrapped.DropLine drop = card.getBiggestDrop();
 		List<String> notes = new ArrayList<>(List.of(RECORDS_NOTE));
+		if (card.getScreenshotKills() + card.getScreenshotPets() + card.getTasksGained() > 0)
+		{
+			notes.add(Texts.get("WrappedRenderer.shots"));
+		}
 		if (!basis(card).isEmpty())
 		{
 			notes.add(basis(card));
@@ -133,21 +137,24 @@ final class WrappedRenderer extends CardRenderer
 		content.titleShort = brief == null ? null : CardPaint.TITLE_PREFIX + brief;
 		content.player(card.getPlayerName());
 
-		content.add("PvM time", UiFormat.hours(card.getActiveMs()), null);
+		boolean none = card.getTrips() == 0;
+		content.add("PvM time", none ? "-" : UiFormat.hours(card.getActiveMs()), null);
 		// Kills, raids and delves are one count here: each boss's own word is on its own line. "All" kills and loot take
 		// in what the Loot Tracker has beyond the tracked trips, whether it adds any or not, so a year's card and a month's
 		// read the same; the footnote says so
 		content.add("All kills", UiFormat.number(card.allKills()), null);
 		content.add("Trips", UiFormat.number(card.getTrips()), null);
 		// The account's total now, as on the all-time card: "-" when the game hasn't sent it
-		content.add("Combat tasks", card.getCombatTasks() > 0 ? UiFormat.number(card.getCombatTasks()) : "-", null);
-		content.add("All loot", UiFormat.gp(card.allLoot()), UiFormat.profitColor(card.allLoot()));
+		content.add("Combat tasks", card.getTasksGained() > 0 ? "+" + UiFormat.number(card.getTasksGained())
+			: card.getCombatTasks() > 0 ? UiFormat.number(card.getCombatTasks()) : "-", null);
+		content.add("All loot", card.allLoot() == 0 ? "-" : UiFormat.gp(card.allLoot()),
+			card.allLoot() == 0 ? null : UiFormat.profitColor(card.allLoot()));
 		content.firstRow = content.captions.size();
-		content.add("Tracked loot", UiFormat.gp(card.getLoot()), null);
-		content.add("Costs", UiFormat.gp(card.getCosts()), null);
-		content.add("Deaths", UiFormat.number(card.getDeaths()), null);
+		content.add("Tracked loot", none ? "-" : UiFormat.gp(card.getLoot()), null);
+		content.add("Costs", none ? "-" : UiFormat.gp(card.getCosts()), null);
+		content.add("Deaths", none ? "-" : UiFormat.number(card.getDeaths()), null);
 		content.add("Pets", UiFormat.number(card.petCount()), null);
-		content.add("Net profit", UiFormat.gp(card.getNet()), UiFormat.profitColor(card.getNet()));
+		content.add("Net profit", none ? "-" : UiFormat.gp(card.getNet()), none ? null : UiFormat.profitColor(card.getNet()));
 		// When the totals have to go under a very long name and five to a row don't fit: PvM time, All kills, Trips,
 		// Combat tasks / All loot, Tracked loot, Costs / Deaths, Pets, Net profit
 		content.narrowRows = new int[]{4, 7};

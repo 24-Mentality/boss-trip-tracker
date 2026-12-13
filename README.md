@@ -152,12 +152,25 @@ If something looks wrong at any boss, please open an issue.
   - **Wrapped** (the year and month buttons under **Share PvM Wrapped cards**): one image of every boss's tracked
     trips this year (in January, last year) or this month. Right-click the month button to
     pick another month with 3 or more finished trips; the button then names that month until
-    you pick again or restart the client. A year needs 10 finished trips and a month 3; with
-    fewer, the year or month before is used. It is copied to the clipboard and saved in "Boss
+    you pick again or restart the client. A year needs 10 finished trips and a month 3, or 20 and
+    5 boss kills from RuneLite's records or your screenshots (below); with fewer, the year or
+    month before is used. It is copied to the clipboard and saved in "Boss
     Trip Tracker/Wrapped" in your screenshots folder (the all-time card too), with your name per
     **Show my name on share cards**. Cards are always two columns, 1,184 pixels wide, close to
     the shape a chat app such as Discord shows a picture in before it is clicked, so every card
     is the same width and only its length changes.
+  - **Fill in from screenshots...** (in the **Customize...** window), for a year or month with few
+    tracked trips: pick your RuneLite screenshots folder (or the folder with your character's
+    name in it) and the plugin reads the names of the pictures RuneLite's Screenshot plugin saved,
+    never the pictures: boss kills with their kill count, new Collection Log slots, combat tasks
+    and pets, each with its date. The year's and month's cards then add those kills to your
+    tracked trips and RuneLite's records (never counting one twice), list those bosses under Loot
+    by boss (kills only: the names say nothing about loot), take the KC milestone and new log
+    slots from them, and show the combat tasks done in the period as "+44". Boss kill screenshots
+    are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills**); Collection Log,
+    combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
+    the folder again to take in newer screenshots. Nothing leaves your computer, and screenshots
+    that name other players (their deaths) are never read.
     - **The top block** has the icon of the boss you fought longest, the card's name ("OSRS: 2026
       Wrapped") and yours, and beside them the totals, each a small label over its figure, the
       same on a year's card and a month's: PvM time, all kills (raids and waves counted in),

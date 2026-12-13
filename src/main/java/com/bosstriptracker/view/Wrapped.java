@@ -297,6 +297,13 @@ public class Wrapped
 	long recordLoot;
 	int recordKills;
 	/**
+	 * From the player's RuneLite screenshot names (none of it already counted above): kills, pets and combat tasks done
+	 * in the period. 0 without them.
+	 */
+	int screenshotKills;
+	int screenshotPets;
+	int tasksGained;
+	/**
 	 * By loot, most first: the tracked trips', and what RuneLite's records add to them.
 	 */
 	@Builder.Default
@@ -345,12 +352,12 @@ public class Wrapped
 
 	public int allKills()
 	{
-		return trackedKills() + recordKills;
+		return trackedKills() + recordKills + screenshotKills;
 	}
 
 	public int petCount()
 	{
-		return pets.stream().mapToInt(Drop::getCount).sum();
+		return Math.max(screenshotPets, pets.stream().mapToInt(Drop::getCount).sum());
 	}
 
 	private Fact fact(WrappedSection section)
@@ -467,12 +474,14 @@ public class Wrapped
 	/**
 	 * @param sources   every boss with its trips
 	 * @param records   RuneLite's Loot Tracker records; those wholly inside the period add their loot, kills and uniques
+	 * @param shots     what the player's screenshot names say, or null: kills beyond the tracked trips and the records,
+	 *                  log slots, combat tasks and pets
 	 * @param itemNames an item's name, for the biggest drop and the highlights; may return null
 	 * @param food      whether an item is food, for the most used food or potion
 	 * @return the card, or null when the period has fewer finished trips than it needs
 	 */
-	public static Wrapped of(List<Source> sources, Records records, WrappedPeriod period, ZoneId zone, String playerName, long now,
-		IntFunction<String> itemNames, IntPredicate food)
+	public static Wrapped of(List<Source> sources, Records records, ScreenshotLog shots, WrappedPeriod period, ZoneId zone,
+		String playerName, long now, IntFunction<String> itemNames, IntPredicate food)
 	{
 		Map<BossDefinition, Tracked> tracked = new LinkedHashMap<>();
 		long firstEver = Long.MAX_VALUE;
@@ -582,11 +591,6 @@ public class Wrapped
 				driest = streak;
 			}
 		}
-		if (trips < period.getMinTrips())
-		{
-			return null;
-		}
-
 		// RuneLite's records that fall wholly inside the period: what they hold beyond the tracked trips
 		long recordLoot = 0;
 		int recordKills = 0;
@@ -673,10 +677,74 @@ public class Wrapped
 			}
 			line.loot += extraLoot;
 			line.kills += extraKills;
+			line.extra += extraKills;
 			recordLoot += extraLoot;
 			recordKills += extraKills;
 		}
+		// The screenshots' kills beyond the tracked ones, where RuneLite's record hasn't already added as many
+		Predicate<LocalDate> days = period::contains;
+		int shotKills = 0;
+		Fact shotMilestone = null;
+		Map<String, int[]> shotBosses = shots == null ? Collections.emptyMap() : shots.killsIn(days);
+		Map<LootTally, int[]> byLine = new LinkedHashMap<>();
+		for (Map.Entry<String, int[]> shot : shotBosses.entrySet())
+		{
+			String key = AllTimePvm.base(AllTimePvm.key(shot.getKey()));
+			AllTimePvm.BossRecord record = records.getBosses().stream().filter(r -> AllTimePvm.key(r.getName()).equals(key))
+				.findFirst().orElse(null);
+			BossDefinition boss = record != null ? bossOf(record, tracked.keySet()) : tracked.keySet().stream()
+				.filter(b -> b.getAllTimeSources().stream().anyMatch(source -> key.equals(source.getKillCountKey())))
+				.findFirst().orElse(null);
+			LootTally line = lootLines.computeIfAbsent(boss != null ? boss.getDisplayName()
+				: record != null ? record.getName() : shot.getKey(), LootTally::new);
+			if (boss != null)
+			{
+				line.iconItemId = boss.getIconItemId();
+				line.words = Words.of(boss);
+			}
+			else if (record != null && line.iconItemId == 0)
+			{
+				line.iconSpriteId = record.getIconSpriteId();
+			}
+			int[] k = shot.getValue();
+			int perKill = boss == null ? 1 : boss.recordKillUnits();
+			byLine.merge(line, new int[]{k[0] * perKill, k[1], k[2], boss == null ? 0 : tracked.get(boss).kills},
+				(a, b) -> new int[]{a[0] + b[0], Math.min(a[1], b[1]), Math.max(a[2], b[2]), a[3]});
+			for (int at : WrappedFacts.MILESTONES)
+			{
+				if (at >= k[1] && at <= k[2] && (shotMilestone == null || at > shotMilestone.getAmount()))
+				{
+					shotMilestone = Fact.builder().section(WrappedSection.KC_MILESTONE).name(line.name).amount(at).words(line.words)
+						.build();
+				}
+			}
+		}
+		for (Map.Entry<LootTally, int[]> e : byLine.entrySet())
+		{
+			int add = Math.max(0, e.getValue()[0] - e.getValue()[3] - e.getKey().extra);
+			e.getKey().kills += add;
+			e.getKey().extra += add;
+			shotKills += add;
+		}
+		if (trips < period.getMinTrips() && recordKills + shotKills < period.minKills())
+		{
+			return null;
+		}
+
 		List<Fact> facts = new ArrayList<>(WrappedFacts.of(sources, period, zone, itemNames, food));
+		List<String> slots = shots == null ? Collections.emptyList() : shots.slotsIn(days);
+		Fact milestone = facts.stream().filter(f -> f.getSection() == WrappedSection.KC_MILESTONE).findFirst().orElse(null);
+		Fact logFact = facts.stream().filter(f -> f.getSection() == WrappedSection.NEW_LOG_SLOTS).findFirst().orElse(null);
+		if (shotMilestone != null && (milestone == null || shotMilestone.getAmount() > milestone.getAmount()))
+		{
+			facts.remove(milestone);
+			facts.add(shotMilestone);
+		}
+		if (slots.size() > (logFact == null ? 0 : logFact.getAmount()))
+		{
+			facts.remove(logFact);
+			facts.add(Fact.builder().section(WrappedSection.NEW_LOG_SLOTS).names(slots).amount(slots.size()).build());
+		}
 		// Bosses whose record began in the period, and holds about every kill the game has counted: first killed in it
 		List<String> fresh = records.getBosses().stream()
 			.filter(record -> record.getFirst() > 0 && period.contains(day(record.getFirst(), zone)) && (record.getKillCount() == null
@@ -704,14 +772,15 @@ public class Wrapped
 		List<LootLine> lootByBoss = new ArrayList<>();
 		for (LootTally line : lootLines.values())
 		{
-			if (line.loot > 0 || line.activeMs > 0)
+			if (line.loot > 0 || line.activeMs > 0 || line.kills > 0)
 			{
 				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.words,
 					line.activeMs, line.net));
 			}
 		}
 		lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed()
-			.thenComparing(Comparator.comparingLong(LootLine::getActiveMs).reversed()).thenComparing(LootLine::getName));
+			.thenComparing(Comparator.comparingLong(LootLine::getActiveMs).reversed())
+			.thenComparing(Comparator.comparingInt(LootLine::getKills).reversed()).thenComparing(LootLine::getName));
 		lootByBoss = AllTimePvm.first(lootByBoss, TOP_BOSSES);
 
 		BossLine bestBoss = null;
@@ -757,6 +826,9 @@ public class Wrapped
 			.deaths(deaths)
 			.recordLoot(recordLoot)
 			.recordKills(recordKills)
+			.screenshotKills(shotKills)
+			.screenshotPets(shots == null ? 0 : ScreenshotLog.countIn(shots.getPets(), days))
+			.tasksGained(shots == null ? 0 : ScreenshotLog.countIn(shots.getTasks(), days))
 			.lootByBoss(lootByBoss)
 			.facts(facts)
 			.bestBoss(bestBoss)
@@ -853,6 +925,10 @@ public class Wrapped
 		int kills;
 		long activeMs;
 		long net;
+		/**
+		 * Kills added beyond the tracked trips, from a record or the screenshots.
+		 */
+		int extra;
 	}
 
 	/**

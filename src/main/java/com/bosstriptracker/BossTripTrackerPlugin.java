@@ -278,8 +278,8 @@ public class BossTripTrackerPlugin extends Plugin
 	 */
 	private static String tooFewTrips(WrappedPeriod period)
 	{
-		return "Not enough tracked yet: a " + (period.isYear() ? "year" : "month") + " needs " + period.getMinTrips()
-			+ " finished trips across your bosses.";
+		return String.format(Texts.get("wrapped.tooFew"), period.isYear() ? "year" : "month", period.getMinTrips(),
+			period.minKills());
 	}
 
 	/**
@@ -468,6 +468,20 @@ public class BossTripTrackerPlugin extends Plugin
 		public void showTrip(String tripId)
 		{
 			withTracker(tracker -> tracker.showTrip(tripId));
+		}
+
+		@Override
+		public void readScreenshots(java.awt.Component parent)
+		{
+			List<Filepath> chosen = new Filepath.Chooser().setIsOpen().setAcceptsDirectories()
+				.setDialogTitle(Texts.get("screenshots.title")).showDialog(parent);
+			if (chosen == null || chosen.isEmpty())
+			{
+				return;
+			}
+			TrackerPanel trackerPanel = panel;
+			withTracker(tracker -> tracker.readScreenshots(chosen.get(0),
+				message -> SwingUtilities.invokeLater(() -> trackerPanel.showMessage("Screenshots", message, false))));
 		}
 
 		@Override

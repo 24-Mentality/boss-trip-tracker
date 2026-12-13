@@ -121,6 +121,66 @@ public class HistoryStore
 	}
 
 	/**
+	 * Reads the names in a screenshots folder the player picked (or its subfolder of the player's own name), keeps what
+	 * they say and saves it. The callback gets the result, or null when the folder holds no screenshots it knows.
+	 */
+	public void readScreenshots(long accountHash, Filepath picked, String playerName, Consumer<ScreenshotLog> callback)
+	{
+		submit(() ->
+		{
+			try
+			{
+				Filepath own = playerName == null ? null : picked.join(playerName);
+				Filepath folder = own != null && own.isDirectory() ? own : picked;
+				ScreenshotLog shots = new ScreenshotLog();
+				try (Stream<Filepath> files = folder.walk(2))
+				{
+					files.filter(Filepath::isFile).forEach(f -> shots.add(f.getParent().getFileName(), f.getFileName()));
+				}
+				shots.setReadAt(System.currentTimeMillis());
+				boolean found = !shots.getKills().isEmpty() || !shots.getSlots().isEmpty() || !shots.getTasks().isEmpty();
+				if (found)
+				{
+					directory().join(screenshotsName(accountHash)).write(gson.toJson(shots), StandardOpenOption.CREATE,
+						StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+				}
+				callback.accept(found ? shots : null);
+			}
+			catch (Exception e)
+			{
+				log.warn("Unable to read the screenshots folder", e);
+				callback.accept(null);
+			}
+		});
+	}
+
+	/**
+	 * The screenshot names last read for the account; the callback gets null if there are none.
+	 */
+	public void loadScreenshots(long accountHash, Consumer<ScreenshotLog> callback)
+	{
+		submit(() ->
+		{
+			ScreenshotLog shots = null;
+			try
+			{
+				Filepath file = directory().join(screenshotsName(accountHash));
+				shots = file.exists() ? gson.fromJson(readString(file), ScreenshotLog.class) : null;
+			}
+			catch (Exception e)
+			{
+				log.warn("Unable to read the saved screenshot names", e);
+			}
+			callback.accept(shots != null && shots.getVersion() == ScreenshotLog.VERSION ? shots : null);
+		});
+	}
+
+	private static String screenshotsName(long accountHash)
+	{
+		return "screenshots-" + accountHash + ".json";
+	}
+
+	/**
 	 * @return whether the task was queued (false while the plugin shuts down)
 	 */
 	private boolean submit(Runnable task)

@@ -1,5 +1,6 @@
 package com.bosstriptracker.ui;
 
+import com.bosstriptracker.*;
 import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.util.*;
@@ -86,6 +87,10 @@ class CardCustomizer extends JDialog
 			Set<WrappedSection> start = WrappedSection.defaults();
 			boxes.forEach((section, box) -> box.setSelected(!start.contains(section)));
 		});
+		JButton screenshots = new JButton("Fill in from screenshots...");
+		screenshots.setToolTipText(Texts.get("screenshots.tip"));
+		screenshots.addActionListener(e -> actions.readScreenshots(this));
+		buttons.add(screenshots);
 		JButton cancel = new JButton("Cancel");
 		cancel.addActionListener(e -> dispose());
 		JButton save = new JButton("Save");

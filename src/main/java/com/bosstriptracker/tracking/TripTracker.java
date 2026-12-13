@@ -157,6 +157,10 @@ public class TripTracker
 	private boolean homeReadable;
 	private List<TripView> historyViews = Collections.emptyList();
 	/**
+	 * What the account's RuneLite screenshot names say, for the Wrapped cards; null until a folder has been read.
+	 */
+	private ScreenshotLog screenshots;
+	/**
 	 * The shown boss's newest finished trip, whatever tag History is filtered by.
 	 */
 	private TripView lastFinishedView;
@@ -537,7 +541,8 @@ public class TripTracker
 		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
 			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
 			: Wrapped.Records.NONE;
-		Wrapped card = Wrapped.of(sources, records, period, ZoneId.systemDefault(), name, now, prices::name, prices::isFood);
+		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, now, prices::name,
+			prices::isFood);
 		// The card travels without the settings beside it, so it says what its tracked loot is valued at
 		return card == null ? null : card.toBuilder().valuedAt("Tracked loot at today's GE prices")
 			.combatTasks(loggedIn ? combatTasks() : 0).build();
@@ -2065,6 +2070,37 @@ public class TripTracker
 		historyViews = Collections.emptyList();
 		lastFinishedView = null;
 		store.load(hash, result -> clientThread.invokeLater(() -> onHistoryLoaded(hash, result)));
+		screenshots = null;
+		store.loadScreenshots(hash, shots -> clientThread.invokeLater(() -> screenshotsRead(hash, shots)));
+	}
+
+	/**
+	 * Reads the names in a screenshots folder the player picked, for the Wrapped cards. Client thread; the message
+	 * comes on the IO thread.
+	 */
+	public void readScreenshots(Filepath folder, Consumer<String> message)
+	{
+		long hash = s.accountHash;
+		if (hash == -1)
+		{
+			message.accept(Texts.get("screenshots.login"));
+			return;
+		}
+		store.readScreenshots(hash, folder, s.history == null ? null : s.history.getLastDisplayName(), shots ->
+		{
+			clientThread.invokeLater(() -> screenshotsRead(hash, shots));
+			message.accept(shots == null ? Texts.get("screenshots.none") : String.format(Texts.get("screenshots.read"),
+				shots.killsIn(day -> true).values().stream().mapToInt(k -> k[0]).sum(), shots.slotsIn(day -> true).size(),
+				ScreenshotLog.countIn(shots.getTasks(), day -> true)));
+		});
+	}
+
+	private void screenshotsRead(long hash, ScreenshotLog shots)
+	{
+		if (hash == s.accountHash && shots != null)
+		{
+			screenshots = shots;
+		}
 	}
 
 	private void onHistoryLoaded(long hash, HistoryStore.LoadResult result)
