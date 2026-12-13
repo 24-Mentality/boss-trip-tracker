@@ -79,8 +79,8 @@ final class WrappedRenderer extends CardRenderer
 		return draw(header(card, icons), measuring ->
 		{
 			List<Block> blocks = new ArrayList<>();
-			// Loot by boss opens the left column, the most valuable drops and new log slots under it; the highlights and
-			// (with no log slots) pets on the right
+			// Loot by boss and the new log slots on the left; the most valuable drops open the right column, the
+			// highlights and (with no log slots) pets under them
 			if (!card.getLootByBoss().isEmpty())
 			{
 				Block loot = bossRows(LOOT_TITLE, card.getLootByBoss().stream()
@@ -90,7 +90,7 @@ final class WrappedRenderer extends CardRenderer
 			}
 			if (!card.getTopDrops().isEmpty())
 			{
-				blocks.add(drops(measuring, tiles(card.getTopDrops()), icons));
+				blocks.add(drops(CardRenderer.DROPS_TITLE, CardColumns.RIGHT, measuring, tiles(card.getTopDrops()), icons));
 			}
 			// New log slots under the drops, pets among them
 			if (!card.getLogSlots().isEmpty())
