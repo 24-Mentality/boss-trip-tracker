@@ -46,7 +46,7 @@ public class ScreenshotReadTest
 	private ScreenshotLog read(Path picked, String player)
 	{
 		AtomicReference<ScreenshotLog> result = new AtomicReference<>();
-		store.readScreenshots(42, Filepath.Unchecked.getRooted(picked), player, result::set);
+		store.readScreenshots(42, Filepath.Unchecked.getRooted(picked), "rsprofile.main", player, result::set);
 		return result.get();
 	}
 
@@ -118,6 +118,48 @@ public class ScreenshotReadTest
 		assertEquals(0, loaded.get().getDrops().size());
 		read(dotRunelite, "24 Mentality");
 		assertEquals(old, Files.readString(index.resolveSibling("screenshots-42.json.bak")));
+	}
+
+	@Test
+	public void importsOnlyMatchingProfileAndAccountFromDatedBackups() throws Exception
+	{
+		String loot = "{\"first\":1,\"last\":2,\"kills\":25,\"drops\":[" + ItemID.BANDOS_SKIRT + ",1]}\n";
+		String profile = "rsprofile.rsprofile.main.accountHash=42\n"
+			+ "loottracker.rsprofile.main.drops_NPC_General\\ Graardor=" + loot
+			+ "loottracker.rsprofile.other.drops_NPC_Zulrah=" + loot
+			+ "loottracker.rsprofile.main.drops_PLAYER_Other=" + loot
+			+ "loottracker.rsprofile.main.drops_EVENT_Bad={\n";
+		for (String folder : new String[]{"profiles2", "profiles2-backup-20261211", "profiles2-backup-20261212"})
+		{
+			Path file = Files.createDirectories(dotRunelite.resolve(folder)).resolve("$rsprofile--1.properties");
+			Files.writeString(file, folder.endsWith("12") ? profile.replace("=42", "=43") : profile);
+		}
+		assertEquals(0, read(dotRunelite.resolve("screenshots"), "24 Mentality").getBackups().size());
+		assertEquals(1, read(dotRunelite, "24 Mentality").getBackups().size());
+		AtomicReference<ScreenshotLog> result = new AtomicReference<>();
+		store.loadScreenshots(42, result::set);
+		assertEquals("rsprofile.main", result.get().getBackupProfile());
+		var old = result.get().getBackups().get("drops_NPC_General Graardor");
+		assertEquals(1, old.size());
+		assertEquals(25, old.get(0).getKills());
+		assertEquals(Integer.valueOf(1), old.get(0).dropMap(id -> id).get(ItemID.BANDOS_SKIRT));
+	}
+
+	@Test
+	public void versionThreeIndexAndEarlierBackupSurviveRefresh() throws Exception
+	{
+		Path index = dotRunelite.resolve("plugin-data/boss-trip-tracker/screenshots-42.json");
+		String old = "{\"version\":3,\"loot\":{\"Yama\":{\"2026-08\":{\"kills\":28}}}}";
+		Files.writeString(index, old);
+		Path backup = index.resolveSibling("screenshots-42.json.bak");
+		Files.writeString(backup, "earlier");
+		AtomicReference<ScreenshotLog> loaded = new AtomicReference<>();
+		store.loadScreenshots(42, loaded::set);
+		assertEquals(28, loaded.get().getLoot().get("Yama").get("2026-08").getKills());
+		assertEquals(0, loaded.get().getBackups().size());
+		read(dotRunelite, "24 Mentality");
+		assertEquals(old, Files.readString(index.resolveSibling("screenshots-42.json.v3.bak")));
+		assertEquals("earlier", Files.readString(backup));
 	}
 
 	@Test

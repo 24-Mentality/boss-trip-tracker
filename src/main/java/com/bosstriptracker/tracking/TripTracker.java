@@ -498,7 +498,7 @@ public class TripTracker {
 		ToIntFunction<String> itemId = slot -> drops.computeIfAbsent(slot.toLowerCase(Locale.ROOT), key -> prices.idOf(slot));
 		// What RuneLite's Loot Tracker has for the account, any boss: the card takes the records that fall in its period
 		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
-			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize, itemId)
+			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices, screenshots, period), prices::price, prices::canonicalize, itemId)
 			: new Wrapped.Records(Collections.emptyList(), id -> 0, prices::canonicalize, itemId);
 		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, now, prices::name,
 			prices::isFood);
@@ -1811,12 +1811,13 @@ public class TripTracker {
 			message.accept(Texts.get("screenshots.login"));
 			return;
 		}
-		store.readScreenshots(hash, folder, s.history == null ? null : s.history.getLastDisplayName(), shots -> {
+		store.readScreenshots(hash, folder, pvmRecords.profile(), s.history == null ? null : s.history.getLastDisplayName(), shots -> {
 			clientThread.invokeLater(() -> screenshotsRead(hash, shots));
 			message.accept(shots == null ? Texts.get("screenshots.none") : String.format(Texts.get("screenshots.read"),
 				shots.killsIn(day -> true).values().stream().mapToInt(k -> k[0]).sum(), shots.slotsIn(day -> true).size(),
 				ScreenshotLog.countIn(shots.getTasks(), day -> true), shots.getDrops().size(),
-				shots.getLoot().values().stream().flatMap(m -> m.values().stream()).mapToInt(ScreenshotLog.Loot::getKills).sum()));
+				shots.getLoot().values().stream().flatMap(m -> m.values().stream()).mapToInt(ScreenshotLog.Loot::getKills).sum(),
+				shots.getBackups().size()));
 		});
 	}
 

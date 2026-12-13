@@ -7,6 +7,11 @@ import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.Gson;
 import com.bosstriptracker.model.AllTimeCounts;
+import com.bosstriptracker.model.LootTrackerRecord;
+import com.bosstriptracker.view.WrappedPeriod;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Collections;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
@@ -20,7 +25,7 @@ public class AllTimeRecordsTest
 		// Same shape as RuneLite's saved loottracker drops_NPC_Maggot King value
 		String json = "{\"type\":\"NPC\",\"name\":\"Maggot King\",\"kills\":2630,\"first\":1785447588633,"
 			+ "\"last\":1790544734203,\"drops\":[2971,9801,33634,6,33631,5,450,5443]}";
-		AllTimeRecords.LootTrackerRecord record = new Gson().fromJson(json, AllTimeRecords.LootTrackerRecord.class);
+		LootTrackerRecord record = new Gson().fromJson(json, LootTrackerRecord.class);
 		AllTimeCounts snapshot = AllTimeRecords.snapshot(record, 2636);
 
 		assertEquals(2630, snapshot.getLootKills());
@@ -29,6 +34,20 @@ public class AllTimeRecordsTest
 		assertEquals(5, snapshot.dropped(ItemID.CRIMSON_KISTEN));
 		assertEquals(0, snapshot.dropped(ItemID.MAGGOTKINGPET));
 		assertEquals(1790544734203L, snapshot.getLastRecordedAt());
+	}
+
+	@Test
+	public void onlyOneSnapshotWhollyInsideTheCardCanReplaceMixedHistory()
+	{
+		Gson gson = new Gson();
+		LootTrackerRecord mixed = gson.fromJson("{\"kills\":928,\"first\":1,\"last\":1787638720000}", LootTrackerRecord.class);
+		LootTrackerRecord august = gson.fromJson("{\"kills\":25,\"first\":1787632414000,\"last\":1787638720000}", LootTrackerRecord.class);
+		LootTrackerRecord year = gson.fromJson("{\"kills\":30,\"first\":1787632414000,\"last\":1796680000000}", LootTrackerRecord.class);
+		List<LootTrackerRecord> backups = List.of(august, year, august);
+		assertSame(august, PvmRecords.select(mixed, backups, WrappedPeriod.month(YearMonth.of(2026, 8)), ZoneOffset.UTC));
+		assertSame(year, PvmRecords.select(mixed, backups, WrappedPeriod.year(2026), ZoneOffset.UTC));
+		assertSame(year, PvmRecords.select(year, List.of(august), WrappedPeriod.year(2026), ZoneOffset.UTC));
+		assertSame(mixed, PvmRecords.select(mixed, backups, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC));
 	}
 
 	@Test
@@ -61,7 +80,7 @@ public class AllTimeRecordsTest
 		// The Theatre of Blood record from the diagnostic raid: 7 raids with loot, one of them Entry Mode
 		String json = "{\"type\":\"EVENT\",\"name\":\"Theatre of Blood\",\"kills\":7,\"first\":1,\"last\":2,"
 			+ "\"drops\":[1127,3,449,140]}";
-		AllTimeCounts record = AllTimeRecords.snapshot(new Gson().fromJson(json, AllTimeRecords.LootTrackerRecord.class), null);
+		AllTimeCounts record = AllTimeRecords.snapshot(new Gson().fromJson(json, LootTrackerRecord.class), null);
 		AllTimeCounts byMode = AllTimeRecords.byMode(record, ImmutableMap.of("normal", 6, "hard", 0));
 
 		assertEquals(6, byMode.getLootKills());

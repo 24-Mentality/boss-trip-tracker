@@ -16,7 +16,7 @@ import lombok.*;
  */
 @Data
 public class ScreenshotLog {
-	public static final int VERSION = 3;
+	public static final int VERSION = 4;
 	/**
 	 * RuneLite's Screenshot plugin ends every name with the computer's local date and time.
 	 */
@@ -55,6 +55,9 @@ public class ScreenshotLog {
 	 * The Loot Logger's kills by its NPC or event name, then by month ("2026-07").
 	 */
 	private Map<String, Map<String, Loot>> loot = new TreeMap<>();
+	// Snapshots are alternatives, never additive. Wrapped picks at most one per Loot Tracker key.
+	private String backupProfile;
+	private Map<String, List<LootTrackerRecord>> backups = new HashMap<>();
 	private Map<String, Integer> tasks = new TreeMap<>();
 	private Map<String, Integer> pets = new TreeMap<>();
 

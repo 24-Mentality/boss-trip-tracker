@@ -64,6 +64,10 @@ public class WrappedPeriod {
 		return minTrips == MIN_YEAR_TRIPS;
 	}
 
+	public boolean covers(long first, long last, ZoneId zone) {
+		return first > 0 && last >= first && contains(Wrapped.day(first, zone)) && contains(Wrapped.day(last, zone));
+	}
+
 	public boolean contains(LocalDate day) {
 		return !day.isBefore(from) && day.isBefore(until);
 	}

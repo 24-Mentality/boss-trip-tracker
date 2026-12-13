@@ -523,8 +523,7 @@ public class Wrapped {
 		Set<BossDefinition> tracked = sources.stream().map(Source::getBoss).collect(Collectors.toSet());
 		Map<String, LootTally> lootLines = new LinkedHashMap<>();
 		for (AllTimePvm.BossRecord record : records.getBosses()) {
-			if (record.getFirst() > 0 && record.getLast() >= record.getFirst() && period.contains(day(record.getFirst(), zone))
-				&& period.contains(day(record.getLast(), zone))) {
+			if (period.covers(record.getFirst(), record.getLast(), zone)) {
 				BossDefinition boss = bossOf(record, tracked);
 				String name = boss == null ? record.getName() : boss.getDisplayName();
 				LootTally line = lootLines.computeIfAbsent(name, LootTally::new);

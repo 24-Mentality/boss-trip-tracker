@@ -4,7 +4,6 @@ import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 import com.google.gson.*;
 import java.util.*;
-import java.util.function.*;
 import lombok.*;
 import lombok.extern.slf4j.*;
 import net.runelite.client.config.*;
@@ -145,11 +144,11 @@ class AllTimeRecords {
 	}
 
 	static AllTimeCounts snapshot(LootTrackerRecord record, Integer killCount) {
-		if (record == null || record.kills <= 0) {
+		if (record == null || record.getKills() <= 0) {
 			return null;
 		}
 
-		return new AllTimeCounts(record.kills, killCount, record.first, record.last, record.dropMap(itemId -> itemId));
+		return new AllTimeCounts(record.getKills(), killCount, record.getFirst(), record.getLast(), record.dropMap(itemId -> itemId));
 	}
 
 	private LootTrackerRecord parse(String key, String json) {
@@ -176,32 +175,5 @@ class AllTimeRecords {
 	private static class Cached {
 		final String json;
 		final LootTrackerRecord record;
-	}
-
-	/**
-	 * The fields of the Loot Tracker's saved record that are used here.
-	 */
-	static class LootTrackerRecord {
-		int kills;
-		long first;
-		long last;
-		/**
-		 * Item id and quantity pairs.
-		 */
-		int[] drops;
-
-		/**
-		 * @param itemId the item a drop is counted as
-		 * @return item id to quantity, a drop listed more than once added up
-		 */
-		Map<Integer, Integer> dropMap(IntUnaryOperator itemId) {
-			Map<Integer, Integer> map = new HashMap<>();
-			if (drops != null) {
-				for (int i = 0; i + 1 < drops.length; i += 2) {
-					map.merge(itemId.applyAsInt(drops[i]), drops[i + 1], Integer::sum);
-				}
-			}
-			return map;
-		}
 	}
 }
