@@ -50,6 +50,35 @@ public class WrappedRendererTest
 		assertEquals(0, renderer.getTruncations());
 	}
 
+	@Test
+	public void compactLogsAndAdaptiveBossRowsFit()
+	{
+		assertEquals(6, WrappedRenderer.bossLimit(100));
+		assertEquals(7, WrappedRenderer.bossLimit(240));
+		assertEquals(8, WrappedRenderer.bossLimit(259));
+		assertEquals(8, WrappedRenderer.bossLimit(600));
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped sample = full();
+		List<Wrapped.LootLine> bosses = new ArrayList<>(sample.getLootByBoss());
+		bosses.addAll(bosses.subList(0, 2));
+		Wrapped card = sample.toBuilder().lootByBoss(bosses).screenshotPets(2).logSlotCount(25)
+			.logSlots(Collections.nCopies(6, new Wrapped.Drop(300, "Dizana's quiver (uncharged)",
+				"29 Jul · KC 12,345\nSol Heredit", 1, 0))).build();
+		assertEquals("Pets: 2 · 1 identified", WrappedRenderer.petTitle(card));
+		assertEquals(WIDE, drawn(renderer, card, WrappedRendererTest::placeholderIcon).getWidth());
+		assertEquals(0, renderer.getTruncations());
+	}
+
+	@Test
+	public void importedOnlyHeaderHasNoEmptyTripStatistics()
+	{
+		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
+		Wrapped card = full().toBuilder().trips(0).tasksGained(20).estimatedWaves(7).build();
+		CardHeader.Content content = renderer.header(card, id -> null);
+		assertEquals(List.of("All kills", "Combat tasks", "All loot", "Pets"), content.captions);
+		assertTrue(content.values.get(0).startsWith("~"));
+	}
+
 	/**
 	 * Sections with nothing to say are left out, so a thin card is shorter.
 	 */

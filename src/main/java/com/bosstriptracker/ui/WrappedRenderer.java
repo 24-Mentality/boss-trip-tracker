@@ -67,38 +67,57 @@ final class WrappedRenderer extends CardRenderer {
 		if (card.isImportedLoot() || card.getScreenshotKills() + card.getScreenshotPets() + card.getTasksGained() > 0) {
 			notes.add(Texts.get("WrappedRenderer.shots"));
 		}
-		if (!basis(card).isEmpty()) {
+		if (card.getEstimatedWaves() > 0) {
+			notes.add(number(card.getEstimatedWaves()) + " waves in All kills are estimated from reward claims.");
+		}
+		if (card.getTrips() > 0 && !basis(card).isEmpty()) {
 			notes.add(basis(card));
 		}
 		return draw(header(card, icons), measuring -> {
 			List<Block> blocks = new ArrayList<>();
-			// Loot by boss, the most valuable drops and pets on the left; the new log slots open the right column, the
-			// highlights under them
-			if (!card.getLootByBoss().isEmpty()) {
-				Block loot = bossRows(LOOT_TITLE, card.getLootByBoss().stream()
-					.map(boss -> new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)))
-					.collect(Collectors.toList()), icons, sprites);
-				blocks.add(new Block(loot.height, loot.painter, CardColumns.LEFT));
-			}
 			if (!card.getTopDrops().isEmpty()) {
 				blocks.add(drops(measuring, tiles(card.getTopDrops()), icons));
 			}
-			if (!card.getPets().isEmpty()) {
-				Block pets = pets("Pets: " + card.petCount(), card.getPets().stream().map(Wrapped.Drop::getItemId).collect(Collectors.toList()),
-					PET_ROW, icons);
-				blocks.add(new Block(pets.height, pets.painter, CardColumns.LEFT));
-			}
-			if (!card.getLogSlots().isEmpty()) {
-				blocks.add(drops("New collection log slots: " + card.getLogSlotCount(), CardColumns.RIGHT, measuring,
-					tiles(card.getLogSlots()), icons));
+			List<Wrapped.Drop> slots = card.getLogSlots();
+			if (!slots.isEmpty()) {
+				Block log = bossRows("New collection log slots: " + slots.size() + " of " + card.getLogSlotCount(),
+					slots.stream().map(slot -> {
+						String[] caption = slot.getBossName().split("\n");
+						return new BossRow(slot.getItemId(), 0, slot.getItemName(), slot.getValue(),
+							caption.length > 1 ? caption[1] : "", caption[0]);
+					}).collect(Collectors.toList()), icons, sprites);
+				blocks.add(new Block(log.height, log.painter, CardColumns.RIGHT));
 			}
 			List<Highlight> highlights = highlights(measuring, card);
 			if (!highlights.isEmpty()) {
 				blocks.add(highlights(highlights));
 			}
+			if (!card.getPets().isEmpty()) {
+				Block pets = pets(petTitle(card), card.getPets().stream().map(Wrapped.Drop::getItemId).collect(Collectors.toList()),
+					PET_ROW, icons);
+				// Keep pets under drops by default. On a sparse month they can balance a short right column.
+				blocks.add(new Block(pets.height, pets.painter));
+			}
+			if (!card.getLootByBoss().isEmpty()) {
+				int spare = blocks.stream().mapToInt(b -> (b.side == CardColumns.RIGHT ? 1 : -1) * (b.height + GAP)).sum();
+				Block loot = bossRows(LOOT_TITLE, card.getLootByBoss().stream().limit(bossLimit(spare))
+					.map(boss -> new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)))
+					.collect(Collectors.toList()), icons, sprites);
+				blocks.add(0, new Block(loot.height, loot.painter, CardColumns.LEFT));
+			}
 			return blocks;
 		}, drop == null ? null : new Strip(drop.getItemId(), dropCaption(card), drop.getItemName(), dropDetail(drop), drop.getValue()),
 			notes, card.getCreatedAt(), icons);
+	}
+
+	// Use up to half a row of extra height when it makes the columns more even.
+	static int bossLimit(int spare) {
+		return Math.min(Wrapped.TOP_BOSSES, Math.max(6, (spare - 24 - GAP + BOSS_ROW / 2) / BOSS_ROW));
+	}
+
+	static String petTitle(Wrapped card) {
+		int shown = card.getPets().size();
+		return "Pets: " + card.petCount() + (shown == card.petCount() ? "" : " · " + shown + " identified");
 	}
 
 	/**
@@ -118,7 +137,7 @@ final class WrappedRenderer extends CardRenderer {
 	/**
 	 * The header: the boss fought longest, the period and the player, and the card's totals.
 	 */
-	private CardHeader.Content header(Wrapped card, IntFunction<Image> icons) {
+	CardHeader.Content header(Wrapped card, IntFunction<Image> icons) {
 		CardHeader.Content content = new CardHeader.Content();
 		content.picture = card.getIconItemId() > 0 ? icons.apply(card.getIconItemId()) : null;
 		content.title = CardPaint.TITLE_PREFIX + card.getTitle();
@@ -127,23 +146,29 @@ final class WrappedRenderer extends CardRenderer {
 		content.player(card.getPlayerName());
 
 		boolean none = card.getTrips() == 0;
-		content.add("PvM time", none ? "-" : hours(card.getActiveMs()), null);
-		// Kills, raids and delves are one count here: each boss's own word is on its own line. "All" kills and loot take
-		// in what the Loot Tracker has beyond the tracked trips, whether it adds any or not, so a year's card and a month's
-		// read the same; the footnote says so
-		content.add("All kills", number(card.allKills()), null);
-		content.add("Trips", number(card.getTrips()), null);
-		// The account's total now, as on the all-time card: "-" when the game hasn't sent it
-		content.add("Combat tasks", card.getTasksGained() > 0 ? "+" + number(card.getTasksGained())
-			: card.getCombatTasks() > 0 ? number(card.getCombatTasks()) : "-", null);
+		if (!none) {
+			content.add("PvM time", hours(card.getActiveMs()), null);
+		}
+		content.add("All kills", (card.getEstimatedWaves() > 0 ? "~" : "") + number(card.allKills()), null);
+		if (!none) {
+			content.add("Trips", number(card.getTrips()), null);
+		}
+		if (card.getTasksGained() > 0 || card.getCombatTasks() > 0) {
+			content.add("Combat tasks", card.getTasksGained() > 0 ? "+" + number(card.getTasksGained())
+				: number(card.getCombatTasks()), null);
+		}
 		content.add("All loot", card.allLoot() == 0 ? "-" : gp(card.allLoot()),
 			card.allLoot() == 0 ? null : profitColor(card.allLoot()));
+		if (none) {
+			content.add("Pets", number(card.petCount()), null);
+			return content;
+		}
 		content.firstRow = content.captions.size();
-		content.add("Tracked loot", none ? "-" : gp(card.getLoot()), null);
-		content.add("Costs", none ? "-" : gp(card.getCosts()), null);
-		content.add("Deaths", none ? "-" : number(card.getDeaths()), null);
+		content.add("Tracked loot", gp(card.getLoot()), null);
+		content.add("Costs", gp(card.getCosts()), null);
+		content.add("Deaths", number(card.getDeaths()), null);
 		content.add("Pets", number(card.petCount()), null);
-		content.add("Net profit", none ? "-" : gp(card.getNet()), none ? null : profitColor(card.getNet()));
+		content.add("Net profit", gp(card.getNet()), profitColor(card.getNet()));
 		// When the totals have to go under a very long name and five to a row don't fit: PvM time, All kills, Trips,
 		// Combat tasks / All loot, Tracked loot, Costs / Deaths, Pets, Net profit
 		content.narrowRows = new int[]{4, 7};

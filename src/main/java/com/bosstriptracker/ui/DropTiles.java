@@ -2,7 +2,6 @@ package com.bosstriptracker.ui;
 
 import static com.bosstriptracker.ui.CardPaint.*;
 
-import java.util.Arrays;
 import java.util.List;
 import java.awt.*;
 import java.util.function.*;
@@ -84,40 +83,29 @@ final class DropTiles {
 	}
 
 	/**
-	 * The lines under a tile's figure: its name, then its boss, each on one line or two (the boss line may hold line
-	 * breaks of its own, as a log slot's day and source do).
+	 * The lines under a tile's figure: its name, then its boss, each on one line or two.
 	 */
 	private static String[][] lines(FontMetrics small, Tile tile, int width) {
 		int room = width - TEXT_LEFT - TEXT_RIGHT;
 		return new String[][]{wrap(small, name(tile), room),
-			tile.getBossName() == null ? new String[0] : Arrays.stream(tile.getBossName().split("\n"))
-				.flatMap(part -> Arrays.stream(wrap(small, part, room))).toArray(String[]::new)};
+			tile.getBossName() == null ? new String[0] : wrap(small, tile.getBossName(), room)};
 	}
 
 	/**
 	 * Every tile is as tall as the one with the most lines needs, so a section's tiles are all one size.
 	 */
-	private static int[] rowHeights(FontMetrics small, List<Tile> tiles, int width) {
-		int[] heights = new int[(tiles.size() + COLUMNS - 1) / COLUMNS];
-		for (int i = 0; i < tiles.size(); i++) {
-			String[][] lines = lines(small, tiles.get(i), width);
-			int height = Math.max(ICON_H + 2 * PAD, FIRST_LINE + (lines[0].length + lines[1].length) * LINE + BELOW);
-			heights[0] = Math.max(heights[0], height);
+	private static int rowHeight(FontMetrics small, List<Tile> tiles, int width) {
+		int height = ICON_H + 2 * PAD;
+		for (Tile tile : tiles) {
+			String[][] lines = lines(small, tile, width);
+			height = Math.max(height, FIRST_LINE + (lines[0].length + lines[1].length) * LINE + BELOW);
 		}
-		Arrays.fill(heights, heights.length == 0 ? 0 : heights[0]);
-		return heights;
+		return height;
 	}
 
-	/**
-	 * @param left the edges the tiles are drawn between, as {@link #draw} takes them
-	 * @return how tall the tiles are together
-	 */
 	static int height(Graphics2D g, Font small, List<Tile> tiles, int left, int right) {
-		int total = 0;
-		for (int height : rowHeights(g.getFontMetrics(small), tiles, tileWidth(left, right))) {
-			total += height + (total > 0 ? GAP : 0);
-		}
-		return total;
+		int rows = (tiles.size() + COLUMNS - 1) / COLUMNS;
+		return rows * rowHeight(g.getFontMetrics(small), tiles, tileWidth(left, right)) + Math.max(0, rows - 1) * GAP;
 	}
 
 	/**
@@ -127,11 +115,10 @@ final class DropTiles {
 		int cut = 0;
 		int width = tileWidth(left, right);
 		FontMetrics metrics = g.getFontMetrics(small);
-		int[] rows = rowHeights(metrics, tiles, width);
+		int height = rowHeight(metrics, tiles, width);
 		int top = y;
 		for (int i = 0; i < tiles.size(); i++) {
 			Tile tile = tiles.get(i);
-			int height = rows[i / COLUMNS];
 			int x = left + (i % COLUMNS) * (width + GAP);
 			g.setColor(TILE);
 			g.fillRect(x, top, width, height);
@@ -160,7 +147,7 @@ final class DropTiles {
 				text(g, small, UiFormat.MUTED_TEXT, line, textX, baseline);
 			}
 			cut += String.join(" ", lines[0]).equals(name(tile)) ? 0 : 1;
-			cut += tile.getBossName() == null || String.join(" ", lines[1]).equals(tile.getBossName().replace('\n', ' ')) ? 0 : 1;
+			cut += tile.getBossName() == null || String.join(" ", lines[1]).equals(tile.getBossName()) ? 0 : 1;
 			if (i % COLUMNS == COLUMNS - 1) {
 				top += height + GAP;
 			}

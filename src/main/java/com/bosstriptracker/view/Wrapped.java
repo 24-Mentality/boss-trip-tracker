@@ -26,7 +26,7 @@ public class Wrapped {
 	/**
 	 * The bosses listed, by loot.
 	 */
-	public static final int TOP_BOSSES = 6;
+	public static final int TOP_BOSSES = 8;
 	/**
 	 * Fighting time a boss needs in the period before its GP/hr can be the best.
 	 */

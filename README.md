@@ -100,7 +100,7 @@ Do this once, before making your first cards, so they start complete:
    shows hidden folders). To find it outside RuneLite: Win+R and `%USERPROFILE%\.runelite` on
    Windows, Cmd+Shift+G and `~/.runelite` in the Mac Finder. A message then says what was read,
    including counts for valuable drops and, if you use **Loot Logger**, NPC and event entries.
-   Selecting just the screenshots folder skips Loot Logger. This example shows the earlier message.
+   The message also reports matching Loot Tracker backup keys. Selecting just the screenshots folder skips both loot sources. This example shows the earlier message.
 
    <img src="docs/setup-confirmation.png" alt="The confirmation: Read 19,293 boss kills, 276 Collection Log slots and 224 combat tasks from your screenshots" width="520">
 
@@ -193,7 +193,7 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
     the shape a chat app such as Discord shows a picture in before it is clicked, so every card
     is the same width and only its length changes.
   - **Fill in from screenshots...** in **Customize...** adds dated results to year and month cards.
-    Choose **.runelite** to read both sources for the logged-in character, or choose **screenshots**
+    Choose **.runelite** to read all sources for the logged-in character, or choose **screenshots**
     or your character's folder inside it for screenshots alone. Each import replaces the last one.
     - **Screenshot** supplies boss kills with their KC, valuable drops, Collection Log slots, combat tasks
       and pets. Only filenames are read. A valuable drop gets the boss and KC of the last kill screenshot
@@ -203,28 +203,40 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
     - **Loot Logger** is optional. If you used it at the time, the plugin reads dated NPC and event
       entries under `loots/<account>/` in the selected folder. Player and pickpocket logs are skipped.
       Only recognized bosses contribute. The import can't recover kills or loot missing from every source.
+    - **Loot Tracker backups** can fill gaps when a current boss record spans several years.
+      Choosing **.runelite** checks dated `profiles2-backup-YYYYMMDD/$rsprofile--1.properties` files
+      for NPC and event loot matching both the active RuneScape profile and the account hash.
+      The card uses the largest kill count from a single eligible snapshot per key, preferring
+      the current record on ties. Only records entirely within the selected month or year qualify.
+      The plugin leaves the original profiles, backups, tracked history and all-time card alone.
+      Run the import again to include backups in a previously saved screenshot index.
     - **New collection log slots** opens the right column in place of the corresponding highlight.
-      Its tick under Customize hides it. The section shows six of the period's new
-      slots, pets included: megarares (100M or more) first, then the Infernal cape, Dizana's
+      Its tick under Customize hides it. The heading shows how many of the period's slots are
+      displayed. Up to six appear as compact rows, pets included, in this order, with megarares (100M or more) first, then the Infernal cape, Dizana's
       quiver, the Ancient blood ornament kit and the Purifying sigil pieces (for radiant
-      oathplate), then pets, then the rest by price. Under each is the day it came, then on its own
-      line the boss for those end-game items (TzKal-Zuk, Sol Heredit, DT2 Awakened Bosses, Yama),
+      oathplate), then pets, then the rest by price. Each row shows the date on the right and
+      the source under the item name. The source is the boss for those end-game items (TzKal-Zuk, Sol Heredit, DT2 Awakened Bosses, Yama),
       the skill for a skilling pet, or else the boss of a kill screenshotted up to five minutes
-      before it, with that kill's KC beside the day. Every tile in a section is the same size. Boss kill screenshots
+      before it, with that kill's KC beside the day. Boss kill screenshots
       are off by default in RuneLite (Screenshot plugin, **Screenshot boss kills**); Collection Log,
       combat task and pet screenshots are on. What was read is saved in the plugin's folder; pick
       the folder again to take in newer screenshots and logs. Nothing leaves your computer, and screenshots
       that name other players (their deaths) are never read.
     - **The top block** has the icon of the boss you fought longest, the card's name ("OSRS: 2026
       Wrapped") and yours, and beside them the totals, each a small label over its figure, the
-      same on a year's card and a month's: PvM time, all kills (raids and waves counted in),
+      same on a year's card and a month's. The first row shows PvM time, all kills (including raids and waves),
       trips, combat tasks (the account's count now, as the game gives it) and all loot, then
-      tracked loot, costs, deaths, pets and net profit.
-    - **Left column:** **Loot by boss**, your bosses by loot (the top six), each with its kills
+      tracked loot, costs, deaths, pets and net profit. Cards without tracked trips omit trip statistics.
+      A ~ before All kills means that some waves are estimates based on reward claims.
+      The footnote tells you how many.
+    - **Left column:** **Loot by boss**, your bosses by loot (up to six, or seven or eight when
+      the other column has room), each with its kills
       and, for tracked trips, the time fighting and net GP/hr (from an hour of fighting); under
       it your six **Most valuable drops** (every one of an item together, for items worth 1M or
       more each: the all-time card's list for the period), as small tiles with how many, what
-      they came to and the boss under each; then your **Pets**.
+      they came to and the boss under each. **Pets** follows the drops or moves under Highlights
+      to balance a short right column. If some pet events have no matching icon, the heading
+      also gives the number of distinct pets identified.
     - **Right column:** the **New collection log slots** (once your screenshots have been read,
       below), then up to eight highlights.
     - **Across the bottom:** the **Drop of the year** or **Drop of the month**: your most
@@ -252,10 +264,11 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       last changed inside the year or month, everything in it was earned then, so the card adds
       what that record has beyond your tracked trips (a boss that came out this year, or one
       you first killed this year), for bosses tracked here or not. A record spanning multiple
-      periods has no individual dates, so only dated sources can fill that gap. For each boss,
-      **All kills** and **All loot** use the larger kill count and the larger quantity of each
-      item across the tracked trips plus eligible records, Loot Logger and screenshots. This avoids
-      adding overlapping totals twice. If two sources each missed different kills, the result can
+      periods has no individual dates, so only dated sources can fill that gap. For each boss, **All kills** and **All loot** compare tracked trips, Loot Logger and
+      screenshots month by month, taking the highest count and quantity of each item.
+      An eligible Loot Tracker record adds only the excess over overlapping activity.
+      A record spanning months can therefore add kills and loot to a year without assigning
+      them to a particular month. If two sources each missed different kills, the result can
       still be low. Imported items use today's GE price when available and their recorded value
       otherwise. These figures also feed **Loot by boss**, **Most valuable drops** and the drop
       of the year or month. The all-time card and saved trips stay unchanged. A new Collection Log slot is only claimed

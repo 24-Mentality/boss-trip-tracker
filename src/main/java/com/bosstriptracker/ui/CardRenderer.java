@@ -88,6 +88,11 @@ abstract class CardRenderer {
 		final String name;
 		final long loot;
 		final String detail;
+		final String date;
+
+		BossRow(int itemId, int spriteId, String name, long loot, String detail) {
+			this(itemId, spriteId, name, loot, detail, "");
+		}
 	}
 
 	/**
@@ -190,7 +195,9 @@ abstract class CardRenderer {
 				int lootWidth = width(g, bold, loot) + 6;
 				text(g, regular, Color.WHITE, fit(g, regular, boss.name, RIGHT - x - lootWidth), x, row + 13);
 				textRight(g, bold, UiFormat.profitColor(boss.loot), loot, RIGHT, row + 13);
-				text(g, small, UiFormat.MUTED_TEXT, fit(g, small, boss.detail, RIGHT - x), x, row + 26);
+				int room = RIGHT - x - (boss.date.isEmpty() ? 0 : width(g, small, boss.date) + 6);
+				text(g, small, UiFormat.MUTED_TEXT, fit(g, small, boss.detail, room), x, row + 26);
+				textRight(g, small, TEXT, boss.date, RIGHT, row + 26);
 				row += BOSS_ROW;
 			}
 		});
@@ -200,16 +207,12 @@ abstract class CardRenderer {
 	 * The most valuable drops as tiles, in the left column.
 	 */
 	Block drops(Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons) {
-		return drops(DROPS_TITLE, CardColumns.LEFT, measuring, tiles, icons);
-	}
-
-	Block drops(String title, int side, Graphics2D measuring, List<DropTiles.Tile> tiles, IntFunction<Image> icons) {
 		int height = 24 + DropTiles.height(measuring, small, tiles, LEFT, RIGHT) + 6;
 		return new Block(height, (g, y) -> {
 			card(g, y, height);
-			text(g, bold, TEXT, title, LEFT, y + 17);
+			text(g, bold, TEXT, DROPS_TITLE, LEFT, y + 17);
 			truncations += DropTiles.draw(g, bold, small, tiles, icons, LEFT, RIGHT, y + 24);
-		}, side);
+		}, CardColumns.LEFT);
 	}
 
 	/**
