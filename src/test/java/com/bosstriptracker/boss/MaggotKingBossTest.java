@@ -25,9 +25,10 @@ public class MaggotKingBossTest
 		// Just outside the lair isn't the trip area
 		assertNull(registry.forRegion(10618));
 		assertTrue(boss.getWaitingRegions().contains(10618));
-		assertSame(boss, registry.forEgg(ItemID.WRITHING_MAGGOT_EGG));
+		// Popping an egg converts it: it is never a supply
+		assertTrue(boss.getConvertedItems().contains(ItemID.WRITHING_MAGGOT_EGG));
 		assertSame(boss, registry.forTarnished(ItemID.TARNISHED_AMULET));
-		assertNull(registry.forEgg(ItemID.COINS));
+		assertNull(registry.forTarnished(ItemID.COINS));
 		assertNull(registry.byId("nope"));
 	}
 
@@ -41,8 +42,6 @@ public class MaggotKingBossTest
 		assertEquals(1 / 520.0, boss.getDrops().get(1).chance(KillContext.DEFAULT), 1e-12);
 		assertEquals(ItemID.MAGGOTKINGPET, boss.getPet().getItemId());
 		assertEquals(1 / 3500.0, boss.getPet().chance(KillContext.DEFAULT), 1e-12);
-		assertEquals(6, boss.getEggPetRates().size());
-		assertEquals(1 / 2.0, boss.getEggPetRates().get(ItemID.WRITHING_MAGGOT_EGG), 1e-12);
 		assertEquals(ImmutableSet.of(ItemID.ELDER_VENATOR_FANG, ItemID.CRIMSON_KISTEN, ItemID.MAGGOTKINGPET),
 			boss.getHighlightedItems());
 		assertTrue(boss.isUnique(ItemID.CRIMSON_KISTEN));

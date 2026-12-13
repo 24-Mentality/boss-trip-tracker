@@ -26,11 +26,8 @@ class TripCard extends JPanel {
 	@Getter
 	private boolean expanded;
 
-	/**
-	 * @param splitMenu asks for a trip's split and teammates' drops
-	 */
 	TripCard(ItemManager itemManager, SectionStates sectionStates, TripView trip, boolean expanded,
-		Consumer<TripCard> onToggle, Consumer<TripView> onDelete, SplitMenu splitMenu) {
+		Consumer<TripCard> onToggle, Consumer<TripView> onDelete) {
 		this.itemManager = itemManager;
 		this.sectionStates = sectionStates;
 		this.trip = trip;
@@ -66,27 +63,13 @@ class TripCard extends JPanel {
 				Texts.get("TripCard.1")
 					+ (trip.isDeathAttemptEstimated() ? Texts.get("TripCard.2") : ".")));
 		}
-		if (trip.getSplitSize() > 0) {
-			long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
-			below.add(note(splitLine(trip), moved < 0 ? UiFormat.LOSS : UiFormat.PROFIT,
-				"This trip's uniques are split " + trip.getSplitSize() + " ways: yours count for your share ("
-					+ fullGp(trip.getSplitGiven()) + " goes to the team) and your teammates' "
-					+ trip.getTeamDrops().size() + (trip.getTeamDrops().size() == 1 ? " unique pays" : " uniques pay") + " you "
-					+ fullGp(trip.getSplitFromTeam()) + (trip.getTeamDrops().isEmpty() ? "" : " ("
-					+ String.join(", ", trip.getTeamDrops()) + ")") + Texts.get("TripCard.3")));
-		}
 		header.add(below, BorderLayout.SOUTH);
 		add(header, BorderLayout.NORTH);
 
 		JPopupMenu menu = new JPopupMenu();
-		menuItem(menu, trip.getSplitSize() > 0 ? "Change split..." : "Split uniques...", () -> splitMenu.split(trip));
-		if (trip.getKills() > 0) {
-			menuItem(menu, "Add a teammate's drop...", () -> splitMenu.addTeamDrop(trip));
-		}
-		if (!trip.getTeamDrops().isEmpty()) {
-			menuItem(menu, "Remove a teammate's drop...", () -> splitMenu.removeTeamDrop(trip));
-		}
-		menuItem(menu, "Delete trip", () -> onDelete.accept(trip));
+		JMenuItem delete = new JMenuItem("Delete trip");
+		delete.addActionListener(e -> onDelete.accept(trip));
+		menu.add(delete);
 		header.setComponentPopupMenu(menu);
 
 		header.addMouseListener(new MouseAdapter() {
@@ -110,34 +93,6 @@ class TripCard extends JPanel {
 		});
 
 		setExpanded(expanded);
-	}
-
-	/**
-	 * Adds an entry to the trip's right-click menu.
-	 */
-	private static void menuItem(JPopupMenu menu, String text, Runnable action) {
-		JMenuItem item = new JMenuItem(text);
-		item.addActionListener(e -> action.run());
-		menu.add(item);
-	}
-
-	/**
-	 * What a trip's menu asks about its split.
-	 */
-	interface SplitMenu {
-		void split(TripView trip);
-
-		void addTeamDrop(TripView trip);
-
-		void removeTeamDrop(TripView trip);
-	}
-
-	/**
-	 * "Split 4 ways: +3.0M": what the split moved, your share of the team's uniques less what you gave of yours.
-	 */
-	static String splitLine(TripView trip) {
-		long moved = trip.getSplitFromTeam() - trip.getSplitGiven();
-		return "Split " + trip.getSplitSize() + " ways: " + (moved > 0 ? "+" : "") + gp(moved);
 	}
 
 	static String deathLine(TripView trip) {

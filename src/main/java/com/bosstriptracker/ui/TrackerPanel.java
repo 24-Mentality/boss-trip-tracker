@@ -11,7 +11,6 @@ import com.bosstriptracker.view.*;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
-import java.util.stream.*;
 import javax.swing.*;
 import javax.swing.Timer;
 import lombok.*;
@@ -100,22 +99,7 @@ public class TrackerPanel extends PluginPanel {
 			});
 		currentTab = new CurrentTripPanel(itemManager, sectionStates, this::promptGoal, actions::togglePause,
 			this::promptRestartGoal, this::promptLastUniqueKc, this::promptLostUniques);
-		historyTab = new HistoryPanel(itemManager, sectionStates, this::confirmDelete, new TripCard.SplitMenu() {
-			@Override
-			public void split(TripView trip) {
-				promptSplit(trip);
-			}
-
-			@Override
-			public void addTeamDrop(TripView trip) {
-				promptAddTeamDrop(trip);
-			}
-
-			@Override
-			public void removeTeamDrop(TripView trip) {
-				promptRemoveTeamDrop(trip);
-			}
-		});
+		historyTab = new HistoryPanel(itemManager, sectionStates, this::confirmDelete);
 		lifetimeTab = new LifetimePanel(itemManager, sectionStates, actions, this::confirmClear, this::showTrip);
 
 		display = new ScrollableContent();
@@ -537,67 +521,6 @@ public class TrackerPanel extends PluginPanel {
 	 */
 	private DrynessView dryness() {
 		return state == null || state.getLifetime() == null ? null : state.getLifetime().getDryness();
-	}
-
-	/**
-	 * Right-click on a History trip: how many people its uniques are split between (empty for none), starting at the
-	 * split it has, or else its team's size.
-	 */
-	private void promptSplit(TripView trip) {
-		int current = trip.getSplitSize() > 0 ? trip.getSplitSize() : trip.getTeamSize();
-		Object answer = showInputDialog(this, text(9), "Split uniques",
-			PLAIN_MESSAGE, null, null, current > 1 ? String.valueOf(current) : "");
-		if (answer == null) {
-			return;
-		}
-		try {
-			// Empty, or fewer than two, is no split
-			String size = answer.toString().trim();
-			actions.setTripSplit(trip.getId(), size.isEmpty() ? 0 : parseCount(size, Splits.MAX_SIZE));
-		}
-		catch (NumberFormatException e) {
-			showMessage("Split uniques", "Enter a number of people from 2 to " + Splits.MAX_SIZE + ", or leave it empty.",
-				true);
-		}
-	}
-
-	/**
-	 * Picks one of the shown boss's uniques as a teammate's drop on the trip.
-	 */
-	private void promptAddTeamDrop(TripView trip) {
-		List<DrynessView.Drop> drops = dryness() == null ? null : dryness().getUniques();
-		if (drops == null || drops.isEmpty()) {
-			showMessage("Teammate's drop", "This boss has no uniques to pick from.", false);
-			return;
-		}
-		int picked = pick(text(10) + (trip.getSplitSize() > 0 ? "" : text(11)),
-			"Teammate's drop", drops.stream().map(DrynessView.Drop::getName).toArray());
-		if (picked >= 0) {
-			actions.addTeamDrop(trip.getId(), drops.get(picked).getItemId());
-		}
-	}
-
-	/**
-	 * Picks one of the trip's teammates' drops to take off it, numbered as more than one can be the same item.
-	 */
-	private void promptRemoveTeamDrop(TripView trip) {
-		var drops = trip.getTeamDrops();
-		int picked = pick(text(16), "Teammate's drop",
-			IntStream.range(0, drops.size()).mapToObj(i -> (i + 1) + ". " + drops.get(i)).toArray());
-		if (picked >= 0) {
-			actions.removeTeamDrop(trip.getId(), picked);
-		}
-	}
-
-	/**
-	 * Asks for one of a list.
-	 *
-	 * @return the place of the one picked, or -1 when cancelled
-	 */
-	private int pick(String message, String title, Object[] options) {
-		Object answer = showInputDialog(this, message, title, PLAIN_MESSAGE, null, options,
-			options[0]);
-		return answer == null ? -1 : Arrays.asList(options).indexOf(answer);
 	}
 
 	/**

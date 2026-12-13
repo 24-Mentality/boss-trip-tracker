@@ -27,7 +27,6 @@ public class LuckSummaryTest
 			.anyUniqueRate(0)
 			.uniques(Collections.singletonList(new DrynessView.Drop(ItemID.RONDACHE, "Rondache", 0, 0, 1,
 				Collections.singletonList(1))))
-			.eggTiers(Collections.emptyList())
 			.build();
 
 		LuckSummary luck = LuckSummary.of(dryness);
@@ -52,7 +51,6 @@ public class LuckSummaryTest
 			.expectedUniques(100 / 205.6)
 			.anyUniqueRate(1 / 205.6)
 			.uniques(Collections.emptyList())
-			.eggTiers(Collections.emptyList())
 			.build();
 		assertEquals(LuckTier.TOO_EARLY, LuckSummary.of(dryness).getTier());
 	}

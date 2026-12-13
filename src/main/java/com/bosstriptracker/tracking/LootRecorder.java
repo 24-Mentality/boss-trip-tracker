@@ -64,7 +64,6 @@ class LootRecorder {
 	private final HistoryKeeper keeper;
 	private final Client client;
 	private final PriceService prices;
-	private final EggTracker eggTracker;
 	private final Host host;
 	/**
 	 * The kill loot goes to; null between trips.
@@ -357,7 +356,7 @@ class LootRecorder {
 	}
 
 	/**
-	 * Pet messages are shared by every pet, so they only count right after a corpse or egg interaction.
+	 * Pet messages are shared by every pet, so they only count right after the kill or a corpse interaction.
 	 */
 	void petMessage(int tick) {
 		// Right after the corpse click, or for bosses without a corpse, right after the kill
@@ -365,9 +364,6 @@ class LootRecorder {
 		if (s.tripInArea() && lootKill != null && tick - lootTick <= CORPSE_WINDOW_TICKS) {
 			markPet(lootKill, s.tripBoss);
 			keeper.viewChanged();
-		}
-		else if (eggTracker.recentlyClicked(tick)) {
-			eggTracker.petMessage(tick);
 		}
 	}
 

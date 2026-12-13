@@ -91,11 +91,7 @@ class DropChancesCard extends JPanel {
 		for (var row : rows) {
 			rowPanel.add(row.panel);
 		}
-		String note = boss.getLuckNote();
-		if (!boss.getEggPetRates().isEmpty()) {
-			note += (note.isEmpty() ? "" : " ") + "Eggs you pop add to the pet row.";
-		}
-		help.setToolTipText(String.format(HELP, note));
+		help.setToolTipText(String.format(HELP, boss.getLuckNote()));
 		rowPanel.revalidate();
 	}
 
@@ -123,14 +119,12 @@ class DropChancesCard extends JPanel {
 			extras.add(trackedKcs(unique.getItemId()));
 		}
 
-		boolean hasEggs = !dryness.getEggTiers().isEmpty();
-		double eggPetExpected = dryness.getEggPetExpected();
 		var pet = dryness.getPet();
 		if (pet != null) {
 			names.add(boss.getDisplayName() + " pet" + (pending ? unpublished
 				: " (" + (dryness.getPetRateNote() != null ? dryness.getPetRateNote()
 				: "1/" + oneIn(pet.getRate()) + " per " + dryness.getWords().getUnit())
-				+ (hasEggs ? ", plus eggs" : "") + ")"));
+				+ ")"));
 			extras.add("");
 		}
 		int petRow = pet != null ? names.size() - 1 : -1;
@@ -168,7 +162,6 @@ class DropChancesCard extends JPanel {
 			String help = names.get(i) + ": " + chance.getReceived() + " received, "
 				+ (pending ? Texts.get("DropChancesCard.4") + basis
 				: String.format(Locale.ROOT, "%.2f", chance.getExpected()) + " expected at this rate from " + basis)
-				+ (i == petRow && eggPetExpected > 0 ? String.format(Locale.ROOT, " plus eggs popped (%.3f)", eggPetExpected) : "")
 				+ "."
 				+ (i == petRow && allTime != null ? Texts.get("DropChancesCard.2") : "")
 				+ extras.get(i);

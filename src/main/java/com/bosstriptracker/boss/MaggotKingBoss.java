@@ -20,11 +20,6 @@ public final class MaggotKingBoss extends BossDefinition {
 	public static final LootChoice STOMACH = new LootChoice("Open-stomach", "STOMACH", "Stomach", true);
 	public static final LootChoice EGGS = new LootChoice("Take-eggs", "EGGS", "Eggs", false);
 
-	private static final Map<Integer, Double> EGG_PET = ImmutableMap.<Integer, Double>builder()
-		.put(MAGGOT_EGG, 1 / 3000.0).put(SICKLY_MAGGOT_EGG, 1 / 2500.0).put(WARM_MAGGOT_EGG, 1 / 1250.0)
-		.put(PULSATING_MAGGOT_EGG, 1 / 500.0).put(WRIGGLING_MAGGOT_EGG, 1 / 10.0)
-		.put(WRITHING_MAGGOT_EGG, 1 / 2.0).build();
-
 	private static final Set<Integer> TARNISHED = ImmutableSet.of(
 		TARNISHED_LONGSWORD,
 		TARNISHED_SPEAR,
@@ -43,7 +38,8 @@ public final class MaggotKingBoss extends BossDefinition {
 	 * Popping eggs and polishing tarnished items convert them rather than use them up.
 	 */
 	private static final Set<Integer> CONVERTED = ImmutableSet.<Integer>builder()
-		.addAll(EGG_PET.keySet()).addAll(TARNISHED).build();
+		.add(MAGGOT_EGG, SICKLY_MAGGOT_EGG, WARM_MAGGOT_EGG, PULSATING_MAGGOT_EGG, WRIGGLING_MAGGOT_EGG,
+			WRITHING_MAGGOT_EGG).addAll(TARNISHED).build();
 	/**
 	 * The aranei scout variants that handle death recovery, and what they accept for moving a gravestone.
 	 */
@@ -95,8 +91,6 @@ public final class MaggotKingBoss extends BossDefinition {
 	@Override public List<LootChoice> getLootChoices() { return CHOICES; }
 
 	@Override public boolean isGroundOverflowLoot() { return true; }
-
-	@Override public Map<Integer, Double> getEggPetRates() { return EGG_PET; }
 
 	@Override public Set<Integer> getTarnishedItems() { return TARNISHED; }
 

@@ -48,7 +48,8 @@ public class Trip {
 	 */
 	private Map<Integer, Long> carriedIn;
 	/**
-	 * The number of players the uniques are split between; null when the trip isn't split.
+	 * The number of players the uniques were split between, from when trips could be split. No longer used; kept so
+	 * saved trips keep it.
 	 */
 	private Integer splitSize;
 

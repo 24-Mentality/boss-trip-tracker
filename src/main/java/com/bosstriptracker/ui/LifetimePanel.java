@@ -18,7 +18,7 @@ import net.runelite.client.ui.*;
 
 /**
  * The Lifetime tab: totals, then what they're made of (all loot and supplies), then drop chances, the boss's own
- * cards (eggs, polish results) and the data buttons.
+ * cards (polish results) and the data buttons.
  */
 class LifetimePanel extends JPanel {
 	private static String text(int id) {
@@ -51,7 +51,6 @@ class LifetimePanel extends JPanel {
 	private final JLabel allTimeSwitch = switchLabel("All-time");
 	private final JPanel lootSwitch = transparent(new GridLayout(1, 2, 4, 0));
 	private final DropChancesCard dropChances;
-	private final InfoCard eggCard = new InfoCard("Eggs popped");
 	private final InfoCard polishCard = new InfoCard("Polish results");
 	private final InfoCard recordsCard = new InfoCard("Records");
 	private final InfoCard deathsCard = new InfoCard("Cost of dying");
@@ -111,7 +110,7 @@ class LifetimePanel extends JPanel {
 		add(lootHolder);
 		add(suppliesHolder);
 
-		for (var infoCard : new InfoCard[]{eggCard, polishCard, recordsCard, deathsCard}) {
+		for (var infoCard : new InfoCard[]{polishCard, recordsCard, deathsCard}) {
 			add(spacer(2));
 			add(infoCard);
 		}
@@ -171,7 +170,6 @@ class LifetimePanel extends JPanel {
 		var words = Words.of(boss);
 		kills.setCaption(words.unitsTitle());
 		averageKill.setCaption("Avg " + words.getUnit());
-		eggCard.setVisible(!boss.getEggPetRates().isEmpty());
 		polishCard.setVisible(!boss.getTarnishedItems().isEmpty());
 
 		trips.setValue(String.valueOf(view.getTrips()));
@@ -208,7 +206,6 @@ class LifetimePanel extends JPanel {
 		updateLoot();
 		updateSupplies();
 		dropChances.update(view.getDryness(), boss);
-		updateEggs(view.getDryness());
 		updatePolish(view.getPolish());
 		updateInsights(view, words);
 
@@ -386,26 +383,6 @@ class LifetimePanel extends JPanel {
 	private static void style(JLabel label, boolean selected) {
 		label.setForeground(selected ? Color.WHITE : MUTED_TEXT);
 		label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, selected ? BRAND_ORANGE : DARKER_GRAY_COLOR));
-	}
-
-	private void updateEggs(DrynessView dryness) {
-		var eggRows = new ArrayList<String[]>();
-		int popped = 0;
-		for (var tier : dryness.getEggTiers()) {
-			// Only tiers you've popped, to keep the card short
-			if (tier.getPopped() == 0) {
-				continue;
-			}
-			popped += tier.getPopped();
-			eggRows.add(new String[]{tier.getName() + ": " + number(tier.getPopped())
-				+ (tier.getPets() > 0 ? " · pets: " + tier.getPets() : ""),
-				"Popped, with a 1/" + Math.round(1 / tier.getPetRate()) + " pet chance each."});
-		}
-		eggRows.add(popped == 0 ? new String[]{"No eggs popped yet", null}
-			: new String[]{"Egg pet chance: " + DropChancesCard.percent(dryness.getEggPetChance())
-			+ (dryness.getPetsFromEggs() > 0 ? " · pets: " + dryness.getPetsFromEggs() : ""),
-			text(12)});
-		eggCard.setRows(eggRows);
 	}
 
 	private void updatePolish(List<PolishView> polish) {

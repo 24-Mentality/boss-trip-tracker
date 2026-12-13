@@ -634,7 +634,6 @@ public class PanelFitTest
 		}
 		DrynessView dryness = state.getLifetime().getDryness().toBuilder()
 			.uniques(uniques)
-			.eggTiers(Collections.<DrynessView.EggTier>emptyList())
 			.allTime(state.getLifetime().getDryness().getAllTime().toBuilder().uniques(uniques).build())
 			.build();
 		List<BossOption> bosses = Arrays.asList(
@@ -770,10 +769,6 @@ public class PanelFitTest
 			.deathCost(9_999_999_000L)
 			.deathAttemptCost(9_999_999_000L)
 			.deathAttemptEstimated(true)
-			.splitSize(100)
-			.splitFromTeam(12_400_000_000L)
-			.splitGiven(24_800_000_000L)
-			.teamDrops(Arrays.asList("Scythe of vitur (uncharged)", "Ghrazi rapier"))
 			.netProfit(-12_400_000_000L)
 			.averageKillMs(599_900L)
 			.fastestKillMs(599_900L)
@@ -795,12 +790,6 @@ public class PanelFitTest
 			new DrynessView.Drop(ItemID.CRIMSON_KISTEN, "Crimson kisten", 1 / 520.0, 23.74, 1, Collections.singletonList(12_345)));
 		DrynessView.Drop pet = new DrynessView.Drop(ItemID.MAGGOTKINGPET, "Maggot marquess", 1 / 3500.0, 3.53, 9,
 			Collections.<Integer>emptyList());
-		List<DrynessView.EggTier> eggs = new ArrayList<>();
-		for (int id : new int[]{ItemID.MAGGOT_EGG, ItemID.SICKLY_MAGGOT_EGG, ItemID.WARM_MAGGOT_EGG,
-			ItemID.PULSATING_MAGGOT_EGG, ItemID.WRIGGLING_MAGGOT_EGG, ItemID.WRITHING_MAGGOT_EGG})
-		{
-			eggs.add(new DrynessView.EggTier(id, "Pulsating maggot egg", 999, 99, 1 / 3000.0));
-		}
 		// Realistic but large: KC 12,345 with 99 uniques
 		DrynessView dryness = DrynessView.builder()
 			.luckKills(12_345)
@@ -812,10 +801,6 @@ public class PanelFitTest
 			.expectedUniques(60.04)
 			.uniques(uniques)
 			.pet(pet)
-			.eggTiers(eggs)
-			.eggPetChance(0.9999)
-			.eggPetExpected(1.5)
-			.petsFromEggs(9)
 			.currentKc(12_345)
 			.lastUniqueKc(11_111)
 			.firstTrackedKc(12_345)

@@ -111,9 +111,7 @@ public class ViewBuilderTest
 		assertEquals(4 / 3500.0, dryness.getPet().getExpected(), DELTA);
 		assertEquals(0, dryness.getPet().getReceived());
 
-		assertEquals(6, dryness.getEggTiers().size());
-		assertEquals(1, dryness.getPetsFromEggs());
-		assertEquals(1 / 3000.0 + 1 / 1250.0, dryness.getEggPetExpected(), DELTA);
+		// The fixture's saved egg pops (one with a pet) no longer add to the pet's figures
 		assertNull(dryness.getAllTime());
 	}
 
@@ -152,9 +150,9 @@ public class ViewBuilderTest
 		assertEquals(6, allTime.getUniques().get(0).getReceived());
 		assertEquals(2630 / 340.0, allTime.getUniques().get(0).getExpected(), DELTA);
 		assertEquals(5, allTime.getUniques().get(1).getReceived());
-		// No pet in the Loot Tracker record, one tracked from an egg
-		assertEquals(1, allTime.getPet().getReceived());
-		assertEquals(2630 / 3500.0 + 1 / 3000.0 + 1 / 1250.0, allTime.getPet().getExpected(), DELTA);
+		// No pet in the Loot Tracker record; the fixture's egg pops (one with a pet) don't count
+		assertEquals(0, allTime.getPet().getReceived());
+		assertEquals(2630 / 3500.0, allTime.getPet().getExpected(), DELTA);
 	}
 
 	@Test

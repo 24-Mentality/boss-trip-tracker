@@ -314,17 +314,10 @@ class RaidSession {
 	}
 
 	/**
-	 * A teammate's unique on the raid's kill: the item for the purple count, and with its price now for splits.
-	 * Never who got it.
+	 * A teammate's unique on the raid's kill: the item for the purple count. Never who got it.
 	 */
 	private void teamDrop(Kill kill, int itemId) {
 		kill.getTeamUniques().add(itemId);
-		var drops = kill.getTeamDrops();
-		if (drops == null) {
-			drops = new ArrayList<>();
-			kill.setTeamDrops(drops);
-		}
-		drops.add(new ItemEntry(itemId, 1, prices.price(itemId)));
 	}
 
 	/**

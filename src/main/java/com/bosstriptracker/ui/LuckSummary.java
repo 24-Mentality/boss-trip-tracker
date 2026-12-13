@@ -131,18 +131,12 @@ class LuckSummary {
 	}
 
 	/**
-	 * Pets from kills (and eggs, for the Maggot King), from the same source; null if the boss has no pet.
+	 * Pets from kills, from the same source; null if the boss has no pet.
 	 */
 	static DrynessView.Drop pet(DrynessView dryness) {
 		if (dryness.getAllTime() != null) {
 			return dryness.getAllTime().getPet();
 		}
-		DrynessView.Drop pet = dryness.getPet();
-		if (pet == null) {
-			return null;
-		}
-		return new DrynessView.Drop(pet.getItemId(), pet.getName(), pet.getRate(),
-			pet.getExpected() + dryness.getEggPetExpected(), pet.getReceived() + dryness.getPetsFromEggs(),
-			pet.getKillCounts());
+		return dryness.getPet();
 	}
 }

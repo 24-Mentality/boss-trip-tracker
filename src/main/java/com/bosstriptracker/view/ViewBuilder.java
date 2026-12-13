@@ -135,19 +135,15 @@ public class ViewBuilder {
 	}
 
 	/**
-	 * A saved trip as the views, share cards and exports show it: at today's prices, and with its uniques split when
-	 * the trip is marked as one. The saved trip itself is never changed.
+	 * A saved trip as the views, share cards and exports show it: at today's prices. The saved trip itself is never
+	 * changed.
 	 */
 	public Trip shown(BossDefinition boss, Trip saved) {
-		return Splits.apply(Valuations.reprice(saved, getValuation()), boss::isUnique, this::lootPriceNow);
+		return Valuations.reprice(saved, getValuation());
 	}
 
 	public TripView trip(BossDefinition boss, Trip saved) {
-		var valued = Valuations.reprice(saved, getValuation());
-		var share = Splits.share(valued, boss::isUnique, this::lootPriceNow);
-		var trip = Splits.apply(valued, boss::isUnique, this::lootPriceNow);
-		List<String> teamDrops = saved.getKills().stream().flatMap(kill -> Splits.teamDrops(kill, id -> 0).stream())
-			.map(drop -> prices.name(drop.getItemId())).collect(Collectors.toList());
+		var trip = Valuations.reprice(saved, getValuation());
 		var loot = new ArrayList<ItemEntry>();
 		boolean pet = false;
 		for (var kill : trip.getKills()) {
@@ -167,10 +163,7 @@ public class ViewBuilder {
 			.deathCost(TripMath.deathCost(trip))
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
 			.deathAttemptEstimated(Insights.attemptEstimated(trip)).netProfit(TripMath.netProfit(trip))
-			.splitSize(share == null ? 0 : share.getSize())
-			.splitFromTeam(share == null ? 0 : share.getFromTeam())
-			.splitGiven(share == null ? 0 : share.getGiven()).teamDrops(teamDrops)
-			.teamSize(Splits.teamSize(saved)).averageKillMs(TripMath.averageKillMs(trip))
+			.averageKillMs(TripMath.averageKillMs(trip))
 			.fastestKillMs(TripMath.fastestKillMs(trip)).lastKillMs(lastKillMs(trip))
 			.loot(items(boss, loot)).lootCategories(lootCategories(boss, loot))
 			.supplies(items(boss, trip.getSupplies())).dropped(items(boss, trip.getDropped()))
@@ -448,30 +441,6 @@ public class ViewBuilder {
 		Drop pet = petDrop == null ? null
 			: dropView(petDrop, expectedPet, luckKills, petsFromKills, Collections.emptyList());
 
-		var eggCounts = new LinkedHashMap<Integer, int[]>();
-		for (int eggId : boss.getEggPetRates().keySet()) {
-			eggCounts.put(eggId, new int[2]);
-		}
-		for (var pop : history.getEggPops()) {
-			int[] counts = eggCounts.get(pop.getEggItemId());
-			if (counts != null) {
-				counts[0]++;
-				counts[1] += pop.isPet() ? 1 : 0;
-			}
-		}
-
-		var tiers = new ArrayList<EggTier>();
-		double noPetFromEggs = 1;
-		double eggPetExpected = 0;
-		int petsFromEggs = 0;
-		for (var e : eggCounts.entrySet()) {
-			double rate = boss.getEggPetRates().get(e.getKey());
-			tiers.add(new EggTier(e.getKey(), prices.name(e.getKey()), e.getValue()[0], e.getValue()[1], rate));
-			noPetFromEggs *= pow(1 - rate, e.getValue()[0]);
-			eggPetExpected += e.getValue()[0] * rate;
-			petsFromEggs += e.getValue()[1];
-		}
-
 		List<Integer> uniqueKcs = received.values().stream().flatMap(List::stream).filter(Objects::nonNull)
 			.collect(Collectors.toList());
 
@@ -500,7 +469,7 @@ public class ViewBuilder {
 			});
 		}
 		AllTime allTimeView = allTime(boss, uniqueDrops, allTime, kills, currentKc,
-			petsFromKills + petsFromEggs, eggPetExpected, variant == null ? allLost : trackedLost);
+			petsFromKills, variant == null ? allLost : trackedLost);
 
 		// Never had a unique at all (RuneLite's all-time record, this plugin, and no KC entered): the streak is the
 		// whole kill count, not just the kills since tracking began
@@ -534,8 +503,7 @@ public class ViewBuilder {
 			.lostByItem(Collections.unmodifiableMap(trackedLost))
 			.pastLostUniques(history.getPastLostUniques() == null ? Collections.emptyMap()
 				: Collections.unmodifiableMap(new LinkedHashMap<>(history.getPastLostUniques())))
-			.expectedUniques(expectedAny).uniques(uniques).pet(pet).eggTiers(tiers)
-			.eggPetChance(1 - noPetFromEggs).eggPetExpected(eggPetExpected).petsFromEggs(petsFromEggs)
+			.expectedUniques(expectedAny).uniques(uniques).pet(pet)
 			.currentKc(currentKc).lastUniqueKc(streak.getLastUniqueKc()).firstTrackedKc(firstTrackedKc)
 			.enteredLastUniqueKc(history.getLastUniqueKc()).allTime(allTimeView).build();
 	}
@@ -570,7 +538,7 @@ public class ViewBuilder {
 	 * All-time figures at the default rates: the Loot Tracker doesn't record the variant or party size of a kill.
 	 */
 	private AllTime allTime(BossDefinition boss, List<ExpectedDrop> uniqueDrops, AllTimeCounts counts,
-		List<Kill> trackedKills, Integer trackedKc, int trackedPets, double eggPetExpected, Map<Integer, Integer> lost) {
+		List<Kill> trackedKills, Integer trackedKc, int trackedPets, Map<Integer, Integer> lost) {
 		if (counts == null) {
 			return null;
 		}
@@ -645,7 +613,7 @@ public class ViewBuilder {
 			double expected = expected(pastKills, exactKills, petDrop::chance);
 			// The Loot Tracker doesn't record every pet, so take the larger count
 			pet = new Drop(petDrop.getItemId(), prices.name(petDrop.getItemId()),
-				averageRate(expected, kills, petDrop.chance(KillContext.DEFAULT)), expected + eggPetExpected,
+				averageRate(expected, kills, petDrop.chance(KillContext.DEFAULT)), expected,
 				max(counts.dropped(petDrop.getItemId()), trackedPets), Collections.emptyList());
 		}
 

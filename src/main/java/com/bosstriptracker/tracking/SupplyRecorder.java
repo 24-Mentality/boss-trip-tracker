@@ -33,7 +33,6 @@ class SupplyRecorder {
 	private final BossTripTrackerConfig config;
 	private final PriceService prices;
 	private final RecentClicks recentClicks;
-	private final EggTracker eggTracker;
 	private final PolishTracker polishTracker;
 	private final LootRecorder loot;
 	private final RaidSession raids;
@@ -263,7 +262,6 @@ class SupplyRecorder {
 			}
 		}
 
-		eggTracker.itemsRemoved(removed, tick, now);
 		polishTracker.gained(gained, tick);
 
 		accounting.removeConversions(change, recentClicks, tick, convertedItems);

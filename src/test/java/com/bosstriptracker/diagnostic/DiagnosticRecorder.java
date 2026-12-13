@@ -6,6 +6,7 @@ import com.google.common.collect.Sets;
 import com.bosstriptracker.boss.BossDefinition;
 import com.bosstriptracker.boss.BossRegistry;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -55,6 +56,7 @@ import net.runelite.api.ScriptID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
@@ -233,12 +235,14 @@ public class DiagnosticRecorder
 		this.configManager = configManager;
 		this.itemManager = itemManager;
 		this.registry = registry;
+		// The Maggot King's eggs, wherever they are popped
+		triggerItems.addAll(Arrays.asList(ItemID.MAGGOT_EGG, ItemID.SICKLY_MAGGOT_EGG, ItemID.WARM_MAGGOT_EGG,
+			ItemID.PULSATING_MAGGOT_EGG, ItemID.WRIGGLING_MAGGOT_EGG, ItemID.WRITHING_MAGGOT_EGG));
 		for (BossDefinition boss : registry.all())
 		{
 			waitingRegions.addAll(boss.getWaitingRegions());
 			triggerNpcs.addAll(boss.getLootTriggerNpcs());
 			triggerNpcs.addAll(boss.getGraveHelperNpcs());
-			triggerItems.addAll(boss.getEggPetRates().keySet());
 			triggerItems.addAll(boss.getTarnishedItems());
 			triggerItems.addAll(boss.getOpenedItems());
 			bossNpcs.addAll(boss.getBossNpcIds());

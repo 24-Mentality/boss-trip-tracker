@@ -50,8 +50,6 @@ Share cards copy to the clipboard for Discord and save to RuneLite's screenshots
   longer has; where can't be known, so it is put down to the boss it most likely came from:
   the one with the most kills missing from its record, weighed by its drop rate.)
 - **Records and costs:** each boss's record trips and what dying has cost.
-- **Splits:** mark a team trip as a split and your uniques, and your teammates', count for
-  your share of their value.
 - **Share cards** for Discord, and a **PvM Wrapped** card of your year or month across every
   boss.
 - **All-time PvM Wrapped, from day one:** every boss RuneLite already has a kill count or loot
@@ -63,7 +61,7 @@ Share cards copy to the clipboard for Discord and save to RuneLite's screenshots
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
 Desert Treasure II (Vardorvis, Duke Sucellus, the Whisperer and the Leviathan), Vorkath, the
 Phantom Muspah, the Doom of Mokhaiotl, Nex, the Fortis Colosseum and Yama; and the raids: the Theatre
-of Blood (Entry, Normal and Hard Mode) and the Fractured Archive (trips, deaths, wipe fees and
+of Blood and the Fractured Archive (trips, deaths, wipe fees and
 supplies; luck once Jagex publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
@@ -367,17 +365,6 @@ Screenshot plugin to keep dated records for future imports.
   these. Then the trip count and net for the selected chip, and one card per completed trip
   for the newest 10 (a trip opened from Home or from a record is listed too). Click a card to
   expand it, right-click to delete it.
-  **Splits:** right-click a card and pick **Split uniques...** to split the trip's uniques
-  between a number of people, you included (it starts at the trip's team size when that is
-  known). A unique you got then counts for your share of its value, and each unique a teammate
-  got pays you your share of its value, shown in the loot as coins, which is how a split is
-  paid. Common loot stays yours as it dropped, and luck never changes: it's about what dropped
-  for you. **Add a teammate's drop...** picks one of the boss's uniques and puts it on the
-  trip's last kill at its price now; **Remove a teammate's drop...** takes one off. Only the
-  item and its price are kept, never a name. The card shows what the split moved ("Split 4
-  ways: +250M"). **Split team trips by default** (Configuration → Trips, off) marks a trip as
-  a split between its team when it ends. No boss's drop broadcast has been confirmed in game
-  yet, so teammates' drops are yours to add; check the numbers against your own.
 - **Lifetime:** totals across all trips (net profit and net GP/hr from tracked trips, where costs are
   known), the Open-stomach / Take-eggs split, a note of when tracking began (the plugin only
   knows kills from after it was installed), and an **All-time** line with the boss's kill count
@@ -397,8 +384,6 @@ Screenshot plugin to keep dated records for future imports.
     and left behind. Both only go back to when tracking began (RuneLite doesn't record
     supplies, so there's no all-time count); **From** shows the kill count it started at.
     Hover a supply for how much of it a kill takes on average.
-  - **Eggs popped:** eggs popped per tier with their Pop option (anywhere, not just in the
-    lair), pets from eggs, and your total pet chance from the eggs popped so far.
   - **Polish results:** what each type of tarnished item has polished into.
   - **Records** (from three trips with a kill): the most profitable trip, the highest net GP/hr
     on a trip (trips of 15 minutes or more), the most kills in one trip (where a trip can have
@@ -427,7 +412,9 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
 - A completed raid counts from the game's completion-count message, with its mode, the team
   size at the start and the game's total completion time (which is also the raid's PB). Only
   Normal Mode's messages have been seen in game: Hard and Entry Mode are taken to use the same
-  wording with their own mode name (unverified).
+  wording with their own mode name (unverified). Hard Mode is shelved for now: like an Entry
+  raid, a Hard raid is tracked for profit (loot, supplies, deaths, time) and has no luck
+  figures, rates or kill count of its own until one has been logged and checked.
 - Loot is the reward from your chest, from the Loot Tracker's event. If you leave the vault
   without claiming it, it's added when you claim it from the chest by the Ver Sinhaza bank
   (the game loses it if you log out first).
@@ -441,12 +428,11 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
   wipe, the 100,000 coin reclaim fee is added.
 - Purples are shown as yours / the team's. The team's come from the game's broadcast, which
   names only the item here; who got it is never stored.
-- Luck: your chance per raid is the team's purple chance (1/9.1 Normal, 1/7.7 Hard) divided by
-  the team size, which assumes equal contribution and no deaths. Entry Mode raids count for
+- Luck: your chance per Normal raid is the team's purple chance (1/9.1) divided by the team
+  size, which assumes equal contribution and no deaths. Entry and Hard Mode raids count for
   profit but not luck. For past raids from RuneLite's records, **Typical team size for past
-  raids** (default 4) is used. The chips show All, Normal or Hard. RuneLite keeps one loot
-  record for every mode, so its all-time numbers show under Normal (or Hard) only while you have
-  no raids in the other mode; otherwise they show under All.
+  raids** (default 4) is used. RuneLite keeps one loot record for every mode; its all-time
+  numbers are counted by your Normal Mode kill count.
 - **Team dry streak** (Luck card and Lifetime tab): raids since you last saw a purple from
   anyone in your team, starting from the game's own count ("You have completed 7 raids since
   you've seen any purple." when you enter the vault). It isn't your personal dry streak: a
@@ -675,8 +661,8 @@ For the Maggot King:
 ### Data
 
 History is saved per account in the folder
-`~/.runelite/plugin-data/boss-trip-tracker/history-<account>/`: `account.json` (goals, egg pops,
-polish results), one file of finished trips per boss and month (`<boss>/trips-2026-10.jsonl`) and
+`~/.runelite/plugin-data/boss-trip-tracker/history-<account>/`: `account.json` (goals, polish
+results), one file of finished trips per boss and month (`<boss>/trips-2026-10.jsonl`) and
 `open-trips.json` for a trip in progress. A save only writes what changed, and it's written in
 the background, so the game never waits for it. A single-file history from an older version
 (`history-<account>.json`) is moved into the folder at login, checked, and then kept as

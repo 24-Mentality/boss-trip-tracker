@@ -240,7 +240,8 @@ public class HistoryLayoutTest
 		assertEquals(java.util.Arrays.asList("learner", "max mage"), same.getTags());
 		assertEquals(Integer.valueOf(212), same.getWeaponHits().get(31113));
 		assertEquals(Long.valueOf(12), same.getCarriedIn().get(13441));
-		assertEquals(1, same.getKills().get(0).teamDrops().size());
+		// Kept in the file though splits are gone
+		assertEquals(1, same.getKills().get(0).getTeamDrops().size());
 		assertEquals(0.32, same.getKills().get(0).getLootShare(), 1e-12);
 		assertEquals(Boolean.TRUE, same.getKills().get(0).getMvp());
 		assertEquals(Collections.singletonList(28936), same.getKills().get(0).getLostUniques());
@@ -264,7 +265,7 @@ public class HistoryLayoutTest
 			assertFalse(field, gson.toJson(HistoryLayout.accountWithoutTrips(history)).contains("\"" + field + "\""));
 		}
 		assertNull(trip.getTags());
-		assertTrue(trip.getKills().get(0).teamDrops().isEmpty());
+		assertNull(trip.getKills().get(0).getTeamDrops());
 	}
 
 	private HistoryLayout.Snapshot snapshot(String bossId, String month, List<Trip> trips)

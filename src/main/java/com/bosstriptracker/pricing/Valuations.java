@@ -32,9 +32,6 @@ public final class Valuations {
 			for (var entry : kill.getLoot()) {
 				setValue(entry, valuation.loot(entry));
 			}
-			for (var entry : kill.teamDrops()) {
-				setValue(entry, valuation.loot(entry));
-			}
 		}
 		for (var entry : copy.getSupplies()) {
 			setValue(entry, valuation.cost(entry));

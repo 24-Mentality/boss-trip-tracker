@@ -35,8 +35,8 @@ public class Kill {
 	private List<Integer> teamUniques = new ArrayList<>();
 	private boolean pet;
 	/**
-	 * Uniques teammates received on this kill, for splits: the item and its price then, never who got it. From the
-	 * game's broadcast where there is one, or entered by you. Null for none. Added in schema 8.
+	 * Uniques teammates received on this kill, with their price then, never who got it, from when trips could be
+	 * split. No longer written or shown; kept so saved trips keep it. Null for none. Added in schema 8.
 	 */
 	private List<ItemEntry> teamDrops;
 	/**
@@ -55,13 +55,6 @@ public class Kill {
 	 * is open. Item ids, one per item. They were rolled, so luck counts them. Null for none. Added in schema 10.
 	 */
 	private List<Integer> lostUniques;
-
-	/**
-	 * @return teammates' uniques, never null (and not to be changed: use {@link #setTeamDrops})
-	 */
-	public List<ItemEntry> teamDrops() {
-		return teamDrops == null ? Collections.emptyList() : teamDrops;
-	}
 
 	public Kill copy() {
 		Kill copy = new Kill();

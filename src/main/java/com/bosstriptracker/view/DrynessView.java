@@ -29,14 +29,6 @@ public class DrynessView {
 		List<Integer> killCounts;
 	}
 
-	@Value
-	public static class EggTier {
-		int itemId;
-		String name;
-		int popped, pets;
-		double petRate;
-	}
-
 	/**
 	 * Each tracked luck kill's chance of any unique, to the number of kills with it, for the exact luck odds; empty
 	 * when unknown (the average rate is used instead).
@@ -122,15 +114,9 @@ public class DrynessView {
 	double expectedUniques;
 	List<Drop> uniques;
 	/**
-	 * The pet from kills only (eggs are separate); null if the boss has no pet.
+	 * The pet from kills; null if the boss has no pet.
 	 */
 	Drop pet;
-	List<EggTier> eggTiers;
-	/**
-	 * Chance of at least one pet from all the eggs popped so far.
-	 */
-	double eggPetChance, eggPetExpected;
-	int petsFromEggs;
 	/**
 	 * Highest kill count seen in tracked kills; null if none reported one.
 	 */
@@ -179,8 +165,7 @@ public class DrynessView {
 		 */
 		List<Drop> uniques;
 		/**
-		 * Pets from kills and eggs: the larger of the Loot Tracker's count and the pets this plugin tracked.
-		 * Expected includes eggs popped.
+		 * Pets from kills: the larger of the Loot Tracker's count and the pets this plugin tracked.
 		 */
 		Drop pet;
 		/**

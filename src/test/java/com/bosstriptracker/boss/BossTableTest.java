@@ -38,7 +38,6 @@ public class BossTableTest
 			boss.getLootTriggerNpcs().forEach(id -> assertNpc(name, "loot NPC", id));
 			boss.getGraveHelperNpcs().forEach(id -> assertNpc(name, "grave NPC", id));
 			boss.getDrops().forEach(drop -> assertItem(name, "drop", drop.getItemId()));
-			boss.getEggPetRates().keySet().forEach(id -> assertItem(name, "egg", id));
 			boss.getTarnishedItems().forEach(id -> assertItem(name, "tarnished item", id));
 			boss.getRecoverableItems().forEach(id -> assertItem(name, "recoverable item", id));
 			boss.getConvertedItems().forEach(id -> assertItem(name, "converted item", id));

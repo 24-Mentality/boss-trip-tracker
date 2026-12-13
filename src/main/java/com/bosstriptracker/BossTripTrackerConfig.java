@@ -58,11 +58,6 @@ public interface BossTripTrackerConfig extends Config {
 		section = tripsSection, position = 6)
 	default boolean autoResumeOnAttack() { return true; }
 
-	@ConfigItem(keyName = "splitByDefault", name = "Split team trips by default",
-		description = "Split team uniques equally by default. Right-click a History card to adjust the split. Luck stays personal.",
-		section = tripsSection, position = 7)
-	default boolean splitByDefault() { return false; }
-
 	@ConfigItem(keyName = "tobPastTeamSize", name = "Typical team size for past raids",
 		description = "Assumed team size for historical Theatre loot. Tracked raids use actual sizes.",
 		section = theatreSection, position = 0)

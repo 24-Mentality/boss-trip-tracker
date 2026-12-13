@@ -10,9 +10,10 @@ import net.runelite.api.gameval.*;
 import net.runelite.http.api.loottracker.*;
 
 /**
- * The Theatre of Blood: one raid per trip, in Entry, Normal or Hard Mode. Regions, messages and the reward event are
- * from the Normal Mode diagnostic raid of 2026-09-29 (PROJECT_BRIEF.md, "Observed in-game"); Entry and Hard Mode
- * texts and keys follow the same pattern but are unverified. Rates are from the OSRS Wiki.
+ * The Theatre of Blood: one raid per trip. Regions, messages and the reward event are from the Normal Mode diagnostic
+ * raid of 2026-09-29; Entry and Hard Mode texts follow the same pattern but are unverified. Rates are from the OSRS
+ * Wiki. Hard Mode is shelved until a Hard raid has been logged: like Entry, its raids count for profit only, with no
+ * chip, rates, luck or kill count of their own.
  */
 public final class TheatreOfBloodBoss extends BossDefinition {
 	public static final String ID = "theatre_of_blood";
@@ -44,13 +45,12 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 	private static final String LOOT_EVENT = "Theatre of Blood";
 
 	/**
-	 * Each purple's share of the purple roll, out of 19 in Normal and 18 in Hard (OSRS Wiki). Order: hilt, rapier,
+	 * Each purple's share of the purple roll, out of 19 (OSRS Wiki, Normal Mode). Order: hilt, rapier,
 	 * staff, faceguard, chestguard, legguards, scythe.
 	 */
 	private static final int[] PURPLES = {INFERNAL_DEFENDER_HILT, GHRAZI_RAPIER, SANGUINESTI_STAFF_UNCHARGED,
 		JUSTICIAR_FACEGUARD, JUSTICIAR_CHESTGUARD, JUSTICIAR_LEG_GUARDS, SCYTHE_OF_VITUR_UNCHARGED};
 	private static final int[] NORMAL_WEIGHTS = {8, 2, 2, 2, 2, 2, 1};
-	private static final int[] HARD_WEIGHTS = {7, 2, 2, 2, 2, 2, 1};
 
 	private static final TripStat PURPLES_STAT = new TripStat("Purples",
 		Texts.get("TheatreOfBloodBoss.1"),
@@ -68,16 +68,12 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 		// The Maiden's first form in each mode: the raid clock starts when she spawns (19:51.60 in the log against
 		// 1,984 ticks from her spawn)
 		.bossNpcIds(ImmutableSet.of(NpcID.TOB_MAIDEN_100, NpcID.TOB_MAIDEN_100_STORY, NpcID.TOB_MAIDEN_100_HARD))
-		// Entry Mode raids have no purples: they only show under All
-		.variants(ImmutableList.of(
-			new BossVariant(NORMAL, "Normal", false),
-			// No Hard Mode raid has been logged yet
-			new BossVariant(HARD, "Hard", true)))
+		// Entry Mode raids have no purples and Hard Mode is shelved: they only show under All
+		.variants(ImmutableList.of(new BossVariant(NORMAL, "Normal", false)))
 		.tripModel(TripModel.ONE_RAID).drops(drops())
 		.dropModel(DropModel.teamShare(TheatreOfBloodBoss::teamChance, context -> context.teamSize(TYPICAL_TEAM_SIZE)))
 		.allTimeSources(ImmutableList.of(new AllTimeSource("drops_EVENT_Theatre of Blood", null, null,
-			// Hard Mode's key follows Chat Commands' naming (unverified)
-			ImmutableMap.of(NORMAL, "theatre of blood", HARD, "theatre of blood hard mode"))))
+			ImmutableMap.of(NORMAL, "theatre of blood"))))
 		// The OSRS Wiki's Monumental chest groups. The Hard Mode kits and dust go with the uniques (the user's choice).
 		.lootCategories(LootCategories.builder()
 			.put(LootCategories.UNIQUES, TOB_HARDMODE_KIT, TOB_HARDMODE_KIT_BLOOD, TOB_HARDMODE_DUST)
@@ -100,9 +96,14 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
 	}
 
-	@Override public boolean countsForLuck(Kill kill) { return !ENTRY.equals(kill.getVariant()); }
+	@Override public boolean countsForLuck(Kill kill) { return isNormal(kill.getVariant()); }
 
-	@Override public boolean countsTowardKillCount(Kill kill) { return !ENTRY.equals(kill.getVariant()); }
+	@Override public boolean countsTowardKillCount(Kill kill) { return isNormal(kill.getVariant()); }
+
+	/**
+	 * A raid whose mode wasn't read is taken as Normal.
+	 */
+	private static boolean isNormal(String variant) { return variant == null || NORMAL.equals(variant); }
 
 	@Override public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(variant == null ? NORMAL : variant, pastTeamSize);
@@ -115,13 +116,8 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 	@Override public RaidCompletion raidCompletion(String text) { return TobMessages.completion(text); }
 
 	@Override public Integer raidKillCount(RaidCompletion completion, Function<String, Integer> killCounts) {
-		// Normal and Hard raids on one scale, like the all-time kill count; Entry Mode has its own
-		if (ENTRY.equals(completion.getVariant())) {
-			return null;
-		}
-		String other = HARD.equals(completion.getVariant()) ? NORMAL : HARD;
-		Integer otherCount = killCounts.apply(getAllTimeSources().get(0).getVariantKillCountKeys().get(other));
-		return completion.getCount() + (otherCount == null ? 0 : otherCount);
+		// Entry and Hard Mode have their own counts
+		return isNormal(completion.getVariant()) ? completion.getCount() : null;
 	}
 
 	@Override public Long raidTimeMs(String text) { return TobMessages.totalTimeMs(text); }
@@ -172,37 +168,21 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 	}
 
 	/**
-	 * The team's chance of a purple per raid without deaths, whatever the team size (OSRS Wiki); none in Entry Mode.
+	 * The team's chance of a purple per Normal raid without deaths, whatever the team size (OSRS Wiki); none counted
+	 * in the other modes.
 	 */
-	static double teamChance(String variant) {
-		if (ENTRY.equals(variant)) {
-			return 0;
-		}
-		return HARD.equals(variant) ? 1 / 7.7 : 1 / 9.1;
-	}
+	static double teamChance(String variant) { return isNormal(variant) ? 1 / 9.1 : 0; }
 
 	private static List<ExpectedDrop> drops() {
 		ImmutableList.Builder<ExpectedDrop> drops = ImmutableList.builder();
 		for (int i = 0; i < PURPLES.length; i++) {
-			int normalWeight = NORMAL_WEIGHTS[i];
-			int hardWeight = HARD_WEIGHTS[i];
-			drops.add(new ExpectedDrop(PURPLES[i], DropKind.UNIQUE, context -> {
-				double share = HARD.equals(context.getVariant()) ? hardWeight / 18.0 : normalWeight / 19.0;
-				return teamChance(context.getVariant()) * share / context.teamSize(TYPICAL_TEAM_SIZE);
-			}));
+			double share = NORMAL_WEIGHTS[i] / 19.0;
+			drops.add(new ExpectedDrop(PURPLES[i], DropKind.UNIQUE,
+				context -> teamChance(context.getVariant()) * share / context.teamSize(TYPICAL_TEAM_SIZE)));
 		}
 		// Lil' Zik
-		drops.add(new ExpectedDrop(VERZIKPET, DropKind.PET, context ->
-			ENTRY.equals(context.getVariant()) ? 0 : HARD.equals(context.getVariant()) ? 1 / 500.0 : 1 / 650.0));
-		// Hard Mode only
-		drops.add(hardOnly(TOB_HARDMODE_KIT, 1 / 100.0));
-		drops.add(hardOnly(TOB_HARDMODE_KIT_BLOOD, 1 / 150.0));
-		drops.add(hardOnly(TOB_HARDMODE_DUST, 1 / 275.0));
+		drops.add(new ExpectedDrop(VERZIKPET, DropKind.PET, context -> isNormal(context.getVariant()) ? 1 / 650.0 : 0));
 		return drops.build();
-	}
-
-	private static ExpectedDrop hardOnly(int itemId, double rate) {
-		return new ExpectedDrop(itemId, DropKind.TERTIARY, context -> HARD.equals(context.getVariant()) ? rate : 0);
 	}
 
 	private static String mode(Trip trip) { return first(trip, Kill::getVariant); }
@@ -220,21 +200,9 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 	}
 
 	/**
-	 * One page for every mode: "Theatre of Blood completions" (Normal), "Theatre of Blood (Entry) completions" and
-	 * "Theatre of Blood (Hard) completions". Entry raids have no uniques, so they never count.
+	 * One page for every mode: "Theatre of Blood completions" is Normal Mode's line, the only one counted.
 	 */
 	@Override public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
-		Integer normal = counts.get("Theatre of Blood completions");
-		Integer hard = counts.get("Theatre of Blood (Hard) completions");
-		if (NORMAL.equals(variant)) {
-			return normal;
-		}
-		if (HARD.equals(variant)) {
-			return hard;
-		}
-		if (ENTRY.equals(variant)) {
-			return null;
-		}
-		return sum(normal, hard);
+		return isNormal(variant) ? counts.get("Theatre of Blood completions") : null;
 	}
 }

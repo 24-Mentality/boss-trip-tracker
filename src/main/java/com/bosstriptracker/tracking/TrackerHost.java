@@ -4,7 +4,7 @@ import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
 
 /**
- * What the boss feature trackers (eggs, polishing) need from the trip tracker. Client thread only.
+ * What the boss feature trackers (polishing) need from the trip tracker. Client thread only.
  */
 interface TrackerHost {
 	/**

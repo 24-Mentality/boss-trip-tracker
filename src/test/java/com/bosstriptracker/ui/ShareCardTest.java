@@ -249,7 +249,6 @@ public class ShareCardTest
 			.expectedUniques(171 / 205.6)
 			.uniques(tracked)
 			.pet(pet)
-			.eggTiers(Collections.<DrynessView.EggTier>emptyList())
 			.currentKc(2_752)
 			.firstTrackedKc(2_565)
 			.allTime(DrynessView.AllTime.builder()

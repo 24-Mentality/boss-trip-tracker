@@ -141,7 +141,6 @@ public class LuckOverviewPreviewTest
 			.anyUniqueRate(1 / 205.6)
 			.uniques(Collections.<DrynessView.Drop>emptyList())
 			.pet(pet)
-			.eggTiers(Collections.<DrynessView.EggTier>emptyList())
 			.allTime(DrynessView.AllTime.builder()
 				.lootKills(2750)
 				.killCount(2_752)

@@ -89,20 +89,21 @@ public class TheatreOfBloodViewTest
 	}
 
 	@Test
-	public void allTimeOddsGoByEachModesKillCountAndTheTypicalTeam()
+	public void allTimeOddsGoByNormalRaidsAndTheTypicalTeam()
 	{
-		// The Loot Tracker's shared record, counted by Chat Commands: 6 Normal and 2 Hard raids
+		// The Loot Tracker's shared record, counted by Chat Commands: 6 Normal raids, and 2 Hard raids from an older
+		// build, which expect nothing while Hard Mode is shelved
 		AllTimeCounts counts = new AllTimeCounts(8, 8, 1, 2, ImmutableMap.of(ItemID.GHRAZI_RAPIER, 1),
 			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6, TheatreOfBloodBoss.HARD, 2));
 		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
 		assertEquals(8, allTime.getLootKills());
-		assertEquals(6 / 9.1 / 4 + 2 / 7.7 / 4, allTime.getExpectedUniques(), DELTA);
+		assertEquals(6 / 9.1 / 4, allTime.getExpectedUniques(), DELTA);
 		assertEquals(1, allTime.getUniquesReceived());
 
 		// "Typical team size for past raids" set to 2
 		builder.setPastTeamSize(2);
 		allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
-		assertEquals(6 / 9.1 / 2 + 2 / 7.7 / 2, allTime.getExpectedUniques(), DELTA);
+		assertEquals(6 / 9.1 / 2, allTime.getExpectedUniques(), DELTA);
 	}
 
 	@Test

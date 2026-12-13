@@ -80,7 +80,6 @@ public class TripTracker {
 	private final RaidSession raids;
 	private final LootRecorder loot;
 	private final SupplyRecorder supplies;
-	private final EggTracker eggTracker;
 	private final PolishTracker polishTracker;
 	/**
 	 * Items any boss converts rather than uses up (eggs, tarnished items), wherever they are converted.
@@ -187,8 +186,7 @@ public class TripTracker {
 		this.keeper = new HistoryKeeper(s, store, gson, executor, clientThread, registry);
 		this.ledger = new InventoryLedger(client);
 		TrackerHost host = new Host();
-		this.eggTracker = new EggTracker(registry, recentClicks, host);
-		this.loot = new LootRecorder(s, keeper, client, prices, eggTracker, new LootRecorder.Host() {
+		this.loot = new LootRecorder(s, keeper, client, prices, new LootRecorder.Host() {
 
 			@Override
 			public void ownDropPickedUp(int itemId, long quantity) {
@@ -235,7 +233,7 @@ public class TripTracker {
 		this.chargeCounter = new ChargeCounter(prices::isMeleeWeapon);
 		this.registry = registry;
 		this.polishTracker = new PolishTracker(registry, prices, host);
-		this.supplies = new SupplyRecorder(s, keeper, config, prices, recentClicks, eggTracker, polishTracker, loot, raids,
+		this.supplies = new SupplyRecorder(s, keeper, config, prices, recentClicks, polishTracker, loot, raids,
 			convertedItems, this::recordGraveMovePayment, new SupplyAccounting(prices));
 		for (var boss : registry.all()) {
 			convertedItems.addAll(boss.getConvertedItems());
@@ -268,7 +266,7 @@ public class TripTracker {
 
 	/**
 	 * Forgets everything tied to the game session: the dead flag, pending drops and ground items, the current kill's
-	 * loot state and every tick-based window (corpse, gravestone, polishing, eggs). Trips and history are kept. Call
+	 * loot state and every tick-based window (corpse, gravestone, polishing). Trips and history are kept. Call
 	 * on logout, account switch, shutdown and when the live trip is deleted.
 	 */
 	private void resetSession() {
@@ -284,7 +282,6 @@ public class TripTracker {
 		attemptCost.reset();
 		chargeCounter.reset();
 		polishTracker.reset();
-		eggTracker.reset();
 		raids.reset();
 	}
 
@@ -585,52 +582,6 @@ public class TripTracker {
 			}
 		}
 		historyEdited();
-	}
-
-	/**
-	 * Marks a trip's uniques as split between this many people, or not split for fewer than two.
-	 */
-	public void setTripSplit(String tripId, int size) {
-		editTrip(tripId, (boss, trip) -> {
-			trip.setSplitSize(size < 2 ? null : min(size, Splits.MAX_SIZE));
-			return true;
-		});
-	}
-
-	/**
-	 * Adds a unique a teammate got to a trip's last kill: the item and its price now, never whose it was.
-	 *
-	 * @param itemId one of the trip's boss's uniques
-	 */
-	public void addTeamDrop(String tripId, int itemId) {
-		editTrip(tripId, (boss, trip) -> boss.isUnique(itemId) && Splits.addTeamDrop(trip, itemId, prices.price(itemId)));
-	}
-
-	/**
-	 * Takes a teammate's unique off a trip again.
-	 *
-	 * @param index its place among the trip's teammates' drops, as the trip's card lists them
-	 */
-	public void removeTeamDrop(String tripId, int index) {
-		editTrip(tripId, (boss, trip) -> Splits.removeTeamDrop(trip, index));
-	}
-
-	/**
-	 * Changes a saved trip from its card, then saves and redraws.
-	 *
-	 * @param change returns whether it changed anything
-	 */
-	private void editTrip(String tripId, BiPredicate<BossDefinition, Trip> change) {
-		if (s.history == null || s.readOnly) {
-			return;
-		}
-		for (var e : s.history.getBosses().entrySet()) {
-			var boss = registry.byId(e.getKey());
-			Trip trip = boss == null ? null : keeper.editable(HistoryKeeper.findTrip(e.getValue(), tripId));
-			if (trip != null && change.test(boss, trip)) {
-				historyEdited();
-			}
-		}
 	}
 
 	/**
@@ -1068,7 +1019,6 @@ public class TripTracker {
 		int itemId = event.getItemId();
 		recentClicks.add(tick, option, itemId);
 		polishTracker.menuClicked(option, itemId, tick);
-		eggTracker.menuClicked(option, itemId, tick);
 
 		var npc = event.getMenuEntry().getNpc();
 		if (npc == null) {
@@ -1114,7 +1064,7 @@ public class TripTracker {
 			return;
 		}
 		if (ChatPatterns.isPetMessage(message)) {
-			// A raid's pet comes with its reward; any other right after the kill, the corpse or an egg
+			// A raid's pet comes with its reward; any other right after the kill or the corpse
 			if (!raids.petMessage(tick)) {
 				loot.petMessage(tick);
 			}
@@ -1576,7 +1526,6 @@ public class TripTracker {
 		else {
 			s.lastEndedTrip = s.currentTrip;
 			s.lastEndedBoss = s.tripBoss;
-			Splits.splitByDefault(s.currentTrip, config.splitByDefault());
 			// Finished: it's never changed in place again, and goes into its month's file
 			keeper.monthChanged(s.tripBoss.getId(), s.currentTrip);
 		}
@@ -2320,7 +2269,7 @@ public class TripTracker {
 	}
 
 	/**
-	 * Lets the egg and polish trackers reach the history and alerts.
+	 * Lets the polish tracker reach the history and alerts.
 	 */
 	private class Host implements TrackerHost {
 		@Override

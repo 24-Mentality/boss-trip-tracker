@@ -45,11 +45,6 @@ public final class BossRegistry {
 	public BossDefinition forBossNpc(int npcId) { return find(boss -> boss.getBossNpcIds().contains(npcId)); }
 
 	/**
-	 * @return the boss that drops this egg, or null
-	 */
-	public BossDefinition forEgg(int itemId) { return find(boss -> boss.getEggPetRates().containsKey(itemId)); }
-
-	/**
 	 * @return the boss with this drop to polish or open later, or null
 	 */
 	public BossDefinition forPendingDrop(int itemId) { return find(boss -> boss.isPendingDrop(itemId)); }

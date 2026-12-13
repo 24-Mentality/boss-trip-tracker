@@ -335,10 +335,6 @@ public class BossDefinition {
 
 	// ---- Boss-specific features ----
 
-	/**
-	 * Eggs that can be popped for a pet, lowest tier first, to their pet chance. Empty turns egg tracking off.
-	 */
-	public Map<Integer, Double> getEggPetRates() { return Collections.emptyMap(); }
 
 	/**
 	 * Drops whose value is only known once polished. Empty turns polish tracking off.

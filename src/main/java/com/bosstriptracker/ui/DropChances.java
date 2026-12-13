@@ -48,10 +48,8 @@ final class DropChances {
 		}
 		var pet = dryness.getPet();
 		if (pet != null) {
-			// Eggs popped add to the pet (the Maggot King); the all-time figures already include them
-			double expected = allTime != null ? allTime.getPet().getExpected() : pet.getExpected() + dryness.getEggPetExpected();
-			int received = allTime != null ? allTime.getPet().getReceived() : pet.getReceived() + dryness.getPetsFromEggs();
-			rows.add(new Row(pet.getItemId(), expected, received));
+			var shown = allTime != null ? allTime.getPet() : pet;
+			rows.add(new Row(pet.getItemId(), shown.getExpected(), shown.getReceived()));
 		}
 		return rows;
 	}

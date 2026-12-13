@@ -257,7 +257,7 @@ class HistoryKeeper {
 			if (saved.isOpen()) {
 				continue;
 			}
-			// Valued as the panel shows it (today's prices, and its split)
+			// Valued as the panel shows it (today's prices)
 			var trip = shown.apply(boss, saved);
 			long net = TripMath.netProfit(trip);
 			Long averageKill = TripMath.averageKillMs(trip);
@@ -277,9 +277,7 @@ class HistoryKeeper {
 				.append(TripMath.deathCost(trip)).append(',')
 				.append(net).append(',')
 				.append(TripMath.gpPerHour(net, trip.getActiveMs())).append(',')
-				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0)).append(',')
-				.append(saved.getSplitSize() == null || saved.getSplitSize() < 2 ? "" : String.valueOf(saved.getSplitSize()))
-				.append('\n');
+				.append(averageKill == null ? "" : String.format(Locale.ROOT, "%.1f", averageKill / 1000.0)).append('\n');
 		}
 		return csv.toString();
 	}
