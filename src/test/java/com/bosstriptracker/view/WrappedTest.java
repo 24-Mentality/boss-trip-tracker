@@ -410,6 +410,51 @@ public class WrappedTest
 	}
 
 	@Test
+	public void monthlyEvidenceSurvivesAnAnnualRecordAndOverlappingScreenshots()
+	{
+		ScreenshotLog log = shots("Vorkath", 1, 10, "2026-08-02");
+		for (int i = 1; i <= 10; i++)
+		{
+			logged(log, "Vorkath", i, "Aug 2, 2026", ORE_NOTE, 2);
+			logged(log, "Vorkath", 10 + i, "Sep 2, 2026", ORE, 1);
+		}
+		Wrapped.Records r = records(record("drops_NPC_Vorkath", "Vorkath", 22, DEC_1 - 125 * DAY,
+			DEC_1 - 62 * DAY, ORE, 31));
+		List<Wrapped.Source> sources = List.of(new Wrapped.Source(vorkath, decemberTrips().subList(0, 1)));
+		Wrapped card = Wrapped.of(sources, r, log, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> "Ore", id -> false);
+		assertEquals(32, card.allKills());
+		assertEquals(3100, card.getRecordLoot());
+		assertEquals(0, card.getScreenshotKills());
+		assertEquals(0, card.getEstimatedWaves());
+	}
+
+	@Test
+	public void onlyClaimsOutsideTrackedMonthsAddEstimatedWaves()
+	{
+		ScreenshotLog log = new ScreenshotLog();
+		for (int i = 1; i <= 4; i++)
+		{
+			logged(log, "Doom of Mokhaiotl", i, "Oct 2, 2026", ORE, 1);
+			logged(log, "Doom of Mokhaiotl", i + 4, "Dec 2, 2026", ORE, 1);
+		}
+		Wrapped.Source source = new Wrapped.Source(new DoomOfMokhaiotlBoss(),
+			List.of(InsightsTest.trip("d", DEC_1, HOUR, 35, 0, 0, null)));
+		Wrapped card = Wrapped.of(List.of(source), records(), log, WrappedPeriod.year(2026), ZoneOffset.UTC,
+			null, NOW, id -> "Ore", id -> false);
+		assertEquals(63, card.allKills());
+		assertEquals(28, card.getEstimatedWaves());
+		assertEquals(800, card.getRecordLoot());
+	}
+
+	@Test
+	public void overlappingRecordAndScreenshotsCannotQualifyAMonthTwice()
+	{
+		ScreenshotLog log = shots("Vorkath", 1, 4, "2026-12-02");
+		assertNull(Wrapped.of(List.of(), records(record("drops_NPC_Vorkath", "Vorkath", 4, DEC_1, NOW)),
+			log, WrappedPeriod.month(YearMonth.of(2026, 12)), ZoneOffset.UTC, null, NOW, id -> null, id -> false));
+	}
+
+	@Test
 	public void screenshotValuesFillOnlyWhatTheTrackedTripsRecordsAndLogsLack()
 	{
 		ScreenshotLog log = shots("Maggot King", 1, 100, "2026-12-02");

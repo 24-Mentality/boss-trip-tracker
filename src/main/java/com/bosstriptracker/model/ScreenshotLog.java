@@ -94,6 +94,10 @@ public class ScreenshotLog {
 		private int kills;
 		private final Map<Integer, Amount> items = new HashMap<>();
 
+		public void addKills(int count) {
+			kills += count;
+		}
+
 		public void add(int id, Amount amount) {
 			items.merge(id, amount, Amount::plus);
 		}
