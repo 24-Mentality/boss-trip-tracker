@@ -2030,26 +2030,13 @@ public class TripTracker {
 			allTime(boss), now, live ? s.currentTrip : null,
 			s.historyVersion);
 		PanelState state = PanelState.builder()
-			.boss(boss)
-			.bosses(options)
-			.variant(s.selectedVariant)
-			.status(status)
-			.currentTrip(shown)
-			.history(historyViews)
-			.historyTotal(historyTotal)
-			.lifetime(lifetime)
-			.home(home(valuation))
+			.boss(boss).bosses(options).variant(s.selectedVariant).status(status).currentTrip(shown)
+			.history(historyViews).historyTotal(historyTotal).lifetime(lifetime).home(home(valuation))
 			.goal(bossHistory == null ? null : viewBuilder.goal(bossHistory, live ? s.currentTrip : null, now, s.historyVersion))
-			.pauseText(live ? pauseText() : null)
-			.pausedInLair(live && s.inLairPause != null)
-			.canPause(fighting)
-			.readOnly(s.readOnly)
-			.corruptBackup(s.corruptBackup)
-			.unsaved(s.unsaved)
-			.killStartedAt(fighting ? loot.getFightStartedAt() : null)
-			.runStake(live ? runStake() : null)
-			.playerName(s.history == null ? null : s.history.getLastDisplayName())
-			.build();
+			.pauseText(live ? pauseText() : null).pausedInLair(live && s.inLairPause != null)
+			.canPause(fighting).readOnly(s.readOnly).corruptBackup(s.corruptBackup).unsaved(s.unsaved)
+			.killStartedAt(fighting ? loot.getFightStartedAt() : null).runStake(live ? runStake() : null)
+			.playerName(s.history == null ? null : s.history.getLastDisplayName()).build();
 		stateListener.accept(state);
 	}
 

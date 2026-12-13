@@ -17,14 +17,8 @@ public class LifetimeView {
 	 * Kills per loot choice, e.g. "Stomach 10 · Eggs 2"; empty for bosses without choices.
 	 */
 	String choiceSummary;
-	int deaths;
-	int pets;
-	long activeMs;
-	long lootValue;
-	long supplyCost;
-	long droppedCost;
-	long deathCost;
-	long netProfit;
+	int deaths, pets;
+	long activeMs, lootValue, supplyCost, droppedCost, deathCost, netProfit;
 	Long averageKillMs;
 	/**
 	 * Net profit of completed trips, oldest first.

@@ -66,9 +66,7 @@ public final class TobMessages {
 	/**
 	 * A room completed: "Wave 'Xarpus' (Normal Mode) complete!..."
 	 */
-	public static boolean isRoomComplete(String text) {
-		return WAVE.matcher(text).find();
-	}
+	public static boolean isRoomComplete(String text) { return WAVE.matcher(text).find(); }
 
 	/**
 	 * @return the mode and completion count from the completion-count message, or null
@@ -90,9 +88,7 @@ public final class TobMessages {
 		return m.find() ? ChatPatterns.ms(m) : null;
 	}
 
-	public static boolean isOwnDeath(String text) {
-		return OWN_DEATH.matcher(text).matches();
-	}
+	public static boolean isOwnDeath(String text) { return OWN_DEATH.matcher(text).matches(); }
 
 	/**
 	 * @return the item name of a purple broadcast (anyone's), or null. The player's name is never returned.
@@ -105,23 +101,17 @@ public final class TobMessages {
 	/**
 	 * @return the game's count of raids since the player's last purple, or null
 	 */
-	public static Integer dryStreak(String text) {
-		return count(DRY_STREAK, text);
-	}
+	public static Integer dryStreak(String text) { return count(DRY_STREAK, text); }
 
 	/**
 	 * @return the game's count of raids since you last saw a purple (anyone's), or null
 	 */
-	public static Integer teamDryStreak(String text) {
-		return count(TEAM_DRY_STREAK, text);
-	}
+	public static Integer teamDryStreak(String text) { return count(TEAM_DRY_STREAK, text); }
 
 	private static Integer count(Pattern pattern, String text) {
 		Matcher m = pattern.matcher(text);
 		return m.find() ? Integer.valueOf(m.group(1).replace(",", "")) : null;
 	}
 
-	private static String variant(String mode) {
-		return mode.toLowerCase(Locale.ROOT);
-	}
+	private static String variant(String mode) { return mode.toLowerCase(Locale.ROOT); }
 }

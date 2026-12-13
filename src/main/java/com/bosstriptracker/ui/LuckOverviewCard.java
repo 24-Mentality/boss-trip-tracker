@@ -20,6 +20,10 @@ import net.runelite.client.ui.*;
  * the title row, which keeps the tier. Right-click to enter the kill count of a unique from before tracking.
  */
 class LuckOverviewCard extends JPanel {
+	private static String text(int id) {
+		return Texts.get("LuckOverviewCard." + id);
+	}
+
 	private static final Color HEADER_BORDER = new Color(57, 57, 57);
 	private static final int ICON_WIDTH = 27;
 	private static final int ICON_HEIGHT = 24;
@@ -192,17 +196,17 @@ class LuckOverviewCard extends JPanel {
 		Long logReadAt = dryness.getAllTime() == null ? null : dryness.getAllTime().getCollectionLogReadAt();
 		source.setToolTipText(tooltip(luck.isAllTime()
 			? (logReadAt != null
-			? Texts.get("LuckOverviewCard.7") + date(logReadAt) + "): "
-			+ words.count(luck.getBasisKills()) + Texts.get("LuckOverviewCard.8")
-			: "From RuneLite's Loot Tracker record: " + words.count(luck.getBasisKills()) + Texts.get("LuckOverviewCard.3"))
-			: String.format(Locale.ROOT, Texts.get("LuckOverviewCard.9"), luck.getBasisKills(), boss.getLuckKillsName())
-			+ Texts.get("LuckOverviewCard.10")));
+			? text(7) + date(logReadAt) + "): "
+			+ words.count(luck.getBasisKills()) + text(8)
+			: "From RuneLite's Loot Tracker record: " + words.count(luck.getBasisKills()) + text(3))
+			: String.format(Locale.ROOT, text(9), luck.getBasisKills(), boss.getLuckKillsName())
+			+ text(10)));
 
 		String expected = luck.isRatesPending() ? "?"
 			: String.format(Locale.ROOT, luck.getExpected() >= 10 ? "%.1f" : "%.2f", luck.getExpected());
-		String lost = luck.getLost() > 0 ? String.format(Locale.ROOT, Texts.get("LuckOverviewCard.11"), luck.getLost()) : "";
+		String lost = luck.getLost() > 0 ? String.format(Locale.ROOT, text(11), luck.getLost()) : "";
 		set(uniques, "Uniques", luck.getReceived() + " / " + expected, null, (luck.isRatesPending()
-			? Texts.get("LuckOverviewCard.12")
+			? text(12)
 			: "Uniques received vs expected.") + lost);
 		int pastLost = dryness.getPastLostUniques().values().stream().mapToInt(Integer::intValue).sum();
 		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost
@@ -210,22 +214,22 @@ class LuckOverviewCard extends JPanel {
 		lostLink.setVisible(boss.isRunAtStake());
 		set(since, "Dry streak", number(dryness.getKillsSinceUnique()), null,
 			(dryness.isSinceWholeKillCount()
-				? Texts.get("LuckOverviewCard.4")
+				? text(4)
 				: dryness.isSinceFromGameCount()
-				? Texts.get("LuckOverviewCard.13")
+				? text(13)
 				: words.unitsTitle() + " since your last unique" + (dryness.isSinceFromEnteredKc() && dryness.getLastUniqueKc() != null
 				? " (KC " + number(dryness.getLastUniqueKc()) + ", as you entered it)" : "")
-				+ (dryness.getLastUniqueKc() != null ? Texts.get("LuckOverviewCard.5") : ""))
-				+ Texts.get("LuckOverviewCard.14"));
+				+ (dryness.getLastUniqueKc() != null ? text(5) : ""))
+				+ text(14));
 		set(longest, "Worst dry streak", number(dryness.getLongestDryStreak()), null,
-			Texts.get("LuckOverviewCard.6"));
+			text(6));
 		set(lastUnique, "Last unique", dryness.getLastUniqueKc() != null
 				? "KC " + number(dryness.getLastUniqueKc())
 				: dryness.isSinceWholeKillCount() ? "None yet" : "Unknown", null,
 			dryness.getLastUniqueKc() != null
 				? "The kill count of your last unique" + (dryness.isSinceFromEnteredKc() ? ", as you entered it" : "")
 				+ ". Click to change or clear it."
-				: Texts.get("LuckOverviewCard.15"));
+				: text(15));
 		setKcLink.setVisible(dryness.getLastUniqueKc() == null && !dryness.isSinceWholeKillCount()
 			&& !dryness.isSinceFromGameCount());
 		// Theatre of Blood only: a row of its own, shown when the boss has a team dry streak
@@ -247,22 +251,22 @@ class LuckOverviewCard extends JPanel {
 		int dry = dryness.getKillsSinceUnique();
 		int dueIn = luck.dueInKills(dry);
 		if (luck.isRatesPending()) {
-			set(due, "Due in", "Unknown", null, Texts.get("LuckOverviewCard.16"));
-			set(rate, "Rate", "Unpublished", null, Texts.get("LuckOverviewCard.17"));
+			set(due, "Due in", "Unknown", null, text(16));
+			set(rate, "Rate", "Unpublished", null, text(17));
 		}
 		else if (dueIn > 0) {
 			set(due, "Due in", number(dueIn), null, "Kills until the average number of " + words.units()
 				+ " between uniques (1/" + oneIn(luck.getRate()) + ").");
 		}
 		else {
-			set(due, "Overdue", "+" + number(-dueIn), UiFormat.LOSS, "Kills past the average number of "
+			set(due, "Overdue", "+" + number(-dueIn), LOSS, "Kills past the average number of "
 				+ words.units() + " between uniques (1/" + oneIn(luck.getRate()) + "). Each " + words.getUnit()
 				+ " is still the same chance.");
 		}
 		if (!luck.isRatesPending()) {
 			set(rate, "Rate", "1/" + oneIn(luck.getRate()), null, "Chance of any unique per " + words.getUnit()
 				+ (luck.isAllTime() ? ", averaged over the all-time record." : ", averaged over the tracked " + words.units() + ".")
-				+ (luck.isApproximate() ? Texts.get("LuckOverviewCard.18") : ""));
+				+ (luck.isApproximate() ? text(18) : ""));
 		}
 
 		for (int i = 0; i < counts.size() && i < shown.size(); i++) {
@@ -275,7 +279,7 @@ class LuckOverviewCard extends JPanel {
 				icons.get(i).setToolTipText(lostOfItem == 0 ? drop.getName() : tooltip(drop.getName() + ": "
 					+ drop.getReceived() + " (" + lostOfItem + " lost to a death before claiming)"));
 			}
-			count.setForeground(drop.getReceived() > 0 ? UiFormat.UNIQUE_BORDER : UiFormat.MUTED_TEXT);
+			count.setForeground(drop.getReceived() > 0 ? UNIQUE_BORDER : MUTED_TEXT);
 			count.setToolTipText(tooltip(drop.getName() + ": " + drop.getReceived() + " received"
 				+ (luck.isRatesPending() ? " (rate unpublished)."
 				: ", " + String.format(Locale.ROOT, "%.2f", drop.getExpected()) + " expected ("

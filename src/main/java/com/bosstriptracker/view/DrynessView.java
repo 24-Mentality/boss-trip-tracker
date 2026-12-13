@@ -20,8 +20,7 @@ public class DrynessView {
 		/**
 		 * Average chance per luck kill, for "1/340" style labels.
 		 */
-		double rate;
-		double expected;
+		double rate, expected;
 		int received;
 		/**
 		 * Kill counts it was received at, oldest first; null entries mean the kill count wasn't seen.
@@ -34,8 +33,7 @@ public class DrynessView {
 	public static class EggTier {
 		int itemId;
 		String name;
-		int popped;
-		int pets;
+		int popped, pets;
 		double petRate;
 	}
 
@@ -67,8 +65,7 @@ public class DrynessView {
 	/**
 	 * Tracked kills that can roll uniques (for the Maggot King, Open-stomach kills).
 	 */
-	int luckKills;
-	int killsSinceUnique;
+	int luckKills, killsSinceUnique;
 	/**
 	 * The dry streak starts from the kill count you entered for your last unique, not a tracked one.
 	 */
@@ -132,8 +129,7 @@ public class DrynessView {
 	/**
 	 * Chance of at least one pet from all the eggs popped so far.
 	 */
-	double eggPetChance;
-	double eggPetExpected;
+	double eggPetChance, eggPetExpected;
 	int petsFromEggs;
 	/**
 	 * Highest kill count seen in tracked kills; null if none reported one.

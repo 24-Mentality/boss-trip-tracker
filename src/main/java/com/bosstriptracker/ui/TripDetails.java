@@ -12,6 +12,10 @@ import net.runelite.client.game.*;
  * Loot, supplies and dropped items for one trip, each as a loot-tracker style box.
  */
 class TripDetails extends JPanel {
+	private static String text(int id) {
+		return Texts.get("TripDetails." + id);
+	}
+
 	/**
 	 * Most items listed in a loot category's tooltip.
 	 */
@@ -62,7 +66,7 @@ class TripDetails extends JPanel {
 		long lootPerKill = trip.getKills() > 0 ? trip.getLootValue() / trip.getKills() : 0;
 		var lootStats = new ArrayList<SectionStat>();
 		lootStats.add(SectionStat.of("Loot", gp(trip.getLootValue()),
-			fullGp(trip.getLootValue()) + Texts.get("TripDetails.1")));
+			fullGp(trip.getLootValue()) + text(1)));
 		lootStats.add(SectionStat.of("GP/" + trip.getWords().getUnit(), gp(lootPerKill),
 			"Loot value divided by " + trip.getWords().units() + ": " + fullGp(trip.getLootValue()) + " / "
 				+ trip.getKills() + "."));
@@ -73,7 +77,7 @@ class TripDetails extends JPanel {
 	private static List<SectionStat> supplyStats(TripView trip) {
 		var supplyStats = new ArrayList<SectionStat>();
 		supplyStats.add(SectionStat.of("Supplies", gp(trip.getSupplyCost()),
-			"Everything used up in the " + trip.getWords().getArea() + Texts.get("TripDetails.2")));
+			"Everything used up in the " + trip.getWords().getArea() + text(2)));
 		for (var category : trip.getSupplyCategories()) {
 			supplyStats.add(SectionStat.of(category.getName(), gp(category.getValue()), categoryHelp(category.getName())));
 		}
@@ -83,7 +87,7 @@ class TripDetails extends JPanel {
 	private static List<SectionStat> droppedStats(TripView trip) {
 		var droppedStats = new ArrayList<SectionStat>();
 		droppedStats.add(SectionStat.of("Dropped", gp(trip.getDroppedCost()),
-			"Items dropped in the " + trip.getWords().getArea() + Texts.get("TripDetails.3")));
+			"Items dropped in the " + trip.getWords().getArea() + text(3)));
 		return droppedStats;
 	}
 
@@ -118,15 +122,15 @@ class TripDetails extends JPanel {
 	static String categoryHelp(String category) {
 		switch (category) {
 			case "Charges":
-				return Texts.get("TripDetails.4");
+				return text(4);
 			case "Runes":
-				return Texts.get("TripDetails.6");
+				return text(6);
 			case "Potions":
-				return Texts.get("TripDetails.5");
+				return text(5);
 			case "Food":
-				return Texts.get("TripDetails.7");
+				return text(7);
 			default:
-				return Texts.get("TripDetails.8");
+				return text(8);
 		}
 	}
 

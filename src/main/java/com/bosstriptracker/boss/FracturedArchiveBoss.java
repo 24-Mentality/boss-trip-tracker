@@ -31,14 +31,11 @@ public final class FracturedArchiveBoss extends BossDefinition {
 		TFA_CLIENT_P6, TFA_CLIENT_P7);
 
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Fractured Archive")
-		.nameNpcId(NpcID.TFA_OCELLUS_P1)
+		.id(ID).displayName("Fractured Archive").nameNpcId(NpcID.TFA_OCELLUS_P1)
 		// Each challenge boss's first form (hitsplat targets in the logs; the three unseen bosses are their gameval ids)
 		.bossNpcIds(ImmutableSet.of(NpcID.TFA_GUARDIAN, NpcID.TFA_BORK, NpcID.TFA_JELLY_BOSS, NpcID.TFA_XARTH,
 			NpcID.TFA_EZEKIEL, NpcID.TFA_MOIA, NpcID.TFA_DAGONHAI_LEADER, NpcID.TFA_OCELLUS_P1))
-		.tripModel(TripModel.ONE_RAID)
-		.drops(ImmutableList.of(
+		.tripModel(TripModel.ONE_RAID).drops(ImmutableList.of(
 			// The uniques, most to least common by the OSRS Wiki's ordering: Rondache, Zorya's tome and the Horn of
 			// Bran, Ascension crossbows, Obligator. Rates unpublished (0 until Jagex releases them).
 			ExpectedDrop.unique(RONDACHE, 0),
@@ -74,8 +71,7 @@ public final class FracturedArchiveBoss extends BossDefinition {
 			.other(ARCHIVISTS_FOLIO_EMPTY, TFA_MOTE_AIR, TFA_MOTE_WATER, TFA_MOTE_EARTH,
 				TFA_MOTE_FIRE, CABBAGE)
 			.build())
-		.luckApproximate(true)
-		.build();
+		.luckApproximate(true).build();
 
 	public FracturedArchiveBoss() {
 		super(DATA);
@@ -86,74 +82,42 @@ public final class FracturedArchiveBoss extends BossDefinition {
 	 * taken to be EVENT like the Theatre of Blood's (unverified: no raid was completed).
 	 */
 	@Override
-	public boolean isRaidLootEvent(String name, LootRecordType type) {
-		return "Fractured Archive".equals(name);
-	}
+	public boolean isRaidLootEvent(String name, LootRecordType type) { return "Fractured Archive".equals(name); }
 
-	@Override
-	public boolean hasPublishedRates() {
-		return false;
-	}
+	@Override public boolean hasPublishedRates() { return false; }
 
-	@Override
-	public boolean isFightStartOnSpawn() {
-		return false;
-	}
+	@Override public boolean isFightStartOnSpawn() { return false; }
 
 	/**
 	 * Each challenge's clock starts at "Challenge started: ...".
 	 */
 	@Override
-	public Long fightStartDelayMs(String text) {
-		return TfaMessages.challengeStarted(text) != null ? 0L : null;
-	}
+	public Long fightStartDelayMs(String text) { return TfaMessages.challengeStarted(text) != null ? 0L : null; }
 
-	@Override
-	public boolean isRaidRoomComplete(String text) {
-		return TfaMessages.challengeComplete(text) != null;
-	}
+	@Override public boolean isRaidRoomComplete(String text) { return TfaMessages.challengeComplete(text) != null; }
 
-	@Override
-	public RaidCompletion raidCompletion(String text) {
-		return TfaMessages.completion(text);
-	}
+	@Override public RaidCompletion raidCompletion(String text) { return TfaMessages.completion(text); }
 
-	@Override
-	public Long raidTimeMs(String text) {
-		return TfaMessages.totalTimeMs(text);
-	}
+	@Override public Long raidTimeMs(String text) { return TfaMessages.totalTimeMs(text); }
 
-	@Override
-	public boolean isOwnRaidDeath(String text) {
-		return TfaMessages.isOwnDeath(text);
-	}
+	@Override public boolean isOwnRaidDeath(String text) { return TfaMessages.isOwnDeath(text); }
 
-	@Override
-	public boolean isRaidFailed(String text) {
-		return TfaMessages.isWipe(text);
-	}
+	@Override public boolean isRaidFailed(String text) { return TfaMessages.isWipe(text); }
 
-	@Override
-	public boolean isRaidAbandoned(String text) {
-		return TfaMessages.isAbandon(text);
-	}
+	@Override public boolean isRaidAbandoned(String text) { return TfaMessages.isAbandon(text); }
 
 	/**
 	 * After a wipe you're put in the lobby with your items in a gravestone: "Check" on it, then Unlock, takes the fee
 	 * from the bank ("Payment has been taken from your bank: 125,000 x Coins" on every wipe logged, under 5
 	 * completions).
 	 */
-	@Override
-	public Set<Integer> getGraveHelperNpcs() {
-		return GRAVESTONES;
-	}
+	@Override public Set<Integer> getGraveHelperNpcs() { return GRAVESTONES; }
 
 	/**
 	 * Every room is an instance and the only ways out lead to the lobby, so an instance that isn't the lobby is still
 	 * the raid (the three unseen bosses' rooms).
 	 */
-	@Override
-	public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced) {
+	@Override public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced) {
 		return instanced && region != LOBBY_REGION_ID;
 	}
 
@@ -161,23 +125,15 @@ public final class FracturedArchiveBoss extends BossDefinition {
 	 * "Spectate" on the lobby's Strategy board puts you in a raid's rooms with the party status at 0; in your own raid
 	 * it's 1 in the party and 2 once the raid starts (log of 2026-10-23).
 	 */
-	@Override
-	public boolean isParticipant(IntUnaryOperator varbits) {
+	@Override public boolean isParticipant(IntUnaryOperator varbits) {
 		return varbits.applyAsInt(TFA_CLIENT_PARTYSTATUS) != 0;
 	}
 
-	@Override
-	public List<Integer> getTeamSlotVarbits() {
-		return TEAM_SLOTS;
-	}
+	@Override public List<Integer> getTeamSlotVarbits() { return TEAM_SLOTS; }
 
-	@Override
-	public List<TripStat> getCsvColumns() {
-		return ImmutableList.of(TEAM, getProfitCell());
-	}
+	@Override public List<TripStat> getCsvColumns() { return ImmutableList.of(TEAM, getProfitCell()); }
 
-	@Override
-	public String tripDetail(Trip trip) {
+	@Override public String tripDetail(Trip trip) {
 		Integer team = first(trip, Kill::getPartySize);
 		if (team == null) {
 			return null;

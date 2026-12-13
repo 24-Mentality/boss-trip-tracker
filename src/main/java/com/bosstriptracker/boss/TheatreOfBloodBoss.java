@@ -62,11 +62,9 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 	 * and the raid defaults of {@link BossDefinition}.
 	 */
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Theatre of Blood")
+		.id(ID).displayName("Theatre of Blood")
 		// No tracked raid has been checked against the game yet (one diagnostic raid, 2026-09-29)
-		.beta(true)
-		.nameNpcId(NpcID.TOB_MAIDEN_100)
+		.beta(true).nameNpcId(NpcID.TOB_MAIDEN_100)
 		// The Maiden's first form in each mode: the raid clock starts when she spawns (19:51.60 in the log against
 		// 1,984 ticks from her spawn)
 		.bossNpcIds(ImmutableSet.of(NpcID.TOB_MAIDEN_100, NpcID.TOB_MAIDEN_100_STORY, NpcID.TOB_MAIDEN_100_HARD))
@@ -75,8 +73,7 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 			new BossVariant(NORMAL, "Normal", false),
 			// No Hard Mode raid has been logged yet
 			new BossVariant(HARD, "Hard", true)))
-		.tripModel(TripModel.ONE_RAID)
-		.drops(drops())
+		.tripModel(TripModel.ONE_RAID).drops(drops())
 		.dropModel(DropModel.teamShare(TheatreOfBloodBoss::teamChance, context -> context.teamSize(TYPICAL_TEAM_SIZE)))
 		.allTimeSources(ImmutableList.of(new AllTimeSource("drops_EVENT_Theatre of Blood", null, null,
 			// Hard Mode's key follows Chat Commands' naming (unverified)
@@ -92,54 +89,32 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 				UNIDENTIFIED_SNAPDRAGON, UNIDENTIFIED_LANTADYME, UNIDENTIFIED_DWARF_WEED,
 				UNIDENTIFIED_TORSTOL, PALM_TREE_SEED, YEW_SEED, MAGIC_TREE_SEED,
 				MAHOGANY_SEED)
-			.gear(BATTLESTAFF, RUNE_BATTLEAXE, RUNE_PLATEBODY, RUNE_CHAINBODY)
-			.other(CABBAGE)
-			.build())
-		.profitCell(PURPLES_STAT)
-		.luckApproximate(true)
-		.build();
+			.gear(BATTLESTAFF, RUNE_BATTLEAXE, RUNE_PLATEBODY, RUNE_CHAINBODY).other(CABBAGE).build())
+		.profitCell(PURPLES_STAT).luckApproximate(true).build();
 
 	public TheatreOfBloodBoss() {
 		super(DATA);
 	}
 
-	@Override
-	public boolean isRaidLootEvent(String name, LootRecordType type) {
+	@Override public boolean isRaidLootEvent(String name, LootRecordType type) {
 		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
 	}
 
-	@Override
-	public boolean countsForLuck(Kill kill) {
-		return !ENTRY.equals(kill.getVariant());
-	}
+	@Override public boolean countsForLuck(Kill kill) { return !ENTRY.equals(kill.getVariant()); }
 
-	@Override
-	public boolean countsTowardKillCount(Kill kill) {
-		return !ENTRY.equals(kill.getVariant());
-	}
+	@Override public boolean countsTowardKillCount(Kill kill) { return !ENTRY.equals(kill.getVariant()); }
 
-	@Override
-	public KillContext pastKillContext(String variant, int pastTeamSize) {
+	@Override public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(variant == null ? NORMAL : variant, pastTeamSize);
 	}
 
-	@Override
-	public String raidMode(String text) {
-		return TobMessages.mode(text);
-	}
+	@Override public String raidMode(String text) { return TobMessages.mode(text); }
 
-	@Override
-	public boolean isRaidRoomComplete(String text) {
-		return TobMessages.isRoomComplete(text);
-	}
+	@Override public boolean isRaidRoomComplete(String text) { return TobMessages.isRoomComplete(text); }
 
-	@Override
-	public RaidCompletion raidCompletion(String text) {
-		return TobMessages.completion(text);
-	}
+	@Override public RaidCompletion raidCompletion(String text) { return TobMessages.completion(text); }
 
-	@Override
-	public Integer raidKillCount(RaidCompletion completion, Function<String, Integer> killCounts) {
+	@Override public Integer raidKillCount(RaidCompletion completion, Function<String, Integer> killCounts) {
 		// Normal and Hard raids on one scale, like the all-time kill count; Entry Mode has its own
 		if (ENTRY.equals(completion.getVariant())) {
 			return null;
@@ -149,69 +124,42 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 		return completion.getCount() + (otherCount == null ? 0 : otherCount);
 	}
 
-	@Override
-	public Long raidTimeMs(String text) {
-		return TobMessages.totalTimeMs(text);
-	}
+	@Override public Long raidTimeMs(String text) { return TobMessages.totalTimeMs(text); }
 
-	@Override
-	public boolean isOwnRaidDeath(String text) {
-		return TobMessages.isOwnDeath(text);
-	}
+	@Override public boolean isOwnRaidDeath(String text) { return TobMessages.isOwnDeath(text); }
 
-	@Override
-	public String teamUniqueName(String text) {
-		return TobMessages.specialLootItem(text);
-	}
+	@Override public String teamUniqueName(String text) { return TobMessages.specialLootItem(text); }
 
-	@Override
-	public Integer gameDryStreak(String text) {
-		return TobMessages.dryStreak(text);
-	}
+	@Override public Integer gameDryStreak(String text) { return TobMessages.dryStreak(text); }
 
-	@Override
-	public Integer gameTeamDryStreak(String text) {
-		return TobMessages.teamDryStreak(text);
-	}
+	@Override public Integer gameTeamDryStreak(String text) { return TobMessages.teamDryStreak(text); }
 
-	@Override
-	public boolean hasTeamDryStreak() {
-		return true;
-	}
+	@Override public boolean hasTeamDryStreak() { return true; }
 
 	/**
 	 * Items are reclaimed from the chest for 100,000 coins after a wipe (OSRS Wiki; no wipe logged yet).
 	 */
-	@Override
-	public long getWipeFee() {
-		return 100_000;
-	}
+	@Override public long getWipeFee() { return 100_000; }
 
 	/**
 	 * In a raid while the party status is 2 (entered: seen from entry to the vault on one raid, 2026-09-29) or 3
 	 * (leaving: seen in the vault), in an instance outside Ver Sinhaza. Unverified while dead or after a wipe.
 	 */
-	@Override
-	public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced) {
+	@Override public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced) {
 		int status = varbits.applyAsInt(VarbitID.TOB_CLIENT_PARTYSTATUS);
 		return instanced && region != VER_SINHAZA_REGION_ID && (status == PARTY_IN_RAID || status == PARTY_LEAVING);
 	}
 
-	@Override
-	public List<Integer> getTeamSlotVarbits() {
-		return TEAM_SLOTS;
-	}
+	@Override public List<Integer> getTeamSlotVarbits() { return TEAM_SLOTS; }
 
-	@Override
-	public List<TripStat> getCsvColumns() {
+	@Override public List<TripStat> getCsvColumns() {
 		return ImmutableList.of(
 			new TripStat("Mode", "Raid mode.", trip -> mode(trip) == null ? "" : MODE_LABELS.get(mode(trip))),
 			TEAM,
 			PURPLES_STAT);
 	}
 
-	@Override
-	public String tripDetail(Trip trip) {
+	@Override public String tripDetail(Trip trip) {
 		List<String> parts = new ArrayList<>();
 		String mode = mode(trip);
 		parts.add(mode == null ? "Raid" : MODE_LABELS.getOrDefault(mode, mode));
@@ -257,9 +205,7 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 		return new ExpectedDrop(itemId, DropKind.TERTIARY, context -> HARD.equals(context.getVariant()) ? rate : 0);
 	}
 
-	private static String mode(Trip trip) {
-		return first(trip, Kill::getVariant);
-	}
+	private static String mode(Trip trip) { return first(trip, Kill::getVariant); }
 
 	private static int countMine(Trip trip) {
 		return (int) trip.getKills().stream().flatMap(kill -> kill.getLoot().stream())
@@ -277,8 +223,7 @@ public final class TheatreOfBloodBoss extends BossDefinition {
 	 * One page for every mode: "Theatre of Blood completions" (Normal), "Theatre of Blood (Entry) completions" and
 	 * "Theatre of Blood (Hard) completions". Entry raids have no uniques, so they never count.
 	 */
-	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
+	@Override public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		Integer normal = counts.get("Theatre of Blood completions");
 		Integer hard = counts.get("Theatre of Blood (Hard) completions");
 		if (NORMAL.equals(variant)) {

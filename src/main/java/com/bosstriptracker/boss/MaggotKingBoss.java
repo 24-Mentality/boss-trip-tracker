@@ -21,13 +21,9 @@ public final class MaggotKingBoss extends BossDefinition {
 	public static final LootChoice EGGS = new LootChoice("Take-eggs", "EGGS", "Eggs", false);
 
 	private static final Map<Integer, Double> EGG_PET = ImmutableMap.<Integer, Double>builder()
-		.put(MAGGOT_EGG, 1 / 3000.0)
-		.put(SICKLY_MAGGOT_EGG, 1 / 2500.0)
-		.put(WARM_MAGGOT_EGG, 1 / 1250.0)
-		.put(PULSATING_MAGGOT_EGG, 1 / 500.0)
-		.put(WRIGGLING_MAGGOT_EGG, 1 / 10.0)
-		.put(WRITHING_MAGGOT_EGG, 1 / 2.0)
-		.build();
+		.put(MAGGOT_EGG, 1 / 3000.0).put(SICKLY_MAGGOT_EGG, 1 / 2500.0).put(WARM_MAGGOT_EGG, 1 / 1250.0)
+		.put(PULSATING_MAGGOT_EGG, 1 / 500.0).put(WRIGGLING_MAGGOT_EGG, 1 / 10.0)
+		.put(WRITHING_MAGGOT_EGG, 1 / 2.0).build();
 
 	private static final Set<Integer> TARNISHED = ImmutableSet.of(
 		TARNISHED_LONGSWORD,
@@ -65,18 +61,15 @@ public final class MaggotKingBoss extends BossDefinition {
 	 * are the overrides below.
 	 */
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Maggot King")
+		.id(ID).displayName("Maggot King")
 		// Its all-time records are under its name ("drops_NPC_Maggot King", "maggot king"), both seen in the RS
 		// profile config (PROJECT_BRIEF.md, 2026-09-27)
-		.nameNpcId(NpcID.MAGGOT_KING)
-		.drops(ImmutableList.of(
+		.nameNpcId(NpcID.MAGGOT_KING).drops(ImmutableList.of(
 			ExpectedDrop.unique(FANG, 1 / 340.0),
 			ExpectedDrop.unique(CRIMSON_KISTEN, 1 / 520.0),
 			ExpectedDrop.pet(MAGGOTKINGPET, 1 / 3500.0)))
 		// The OSRS Wiki's "any unique 1/205.6"
-		.dropModel(DropModel.anyUniqueRate(1 / 205.6))
-		.lootCategories(LootCategories.builder()
+		.dropModel(DropModel.anyUniqueRate(1 / 205.6)).lootCategories(LootCategories.builder()
 			// The OSRS Wiki drop table groups. Tarnished items are filed by type, and a polished drop with the
 			// tarnished item it came from (see lootCategory)
 			.put(LootCategories.JEWELLERY, TARNISHED_RING, TARNISHED_BRACELET, TARNISHED_NECKLACE,
@@ -88,8 +81,7 @@ public final class MaggotKingBoss extends BossDefinition {
 				ORIKALKUM_GRAVEL, VENATOR_FANG, VENATOR_TOOTH)
 			.put(LootCategories.EGGS, MAGGOT_EGG, SICKLY_MAGGOT_EGG, WARM_MAGGOT_EGG,
 				PULSATING_MAGGOT_EGG, WRIGGLING_MAGGOT_EGG, WRITHING_MAGGOT_EGG)
-			.other(STYMPHIKE_TARTARE, DULL_ZAROSIAN_MEDAL, KONAR_KEY)
-			.build())
+			.other(STYMPHIKE_TARTARE, DULL_ZAROSIAN_MEDAL, KONAR_KEY).build())
 		.profitCell(new TripStat("Stom / Eggs", "Kills where you chose Open-stomach / Take-eggs on the corpse.",
 			trip -> TripMath.countChoice(trip, STOMACH.getKey()) + " / " + TripMath.countChoice(trip, EGGS.getKey())))
 		.build();
@@ -98,66 +90,33 @@ public final class MaggotKingBoss extends BossDefinition {
 		super(DATA);
 	}
 
-	@Override
-	public Set<Integer> getLootTriggerNpcs() {
-		return CORPSE_NPCS;
-	}
+	@Override public Set<Integer> getLootTriggerNpcs() { return CORPSE_NPCS; }
 
-	@Override
-	public List<LootChoice> getLootChoices() {
-		return CHOICES;
-	}
+	@Override public List<LootChoice> getLootChoices() { return CHOICES; }
 
-	@Override
-	public boolean isGroundOverflowLoot() {
-		return true;
-	}
+	@Override public boolean isGroundOverflowLoot() { return true; }
 
-	@Override
-	public Map<Integer, Double> getEggPetRates() {
-		return EGG_PET;
-	}
+	@Override public Map<Integer, Double> getEggPetRates() { return EGG_PET; }
 
-	@Override
-	public Set<Integer> getTarnishedItems() {
-		return TARNISHED;
-	}
+	@Override public Set<Integer> getTarnishedItems() { return TARNISHED; }
 
-	@Override
-	public Set<Integer> getConvertedItems() {
-		return CONVERTED;
-	}
+	@Override public Set<Integer> getConvertedItems() { return CONVERTED; }
 
-	@Override
-	public Set<Integer> getGraveHelperNpcs() {
-		return ARANEI_SCOUTS;
-	}
+	@Override public Set<Integer> getGraveHelperNpcs() { return ARANEI_SCOUTS; }
 
 	/**
 	 * Moving the grave costs coins, blood vials or feathers handed to the scout (see {@link #getGravePaymentItems()}),
 	 * never a bank payment.
 	 */
-	@Override
-	public Long reclaimFee(String text) {
-		return null;
-	}
+	@Override public Long reclaimFee(String text) { return null; }
 
-	@Override
-	public Set<Integer> getGravePaymentItems() {
-		return GRAVE_PAYMENTS;
-	}
+	@Override public Set<Integer> getGravePaymentItems() { return GRAVE_PAYMENTS; }
 
-	@Override
-	public List<TripStat> getCsvColumns() {
-		return CSV_COLUMNS;
-	}
+	@Override public List<TripStat> getCsvColumns() { return CSV_COLUMNS; }
 
 	/**
 	 * The page counts every kill ("Maggot King kills"), Take-eggs included, but luck is counted over Open-stomach kills
 	 * only, so the page's count isn't used; its items still are.
 	 */
-	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
-		return null;
-	}
+	@Override public Integer collectionLogKills(Map<String, Integer> counts, String variant) { return null; }
 }

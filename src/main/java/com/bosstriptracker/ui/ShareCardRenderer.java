@@ -82,13 +82,13 @@ final class ShareCardRenderer {
 		String title = card.getBossName() + (card.getVariant() != null ? " (" + card.getVariant() + ")" : "");
 		text(g, bold, Color.WHITE, title, x, y + 19);
 		String name = card.getPlayerName() != null ? card.getPlayerName() : "Boss Trip Tracker";
-		text(g, regular, card.getPlayerName() != null ? TEXT : UiFormat.MUTED_TEXT, name, x, y + 36);
+		text(g, regular, card.getPlayerName() != null ? TEXT : MUTED_TEXT, name, x, y + 36);
 
 		// Kill count, then total loot at the right edge
-		textRight(g, small, UiFormat.MUTED_TEXT, TOTAL_LOOT, RIGHT, y + 17);
+		textRight(g, small, MUTED_TEXT, TOTAL_LOOT, RIGHT, y + 17);
 		textRight(g, bold, Color.WHITE, gp(card.getTotalLoot()), RIGHT, y + 35);
 		int kcRight = RIGHT - headerColumnWidth(g, TOTAL_LOOT, gp(card.getTotalLoot())) - HEADER_COLUMN_GAP;
-		textRight(g, small, UiFormat.MUTED_TEXT, KILL_COUNT, kcRight, y + 17);
+		textRight(g, small, MUTED_TEXT, KILL_COUNT, kcRight, y + 17);
 		textRight(g, bold, Color.WHITE, killCount(card), kcRight, y + 35);
 		return y + h;
 	}
@@ -131,7 +131,7 @@ final class ShareCardRenderer {
 		if (card.getTier() != null) {
 			text(g, bold, tierColor(card.getTier()), card.getTier().getLabel(), LEFT + width(g, bold, "Luck:") + 6, y + 17);
 		}
-		textRight(g, small, UiFormat.MUTED_TEXT, (card.isAllTime() ? "All-time (Loot Tracker)" : "Tracked " + card.getWords().units())
+		textRight(g, small, MUTED_TEXT, (card.isAllTime() ? "All-time (Loot Tracker)" : "Tracked " + card.getWords().units())
 			+ (card.isApproximate() ? " · approx." : ""), RIGHT, y + 16);
 
 		String expected = card.isRatesPending() ? "?"
@@ -147,7 +147,7 @@ final class ShareCardRenderer {
 			pair(g, "Due in", card.getWords().count(card.getDueInKills()), LEFT, y + 54);
 		}
 		else {
-			pair(g, "Overdue", "+" + card.getWords().count(-card.getDueInKills()), UiFormat.LOSS, LEFT, y + 54);
+			pair(g, "Overdue", "+" + card.getWords().count(-card.getDueInKills()), LOSS, LEFT, y + 54);
 		}
 		if (!card.isRatesPending()) {
 			pair(g, "Rate", "1/" + oneIn(card.getUniqueRate()), LEFT + half, y + 54);
@@ -168,7 +168,7 @@ final class ShareCardRenderer {
 			int rowY = y + 82 + (i / DROPS_PER_ROW) * DROP_ROW;
 			icon(g, icons.apply(drop.getItemId()), x, rowY, 27, 24);
 			String count = "x" + drop.getCount();
-			text(g, bold, drop.getCount() > 0 ? UiFormat.UNIQUE_BORDER : UiFormat.MUTED_TEXT, count, x + 29, rowY + 18);
+			text(g, bold, drop.getCount() > 0 ? UNIQUE_BORDER : MUTED_TEXT, count, x + 29, rowY + 18);
 		}
 		return y + h;
 	}
@@ -192,14 +192,14 @@ final class ShareCardRenderer {
 		int h = chances(card);
 		card(g, y, h);
 		text(g, bold, TEXT, "Drop chances", LEFT, y + 17);
-		textRight(g, small, UiFormat.MUTED_TEXT, card.getChancesSource(), RIGHT, y + 16);
+		textRight(g, small, MUTED_TEXT, card.getChancesSource(), RIGHT, y + 16);
 
 		int barsLeft = LEFT + 28;
 		int column = (RIGHT - barsLeft - 8) / 2;
 		int barWidth = column - CHANCE_NUMBER;
 		int receivedLeft = barsLeft + column + 8;
-		text(g, small, UiFormat.MUTED_TEXT, "Expected", barsLeft, y + 32);
-		text(g, small, UiFormat.MUTED_TEXT, "Received", receivedLeft, y + 32);
+		text(g, small, MUTED_TEXT, "Expected", barsLeft, y + 32);
+		text(g, small, MUTED_TEXT, "Received", receivedLeft, y + 32);
 
 		double scale = DropChances.luckScale(card.getChances());
 		int rowY = y + 36;
@@ -228,7 +228,7 @@ final class ShareCardRenderer {
 		text(g, bold, TEXT, "Tracked totals", LEFT, y + 17);
 		String since = card.getWords().count(card.getTrackedKills())
 			+ (card.getTrackedFromKc() != null ? " since KC " + number(card.getTrackedFromKc()) : "");
-		textRight(g, small, UiFormat.MUTED_TEXT, since, RIGHT, y + 16);
+		textRight(g, small, MUTED_TEXT, since, RIGHT, y + 16);
 		int row = y + 20;
 		String[] captions = {"Loot", "Costs", "Net profit", "Net GP/hr"};
 		long[] values = {card.getLoot(), card.getCosts(), card.getNet(), card.getGpPerHour()};
@@ -236,7 +236,7 @@ final class ShareCardRenderer {
 		for (int i = 0; i < captions.length; i++) {
 			int x = LEFT + i * cell;
 			Color color = i >= 2 ? profitColor(values[i]) : TEXT;
-			text(g, small, UiFormat.MUTED_TEXT, captions[i], x, row + 15);
+			text(g, small, MUTED_TEXT, captions[i], x, row + 15);
 			text(g, bold, color, gp(values[i]), x, row + 31);
 		}
 		return y + h;
@@ -250,14 +250,14 @@ final class ShareCardRenderer {
 		int h = trips(card);
 		card(g, y, h);
 		text(g, bold, TEXT, "Recent trips", LEFT, y + 17);
-		textRight(g, small, UiFormat.MUTED_TEXT, number(card.getTrips()) + " trips tracked", RIGHT, y + 16);
+		textRight(g, small, MUTED_TEXT, number(card.getTrips()) + " trips tracked", RIGHT, y + 16);
 
 		int row = y + 36;
 		if (card.getRecentTrips().isEmpty()) {
-			text(g, regular, UiFormat.MUTED_TEXT, "No completed trips yet", LEFT, row);
+			text(g, regular, MUTED_TEXT, "No completed trips yet", LEFT, row);
 		}
 		for (var trip : card.getRecentTrips()) {
-			text(g, regular, TEXT, UiFormat.DATE_TIME.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), LEFT, row);
+			text(g, regular, TEXT, DATE_TIME.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(zone)), LEFT, row);
 			text(g, regular, TEXT, trip.getDetail() != null ? trip.getDetail()
 				: card.getWords().count(trip.getKills()), LEFT + 150, row);
 			textRight(g, bold, profitColor(trip.getNet()), gp(trip.getNet()), RIGHT, row);
@@ -268,7 +268,7 @@ final class ShareCardRenderer {
 
 	private void drawFooter(Graphics2D g, ShareCard card, int y) {
 		brand(g, bold, small, PAD + 2, y + 13);
-		textRight(g, small, UiFormat.MUTED_TEXT, UiFormat.DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)),
+		textRight(g, small, MUTED_TEXT, DATE.format(Instant.ofEpochMilli(card.getCreatedAt()).atZone(zone)),
 			WIDTH - PAD - 2, y + 13);
 	}
 
@@ -284,7 +284,7 @@ final class ShareCardRenderer {
 	}
 
 	private void pair(Graphics2D g, String label, String value, Color color, int x, int baseline) {
-		text(g, regular, UiFormat.MUTED_TEXT, label + ":", x, baseline);
+		text(g, regular, MUTED_TEXT, label + ":", x, baseline);
 		text(g, bold, color, value, x + width(g, regular, label + ":") + 4, baseline);
 	}
 }

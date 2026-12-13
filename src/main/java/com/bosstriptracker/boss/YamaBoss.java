@@ -31,12 +31,10 @@ public final class YamaBoss extends BossDefinition {
 	 * Tracker's record holds 28 of the 176 kills then).
 	 */
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Yama")
+		.id(ID).displayName("Yama")
 		// Only the fighting Yama: the one on the throne (YAMA_THRONE_OCCUPIED) shares his name but reappears after
 		// every kill, and the Judge of Yama appearing mid-fight mustn't restart the clock
-		.nameNpcId(NpcID.YAMA)
-		.drops(ImmutableList.of(
+		.nameNpcId(NpcID.YAMA).drops(ImmutableList.of(
 			ExpectedDrop.unique(OATHPLATE_HELM, OATHPLATE_PIECE_RATE),
 			ExpectedDrop.unique(OATHPLATE_CHEST, OATHPLATE_PIECE_RATE),
 			ExpectedDrop.unique(OATHPLATE_LEGS, OATHPLATE_PIECE_RATE),
@@ -52,14 +50,12 @@ public final class YamaBoss extends BossDefinition {
 			.runesAndAmmo(BLOODRUNE, LAWRUNE, SMOKERUNE, SOULRUNE, FIRERUNE,
 				WRATHRUNE, XBOWS_BOLT_TIPS_ONYX)
 			.resources(EMERALD, RUBY, DIAMOND, DIABOLIC_WORMS, DEMONIC_TALLOW_BARREL_FULL)
-			.other(TELEPORTSCROLL_CHASMOFFIRE, YAMA_DOSSIER, FORGOTTEN_LOCKBOX, OATHPLATE_SHARDS)
-			.build())
+			.other(TELEPORTSCROLL_CHASMOFFIRE, YAMA_DOSSIER, FORGOTTEN_LOCKBOX, OATHPLATE_SHARDS).build())
 		// Always a dangerous death: items go to a grave by the Voice of Yama, outside the instance (OSRS Wiki). The fee
 		// is estimated at death and replaced by the bank payment message when the grave is checked, as at the other
 		// gravestone bosses. Seen on both tracked deaths (2026-12-11): the grave by the Voice of Yama and "Payment has
 		// been taken from your bank: 500,000 x Coins" replacing the estimate.
-		.gravestoneFeeEstimated(true)
-		.build();
+		.gravestoneFeeEstimated(true).build();
 
 	public YamaBoss() {
 		super(DATA);
@@ -69,18 +65,12 @@ public final class YamaBoss extends BossDefinition {
 	 * "You open the forgotten lockbox and find 1x dragon platelegs inside!", with the Loot Tracker's EVENT "Forgotten
 	 * lockbox" listing what was inside (2026-12-11).
 	 */
-	@Override
-	public Set<Integer> getOpenedItems() {
-		return ImmutableSet.of(FORGOTTEN_LOCKBOX);
-	}
+	@Override public Set<Integer> getOpenedItems() { return ImmutableSet.of(FORGOTTEN_LOCKBOX); }
 
 	/**
 	 * The game's clock began exactly 3 ticks after the fighting Yama appeared on both logged kills (spawn at ticks 684
 	 * and 1781, "Fight duration" of 6:56.40 and 7:25.20 ending at 1381 and 2526). "Challenge" on Yama's throne was 6
 	 * and 7 ticks before the clock, so it doesn't fit.
 	 */
-	@Override
-	public long fightStartAfterSpawnMs() {
-		return 3 * 600L;
-	}
+	@Override public long fightStartAfterSpawnMs() { return 3 * 600L; }
 }

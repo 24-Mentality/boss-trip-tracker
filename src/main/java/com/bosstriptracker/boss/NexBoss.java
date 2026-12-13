@@ -33,10 +33,7 @@ public final class NexBoss extends BossDefinition {
 	private static final String YOU_WERE_MVP = "You were the MVP for this fight!";
 	private static final Pattern DOOR = Pattern.compile("^The door devours ([\\d,]+) Ancient essence as it opens\\.$");
 
-	@Override
-	public boolean isFoughtAlone() {
-		return false;
-	}
+	@Override public boolean isFoughtAlone() { return false; }
 
 	/**
 	 * The team's chance per kill of the unique table (OSRS Wiki: "an effective 1 in 43"), and each item's share of it.
@@ -56,9 +53,7 @@ public final class NexBoss extends BossDefinition {
 	 * Both all-time keys, under her name, are on the account ("drops_NPC_Nex", "nex").
 	 */
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Nex")
-		.nameNpcId(NpcID.NEX)
+		.id(ID).displayName("Nex").nameNpcId(NpcID.NEX)
 		.bossNpcIds(ImmutableSet.of(NpcID.NEX, NpcID.NEX_SPAWNING, NpcID.NEX_SOULSPLIT, NpcID.NEX_DEFLECT, NpcID.NEX_DYING))
 		.drops(ImmutableList.of(
 			shared(BROKEN_TORVA_HELM, DropKind.UNIQUE, TEAM_TORVA_PIECE_RATE),
@@ -71,19 +66,16 @@ public final class NexBoss extends BossDefinition {
 		.dropModel((uniques, context) -> TEAM_UNIQUE_RATE * yourShare(context))
 		// The OSRS Wiki's drop table groups (coins go to Coins by the generic rules)
 		.lootCategories(LootCategories.builder()
-			.gear(RUNE_SWORD)
-			.runesAndAmmo(AIRRUNE, FIRERUNE, WATERRUNE, BLOODRUNE, DEATHRUNE,
+			.gear(RUNE_SWORD).runesAndAmmo(AIRRUNE, FIRERUNE, WATERRUNE, BLOODRUNE, DEATHRUNE,
 				SOULRUNE, DRAGON_BOLTS_UNFEATHERED, XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX_ENCHANTED,
 				MCANNONBALL)
 			.resources(AIR_ORB, COAL, RUNITE_ORE, UNCUT_RUBY, UNCUT_DIAMOND,
 				WINE_OF_ZAMORAK, BIG_BONES)
 			.consumables(SHARK, ItemID._4DOSEPRAYERRESTORE, ItemID._4DOSEPOTIONOFSARADOMIN, ItemID._4DOSE2RESTORE)
-			.other(BLOOD_ESSENCE_INACTIVE, ECUMENICAL_KEY_SHARD, NIHIL_SHARD)
-			.build())
+			.other(BLOOD_ESSENCE_INACTIVE, ECUMENICAL_KEY_SHARD, NIHIL_SHARD).build())
 		.profitCell(new TripStat("MVP", Texts.get("NexBoss.1"),
 			trip -> trip.getKills().stream().filter(NexBoss::isMvp).count() + " / " + trip.getKills().size()))
-		.luckApproximate(true)
-		.build();
+		.luckApproximate(true).build();
 
 	public NexBoss() {
 		super(DATA);
@@ -93,26 +85,16 @@ public final class NexBoss extends BossDefinition {
 	 * The chamber is east of the Ancient Barrier: the player stood at x 2904 to 2907 to pass it and at 2914 and beyond
 	 * inside (2026-12-09); the barrier itself is in between.
 	 */
-	@Override
-	public boolean isInsideArea(int x, int y, int plane) {
-		return x >= 2909;
-	}
+	@Override public boolean isInsideArea(int x, int y, int plane) { return x >= 2909; }
 
 	/**
 	 * The game's fight clock starts 28 ticks after Nex appears (exact on both logged kills: 5:33.60 and 5:30.00).
 	 */
-	@Override
-	public long fightStartAfterSpawnMs() {
-		return 28 * 600L;
-	}
+	@Override public long fightStartAfterSpawnMs() { return 28 * 600L; }
 
-	@Override
-	public boolean isTeamCountedInArea() {
-		return true;
-	}
+	@Override public boolean isTeamCountedInArea() { return true; }
 
-	@Override
-	public Map<String, Long> teamLootPile(String text) {
+	@Override public Map<String, Long> teamLootPile(String text) {
 		Matcher m = PILE.matcher(text.trim());
 		if (!m.matches()) {
 			return null;
@@ -128,8 +110,7 @@ public final class NexBoss extends BossDefinition {
 		return pile.isEmpty() ? null : pile;
 	}
 
-	@Override
-	public Boolean youWereMvp(String text, String yourName) {
+	@Override public Boolean youWereMvp(String text, String yourName) {
 		String trimmed = text.trim();
 		if (trimmed.equals(YOU_WERE_MVP)) {
 			return true;
@@ -144,32 +125,23 @@ public final class NexBoss extends BossDefinition {
 	/**
 	 * Names in chat may carry a non-breaking space where the name has a space.
 	 */
-	private static String normalName(String name) {
-		return name.replace('\u00A0', ' ').trim();
-	}
+	private static String normalName(String name) { return name.replace('\u00A0', ' ').trim(); }
 
-	@Override
-	public EntryCost entryCost(String text) {
+	@Override public EntryCost entryCost(String text) {
 		Matcher m = DOOR.matcher(text.trim());
 		return m.matches() ? new EntryCost(ANCIENT_ESSENCE, number(m.group(1))) : null;
 	}
 
-	@Override
-	public long getDeathFee() {
-		return RECLAIM_FEE;
-	}
+	@Override public long getDeathFee() { return RECLAIM_FEE; }
 
-	@Override
-	public KillContext pastKillContext(String variant, int pastTeamSize) {
+	@Override public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(null, Math.max(1, pastTeamSize));
 	}
 
 	/**
 	 * Whether the game named you this kill's MVP.
 	 */
-	static boolean isMvp(Kill kill) {
-		return Boolean.TRUE.equals(kill.getMvp());
-	}
+	static boolean isMvp(Kill kill) { return Boolean.TRUE.equals(kill.getMvp()); }
 
 	/**
 	 * Your part of the team's chance: your share of the kill's loot where it's known, else an equal part of the team.

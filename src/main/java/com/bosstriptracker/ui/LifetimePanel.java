@@ -21,6 +21,10 @@ import net.runelite.client.ui.*;
  * cards (eggs, polish results) and the data buttons.
  */
 class LifetimePanel extends JPanel {
+	private static String text(int id) {
+		return Texts.get("LifetimePanel." + id);
+	}
+
 	/**
 	 * Tracked loot rather than all-time (RuneLite's Loot Tracker record, when there is one); saved in the settings.
 	 */
@@ -116,7 +120,7 @@ class LifetimePanel extends JPanel {
 		var buttons = transparent(new GridLayout(0, 2, 4, 4));
 		buttons.setAlignmentX(LEFT_ALIGNMENT);
 		exportCsvButton.addActionListener(e -> actions.exportCsv());
-		clearButton.setForeground(UiFormat.LOSS);
+		clearButton.setForeground(LOSS);
 		clearButton.addActionListener(e -> onClear.run());
 		for (var button : new JButton[]{exportCsvButton, clearButton}) {
 			button.setFocusPainted(false);
@@ -224,10 +228,10 @@ class LifetimePanel extends JPanel {
 		style(trackedSwitch, !allTime);
 		style(allTimeSwitch, allTime);
 		allTimeSwitch.setVisible(hasAllTime);
-		allTimeSwitch.setToolTipText(tooltip(Texts.get("LifetimePanel.3")
+		allTimeSwitch.setToolTipText(tooltip(text(3)
 			+ (view.getAllTimeSince() > 0 ? " since " + date(view.getAllTimeSince()) : "")
-			+ Texts.get("LifetimePanel.4")));
-		trackedSwitch.setToolTipText(tooltip(Texts.get("LifetimePanel.5")));
+			+ text(4)));
+		trackedSwitch.setToolTipText(tooltip(text(5)));
 
 		List<ItemView> items = allTime ? view.getAllTimeLoot() : view.getLoot();
 		List<LootCategory> categories = allTime ? view.getAllTimeLootCategories() : view.getLootCategories();
@@ -247,13 +251,13 @@ class LifetimePanel extends JPanel {
 			int recordKills = record == null ? 0 : record.getLootKills();
 			long value = view.getAllTimeLootValue();
 			stats.add(SectionStat.of("All loot", gp(value),
-				fullGp(value) + Texts.get("LifetimePanel.6")));
+				fullGp(value) + text(6)));
 			stats.add(SectionStat.of("GP/" + Words.of(boss).getUnit(), gp(recordKills > 0 ? value / recordKills : 0),
 				"All loot divided by the " + number(recordKills) + " " + killsName
 					+ " in the record."));
 			if (view.getAllTimeSince() > 0) {
 				stats.add(SectionStat.of("Since", date(view.getAllTimeSince()),
-					Texts.get("LifetimePanel.7")));
+					text(7)));
 			}
 		}
 		else {
@@ -286,7 +290,7 @@ class LifetimePanel extends JPanel {
 		var stats = new ArrayList<SectionStat>();
 		stats.add(trackedStat(view));
 		stats.add(SectionStat.of("Supplies", gp(view.getSupplyCost()),
-			Texts.get("LifetimePanel.1")));
+			text(1)));
 		for (var category : view.getSupplyCategories()) {
 			stats.add(SectionStat.of(category.getName(), gp(category.getValue()), TripDetails.categoryHelp(category.getName())));
 		}
@@ -295,7 +299,7 @@ class LifetimePanel extends JPanel {
 			view.getSupplies(), "No supplies tracked yet", stats)));
 		if (!view.getDropped().isEmpty()) {
 			List<SectionStat> droppedStats = Arrays.asList(trackedStat(view), SectionStat.of("Dropped",
-				gp(view.getDroppedCost()), Texts.get("LifetimePanel.8")));
+				gp(view.getDroppedCost()), text(8)));
 			suppliesHolder.add(section(new ItemSection(itemManager, sectionStates, "lifetime.dropped", true, "All dropped",
 				view.getDropped(), null, droppedStats)));
 		}
@@ -329,18 +333,18 @@ class LifetimePanel extends JPanel {
 
 	private static String allTimeHelp(LifetimeView view, Words words) {
 		var record = view.getDryness().getAllTime();
-		return Texts.get("LifetimePanel.9") + words.getUnit() + Texts.get("LifetimePanel.2")
+		return text(9) + words.getUnit() + text(2)
 			+ (record.getKillCount() != null ? " (" + number(record.getKillCount()) + ", Chat Commands)" : "")
 			+ " and the loot of " + number(record.getLootKills()) + " " + view.getDryness().getWords().units()
 			+ " in the Loot Tracker at today's prices"
 			+ (record.getCollectionLogReadAt() != null ? ", with your Collection Log page" : "")
-			+ Texts.get("LifetimePanel.10");
+			+ text(10);
 	}
 
 	private static String trackedHelp(LifetimeView view, String what) {
 		Integer firstKc = view.getDryness().getFirstTrackedKc();
 		String units = view.getDryness().getWords().units();
-		return what + " only count " + units + Texts.get("LifetimePanel.11")
+		return what + " only count " + units + text(11)
 			+ (view.getTrackedSince() > 0 ? ", starting " + date(view.getTrackedSince())
 			+ (firstKc != null ? " at KC " + number(firstKc) : "") : "")
 			+ ". Earlier " + units + " aren't included.";
@@ -380,7 +384,7 @@ class LifetimePanel extends JPanel {
 	}
 
 	private static void style(JLabel label, boolean selected) {
-		label.setForeground(selected ? Color.WHITE : UiFormat.MUTED_TEXT);
+		label.setForeground(selected ? Color.WHITE : MUTED_TEXT);
 		label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, selected ? BRAND_ORANGE : DARKER_GRAY_COLOR));
 	}
 
@@ -400,7 +404,7 @@ class LifetimePanel extends JPanel {
 		eggRows.add(popped == 0 ? new String[]{"No eggs popped yet", null}
 			: new String[]{"Egg pet chance: " + DropChancesCard.percent(dryness.getEggPetChance())
 			+ (dryness.getPetsFromEggs() > 0 ? " · pets: " + dryness.getPetsFromEggs() : ""),
-			Texts.get("LifetimePanel.12")});
+			text(12)});
 		eggCard.setRows(eggRows);
 	}
 

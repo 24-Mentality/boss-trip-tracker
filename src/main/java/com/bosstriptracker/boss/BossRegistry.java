@@ -23,20 +23,14 @@ public final class BossRegistry {
 			.build());
 	}
 
-	public List<BossDefinition> all() {
-		return bosses;
-	}
+	public List<BossDefinition> all() { return bosses; }
 
-	public BossDefinition first() {
-		return bosses.get(0);
-	}
+	public BossDefinition first() { return bosses.get(0); }
 
 	/**
 	 * @return the boss with this id, or null if it isn't enabled
 	 */
-	public BossDefinition byId(String id) {
-		return find(boss -> boss.getId().equals(id));
-	}
+	public BossDefinition byId(String id) { return find(boss -> boss.getId().equals(id)); }
 
 	/**
 	 * @return the boss whose trip area contains this template region, or null
@@ -48,23 +42,17 @@ public final class BossRegistry {
 	/**
 	 * @return the boss with this NPC id (any of its forms), or null
 	 */
-	public BossDefinition forBossNpc(int npcId) {
-		return find(boss -> boss.getBossNpcIds().contains(npcId));
-	}
+	public BossDefinition forBossNpc(int npcId) { return find(boss -> boss.getBossNpcIds().contains(npcId)); }
 
 	/**
 	 * @return the boss that drops this egg, or null
 	 */
-	public BossDefinition forEgg(int itemId) {
-		return find(boss -> boss.getEggPetRates().containsKey(itemId));
-	}
+	public BossDefinition forEgg(int itemId) { return find(boss -> boss.getEggPetRates().containsKey(itemId)); }
 
 	/**
 	 * @return the boss with this drop to polish or open later, or null
 	 */
-	public BossDefinition forPendingDrop(int itemId) {
-		return find(boss -> boss.isPendingDrop(itemId));
-	}
+	public BossDefinition forPendingDrop(int itemId) { return find(boss -> boss.isPendingDrop(itemId)); }
 
 	/**
 	 * @return the boss that drops this tarnished item, or null

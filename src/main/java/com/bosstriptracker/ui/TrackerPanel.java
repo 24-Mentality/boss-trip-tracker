@@ -25,6 +25,10 @@ import net.runelite.client.ui.components.materialtabs.*;
  * thread.
  */
 public class TrackerPanel extends PluginPanel {
+	private static String text(int id) {
+		return Texts.get("TrackerPanel." + id);
+	}
+
 	/**
 	 * A boss's tabs by position.
 	 */
@@ -140,15 +144,15 @@ public class TrackerPanel extends PluginPanel {
 		tabs.select(current);
 		tabGroup = tabs;
 
-		readOnlyWarning.setText(Texts.get("TrackerPanel.1"));
-		unsavedWarning.setText(Texts.get("TrackerPanel.2"));
+		readOnlyWarning.setText(text(1));
+		unsavedWarning.setText(text(2));
 
 		bossSelector = new BossSelector(itemManager, icons, this::chosen);
 		variantChips = new VariantChips(actions::selectVariant);
 		var header = transparent(new BorderLayout());
 		header.setBorder(createEmptyBorder(6, 5, 0, 5));
-		shareButton.setDisabledIcon(new CameraIcon(UiFormat.MUTED_TEXT.darker()));
-		shareButton.setToolTipText(Texts.get("TrackerPanel.3"));
+		shareButton.setDisabledIcon(new CameraIcon(MUTED_TEXT.darker()));
+		shareButton.setToolTipText(text(3));
 		shareButton.setBorder(createEmptyBorder(0, 6, 0, 2));
 		shareButton.setEnabled(false);
 		onClick(shareButton, () -> {
@@ -157,7 +161,7 @@ public class TrackerPanel extends PluginPanel {
 			}
 		});
 		small(betaNote, ColorScheme.LIGHT_GRAY_COLOR).setBorder(createEmptyBorder(3, 3, 0, 3));
-		betaNote.setToolTipText(Texts.get("TrackerPanel.4"));
+		betaNote.setToolTipText(text(4));
 		betaNote.setVisible(false);
 		var underSelector = transparent(new BorderLayout());
 		underSelector.add(betaNote, NORTH);
@@ -171,10 +175,10 @@ public class TrackerPanel extends PluginPanel {
 		north.add(tabs, CENTER);
 		noticeTimer.setRepeats(false);
 		var messages = column();
-		messages.add(message(notice, UiFormat.PROFIT));
-		messages.add(message(readOnlyWarning, UiFormat.LOSS));
-		messages.add(message(corruptWarning, UiFormat.LOSS));
-		messages.add(message(unsavedWarning, UiFormat.LOSS));
+		messages.add(message(notice, PROFIT));
+		messages.add(message(readOnlyWarning, LOSS));
+		messages.add(message(corruptWarning, LOSS));
+		messages.add(message(unsavedWarning, LOSS));
 		north.add(messages, SOUTH);
 
 		var scroll = new JScrollPane(display);
@@ -322,7 +326,7 @@ public class TrackerPanel extends PluginPanel {
 		corruptWarning.setVisible(state.getCorruptBackup() != null);
 		unsavedWarning.setVisible(state.isUnsaved());
 		if (state.getCorruptBackup() != null) {
-			corruptWarning.setText(Texts.get("TrackerPanel.6") + state.getCorruptBackup() + ".</html>");
+			corruptWarning.setText(text(6) + state.getCorruptBackup() + ".</html>");
 		}
 	}
 
@@ -426,7 +430,7 @@ public class TrackerPanel extends PluginPanel {
 	}
 
 	private void confirmClear() {
-		if (confirm("Delete all " + boss.getDisplayName() + Texts.get("TrackerPanel.14"),
+		if (confirm("Delete all " + boss.getDisplayName() + text(14),
 			"Clear all history")) {
 			actions.clearHistory();
 		}
@@ -488,7 +492,7 @@ public class TrackerPanel extends PluginPanel {
 			actions.setGoal(parseCount(target.getText(), 1_000_000), startedAt((GoalStart) from.getSelectedItem()));
 		}
 		catch (NumberFormatException e) {
-			showMessage("Set kill goal", Texts.get("TrackerPanel.15"), true);
+			showMessage("Set kill goal", text(15), true);
 		}
 	}
 
@@ -541,7 +545,7 @@ public class TrackerPanel extends PluginPanel {
 	 */
 	private void promptSplit(TripView trip) {
 		int current = trip.getSplitSize() > 0 ? trip.getSplitSize() : trip.getTeamSize();
-		Object answer = showInputDialog(this, Texts.get("TrackerPanel.9"), "Split uniques",
+		Object answer = showInputDialog(this, text(9), "Split uniques",
 			PLAIN_MESSAGE, null, null, current > 1 ? String.valueOf(current) : "");
 		if (answer == null) {
 			return;
@@ -566,7 +570,7 @@ public class TrackerPanel extends PluginPanel {
 			showMessage("Teammate's drop", "This boss has no uniques to pick from.", false);
 			return;
 		}
-		int picked = pick(Texts.get("TrackerPanel.10") + (trip.getSplitSize() > 0 ? "" : Texts.get("TrackerPanel.11")),
+		int picked = pick(text(10) + (trip.getSplitSize() > 0 ? "" : text(11)),
 			"Teammate's drop", drops.stream().map(DrynessView.Drop::getName).toArray());
 		if (picked >= 0) {
 			actions.addTeamDrop(trip.getId(), drops.get(picked).getItemId());
@@ -578,7 +582,7 @@ public class TrackerPanel extends PluginPanel {
 	 */
 	private void promptRemoveTeamDrop(TripView trip) {
 		var drops = trip.getTeamDrops();
-		int picked = pick(Texts.get("TrackerPanel.16"), "Teammate's drop",
+		int picked = pick(text(16), "Teammate's drop",
 			IntStream.range(0, drops.size()).mapToObj(i -> (i + 1) + ". " + drops.get(i)).toArray());
 		if (picked >= 0) {
 			actions.removeTeamDrop(trip.getId(), picked);
@@ -613,7 +617,7 @@ public class TrackerPanel extends PluginPanel {
 		});
 		JComboBox<String> item = new JComboBox<>(drops.stream().map(DrynessView.Drop::getName).toArray(String[]::new));
 		var count = new JSpinner(new SpinnerNumberModel(1, 1, 50, 1));
-		JPanel form = form(new JLabel(Texts.get("TrackerPanel.12")
+		JPanel form = form(new JLabel(text(12)
 			+ (entered.length() == 0 ? "None entered yet." : "Entered: " + entered + ".") + "</html>"), item, count);
 		String[] options = dryness.getPastLostUniques().isEmpty() ? new String[]{"Add", "Cancel"}
 			: new String[]{"Add", "Clear all", "Cancel"};
@@ -630,7 +634,7 @@ public class TrackerPanel extends PluginPanel {
 	private void promptLastUniqueKc() {
 		Integer entered = dryness() == null ? null : dryness().getEnteredLastUniqueKc();
 		Object input = showInputDialog(this,
-			"At what " + boss.getDisplayName() + Texts.get("TrackerPanel.13"),
+			"At what " + boss.getDisplayName() + text(13),
 			"Last unique", QUESTION_MESSAGE, null, null, entered == null ? "" : String.valueOf(entered));
 		if (input == null) {
 			return;

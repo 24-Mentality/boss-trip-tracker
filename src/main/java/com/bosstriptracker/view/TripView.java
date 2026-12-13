@@ -28,10 +28,7 @@ public class TripView {
 	StatView bossStat;
 	int deaths;
 	boolean pet;
-	long lootValue;
-	long supplyCost;
-	long droppedCost;
-	long deathCost;
+	long lootValue, supplyCost, droppedCost, deathCost;
 	/**
 	 * Supplies used on the attempts that ended in this trip's deaths (see Insights#attemptSupplyCost); 0 without
 	 * deaths.
@@ -49,8 +46,7 @@ public class TripView {
 	/**
 	 * In a split: your share of teammates' uniques, and the part of your own that goes to the team.
 	 */
-	long splitFromTeam;
-	long splitGiven;
+	long splitFromTeam, splitGiven;
 	/**
 	 * The uniques teammates got on this trip, by name (never whose), in the order they are kept.
 	 */
@@ -60,8 +56,7 @@ public class TripView {
 	 * The largest team seen on the trip, or 0 when unknown: what a split starts at.
 	 */
 	int teamSize;
-	Long averageKillMs;
-	Long fastestKillMs;
+	Long averageKillMs, fastestKillMs;
 	/**
 	 * Fight duration of the trip's most recent kill; null if unknown.
 	 */

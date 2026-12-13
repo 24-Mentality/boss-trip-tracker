@@ -27,8 +27,7 @@ public class HomeView {
 		 * Kills, raids and delves together.
 		 */
 		int kills;
-		long net;
-		long activeMs;
+		long net, activeMs;
 
 		public long gpPerHour() {
 			return TripMath.gpPerHour(net, activeMs);
@@ -37,15 +36,12 @@ public class HomeView {
 
 	@Value
 	public static class TripLine {
-		String tripId;
-		String bossId;
-		String bossName;
+		String tripId, bossId, bossName;
 		int iconItemId;
 		long startedAt;
 		int kills;
 		Words words;
-		long activeMs;
-		long net;
+		long activeMs, net;
 	}
 
 	/**
@@ -53,14 +49,10 @@ public class HomeView {
 	 */
 	@Value
 	public static class BossLine {
-		String bossId;
-		String name;
-		int iconItemId;
-		int trips;
-		int kills;
+		String bossId, name;
+		int iconItemId, trips, kills;
 		Words words;
-		long activeMs;
-		long net;
+		long activeMs, net;
 
 		public long gpPerHour() {
 			return TripMath.gpPerHour(net, activeMs);
@@ -76,18 +68,14 @@ public class HomeView {
 		/**
 		 * Null (and no icon) when the boss isn't one tracked here.
 		 */
-		String bossId;
-		String bossName;
+		String bossId, bossName;
 		int iconItemId;
 		long received;
-		double expected;
-		double tail;
+		double expected, tail;
 	}
 
-	int trips;
-	int kills;
-	long activeMs;
-	long net;
+	int trips, kills;
+	long activeMs, net;
 	int deaths;
 	/**
 	 * When the first tracked trip began; null with none.
@@ -97,8 +85,7 @@ public class HomeView {
 	 * From RuneLite's records: every boss's kill count together, how many bosses, and the loot the Loot Tracker has at
 	 * today's prices. Null while they can't be read (logged out, or prices not loaded yet).
 	 */
-	Integer bossKills;
-	Integer bosses;
+	Integer bossKills, bosses;
 	Long allLoot;
 	/**
 	 * When the oldest loot record began; null if unknown.
@@ -240,11 +227,7 @@ public class HomeView {
 			}
 		}
 		return HomeView.builder()
-			.trips(trips)
-			.kills(kills)
-			.activeMs(activeMs)
-			.net(net)
-			.deaths(deaths)
+			.trips(trips).kills(kills).activeMs(activeMs).net(net).deaths(deaths)
 			.trackedSince(since == Long.MAX_VALUE ? null : since)
 			.bossKills(records == null ? null : records.getKills())
 			.bosses(records == null ? null : records.getBosses())
@@ -254,15 +237,11 @@ public class HomeView {
 			.month(new Period((int) month[0], (int) month[1], month[2], month[3]))
 			.recentTrips(Collections.unmodifiableList(AllTimePvm.first(recent, RECENT_TRIPS)))
 			.trackedBosses(Collections.unmodifiableMap(bosses))
-			.bossIds(Collections.unmodifiableMap(bossIds))
-			.allTime(records)
+			.bossIds(Collections.unmodifiableMap(bossIds)).allTime(records)
 			.dropOfYear(inYear(yearCard, today) ? yearCard.getBiggestDrop() : null)
 			.dropOfMonth(monthCard != null && !monthCard.isYear() && monthCard.getFrom() != null
 				&& YearMonth.from(monthCard.getFrom()).equals(YearMonth.from(today)) ? monthCard.getBiggestDrop() : null)
-			.months(List.copyOf(months))
-			.luckiest(luckiest)
-			.driest(driest)
-			.build();
+			.months(List.copyOf(months)).luckiest(luckiest).driest(driest).build();
 	}
 
 	/**

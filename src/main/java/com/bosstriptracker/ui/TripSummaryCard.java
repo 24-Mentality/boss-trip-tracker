@@ -16,27 +16,31 @@ import net.runelite.client.ui.*;
  * and GP/hr live.
  */
 class TripSummaryCard extends JPanel {
+	private static String text(int id) {
+		return Texts.get("TripSummaryCard." + id);
+	}
+
 	private final StatCell time = new StatCell("Trip time", false)
-		.help(Texts.get("TripSummaryCard.1"));
+		.help(text(1));
 	private final StatCell kills = new StatCell("Kills", false)
-		.help(Texts.get("TripSummaryCard.11"));
+		.help(text(11));
 	private final StatCell averageKill = new StatCell("Avg kill", false)
-		.help(Texts.get("TripSummaryCard.2"));
+		.help(text(2));
 	private final StatCell fastestKill = new StatCell("Trip best", false)
-		.help(Texts.get("TripSummaryCard.3"));
+		.help(text(3));
 	/**
 	 * Live timer for the kill in progress, or the last kill's time between kills.
 	 */
 	private final StatCell currentKill = new StatCell("Current", false);
 
 	private final StatCell net = new StatCell("Net profit", true)
-		.help(Texts.get("TripSummaryCard.4"));
+		.help(text(4));
 	private final StatCell gpPerHour = new StatCell("Net GP/hr", true)
-		.help(Texts.get("TripSummaryCard.5"));
+		.help(text(5));
 	private final StatCell loot = new StatCell("Loot", false)
-		.help(Texts.get("TripSummaryCard.6"));
+		.help(text(6));
 	private final StatCell costs = new StatCell("Costs", false)
-		.help(Texts.get("TripSummaryCard.7"));
+		.help(text(7));
 	/**
 	 * Boss-specific: for the Maggot King, Stom / Eggs.
 	 */
@@ -167,7 +171,7 @@ class TripSummaryCard extends JPanel {
 		}
 		this.words = words;
 		String area = words.getArea();
-		time.help("Time spent inside the " + area + Texts.get("TripSummaryCard.8"));
+		time.help("Time spent inside the " + area + text(8));
 		kills.setCaption(words.unitsTitle());
 		kills.help(words.unitsTitle() + " this trip, from the game's " + ("kill".equals(words.getUnit()) ? "kill-count"
 			: "completion-count") + " message.");
@@ -182,8 +186,8 @@ class TripSummaryCard extends JPanel {
 			return;
 		}
 		long activeMs = trip.activeMsAt(now);
-		time.setValue(duration(activeMs), paused ? UiFormat.MUTED_TEXT : ColorScheme.LIGHT_GRAY_COLOR,
-			paused ? Texts.get("TripSummaryCard.9") : null);
+		time.setValue(duration(activeMs), paused ? MUTED_TEXT : ColorScheme.LIGHT_GRAY_COLOR,
+			paused ? text(9) : null);
 		long rate = TripMath.gpPerHour(trip.getNetProfit(), activeMs);
 		gpPerHour.setValue(gp(rate), profitColor(rate), fullGp(rate) + " net per hour in the "
 			+ words.getArea());
@@ -192,8 +196,8 @@ class TripSummaryCard extends JPanel {
 			// Counts from the boss spawning, like the game's Fight duration
 			currentKill.setCaption("Current");
 			currentKill.help("kill".equals(words.getUnit())
-				? Texts.get("TripSummaryCard.10")
-				: "Time since this " + words.getUnit() + Texts.get("TripSummaryCard.12") + words.getUnit()
+				? text(10)
+				: "Time since this " + words.getUnit() + text(12) + words.getUnit()
 				+ " is completed.");
 			currentKill.setValue(duration(now - killStartedAt), ColorScheme.LIGHT_GRAY_COLOR, null);
 		}
@@ -201,7 +205,7 @@ class TripSummaryCard extends JPanel {
 			currentKill.setCaption("Last");
 			currentKill.help("The time of this trip's last " + words.getUnit() + ", by the game's own timer. During a "
 				+ words.getUnit() + " this shows a live timer.");
-			currentKill.setValue(killTime(trip.getLastKillMs()), UiFormat.MUTED_TEXT, null);
+			currentKill.setValue(killTime(trip.getLastKillMs()), MUTED_TEXT, null);
 		}
 	}
 }

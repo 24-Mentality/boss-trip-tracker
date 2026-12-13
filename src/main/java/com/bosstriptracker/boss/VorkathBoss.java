@@ -21,12 +21,10 @@ public final class VorkathBoss extends BossDefinition {
 	private static final double VISAGE_RATE = 1 / 5_000.0;
 
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Vorkath")
+		.id(ID).displayName("Vorkath")
 		// The sleeping Vorkath is only poked; his spawn's death mustn't end the kill clock. Both all-time keys, under
 		// his name, were listed on the account in the diagnostic log of 2026-12-07.
-		.nameNpcId(NpcID.VORKATH)
-		.drops(ImmutableList.of(
+		.nameNpcId(NpcID.VORKATH).drops(ImmutableList.of(
 			ExpectedDrop.unique(DRAGONBONE_NECKLACE, 1 / 1_000.0),
 			ExpectedDrop.unique(SKELETAL_VISAGE, VISAGE_RATE),
 			ExpectedDrop.unique(DRAGONFIRE_VISAGE, VISAGE_RATE),
@@ -44,8 +42,7 @@ public final class VorkathBoss extends BossDefinition {
 				RUNE_DART_TIP, DRAGON_DART_TIP, DRAGON_ARROWHEADS, ADAMANTITE_ORE,
 				MAGIC_LOGS, DIAMOND, DRAGONSTONE)
 			.herbsAndSeeds(LootCategories.RARE_SEEDS)
-			.other(GRAPES, WRATH_TALISMAN, VORKATH_HEAD, JAR_OF_DECAY, KONAR_KEY)
-			.build())
+			.other(GRAPES, WRATH_TALISMAN, VORKATH_HEAD, JAR_OF_DECAY, KONAR_KEY).build())
 		.build();
 
 	public VorkathBoss() {
@@ -56,28 +53,16 @@ public final class VorkathBoss extends BossDefinition {
 	 * The game's clock began 1 and 2 ticks after the first hitsplat on both kills, 13 and 15 ticks after "Poke" on the
 	 * sleeping Vorkath: the first hit is the closest signal (within 1.2 s).
 	 */
-	@Override
-	public boolean isFightStartOnSpawn() {
-		return false;
-	}
+	@Override public boolean isFightStartOnSpawn() { return false; }
 
-	@Override
-	public boolean isFightStartOnFirstHit() {
-		return true;
-	}
+	@Override public boolean isFightStartOnFirstHit() { return true; }
 
 	/**
 	 * Items lost dying are kept by Torfinn for 100,000 coins. Recorded at death; the bank payment message seen when
 	 * collecting from him in Rellekka ("Payment has been taken from your bank: 100,000 x Coins", 2026-12-07) would
 	 * replace it if it ever differed.
 	 */
-	@Override
-	public long getDeathFee() {
-		return 100_000;
-	}
+	@Override public long getDeathFee() { return 100_000; }
 
-	@Override
-	public Set<Integer> getGraveHelperNpcs() {
-		return TORFINN;
-	}
+	@Override public Set<Integer> getGraveHelperNpcs() { return TORFINN; }
 }

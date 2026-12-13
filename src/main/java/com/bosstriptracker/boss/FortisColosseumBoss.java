@@ -49,14 +49,11 @@ public final class FortisColosseumBoss extends BossDefinition {
 	private static final double[] PET_RATES = rates(ID + ".petRates");
 
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Fortis Colosseum")
+		.id(ID).displayName("Fortis Colosseum")
 		// Minimus: the game names no kill after him, so Sol Heredit's kill-count message (if wave 12 sends one) can't
 		// count wave 12 a second time on top of "Wave 12 completed!"
-		.nameNpcId(NpcID.COLOSSEUM_MASTER)
-		.bossNpcIds(ImmutableSet.of(NpcID.COLOSSEUM_SOL_P1))
-		.variants(waves())
-		.drops(ImmutableList.of(
+		.nameNpcId(NpcID.COLOSSEUM_MASTER).bossNpcIds(ImmutableSet.of(NpcID.COLOSSEUM_SOL_P1))
+		.variants(waves()).drops(ImmutableList.of(
 			new ExpectedDrop(ECHO_CRYSTAL, DropKind.UNIQUE, c -> rate(c, ECHO_RATES)),
 			// Each Sunfire fanatic piece is a third of the armour chance
 			new ExpectedDrop(SUNFIRE_HELM, DropKind.UNIQUE, c -> rate(c, FANATIC_RATES) / 3),
@@ -75,13 +72,10 @@ public final class FortisColosseumBoss extends BossDefinition {
 			.runesAndAmmo(DEATHRUNE, CHAOSRUNE, MCANNONBALL,
 				XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX, DRAGON_ARROWHEADS)
 			.resources(SUNFIRESPLINTER, RUNITE_ORE)
-			.herbsAndSeeds(SNAPDRAGON_SEED, RANARR_SEED, TORSTOL_SEED)
-			.build())
+			.herbsAndSeeds(SNAPDRAGON_SEED, RANARR_SEED, TORSTOL_SEED).build())
 		// An ordinary gravestone in the lobby: "Check", "Unlock", then "Payment has been taken from your bank: 422,000 x
 		// Coins" on both logged deaths. The payment message replaces the estimate made at death.
-		.gravestoneFeeEstimated(true)
-		.luckApproximate(true)
-		.build();
+		.gravestoneFeeEstimated(true).luckApproximate(true).build();
 
 	public FortisColosseumBoss() {
 		super(DATA);
@@ -99,9 +93,7 @@ public final class FortisColosseumBoss extends BossDefinition {
 	/**
 	 * The variant stored on a kill for a wave: "wave1" to "wave12".
 	 */
-	public static String variantFor(int wave) {
-		return "wave" + Math.max(1, Math.min(WAVES, wave));
-	}
+	public static String variantFor(int wave) { return "wave" + Math.max(1, Math.min(WAVES, wave)); }
 
 	/**
 	 * @return the wave a kill's variant stands for, 0 for none
@@ -135,8 +127,7 @@ public final class FortisColosseumBoss extends BossDefinition {
 		return m.matches() ? Integer.parseInt(m.group(1)) : 0;
 	}
 
-	@Override
-	public KillReport killReport(String text) {
+	@Override public KillReport killReport(String text) {
 		Matcher m = WAVE_COMPLETE.matcher(text);
 		if (!m.find()) {
 			return null;
@@ -147,53 +138,38 @@ public final class FortisColosseumBoss extends BossDefinition {
 		return new KillReport(null, variantFor(wave), wave == WAVES ? null : ChatPatterns.timeMs(m.group(2)));
 	}
 
-	@Override
-	public boolean isFightStartOnSpawn() {
-		return false;
-	}
+	@Override public boolean isFightStartOnSpawn() { return false; }
 
 	/**
 	 * The wave's clock runs from "Wave: N" itself: its duration was exactly the ticks from that message to "completed"
 	 * on all 13 waves logged.
 	 */
-	@Override
-	public Long fightStartDelayMs(String text) {
+	@Override public Long fightStartDelayMs(String text) {
 		return waveStarted(text) > 0 || SOL_STARTS.matcher(text).find() ? 0L : null;
 	}
 
-	@Override
-	public boolean isTripStartMessage(String text) {
-		return waveStarted(text) == 1;
-	}
+	@Override public boolean isTripStartMessage(String text) { return waveStarted(text) == 1; }
 
 	/**
 	 * The chest's claim (2026-12-11, a full clear): LootReceived "Fortis Colosseum", type EVENT, with every item of the
 	 * run, the uncharged quiver included, in the tick of "Search" on the Rewards Chest.
 	 */
-	@Override
-	public boolean isLootEvent(String name, LootRecordType type, String bossName) {
+	@Override public boolean isLootEvent(String name, LootRecordType type, String bossName) {
 		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
 	}
 
 	/**
 	 * The arena's template region is also the surface outside the Colosseum: it's only the arena when instanced.
 	 */
-	@Override
-	public boolean isInstanceRequired(int region) {
-		return region == ARENA_REGION_ID;
-	}
+	@Override public boolean isInstanceRequired(int region) { return region == ARENA_REGION_ID; }
 
 	/**
 	 * Claiming the chest ends the run, and dying sends you back to the lobby (both logged deaths), still in the area:
 	 * the run ends there, and the next "Wave: 1" starts another.
 	 */
-	@Override
-	public boolean isRunAtStake() {
-		return true;
-	}
+	@Override public boolean isRunAtStake() { return true; }
 
-	@Override
-	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown) {
+	@Override public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown) {
 		return new RunOutlook("Wave", unitsDone, atStake, unitsDone >= WAVES ? null : nextUnitShown);
 	}
 
@@ -201,8 +177,7 @@ public final class FortisColosseumBoss extends BossDefinition {
 	 * A wave's variant ("wave1" to "wave12") is counted at that wave's rates; anything else is a past wave of unknown
 	 * number.
 	 */
-	@Override
-	public KillContext pastKillContext(String variant, int pastTeamSize) {
+	@Override public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(waveOf(variant) > 0 ? variant : PAST_RUN, null);
 	}
 
@@ -218,18 +193,11 @@ public final class FortisColosseumBoss extends BossDefinition {
 	 * lobby with "Payment has been taken from your bank: 500,000 x Coins" (the gravestone fee). Before this, the
 	 * plugin carried the lost run on into the next one.
 	 */
-	@Override
-	public boolean isRunLostOnLogout() {
-		return true;
-	}
+	@Override public boolean isRunLostOnLogout() { return true; }
 
-	@Override
-	public int getScoreboardGroup() {
-		return InterfaceID.COLOSSEUM_SCOREBOARD;
-	}
+	@Override public int getScoreboardGroup() { return InterfaceID.COLOSSEUM_SCOREBOARD; }
 
-	@Override
-	public Map<String, Integer> getScoreboardCounts() {
+	@Override public Map<String, Integer> getScoreboardCounts() {
 		return Collections.singletonMap(SCOREBOARD_WAVES, InterfaceID.ColosseumScoreboard.PKC2_CONTENT);
 	}
 
@@ -237,8 +205,7 @@ public final class FortisColosseumBoss extends BossDefinition {
 	 * The board's waves completed, which it doesn't split by wave: shared out like the tracked waves it already holds
 	 * (most runs end early, so the first waves are the most done), or at the full-run average with none tracked.
 	 */
-	@Override
-	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead) {
+	@Override public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead) {
 		Integer waves = counts.get(SCOREBOARD_WAVES);
 		if (waves == null) {
 			return Collections.emptyMap();
@@ -295,21 +262,12 @@ public final class FortisColosseumBoss extends BossDefinition {
 	 * RuneLite's record counts claims, and a claim can come after any wave; each is taken as a full run of
 	 * {@link #WAVES} waves (an assumption: an early claim had fewer).
 	 */
-	@Override
-	public int recordKillUnits() {
-		return WAVES;
-	}
+	@Override public int recordKillUnits() { return WAVES; }
 
 	/**
 	 * The Collection Log page's counts aren't known yet (no page read in a log): none is used.
 	 */
-	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
-		return null;
-	}
+	@Override public Integer collectionLogKills(Map<String, Integer> counts, String variant) { return null; }
 
-	@Override
-	public String getLuckNote() {
-		return String.format(super.getLuckNote(), WAVES);
-	}
+	@Override public String getLuckNote() { return String.format(super.getLuckNote(), WAVES); }
 }

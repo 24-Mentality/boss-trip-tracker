@@ -157,39 +157,24 @@ public class ViewBuilder {
 
 		var stat = boss.getProfitCell();
 		return TripView.builder()
-			.words(Words.of(boss))
-			.id(trip.getId())
-			.startedAt(trip.getStartedAt())
-			.endedAt(trip.getEndedAt())
-			.endReason(trip.getEndReason())
-			.activeMs(trip.getActiveMs())
-			.segmentStartedAt(trip.getSegmentStartedAt())
-			.kills(trip.getKills().size())
+			.words(Words.of(boss)).id(trip.getId()).startedAt(trip.getStartedAt())
+			.endedAt(trip.getEndedAt()).endReason(trip.getEndReason()).activeMs(trip.getActiveMs())
+			.segmentStartedAt(trip.getSegmentStartedAt()).kills(trip.getKills().size())
 			.detail(boss.tripDetail(trip))
 			.bossStat(new StatView(stat.getLabel(), stat.valueOf(trip), stat.getHelp()))
-			.deaths(trip.getDeaths().size())
-			.pet(pet)
-			.lootValue(TripMath.lootValue(trip))
-			.supplyCost(TripMath.supplyCost(trip))
-			.droppedCost(TripMath.droppedCost(trip))
+			.deaths(trip.getDeaths().size()).pet(pet).lootValue(TripMath.lootValue(trip))
+			.supplyCost(TripMath.supplyCost(trip)).droppedCost(TripMath.droppedCost(trip))
 			.deathCost(TripMath.deathCost(trip))
 			.deathAttemptCost(Insights.deathsCost(trip) - TripMath.deathCost(trip))
-			.deathAttemptEstimated(Insights.attemptEstimated(trip))
-			.netProfit(TripMath.netProfit(trip))
+			.deathAttemptEstimated(Insights.attemptEstimated(trip)).netProfit(TripMath.netProfit(trip))
 			.splitSize(share == null ? 0 : share.getSize())
 			.splitFromTeam(share == null ? 0 : share.getFromTeam())
-			.splitGiven(share == null ? 0 : share.getGiven())
-			.teamDrops(teamDrops)
-			.teamSize(Splits.teamSize(saved))
-			.averageKillMs(TripMath.averageKillMs(trip))
-			.fastestKillMs(TripMath.fastestKillMs(trip))
-			.lastKillMs(lastKillMs(trip))
-			.loot(items(boss, loot))
-			.lootCategories(lootCategories(boss, loot))
-			.supplies(items(boss, trip.getSupplies()))
-			.dropped(items(boss, trip.getDropped()))
-			.supplyCategories(supplyCategories(trip.getSupplies()))
-			.build();
+			.splitGiven(share == null ? 0 : share.getGiven()).teamDrops(teamDrops)
+			.teamSize(Splits.teamSize(saved)).averageKillMs(TripMath.averageKillMs(trip))
+			.fastestKillMs(TripMath.fastestKillMs(trip)).lastKillMs(lastKillMs(trip))
+			.loot(items(boss, loot)).lootCategories(lootCategories(boss, loot))
+			.supplies(items(boss, trip.getSupplies())).dropped(items(boss, trip.getDropped()))
+			.supplyCategories(supplyCategories(trip.getSupplies())).build();
 	}
 
 	/**
@@ -230,9 +215,7 @@ public class ViewBuilder {
 		var totals = totals(boss, trips, null, now, finished);
 		var dryness = dryness(boss, history, trips, variant, allTime);
 		return lifetime(boss, history, totals, dryness, allTime)
-			.toBuilder()
-			.insights(Insights.of(finished))
-			.build();
+			.toBuilder().insights(Insights.of(finished)).build();
 	}
 
 	/**
@@ -297,8 +280,7 @@ public class ViewBuilder {
 			cache.openKills = openKills;
 		}
 		return lifetime(boss, history, totals, cache.dryness, allTime).toBuilder()
-			.insights(cache.insights)
-			.build();
+			.insights(cache.insights).build();
 	}
 
 	/**
@@ -335,25 +317,15 @@ public class ViewBuilder {
 
 		var allTimeLoot = allTimeLoot(allTime);
 		return LifetimeView.builder()
-			.trips(totals.trips)
-			.trackedSince(totals.trackedSince())
-			.kills(totals.kills)
-			.choiceSummary(String.join(" · ", choices))
-			.deaths(totals.deaths)
-			.pets(totals.pets)
-			.activeMs(totals.activeMs)
-			.lootValue(totals.loot)
-			.supplyCost(totals.supplies)
-			.droppedCost(totals.dropped)
-			.deathCost(totals.deathCost)
+			.trips(totals.trips).trackedSince(totals.trackedSince()).kills(totals.kills)
+			.choiceSummary(String.join(" · ", choices)).deaths(totals.deaths).pets(totals.pets)
+			.activeMs(totals.activeMs).lootValue(totals.loot).supplyCost(totals.supplies)
+			.droppedCost(totals.dropped).deathCost(totals.deathCost)
 			.netProfit(totals.loot - totals.supplies - totals.dropped - totals.deathCost)
-			.averageKillMs(totals.averageKillMs())
-			.netPerTrip(new ArrayList<>(totals.netPerTrip))
+			.averageKillMs(totals.averageKillMs()).netPerTrip(new ArrayList<>(totals.netPerTrip))
 			.killsByDay(Collections.unmodifiableMap(new TreeMap<>(totals.killsByDay)))
-			.netByDay(Collections.unmodifiableMap(new TreeMap<>(totals.netByDay)))
-			.dryness(dryness)
-			.polish(polish(boss, history))
-			.loot(items(boss, totals.lootItems))
+			.netByDay(Collections.unmodifiableMap(new TreeMap<>(totals.netByDay))).dryness(dryness)
+			.polish(polish(boss, history)).loot(items(boss, totals.lootItems))
 			.lootCategories(lootCategories(boss, totals.lootItems))
 			.supplies(perUnit(items(boss, totals.supplyItems), totals.kills, Words.of(boss)))
 			.supplyCategories(supplyCategories(totals.supplyItems))
@@ -361,8 +333,7 @@ public class ViewBuilder {
 			.allTimeLoot(allTimeLoot == null ? null : items(boss, allTimeLoot))
 			.allTimeLootValue(allTimeLoot == null ? 0 : allTimeLoot.stream().mapToLong(ItemEntry::totalValue).sum())
 			.allTimeLootCategories(allTimeLoot == null ? Collections.emptyList() : lootCategories(boss, allTimeLoot))
-			.allTimeSince(allTime == null ? 0 : allTime.getFirstRecordedAt())
-			.build();
+			.allTimeSince(allTime == null ? 0 : allTime.getFirstRecordedAt()).build();
 	}
 
 	/**
@@ -548,40 +519,25 @@ public class ViewBuilder {
 		Integer teamDryStreak = boss.hasTeamDryStreak() ? teamDryStreak(boss, history) : null;
 
 		return DrynessView.builder()
-			.words(Words.of(boss))
-			.uniqueChances(anyChances)
+			.words(Words.of(boss)).uniqueChances(anyChances)
 			.minExpectedForRuck(boss.getMinExpectedForRuckTiers())
-			.luckApproximate(boss.isLuckApproximate())
-			.ratesPending(!boss.hasPublishedRates())
-			.petRateNote(boss.getPetRateNote())
-			.luckKills(luckKills)
-			.killsSinceUnique(since)
+			.luckApproximate(boss.isLuckApproximate()).ratesPending(!boss.hasPublishedRates())
+			.petRateNote(boss.getPetRateNote()).luckKills(luckKills).killsSinceUnique(since)
 			.sinceFromEnteredKc(streak.isFromEnteredKc() && !fromGame)
-			.sinceFromGameCount(streak.isFromEnteredKc() && fromGame)
-			.teamDryStreak(teamDryStreak)
+			.sinceFromGameCount(streak.isFromEnteredKc() && fromGame).teamDryStreak(teamDryStreak)
 			.teamDryStreakFromGame(history.getGameTeamDryStreak() != null)
 			.sinceWholeKillCount(wholeKillCount)
 			.longestDryStreak(DryStreak.longest(uniqueKcs, lastUniqueKc, since, allUniquesKnown))
-			.chanceThisDry(pow(1 - anyRate, since))
-			.anyUniqueRate(anyRate)
+			.chanceThisDry(pow(1 - anyRate, since)).anyUniqueRate(anyRate)
 			.uniquesReceived(uniquesReceived)
 			.uniquesLost(trackedLost.values().stream().mapToInt(Integer::intValue).sum())
 			.lostByItem(Collections.unmodifiableMap(trackedLost))
 			.pastLostUniques(history.getPastLostUniques() == null ? Collections.emptyMap()
 				: Collections.unmodifiableMap(new LinkedHashMap<>(history.getPastLostUniques())))
-			.expectedUniques(expectedAny)
-			.uniques(uniques)
-			.pet(pet)
-			.eggTiers(tiers)
-			.eggPetChance(1 - noPetFromEggs)
-			.eggPetExpected(eggPetExpected)
-			.petsFromEggs(petsFromEggs)
-			.currentKc(currentKc)
-			.lastUniqueKc(streak.getLastUniqueKc())
-			.firstTrackedKc(firstTrackedKc)
-			.enteredLastUniqueKc(history.getLastUniqueKc())
-			.allTime(allTimeView)
-			.build();
+			.expectedUniques(expectedAny).uniques(uniques).pet(pet).eggTiers(tiers)
+			.eggPetChance(1 - noPetFromEggs).eggPetExpected(eggPetExpected).petsFromEggs(petsFromEggs)
+			.currentKc(currentKc).lastUniqueKc(streak.getLastUniqueKc()).firstTrackedKc(firstTrackedKc)
+			.enteredLastUniqueKc(history.getLastUniqueKc()).allTime(allTimeView).build();
 	}
 
 	/**
@@ -694,18 +650,14 @@ public class ViewBuilder {
 		}
 
 		return AllTime.builder()
-			.uniqueChances(anyChances)
-			.lootKills(kills)
+			.uniqueChances(anyChances).lootKills(kills)
 			// Chat Commands may also be a kill behind
 			.killCount(counts.getKillCount() == null ? trackedKc
 				: trackedKc == null ? counts.getKillCount() : Integer.valueOf(max(counts.getKillCount(), trackedKc)))
-			.firstRecordedAt(counts.getFirstRecordedAt())
-			.uniquesReceived(received)
+			.firstRecordedAt(counts.getFirstRecordedAt()).uniquesReceived(received)
 			.uniquesLost(lost.values().stream().mapToInt(Integer::intValue).sum())
 			.lostByItem(Collections.unmodifiableMap(new LinkedHashMap<>(lost)))
-			.expectedUniques(expectedAny)
-			.uniques(uniques)
-			.pet(pet)
+			.expectedUniques(expectedAny).uniques(uniques).pet(pet)
 			.collectionLogReadAt(counts.getCollectionLogReadAt() > 0 ? counts.getCollectionLogReadAt() : null)
 			.build();
 	}

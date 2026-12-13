@@ -53,9 +53,7 @@ public final class NightmareBoss extends BossDefinition {
 	 * overrides below.
 	 */
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Nightmare")
-		.nameNpcId(NpcID.NIGHTMARE_CHALLENGE_INITIAL)
+		.id(ID).displayName("Nightmare").nameNpcId(NpcID.NIGHTMARE_CHALLENGE_INITIAL)
 		// Phosani's changes NPC id with each phase
 		.bossNpcIds(ImmutableSet.of(
 			NpcID.NIGHTMARE_CHALLENGE_INITIAL,
@@ -68,8 +66,7 @@ public final class NightmareBoss extends BossDefinition {
 			new BossVariant(PHOSANI, "Phosani's", false),
 			// Not recognised yet (no diagnostic log of a regular kill), so it has no chip
 			new BossVariant(REGULAR, "Regular", false, false)))
-		.killNames(ImmutableMap.of("Phosani's Nightmare", PHOSANI))
-		.drops(ImmutableList.of(
+		.killNames(ImmutableMap.of("Phosani's Nightmare", PHOSANI)).drops(ImmutableList.of(
 			ExpectedDrop.unique(INQUISITORS_HELM, INQUISITOR_PIECE_RATE),
 			ExpectedDrop.unique(INQUISITORS_BODY, INQUISITOR_PIECE_RATE),
 			ExpectedDrop.unique(INQUISITORS_SKIRT, INQUISITOR_PIECE_RATE),
@@ -95,16 +92,14 @@ public final class NightmareBoss extends BossDefinition {
 				UNCUT_EMERALD, UNCUT_RUBY)
 			.consumables(BASS, SHARK, ItemID._3DOSEPRAYERRESTORE, SANFEW_SALVE_3_DOSE,
 				ItemID._3DOSEPOTIONOFSARADOMIN, ItemID._3DOSEPOTIONOFZAMORAK)
-			.other(BIG_BONES, JAR_OF_DREAMS)
-			.build())
+			.other(BIG_BONES, JAR_OF_DREAMS).build())
 		.build();
 
 	public NightmareBoss() {
 		super(DATA);
 	}
 
-	@Override
-	public boolean isLootEvent(String name, LootRecordType type, String bossName) {
+	@Override public boolean isLootEvent(String name, LootRecordType type, String bossName) {
 		// Loot lands on the floor, and the Loot Tracker's event already lists all of it
 		return type == LootRecordType.NPC && name != null && getKillNames().containsKey(name);
 	}
@@ -113,31 +108,20 @@ public final class NightmareBoss extends BossDefinition {
 	 * Only Phosani's is tracked, and a regular Nightmare fight may be in the same region: a trip starts once the pool's
 	 * message or one of Phosani's own NPCs (different ids from the regular Nightmare's) has been seen.
 	 */
-	@Override
-	public boolean isEntryEvidenceNeeded() {
-		return true;
-	}
+	@Override public boolean isEntryEvidenceNeeded() { return true; }
 
-	@Override
-	public boolean isEntryMessage(String text) {
-		return POOL_MESSAGE.equals(text);
-	}
+	@Override public boolean isEntryMessage(String text) { return POOL_MESSAGE.equals(text); }
 
-	@Override
-	public boolean isFightStartOnSpawn() {
-		return false;
-	}
+	@Override public boolean isFightStartOnSpawn() { return false; }
 
-	@Override
-	public Long fightStartDelayMs(String text) {
+	@Override public Long fightStartDelayMs(String text) {
 		return FIGHT_START_MESSAGES.contains(text) ? FIGHT_START_DELAY_MS : null;
 	}
 
 	/**
 	 * One page for both: "Phosani's Nightmare kills: 194" and "Nightmare kills: 2".
 	 */
-	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
+	@Override public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		Integer phosani = counts.get("Phosani's Nightmare kills");
 		Integer regular = counts.get("Nightmare kills");
 		if (PHOSANI.equals(variant)) {
@@ -149,8 +133,7 @@ public final class NightmareBoss extends BossDefinition {
 		return sum(phosani, regular);
 	}
 
-	@Override
-	public String getChargeNote(ChargeType type) {
+	@Override public String getChargeNote(ChargeType type) {
 		// Leaving out the thrall's hits, four Check readings (2026-09-28/29) that used 90, 52, 130 and 15 charges
 		// count 95, 51, 137 and 14
 		return type == ChargeType.BLOOD_FURY
@@ -158,19 +141,12 @@ public final class NightmareBoss extends BossDefinition {
 			: null;
 	}
 
-	@Override
-	public Set<Integer> getRecoverableItems() {
+	@Override public Set<Integer> getRecoverableItems() {
 		// Thrown at sleepwalkers: they leave the equipment, land on the floor (yours) and are picked back up
 		return STAKES;
 	}
 
-	@Override
-	public Set<Integer> getGraveHelperNpcs() {
-		return RECLAIM_NPCS;
-	}
+	@Override public Set<Integer> getGraveHelperNpcs() { return RECLAIM_NPCS; }
 
-	@Override
-	public List<TripStat> getCsvColumns() {
-		return ImmutableList.of(getProfitCell());
-	}
+	@Override public List<TripStat> getCsvColumns() { return ImmutableList.of(getProfitCell()); }
 }

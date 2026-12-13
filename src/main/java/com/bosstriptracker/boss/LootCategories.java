@@ -39,9 +39,7 @@ public final class LootCategories {
 	private LootCategories() {
 	}
 
-	static Builder builder() {
-		return new Builder();
-	}
+	static Builder builder() { return new Builder(); }
 
 	static final class Builder {
 		private final ImmutableMap.Builder<Integer, String> map = ImmutableMap.builder();
@@ -56,35 +54,21 @@ public final class LootCategories {
 			return this;
 		}
 
-		Builder gear(int... itemIds) {
-			return put(GEAR, itemIds);
-		}
+		Builder gear(int... itemIds) { return put(GEAR, itemIds); }
 
-		Builder resources(int... itemIds) {
-			return put(RESOURCES, itemIds);
-		}
+		Builder resources(int... itemIds) { return put(RESOURCES, itemIds); }
 
-		Builder runesAndAmmo(int... itemIds) {
-			return put(RUNES_AND_AMMO, itemIds);
-		}
+		Builder runesAndAmmo(int... itemIds) { return put(RUNES_AND_AMMO, itemIds); }
 
-		Builder consumables(int... itemIds) {
-			return put(CONSUMABLES, itemIds);
-		}
+		Builder consumables(int... itemIds) { return put(CONSUMABLES, itemIds); }
 
-		Builder herbsAndSeeds(int... itemIds) {
-			return put(HERBS_AND_SEEDS, itemIds);
-		}
+		Builder herbsAndSeeds(int... itemIds) { return put(HERBS_AND_SEEDS, itemIds); }
 
-		Builder other(int... itemIds) {
-			return put(OTHER, itemIds);
-		}
+		Builder other(int... itemIds) { return put(OTHER, itemIds); }
 
 		/**
 		 * @throws IllegalArgumentException if an item was put in two categories
 		 */
-		Map<Integer, String> build() {
-			return map.build();
-		}
+		Map<Integer, String> build() { return map.build(); }
 	}
 }

@@ -261,7 +261,7 @@ final class WrappedRenderer extends CardRenderer {
 			case DEATHLESS_RUN:
 				return new Highlight(label, name, fact.getWords().count(n), WHITE);
 			case BEST_DAY:
-				return new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), gp(n), profitColor(n));
+				return new Highlight("Most profitable day", WEEKDAY.format(fact.getDay()), gp(n), profitColor(n));
 			case MOST_USED_SUPPLY:
 				return new Highlight(label, name, number(n) + " " + fact.getDetail(), WHITE);
 			case NEW_BOSSES:
@@ -274,7 +274,7 @@ final class WrappedRenderer extends CardRenderer {
 			case BEST_MONTH:
 				// On a month card it is the month's most profitable day
 				return fact.getDetail() != null
-					? new Highlight("Most profitable day", UiFormat.WEEKDAY.format(fact.getDay()), gp(n), profitColor(n))
+					? new Highlight("Most profitable day", WEEKDAY.format(fact.getDay()), gp(n), profitColor(n))
 					: new Highlight("Most profitable month", MONTH.format(fact.getDay()), gp(n), profitColor(n));
 			case BEST_TRIP_RATE:
 				return new Highlight(label, name + ", " + day(fact.getAt()), gp(n) + "/hr",
@@ -283,7 +283,7 @@ final class WrappedRenderer extends CardRenderer {
 				return new Highlight("Most " + fact.getWords().units() + " in one trip · " + day(fact.getAt()), name,
 					fact.getWords().count(n), WHITE);
 			case SUPPLY_BILL:
-				return new Highlight(label, name, gp(-n), UiFormat.LOSS);
+				return new Highlight(label, name, gp(-n), LOSS);
 			case CHARGES_USED:
 				return new Highlight(label, name, count(n, "charge"), WHITE);
 			case FAVOURITE_WEAPON:
@@ -295,10 +295,10 @@ final class WrappedRenderer extends CardRenderer {
 					WHITE);
 			case RETURN_ON_SUPPLIES:
 				return new Highlight(label, gp(fact.getOther()) + " loot on " + gp(n) + " costs",
-					times(fact.getChance()), fact.getChance() >= 1 ? UiFormat.PROFIT : UiFormat.LOSS);
+					times(fact.getChance()), fact.getChance() >= 1 ? PROFIT : LOSS);
 			case MOST_OF_ONE_UNIQUE:
 				return new Highlight(fact.getDetail() == null ? "Most of one unique" : "Most of one unique · " + fact.getDetail(),
-					fact.getName() != null ? fact.getName() : "Unique", "x" + n, UiFormat.UNIQUE_BORDER);
+					fact.getName() != null ? fact.getName() : "Unique", "x" + n, UNIQUE_BORDER);
 			case POTIONS_DRUNK:
 				return new Highlight("Potions drunk · " + count(n, "dose"), count((n + Wrapped.DOSES - 1) / Wrapped.DOSES, "potion"),
 					fact.getOther() > 0 ? number(fact.getOther()) + " food" : "", WHITE);
@@ -372,7 +372,7 @@ final class WrappedRenderer extends CardRenderer {
 	}
 
 	private String day(long at) {
-		return UiFormat.DAY.format(Instant.ofEpochMilli(at).atZone(zone));
+		return DAY.format(Instant.ofEpochMilli(at).atZone(zone));
 	}
 
 	static String odds(double chance) {

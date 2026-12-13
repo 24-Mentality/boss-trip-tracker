@@ -32,6 +32,10 @@ import net.runelite.client.util.*;
  * plugin tracked are marked with an asterisk.
  */
 class HomePanel extends JPanel {
+	private static String text(int id) {
+		return Texts.get("HomePanel." + id);
+	}
+
 	private static final String NOT_READ = "-";
 	/**
 	 * Marks a figure that covers tracked trips only; explained once at the foot of the page.
@@ -137,7 +141,7 @@ class HomePanel extends JPanel {
 		for (int i = 0; i < names.length; i++) {
 			var tab = new MaterialTab(names[i], homeTabs, pages[i]);
 			tab.setHorizontalAlignment(SwingConstants.CENTER);
-			tab.setToolTipText(Texts.get(i == 0 ? "HomePanel.1" : "HomePanel.2"));
+			tab.setToolTipText(text(i == 0 ? 1 : 2));
 			homeTabs.addTab(tab);
 		}
 		homeTabs.select(homeTabs.getTab(0));
@@ -165,7 +169,7 @@ class HomePanel extends JPanel {
 
 		for (var foot : new JLabel[]{trackedFoot, recordsFoot}) {
 			muted(foot).setAlignmentX(LEFT_ALIGNMENT);
-			foot.setToolTipText(tooltip("Figures marked " + TRACKED + Texts.get("HomePanel.3")));
+			foot.setToolTipText(tooltip("Figures marked " + TRACKED + text(3)));
 			content.add(foot);
 		}
 		trackedFoot.setBorder(createEmptyBorder(5, 3, 0, 0));
@@ -252,7 +256,7 @@ class HomePanel extends JPanel {
 			}
 		});
 		wrappedAllTime.addActionListener(e -> actions.shareAllTime());
-		wrappedAllTime.setToolTipText(tooltip(Texts.get("HomePanel.4")));
+		wrappedAllTime.setToolTipText(tooltip(text(4)));
 		wrappedCustomise.addActionListener(e -> customiseWrapped());
 		wrappedCustomise.setToolTipText(tooltip("Choose what goes on the three cards."));
 		for (var button : new JButton[]{wrappedYear, wrappedMonth, wrappedAllTime, wrappedCustomise}) {
@@ -332,10 +336,10 @@ class HomePanel extends JPanel {
 		var game = transparent(new GridLayout(1, 2, 4, 4));
 		game.add(combatTasks);
 		game.add(logSlots);
-		time.help(Texts.get("HomePanel.5"));
-		trips.help(Texts.get("HomePanel.20"));
+		time.help(text(5));
+		trips.help(text(20));
 		deaths.help("Deaths on tracked trips, any boss.");
-		net.help(Texts.get("HomePanel.21"));
+		net.help(text(21));
 		var figures = transparent(new BorderLayout(0, 4));
 		figures.add(grid, CENTER);
 		figures.add(game, SOUTH);
@@ -354,7 +358,7 @@ class HomePanel extends JPanel {
 		setText(wrappedYear, WrappedPeriod.yearFor(today).getName());
 		months = home == null || home.getMonths() == null ? Collections.emptyList() : home.getMonths();
 		setText(wrappedMonth, monthButton(chosenMonth, YearMonth.from(today)));
-		String wrappedHelp = Texts.get("HomePanel.7");
+		String wrappedHelp = text(7);
 		setToolTip(wrappedYear, tooltip(String.format(Locale.ROOT, wrappedHelp, "year")));
 		setToolTip(wrappedMonth, tooltip(String.format(Locale.ROOT, wrappedHelp, "month")
 			+ " Right-click to pick another month."));
@@ -370,25 +374,25 @@ class HomePanel extends JPanel {
 		deaths.setValue(number(home.getDeaths()));
 		net.setValue(gp(home.getNet()), profitColor(home.getNet()), fullGp(home.getNet()));
 		boolean read = home.getBossKills() != null;
-		String unread = Texts.get("HomePanel.8");
+		String unread = text(8);
 		bossKills.setValue(read ? number(home.getBossKills()) : NOT_READ);
 		bossKills.help(!read ? unread : "Every boss's kill count together, " + number(home.getBosses()) + (home.getBosses() == 1 ? " boss" : " bosses")
-			+ Texts.get("HomePanel.9") + number(home.getKills()) + " of them were on tracked trips.");
-		allLoot.setValue(read ? gp(home.getAllLoot()) : NOT_READ, read ? UiFormat.PROFIT : LIGHT_GRAY_COLOR,
+			+ text(9) + number(home.getKills()) + " of them were on tracked trips.");
+		allLoot.setValue(read ? gp(home.getAllLoot()) : NOT_READ, read ? PROFIT : LIGHT_GRAY_COLOR,
 			read ? fullGp(home.getAllLoot()) : null);
-		allLoot.help(!read ? unread : Texts.get("HomePanel.22")
+		allLoot.help(!read ? unread : text(22)
 			+ (home.getLootSince() != null ? " since " + date(home.getLootSince()) : "")
-			+ Texts.get("HomePanel.10"));
+			+ text(10));
 		var game = home.getAllTime();
 		int tasks = game == null ? 0 : game.getCombatTasks();
 		combatTasks.setValue(tasks > 0 ? number(tasks) : NOT_READ);
-		combatTasks.help(tasks > 0 ? Texts.get("HomePanel.23")
-			: Texts.get("HomePanel.11"));
+		combatTasks.help(tasks > 0 ? text(23)
+			: text(11));
 		int slots = game == null ? 0 : game.getLogSlots();
 		logSlots.setValue(slots > 0 ? AllTimePvmRenderer.logSlots(slots, game.getLogSlotsMax()) : NOT_READ);
 		logSlots.help(slots > 0 ? "Collection Log slots filled" + (game.getLogSlotsMax() > 0 ? ", of the " + number(game.getLogSlotsMax())
 			+ " there are" : "") + ", as the game counts them."
-			: Texts.get("HomePanel.12"));
+			: text(12));
 		setText(trackedNote, home.getTrackedSince() == null ? "Nothing tracked yet"
 			: "Tracked since " + date(home.getTrackedSince()));
 		setText(trackedFoot, trackedFoot(home.getTrackedSince()));
@@ -465,7 +469,7 @@ class HomePanel extends JPanel {
 	private static String bossHelp(HomeView home, AllTimePvm.Boss boss) {
 		String help = boss.getName() + ": " + number(boss.kills()) + (boss.kills() == 1 ? " kill" : " kills") + " all-time";
 		if (boss.getLootKills() > 0) {
-			help += Texts.get("HomePanel.24") + (AllTimePvmRenderer.partial(boss) ? "only " : "")
+			help += text(24) + (AllTimePvmRenderer.partial(boss) ? "only " : "")
 				+ number(boss.getLootKills()) + " of them: " + fullGp(boss.getLoot()) + " at today's prices, before costs";
 		}
 		if (boss.getPersonalBest() != null) {
@@ -529,8 +533,8 @@ class HomePanel extends JPanel {
 		addHighlight(bestRows, caption, gp(drop.getValue()), profitColor(drop.getValue()), itemIcon(drop.getItemId()),
 			name, bestDetail(drop),
 			name + ": your most valuable single drop " + when + ", " + fullGp(drop.getValue())
-				+ (drop.getAt() != null ? Texts.get("HomePanel.25")
-				: Texts.get("HomePanel.14")),
+				+ (drop.getAt() != null ? text(25)
+				: text(14)),
 			drop.getBossName() == null ? null : bossClick(home, drop.getBossName()));
 	}
 
@@ -540,7 +544,7 @@ class HomePanel extends JPanel {
 	static String bestDetail(Wrapped.DropLine drop) {
 		return (drop.getBossName() == null ? "" : drop.getBossName())
 			+ (drop.getKillCount() != null ? " · KC " + number(drop.getKillCount()) : "")
-			+ (drop.getAt() != null ? " · " + UiFormat.DAY.format(Instant.ofEpochMilli(drop.getAt()).atZone(ZoneId.systemDefault())) : "");
+			+ (drop.getAt() != null ? " · " + DAY.format(Instant.ofEpochMilli(drop.getAt()).atZone(ZoneId.systemDefault())) : "");
 	}
 
 	/**
@@ -579,11 +583,11 @@ class HomePanel extends JPanel {
 			String name = ever.getItemName() == null ? "Item" : ever.getItemName();
 			addHighlight(highlightRows, AllTimePvmRenderer.TOP_DROP_CAPTION, gp(ever.getPriceEach()),
 				profitColor(ever.getPriceEach()), itemIcon(ever.getItemId()), name, AllTimePvmRenderer.topDropDetail(ever),
-				name + Texts.get("HomePanel.15")
+				name + text(15)
 					+ fullGp(ever.getPriceEach()) + ". From " + ever.getBossName() + ".", bossClick(home, ever.getBossName()));
 		}
-		addLuck("Luckiest boss", home.getLuckiest(), "Top", UiFormat.PROFIT, "lucky or luckier");
-		addLuck("Driest boss", home.getDriest(), "Driest", UiFormat.LOSS, "dry or drier");
+		addLuck("Luckiest boss", home.getLuckiest(), "Top", PROFIT, "lucky or luckier");
+		addLuck("Driest boss", home.getDriest(), "Driest", LOSS, "dry or drier");
 		if (home.getAllTime() != null) {
 			for (var line : home.getAllTime().getHighlights()) {
 				// Luck is above, from this plugin's own lines (they carry the boss's id for a click)
@@ -604,9 +608,9 @@ class HomePanel extends JPanel {
 	private static String highlightHelp(AllTimePvm.Highlight line) {
 		switch (line.getKind()) {
 			case LOOT_PER_KILL:
-				return line.getName() + " gave the most loot a kill, " + fullGp(line.getAmount()) + Texts.get("HomePanel.16") + AllTimePvm.MIN_RATED_KILLS + " kills of.";
+				return line.getName() + " gave the most loot a kill, " + fullGp(line.getAmount()) + text(16) + AllTimePvm.MIN_RATED_KILLS + " kills of.";
 			case MOST_OF_ONE:
-				return Texts.get("HomePanel.17")
+				return text(17)
 					+ number(line.getAmount()) + " of them" + (line.getDetail() == null ? "" : ", from " + line.getDetail()) + ".";
 			default:
 				return null;
@@ -660,7 +664,7 @@ class HomePanel extends JPanel {
 	}
 
 	private static String luckHelp(HomeView.Luck luck, String than) {
-		return String.format(Locale.ROOT, Texts.get("HomePanel.18"),
+		return String.format(Locale.ROOT, text(18),
 			luck.getReceived(), luck.getReceived() == 1 ? "unique" : "uniques", luck.getExpected(),
 			tailPercent(luck.getTail()), than);
 	}
@@ -673,7 +677,7 @@ class HomePanel extends JPanel {
 		List<Integer> pets = home.getAllTime() == null ? Collections.emptyList() : home.getAllTime().getPets();
 		show(petsCard, !pets.isEmpty());
 		setText(petsCard.title, "Pets: " + number(pets.size()));
-		setToolTip(petsCard.title, tooltip(Texts.get("HomePanel.19")));
+		setToolTip(petsCard.title, tooltip(text(19)));
 		Map<Integer, String> names = home.getAllTime() == null ? Collections.emptyMap() : home.getAllTime().getPetNames();
 		for (int pet : pets) {
 			var icon = new IconBox(GRID_W, GRID_H);
@@ -690,7 +694,7 @@ class HomePanel extends JPanel {
 		recentRows.removeAll();
 		show(recentCard, !home.getRecentTrips().isEmpty());
 		for (var trip : home.getRecentTrips()) {
-			String day = UiFormat.DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
+			String day = DAY.format(Instant.ofEpochMilli(trip.getStartedAt()).atZone(ZoneId.systemDefault()));
 			recentRows.add(new IconRow(itemIcon(trip.getIconItemId()), trip.getBossName(), false, day + " · " + tripDetail(trip),
 				gp(trip.getNet()), profitColor(trip.getNet()), -1,
 				dateTime(trip.getStartedAt()) + " · " + trip.getWords().count(trip.getKills()) + " in "
@@ -741,7 +745,7 @@ class HomePanel extends JPanel {
 			others++;
 		}
 		if (others == 0) {
-			var none = new JMenuItem(Texts.get("HomePanel.26"));
+			var none = new JMenuItem(text(26));
 			none.setEnabled(false);
 			menu.add(none);
 		}

@@ -19,9 +19,7 @@ public final class PhantomMuspahBoss extends BossDefinition {
 	 * name, were listed on the account in the diagnostic log of 2026-12-07.
 	 */
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Phantom Muspah")
-		.nameNpcId(NpcID.MUSPAH)
+		.id(ID).displayName("Phantom Muspah").nameNpcId(NpcID.MUSPAH)
 		// Its forms through the fight; a change between them doesn't restart the clock
 		.bossNpcIds(ImmutableSet.of(NpcID.MUSPAH, NpcID.MUSPAH_MELEE, NpcID.MUSPAH_SOULSPLIT, NpcID.MUSPAH_FINAL,
 			NpcID.MUSPAH_TELEPORT))
@@ -44,13 +42,11 @@ public final class PhantomMuspahBoss extends BossDefinition {
 			.resources(ADAMANTITE_ORE, GOLD_ORE, PLANK_TEAK, MOLTEN_GLASS, BLANKRUNE_HIGH,
 				COAL, RUNITE_ORE, SILVER_ORE, WATER_ORB, DRAGON_BOLTS_UNFEATHERED,
 				LIMPWURT_ROOT, RAW_SHARK, SHARK_LURE, MANTARAY)
-			.other(ANCIENT_ESSENCE, ANCIENT_ICON, FROZEN_CACHE, KONAR_KEY)
-			.build())
+			.other(ANCIENT_ESSENCE, ANCIENT_ICON, FROZEN_CACHE, KONAR_KEY).build())
 		// Dying leaves your items in a gravestone outside the instance (OSRS Wiki); the fee is estimated at death and
 		// replaced by the bank payment message when the grave is checked (the message is the one seen at the Doom of
 		// Mokhaiotl's grave)
-		.gravestoneFeeEstimated(true)
-		.build();
+		.gravestoneFeeEstimated(true).build();
 
 	public PhantomMuspahBoss() {
 		super(DATA);

@@ -119,7 +119,7 @@ class KillChartsPanel extends JPanel {
 		var now = today.get();
 		var start = period.step(period.start(now), offset);
 		for (var p : KillCalendar.Period.values()) {
-			UiFormat.setForeground(tabs[p.ordinal()], p == period ? Color.WHITE : UiFormat.MUTED_TEXT);
+			UiFormat.setForeground(tabs[p.ordinal()], p == period ? Color.WHITE : MUTED_TEXT);
 		}
 		bars.shown = KillCalendar.bars(kills, period, start);
 		setText(title, period.title(start) + " · " + number(bars.shown.stream().mapToLong(KillCalendar.Bar::getKills).sum()));
@@ -153,7 +153,7 @@ class KillChartsPanel extends JPanel {
 		setToolTip(cell, tooltip(best == null
 			? "No tracked " + words.units() + " " + periodWords + " yet."
 			: "Most " + words.units() + " in one day " + periodWords + ": " + words.count(best.getKills()) + ", on "
-				+ UiFormat.WEEKDAY.format(best.getDay()) + "."));
+				+ WEEKDAY.format(best.getDay()) + "."));
 	}
 
 	private JLabel arrow(String text, int step) {
@@ -233,10 +233,10 @@ class KillChartsPanel extends JPanel {
 				int gap = x1 - x0 > 3 ? 1 : 0;
 				var bar = shown.get(i);
 				int h = (int) round((chartHeight - 2) * (double) bar.getKills() / top);
-				g2.setColor(UiFormat.PROFIT);
+				g2.setColor(PROFIT);
 				g2.fillRect(x0 + gap, chartHeight - h, max(1, x1 - x0 - 2 * gap), h);
 				int labelWidth = metrics.stringWidth(bar.getLabel());
-				g2.setColor(UiFormat.MUTED_TEXT);
+				g2.setColor(MUTED_TEXT);
 				g2.drawString(bar.getLabel(), max(0, min(w - labelWidth, x0 + (x1 - x0 - labelWidth) / 2)), getHeight() - 1);
 			}
 			String scale = number(top);
@@ -263,7 +263,7 @@ class KillChartsPanel extends JPanel {
 			int cell = cell(getWidth());
 			var day = firstMonday().plusDays(e.getX() / cell * 7L + e.getY() / cell);
 			return e.getY() / cell >= 7 || day.getYear() != jan1.getYear() ? null
-				: UiFormat.WEEKDAY.format(day) + ": " + words.count(kills.getOrDefault(day, 0));
+				: WEEKDAY.format(day) + ": " + words.count(kills.getOrDefault(day, 0));
 		}
 
 		@Override
@@ -305,7 +305,7 @@ class KillChartsPanel extends JPanel {
 				return null;
 			}
 			long value = week(column);
-			return pair("Week of " + UiFormat.DAY.format(firstMonday().plusWeeks(column)), fullGp(value),
+			return pair("Week of " + DAY.format(firstMonday().plusWeeks(column)), fullGp(value),
 				profitColor(value));
 		}
 

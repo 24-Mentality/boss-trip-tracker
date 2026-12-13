@@ -60,12 +60,9 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 	private static final double[] PET_RATES = rates(ID + ".petRates");
 
 	static final BossData DATA = BossData.builder()
-		.id(ID)
-		.displayName("Doom of Mokhaiotl")
-		.nameNpcId(NpcID.DOM_BOSS)
+		.id(ID).displayName("Doom of Mokhaiotl").nameNpcId(NpcID.DOM_BOSS)
 		.bossNpcIds(ImmutableSet.of(NpcID.DOM_BOSS, NpcID.DOM_BOSS_SHIELDED, NpcID.DOM_BOSS_BURROWED))
-		.variants(levels())
-		.drops(ImmutableList.of(
+		.variants(levels()).drops(ImmutableList.of(
 			new ExpectedDrop(MOKHAIOTL_CLOTH, DropKind.UNIQUE, c -> rate(c, CLOTH_RATES)),
 			new ExpectedDrop(EYE_OF_AYAK_UNCHARGED, DropKind.UNIQUE, c -> rate(c, EYE_RATES)),
 			new ExpectedDrop(AVERNIC_TREADS, DropKind.UNIQUE, c -> rate(c, TREADS_RATES)),
@@ -80,15 +77,11 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 				XBOWS_CROSSBOW_BOLTS_RUNITE_TIPPED_ONYX)
 			.resources(COAL, GOLD_ORE, RUNITE_ORE, DRAGON_DART_TIP, RAW_SHARK,
 				SHARK_LURE, SUN_KISSED_BONE)
-			.herbsAndSeeds(RANARR_SEED, SPIRIT_TREE_SEED)
-			.other(DEMON_TEAR, DOM_TELEPORT_ITEM)
-			.build())
+			.herbsAndSeeds(RANARR_SEED, SPIRIT_TREE_SEED).other(DEMON_TEAR, DOM_TELEPORT_ITEM).build())
 		// The gravestone in the lobby: "Check", "Unlock", then "Payment has been taken from your bank: 115,000 x Coins"
 		// in the log. The estimate made at death can't know the 75% reduction the game gives until 20 delves; the
 		// payment message replaces it.
-		.gravestoneFeeEstimated(true)
-		.luckApproximate(true)
-		.build();
+		.gravestoneFeeEstimated(true).luckApproximate(true).build();
 
 	public DoomOfMokhaiotlBoss() {
 		super(DATA);
@@ -107,9 +100,7 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 	/**
 	 * The variant stored on a kill for a delve level: "level1" to "level8", "deep" from 9.
 	 */
-	public static String variantFor(int level) {
-		return level >= DEEP_LEVEL ? "deep" : "level" + level;
-	}
+	public static String variantFor(int level) { return level >= DEEP_LEVEL ? "deep" : "level" + level; }
 
 	/**
 	 * @return the level a kill's variant stands for, 0 for none
@@ -143,12 +134,9 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 	/**
 	 * The level from a match of {@link #LEVEL}: the bracketed one past level 8, else the plain one.
 	 */
-	private static int level(Matcher m) {
-		return Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(2));
-	}
+	private static int level(Matcher m) { return Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(2)); }
 
-	@Override
-	public KillReport killReport(String text) {
+	@Override public KillReport killReport(String text) {
 		Matcher m = LEVEL_COMPLETE.matcher(text);
 		if (!m.find()) {
 			return null;
@@ -157,28 +145,18 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 		return new KillReport(null, variantFor(level), ChatPatterns.timeMs(m.group(3)));
 	}
 
-	@Override
-	public boolean isFightStartOnSpawn() {
-		return false;
-	}
+	@Override public boolean isFightStartOnSpawn() { return false; }
 
 	@Override
-	public Long fightStartDelayMs(String text) {
-		return levelStarted(text) > 0 ? FIGHT_START_DELAY_MS : null;
-	}
+	public Long fightStartDelayMs(String text) { return levelStarted(text) > 0 ? FIGHT_START_DELAY_MS : null; }
 
-	@Override
-	public boolean isTripStartMessage(String text) {
-		return levelStarted(text) == 1;
-	}
+	@Override public boolean isTripStartMessage(String text) { return levelStarted(text) == 1; }
 
-	@Override
-	public boolean isLootEvent(String name, LootRecordType type, String bossName) {
+	@Override public boolean isLootEvent(String name, LootRecordType type, String bossName) {
 		return type == LootRecordType.EVENT && LOOT_EVENT.equals(name);
 	}
 
-	@Override
-	public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced) {
+	@Override public boolean isStillInside(IntUnaryOperator varbits, int region, boolean instanced) {
 		// Deeper levels than the log reached are instanced too
 		return instanced;
 	}
@@ -187,8 +165,7 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 	 * A level's variant ("level1" to "level8", "deep") from the scoreboard is counted at that level's rates; anything
 	 * else is a past claim's level of unknown depth.
 	 */
-	@Override
-	public KillContext pastKillContext(String variant, int pastTeamSize) {
+	@Override public KillContext pastKillContext(String variant, int pastTeamSize) {
 		return new KillContext(levelOf(variant) > 0 ? variant : PAST_RUN, null);
 	}
 
@@ -206,24 +183,16 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 		.put(SCOREBOARD_LABEL + "level6", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_6_VAL)
 		.put(SCOREBOARD_LABEL + "level7", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_7_VAL)
 		.put(SCOREBOARD_LABEL + "level8", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_8_VAL)
-		.put(SCOREBOARD_LABEL + "deep", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_8__VAL)
-		.build();
+		.put(SCOREBOARD_LABEL + "deep", InterfaceID.DomScoreboard.P_TOTAL_LEVEL_8__VAL).build();
 
-	@Override
-	public int getScoreboardGroup() {
-		return InterfaceID.DOM_SCOREBOARD;
-	}
+	@Override public int getScoreboardGroup() { return InterfaceID.DOM_SCOREBOARD; }
 
-	@Override
-	public Map<String, Integer> getScoreboardCounts() {
-		return SCOREBOARD;
-	}
+	@Override public Map<String, Integer> getScoreboardCounts() { return SCOREBOARD; }
 
 	/**
 	 * Every level's completions from the scoreboard, when all of them have been read.
 	 */
-	@Override
-	public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead) {
+	@Override public Map<String, Integer> pastKillsByVariant(Map<String, Integer> counts, List<Kill> trackedRead) {
 		Map<String, Integer> byLevel = new LinkedHashMap<>();
 		for (String label : SCOREBOARD.keySet()) {
 			Integer count = counts.get(label);
@@ -239,40 +208,30 @@ public final class DoomOfMokhaiotlBoss extends BossDefinition {
 	 * RuneLite's record counts claims; each is taken as a run of {@link #PAST_RUN_LEVELS} delves, the kill unit the
 	 * Collection Log's "Total delves" and this plugin's kills use.
 	 */
-	@Override
-	public int recordKillUnits() {
-		return PAST_RUN_LEVELS;
-	}
+	@Override public int recordKillUnits() { return PAST_RUN_LEVELS; }
 
 	/**
 	 * The page counts "Total delves: 1,446" (every level completed, this boss's kill unit), "Deep delves" and
 	 * "Deepest delve".
 	 */
-	@Override
-	public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
+	@Override public Integer collectionLogKills(Map<String, Integer> counts, String variant) {
 		return counts.get("Total delves");
 	}
 
 	@Override
-	public String getLuckNote() {
-		return String.format(super.getLuckNote(), PAST_RUN_LEVELS, PAST_RUN_LEVELS);
-	}
+	public String getLuckNote() { return String.format(super.getLuckNote(), PAST_RUN_LEVELS, PAST_RUN_LEVELS); }
 
 	/**
 	 * Claiming the rewards ends the run, and dying sends you back to the lobby (OSRS Wiki, and the death at level 3 in
 	 * the log), still in the boss's area, so the trip ends there and the next "Delve level: 1" starts another.
 	 */
-	@Override
-	public boolean isRunAtStake() {
-		return true;
-	}
+	@Override public boolean isRunAtStake() { return true; }
 
 	/**
 	 * The burrow's loot so far is lost on a death until claimed: what it holds (the end-of-level screen's value). The
 	 * screen doesn't show the next level.
 	 */
-	@Override
-	public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown) {
+	@Override public RunOutlook runOutlook(long atStake, int unitsDone, Long nextUnitShown) {
 		return new RunOutlook("Wave", unitsDone, atStake, null);
 	}
 }

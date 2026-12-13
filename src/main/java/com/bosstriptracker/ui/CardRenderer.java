@@ -72,9 +72,7 @@ abstract class CardRenderer {
 	@AllArgsConstructor
 	static final class Strip {
 		final int itemId;
-		final String caption;
-		final String name;
-		final String detail;
+		final String caption, name, detail;
 		final long value;
 	}
 
@@ -83,12 +81,10 @@ abstract class CardRenderer {
 	 */
 	@AllArgsConstructor
 	static final class BossRow {
-		final int iconItemId;
-		final int iconSpriteId;
+		final int iconItemId, iconSpriteId;
 		final String name;
 		final long loot;
-		final String detail;
-		final String date;
+		final String detail, date;
 
 		BossRow(int itemId, int spriteId, String name, long loot, String detail) {
 			this(itemId, spriteId, name, loot, detail, "");
@@ -100,9 +96,7 @@ abstract class CardRenderer {
 	 */
 	@AllArgsConstructor
 	static final class Highlight {
-		final String caption;
-		final String what;
-		final String value;
+		final String caption, what, value;
 		final Color color;
 	}
 
@@ -120,8 +114,7 @@ abstract class CardRenderer {
 		List<Block> sections;
 		CardColumns layout;
 		List<String> notes = new ArrayList<>();
-		int headerHeight;
-		int width;
+		int headerHeight, width;
 		try {
 			sections = blocks.apply(measuring);
 			layout = CardColumns.wide(sections.stream().mapToInt(block -> block.height).toArray(), GAP,

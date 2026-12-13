@@ -11,15 +11,8 @@ import java.util.*;
  */
 @RequiredArgsConstructor
 final class LifetimeTotals {
-	int trips;
-	int kills;
-	int deaths;
-	int pets;
-	long activeMs;
-	long loot;
-	long supplies;
-	long dropped;
-	long deathCost;
+	int trips, kills, deaths, pets;
+	long activeMs, loot, supplies, dropped, deathCost;
 	long firstStartedAt = Long.MAX_VALUE;
 	/**
 	 * Net profit of each finished trip, oldest first.

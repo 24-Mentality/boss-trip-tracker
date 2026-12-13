@@ -59,8 +59,7 @@ public class AllTimePvm {
 		/**
 		 * When the record's first and latest loot came; 0 if unknown.
 		 */
-		long first;
-		long last;
+		long first, last;
 		Map<Integer, Integer> drops;
 
 		/**
@@ -97,8 +96,7 @@ public class AllTimePvm {
 		/**
 		 * When its first and latest loot came; 0 if unknown.
 		 */
-		long first;
-		long last;
+		long first, last;
 		Map<Integer, Integer> drops;
 	}
 
@@ -161,9 +159,7 @@ public class AllTimePvm {
 	public static class Luck {
 		String name;
 		int received;
-		double expected;
-		double atMost;
-		double atLeast;
+		double expected, atMost, atLeast;
 	}
 
 	/**
@@ -194,14 +190,12 @@ public class AllTimePvm {
 		/**
 		 * For luck: the uniques expected, and the share of players that lucky (or that dry) or more so.
 		 */
-		double expected;
-		double tail;
+		double expected, tail;
 		/**
 		 * The icon of what it is about, where one is known (the side panel draws it; the card doesn't): an item's,
 		 * and for a boss off the hiscores its sprite there. 0 for none.
 		 */
-		int iconItemId;
-		int iconSpriteId;
+		int iconItemId, iconSpriteId;
 	}
 
 	/**
@@ -212,8 +206,7 @@ public class AllTimePvm {
 	 * The oldest loot record's start; null if no loot is recorded.
 	 */
 	Long since;
-	int kills;
-	int bosses;
+	int kills, bosses;
 	long loot;
 	int lootKills;
 	List<Boss> topLoot;
@@ -244,8 +237,7 @@ public class AllTimePvm {
 	 * Collection Log slots filled and the number there are, from the game's own count; 0 when it wasn't sent
 	 * (unverified at login, as above).
 	 */
-	int logSlots;
-	int logSlotsMax;
+	int logSlots, logSlotsMax;
 
 	/**
 	 * @return this card without the sections left off; the totals stay
@@ -257,8 +249,7 @@ public class AllTimePvm {
 			.biggestDrops(hidden.contains(WrappedSection.ALL_TIME_BIGGEST_DROPS) ? Collections.emptyList() : biggestDrops)
 			.topDrop(hidden.contains(WrappedSection.ALL_TIME_TOP_DROP) ? null : topDrop)
 			.highlights(hidden.contains(WrappedSection.ALL_TIME_HIGHLIGHTS) ? Collections.emptyList() : highlights)
-			.pets(hidden.contains(WrappedSection.ALL_TIME_PETS) ? Collections.emptyList() : pets)
-			.build();
+			.pets(hidden.contains(WrappedSection.ALL_TIME_PETS) ? Collections.emptyList() : pets).build();
 	}
 
 	/**
@@ -284,9 +275,7 @@ public class AllTimePvm {
 
 	private static final class Tally {
 		String name;
-		int iconItemId;
-		int iconSpriteId;
-		int lootKills;
+		int iconItemId, iconSpriteId, lootKills;
 		long first = Long.MAX_VALUE;
 		long last;
 		final Set<String> recordKeys = new LinkedHashSet<>();
@@ -441,22 +430,13 @@ public class AllTimePvm {
 			.thenComparingInt(DropLine::getItemId));
 
 		return AllTimePvm.builder()
-			.playerName(playerName)
-			.since(since == Long.MAX_VALUE ? null : since)
-			.kills(kills)
-			.bosses(bosses.size())
-			.loot(loot)
-			.lootKills(lootKills)
-			.topLoot(first(topLoot, TOP))
-			.mostKilled(first(mostKilled, TOP))
-			.biggestDrops(first(biggest, DROPS))
+			.playerName(playerName).since(since == Long.MAX_VALUE ? null : since).kills(kills)
+			.bosses(bosses.size()).loot(loot).lootKills(lootKills).topLoot(first(topLoot, TOP))
+			.mostKilled(first(mostKilled, TOP)).biggestDrops(first(biggest, DROPS))
 			.topDrop(drops.values().stream().max(Comparator.comparingLong(DropLine::getPriceEach)
 				.thenComparing(DropLine::getItemId, Comparator.reverseOrder())).orElse(null))
-			.highlights(highlights(bosses, biggest, luck))
-			.pets(new ArrayList<>(pets))
-			.petNames(petNames(pets, names))
-			.createdAt(now)
-			.build();
+			.highlights(highlights(bosses, biggest, luck)).pets(new ArrayList<>(pets))
+			.petNames(petNames(pets, names)).createdAt(now).build();
 	}
 
 	/**

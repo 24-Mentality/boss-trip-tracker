@@ -72,9 +72,7 @@ public class ScreenshotLog {
 	@NoArgsConstructor
 	@AllArgsConstructor
 	public static class Slot {
-		String item;
-		String day;
-		String boss;
+		String item, day, boss;
 		Integer kc;
 		int count;
 		long value;
@@ -84,8 +82,7 @@ public class ScreenshotLog {
 	/** A month's total for one item, with the first drop's date and KC for the card. */
 	@Value
 	public static class Amount {
-		long quantity;
-		long value;
+		long quantity, value;
 		String day;
 		Integer kc;
 
@@ -116,16 +113,14 @@ public class ScreenshotLog {
 	}
 
 	public static class LoggedKill {
-		String name;
-		String date;
+		String name, date;
 		int killCount;
 		List<LoggedItem> drops;
 	}
 
 	private static class LoggedItem {
 		int id;
-		long quantity;
-		long price;
+		long quantity, price;
 	}
 
 	public void addLoot(LoggedKill kill) {

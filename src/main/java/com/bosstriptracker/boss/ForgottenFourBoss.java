@@ -70,8 +70,7 @@ public final class ForgottenFourBoss extends BossDefinition {
 		Table table = new Table(136, ULTOR_VESTIGE, SOULREAPER_AXE_HEAD, VARDORVISPET, 1 / 3_000.0,
 			1 / 80.6, BLOOD_QUARTZ, 1 / 204.0);
 		return new ForgottenFourBoss(table.data(VARDORVIS_ID, "Vardorvis")
-			.nameNpcId(NpcID.VARDORVIS)
-			.lootCategories(table.categories(VARDORVIS_TABLET)
+			.nameNpcId(NpcID.VARDORVIS).lootCategories(table.categories(VARDORVIS_TABLET)
 				.consumables(POTATO_TUNA_SWEETCORN, ItemID._2DOSE2COMBAT)
 				.resources(BLANKRUNE_HIGH, SILVER_ORE, MITHRIL_ORE, RUNE_JAVELIN_HEAD,
 					DRAGON_DART_TIP, RAW_SHARK)
@@ -98,8 +97,7 @@ public final class ForgottenFourBoss extends BossDefinition {
 				.gear(BRONZE_CHAINBODY, MITHRIL_CHAINBODY, ADAMANT_CHAINBODY, DRAGON_PLATELEGS)
 				.resources(BLANKRUNE_HIGH, MITHRIL_ORE, BRONZE_BAR, DRAGON_ARROWHEADS,
 					RUNE_JAVELIN_HEAD, RAW_SEATURTLE)
-				.runesAndAmmo(AIRRUNE, MISTRUNE, CHAOSRUNE)
-				.build())
+				.runesAndAmmo(AIRRUNE, MISTRUNE, CHAOSRUNE).build())
 			.build(),
 			// Mushrooms picked, ground and mixed in the chamber to wake him, and the pestle and mortar taken from the
 			// table there and left behind: never supplies, and never a dropped item's cost
@@ -132,8 +130,7 @@ public final class ForgottenFourBoss extends BossDefinition {
 					DRAGON_PLATESKIRT)
 				.resources(BLANKRUNE_HIGH, GOLD_ORE, MITHRIL_ORE,
 					XBOWS_CROSSBOW_BOLTS_RUNITE_UNFEATHERED, RAW_MONKFISH)
-				.runesAndAmmo(WATERRUNE, STEAMRUNE, CHAOSRUNE, DEATHRUNE)
-				.build())
+				.runesAndAmmo(WATERRUNE, STEAMRUNE, CHAOSRUNE, DEATHRUNE).build())
 			.build(),
 			// The Blackstone fragment the fight is done with: activating it and coming back from the shadow realm swap
 			// its two forms, which is never a supply
@@ -173,12 +170,8 @@ public final class ForgottenFourBoss extends BossDefinition {
 	 */
 	@AllArgsConstructor(access = AccessLevel.PACKAGE)
 	private static final class Table {
-		private final int tableDenominator;
-		private final int vestige;
-		private final int axePiece;
-		private final int pet;
-		private final double petRate;
-		private final double orbRate;
+		private final int tableDenominator, vestige, axePiece, pet;
+		private final double petRate, orbRate;
 		private final int quartz;
 		private final double quartzRate;
 
@@ -207,12 +200,10 @@ public final class ForgottenFourBoss extends BossDefinition {
 			killNames.put(name, null);
 			killNames.put(name + " (Awakened)", AWAKENED);
 			return BossData.builder()
-				.id(id)
-				.displayName(name)
+				.id(id).displayName(name)
 				// Unverified: no awakened kill in the logs, so there is no chip until one is recognised
 				.variants(ImmutableList.of(new BossVariant(AWAKENED, "Awakened", true, false)))
-				.killNames(Collections.unmodifiableMap(killNames))
-				.drops(ImmutableList.of(
+				.killNames(Collections.unmodifiableMap(killNames)).drops(ImmutableList.of(
 					onTable(vestige, 1),
 					onTable(axePiece, 1),
 					onTable(VIRTUS_MASK, 1 / 3.0),
@@ -239,8 +230,7 @@ public final class ForgottenFourBoss extends BossDefinition {
 				.consumables(ItemID._3DOSEPRAYERRESTORE)
 				.resources(IRON_ORE, COAL, ADAMANTITE_ORE, RUNITE_ORE, SAPPHIRE,
 					EMERALD, RUBY, UNCUT_RUBY, UNCUT_DIAMOND, DRAGON_JAVELIN_HEAD)
-				.runesAndAmmo(SOULRUNE)
-				.other(GOLD_RING, KONAR_KEY, DT2_SANGUINE_TORVA_KIT);
+				.runesAndAmmo(SOULRUNE).other(GOLD_RING, KONAR_KEY, DT2_SANGUINE_TORVA_KIT);
 		}
 	}
 
@@ -248,38 +238,26 @@ public final class ForgottenFourBoss extends BossDefinition {
 	 * The Virtus pieces and the chromium ingot drop from all four bosses and are on all four pages: the log's count of
 	 * each is the four bosses' together (seen on an account's pages: the same 2, 6, 2 and 17 on every one).
 	 */
-	@Override
-	public boolean isCollectionLogShared(int itemId) {
+	@Override public boolean isCollectionLogShared(int itemId) {
 		return itemId == VIRTUS_MASK || itemId == VIRTUS_TOP || itemId == VIRTUS_LEGS
 			|| itemId == CHROMIUM_INGOT;
 	}
 
-	@Override
-	public boolean isFightStartOnSpawn() {
-		return fightStart == FightStart.SPAWN;
-	}
+	@Override public boolean isFightStartOnSpawn() { return fightStart == FightStart.SPAWN; }
 
-	@Override
-	public boolean isFightStartOnFirstHit() {
-		return fightStart == FightStart.FIRST_HIT;
-	}
+	@Override public boolean isFightStartOnFirstHit() { return fightStart == FightStart.FIRST_HIT; }
 
-	@Override
-	public Long fightStartDelayMs(String text) {
+	@Override public Long fightStartDelayMs(String text) {
 		return fightStart == FightStart.AWAKENS_MESSAGE && DUKE_AWAKENS.matcher(text).find() ? 0L : null;
 	}
 
-	@Override
-	public Set<Integer> getConvertedItems() {
-		return convertedItems;
-	}
+	@Override public Set<Integer> getConvertedItems() { return convertedItems; }
 
 	/**
 	 * The unique table's rate, from the table, and its vestige's name ("&lt;id&gt;.vestige" in text.properties) in the
 	 * four bosses' shared note.
 	 */
-	@Override
-	public String getLuckNote() {
+	@Override public String getLuckNote() {
 		return String.format(Texts.get("forgotten_four.luckNote"), table.tableDenominator, text("vestige", ""));
 	}
 }

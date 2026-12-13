@@ -115,8 +115,7 @@ public class Wrapped {
 		/**
 		 * Time fighting and net profit on tracked trips; 0 for a boss with none.
 		 */
-		long activeMs;
-		long net;
+		long activeMs, net;
 
 		public long gpPerHour() {
 			return TripMath.gpPerHour(net, activeMs);
@@ -199,8 +198,7 @@ public class Wrapped {
 	@Value
 	public static class TripLine {
 		String bossName;
-		long startedAt;
-		long net;
+		long startedAt, net;
 		LocalDate day;
 	}
 
@@ -235,8 +233,7 @@ public class Wrapped {
 		/**
 		 * Null when the name isn't known.
 		 */
-		String itemName;
-		String bossName;
+		String itemName, bossName;
 		long value;
 		/**
 		 * When it dropped and the kill count then, if tracked or imported. Loot Tracker totals have neither.
@@ -280,9 +277,7 @@ public class Wrapped {
 	 * "kills" to 1,204, "raids" to 31: each boss's count under its own word, most first.
 	 */
 	Map<String, Integer> units;
-	long loot;
-	long costs;
-	long net;
+	long loot, costs, net;
 	int deaths;
 	/**
 	 * The account's combat achievement tasks done when the card was made, from the game's own count (not those done in
@@ -294,17 +289,14 @@ public class Wrapped {
 	 * Loot includes dated imports at current prices with recorded values as a fallback.
 	 */
 	long recordLoot;
-	int recordKills;
-	int estimatedWaves;
-	int inferredKills;
+	int recordKills, estimatedWaves, inferredKills;
 	/**
 	 * From screenshots and Loot Logger (none already counted above): kills, pets and combat tasks done
 	 * in the period. 0 without them.
 	 */
 	int screenshotKills;
 	boolean importedLoot;
-	int screenshotPets;
-	int tasksGained;
+	int screenshotPets, tasksGained;
 	/**
 	 * By loot, most first: the tracked trips', and what RuneLite's records add to them.
 	 */
@@ -510,8 +502,7 @@ public class Wrapped {
 			.driest(hidden.contains(DRIEST_STREAK) ? null : driest)
 			.topDrops(uniques ? Collections.emptyList() : topDrops)
 			.pets(uniques ? Collections.emptyList() : pets)
-			.logSlots(hidden.contains(NEW_LOG_SLOTS) ? Collections.emptyList() : logSlots)
-			.build();
+			.logSlots(hidden.contains(NEW_LOG_SLOTS) ? Collections.emptyList() : logSlots).build();
 	}
 
 	/**
@@ -847,39 +838,18 @@ public class Wrapped {
 			.forEach(e -> sortedUnits.put(e.getKey(), e.getValue()));
 
 		return Wrapped.builder()
-			.title(period.title())
-			.from(period.getFrom())
-			.until(period.getUntil())
-			.year(period.isYear())
+			.title(period.title()).from(period.getFrom()).until(period.getUntil()).year(period.isYear())
 			.playerName(playerName)
 			.trackedSince(firstEver != Long.MAX_VALUE && period.contains(day(firstEver, zone)) ? firstEver : null)
-			.trips(trips)
-			.activeMs(activeMs)
-			.units(sortedUnits)
-			.loot(loot)
-			.costs(costs)
-			.net(loot - costs)
-			.deaths(deaths)
-			.recordLoot(recordLoot)
-			.recordKills(recordKills)
-			.estimatedWaves(estimatedWaves)
-			.inferredKills(inferredKills)
-			.screenshotKills(shotKills)
-			.importedLoot(importedLoot)
+			.trips(trips).activeMs(activeMs).units(sortedUnits).loot(loot).costs(costs).net(loot - costs)
+			.deaths(deaths).recordLoot(recordLoot).recordKills(recordKills).estimatedWaves(estimatedWaves)
+			.inferredKills(inferredKills).screenshotKills(shotKills).importedLoot(importedLoot)
 			.screenshotPets(shots == null ? 0 : ScreenshotLog.countIn(shots.getPets(), days))
 			.tasksGained(shots == null ? 0 : ScreenshotLog.countIn(shots.getTasks(), days))
-			.lootByBoss(lootByBoss)
-			.facts(facts)
-			.bestBoss(bestBoss)
-			.bestTrip(bestTrip)
-			.biggestDrop(biggestDrop)
-			.mostDeaths(mostDeaths)
-			.driest(driest)
-			.topDrops(AllTimePvm.first(topDrops, TOP_DROPS))
-			.pets(petDrops)
-			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId())
-			.createdAt(now)
-			.build();
+			.lootByBoss(lootByBoss).facts(facts).bestBoss(bestBoss).bestTrip(bestTrip)
+			.biggestDrop(biggestDrop).mostDeaths(mostDeaths).driest(driest)
+			.topDrops(AllTimePvm.first(topDrops, TOP_DROPS)).pets(petDrops)
+			.iconItemId(bosses.isEmpty() ? 0 : bosses.get(0).getIconItemId()).createdAt(now).build();
 	}
 
 	/**
@@ -935,8 +905,7 @@ public class Wrapped {
 	@RequiredArgsConstructor
 	private static final class LootTally {
 		final String name;
-		int iconItemId;
-		int iconSpriteId;
+		int iconItemId, iconSpriteId;
 		/**
 		 * The icon is the dearest drop, for a boss this plugin has no icon for.
 		 */
@@ -944,8 +913,7 @@ public class Wrapped {
 		Words words = Words.KILLS;
 		long loot;
 		int kills;
-		long activeMs;
-		long net;
+		long activeMs, net;
 		// An imported kill can qualify a month for a card even when a tracked trip already counted it.
 		int reported;
 		int tracked, extra;
