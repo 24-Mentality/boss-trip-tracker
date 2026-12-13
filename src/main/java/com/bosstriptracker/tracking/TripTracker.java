@@ -491,21 +491,22 @@ public class TripTracker {
 		}
 		String name = showName ? s.history.getLastDisplayName() : null;
 		long now = System.currentTimeMillis();
+		// The tracked bosses' drops by name, untradeables such as the Elder venator fang included; else the GE's items
+		Map<String, Integer> drops = new HashMap<>();
+		registry.all().forEach(boss -> boss.getDrops().forEach(drop -> drops.putIfAbsent(
+			String.valueOf(prices.name(drop.getItemId())).toLowerCase(Locale.ROOT), drop.getItemId())));
+		ToIntFunction<String> itemId = slot -> drops.computeIfAbsent(slot.toLowerCase(Locale.ROOT), key -> prices.idOf(slot));
 		// What RuneLite's Loot Tracker has for the account, any boss: the card takes the records that fall in its period
 		Wrapped.Records records = client.getGameState() == GameState.LOGGED_IN && prices.pricesLoaded()
-			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize)
-			: Wrapped.Records.NONE;
+			? new Wrapped.Records(pvmRecords.bossRecords(registry.all(), prices), prices::price, prices::canonicalize, itemId)
+			: new Wrapped.Records(Collections.emptyList(), id -> 0, prices::canonicalize, itemId);
 		Wrapped card = Wrapped.of(sources, records, screenshots, period, ZoneId.systemDefault(), name, now, prices::name,
 			prices::isFood);
 		if (card == null) {
 			return null;
 		}
-		// The tracked bosses' drops by name, untradeables such as the Elder venator fang included; else the GE's items
-		Map<String, Integer> drops = new HashMap<>();
-		registry.all().forEach(boss -> boss.getDrops().forEach(drop -> drops.putIfAbsent(
-			String.valueOf(prices.name(drop.getItemId())).toLowerCase(), drop.getItemId())));
 		return card.withLog(screenshots, period, loggedIn ? pvmRecords.pets() : null, prices::name,
-			slot -> drops.containsKey(slot.toLowerCase()) ? drops.get(slot.toLowerCase()) : prices.idOf(slot), prices::price).toBuilder()
+			itemId, prices::price).toBuilder()
 			// The card travels without the settings beside it, so it says what its tracked loot is valued at
 			.valuedAt("Tracked loot at today's GE prices").combatTasks(loggedIn ? combatTasks() : 0).build();
 	}
@@ -1814,13 +1815,16 @@ public class TripTracker {
 			clientThread.invokeLater(() -> screenshotsRead(hash, shots));
 			message.accept(shots == null ? Texts.get("screenshots.none") : String.format(Texts.get("screenshots.read"),
 				shots.killsIn(day -> true).values().stream().mapToInt(k -> k[0]).sum(), shots.slotsIn(day -> true).size(),
-				ScreenshotLog.countIn(shots.getTasks(), day -> true)));
+				ScreenshotLog.countIn(shots.getTasks(), day -> true), shots.getDrops().size(),
+				shots.getLoot().values().stream().flatMap(m -> m.values().stream()).mapToInt(ScreenshotLog.Loot::getKills).sum()));
 		});
 	}
 
 	private void screenshotsRead(long hash, ScreenshotLog shots) {
 		if (hash == s.accountHash && shots != null) {
 			screenshots = shots;
+			homeCacheKey = null;
+			s.viewDirty = true;
 		}
 	}
 
@@ -2293,7 +2297,7 @@ public class TripTracker {
 			Wrapped yearCard = readable ? wrappedIn(WrappedPeriod.year(LocalDate.now().getYear()), false) : null;
 			Wrapped monthCard = readable ? wrappedIn(WrappedPeriod.monthFor(LocalDate.now()), false) : null;
 			homeCache = HomeView.of(sources, readable ? allTimePvm(false) : null, yearCard, monthCard, ZoneId.systemDefault(),
-				System.currentTimeMillis());
+				System.currentTimeMillis(), screenshots);
 			homeCacheKey = key;
 			homeValuation = valuation;
 			homeReadable = readable;

@@ -8,7 +8,6 @@ import com.google.gson.*;
 import java.util.*;
 import lombok.extern.slf4j.*;
 import net.runelite.client.config.*;
-import net.runelite.client.hiscore.*;
 
 /**
  * Reads everything RuneLite's core plugins have kept about bosses for the logged-in account, whether or not this
@@ -23,11 +22,6 @@ class PvmRecords {
 	private static final String PETS_KEY = "pets2";
 	private static final String NPC_PREFIX = "drops_NPC_";
 	private static final String EVENT_PREFIX = "drops_EVENT_";
-	/**
-	 * On the hiscores as bosses, but skilling: not PvM.
-	 */
-	private static final Set<HiscoreSkill> SKILLING = EnumSet.of(HiscoreSkill.WINTERTODT, HiscoreSkill.TEMPOROSS, HiscoreSkill.ZALCANO);
-
 	private final ConfigManager configManager;
 	private final Gson gson;
 
@@ -111,12 +105,10 @@ class PvmRecords {
 				saved.first, saved.last, saved.dropMap(prices::canonicalize)));
 		}
 
-		for (HiscoreSkill skill : HiscoreSkill.values()) {
-			if (skill.getType() == HiscoreSkillType.BOSS && !SKILLING.contains(skill)) {
-				out.hiscoreBosses.put(AllTimePvm.key(skill.getName()), skill.getName());
-				out.hiscoreSprites.put(AllTimePvm.key(skill.getName()), skill.getSpriteId());
-			}
-		}
+		AllTimePvm.HISCORES.forEach((key, skill) -> {
+			out.hiscoreBosses.put(key, skill.getName());
+			out.hiscoreSprites.put(key, skill.getSpriteId());
+		});
 		for (BossDefinition boss : bosses) {
 			for (AllTimeSource source : boss.getAllTimeSources()) {
 				out.supportedIcons.putIfAbsent(source.getLootTrackerKey(), boss.getIconItemId());

@@ -62,7 +62,7 @@ final class WrappedRenderer extends CardRenderer {
 		truncations = 0;
 		Wrapped.DropLine drop = card.getBiggestDrop();
 		List<String> notes = new ArrayList<>(List.of(RECORDS_NOTE));
-		if (card.getScreenshotKills() + card.getScreenshotPets() + card.getTasksGained() > 0) {
+		if (card.isImportedLoot() || card.getScreenshotKills() + card.getScreenshotPets() + card.getTasksGained() > 0) {
 			notes.add(Texts.get("WrappedRenderer.shots"));
 		}
 		if (!basis(card).isEmpty()) {

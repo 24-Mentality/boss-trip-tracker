@@ -3,6 +3,7 @@ package com.bosstriptracker.view;
 import com.bosstriptracker.*;
 import com.bosstriptracker.boss.*;
 import com.bosstriptracker.model.*;
+import com.bosstriptracker.model.ScreenshotLog.*;
 import java.time.*;
 import java.time.format.*;
 import java.util.*;
@@ -10,6 +11,7 @@ import java.util.function.*;
 import java.util.stream.*;
 import lombok.*;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.client.hiscore.HiscoreSkill;
 
 /**
  * A year or month of every boss's tracked trips on one card: time, profit, the best and worst of it. Time, costs,
@@ -69,6 +71,7 @@ public class Wrapped {
 	 * RuneLite's Loot Tracker records, for {@link #of}.
 	 */
 	@Value
+	@AllArgsConstructor
 	public static class Records {
 		public static final Records NONE = new Records(Collections.emptyList(), id -> 0, id -> id);
 
@@ -81,6 +84,11 @@ public class Wrapped {
 		 * A bank note to its item, as the records' drops already are.
 		 */
 		IntUnaryOperator canonical;
+		ToIntFunction<String> itemId;
+
+		public Records(List<AllTimePvm.BossRecord> bosses, IntToLongFunction prices, IntUnaryOperator canonical) {
+			this(bosses, prices, canonical, name -> 0);
+		}
 	}
 
 	/**
@@ -228,8 +236,7 @@ public class Wrapped {
 		String bossName;
 		long value;
 		/**
-		 * When it dropped and the kill count then, for a drop on a tracked trip; null for one only RuneLite's Loot
-		 * Tracker has, which keeps no dates.
+		 * When it dropped and the kill count then, if tracked or imported. Loot Tracker totals have neither.
 		 */
 		Long at;
 		Integer killCount;
@@ -280,16 +287,17 @@ public class Wrapped {
 	 */
 	int combatTasks;
 	/**
-	 * Loot and kills outside the tracked trips, from RuneLite's Loot Tracker records that fall wholly inside the period;
-	 * the loot at today's prices. 0 when there are none.
+	 * Loot beyond the tracked trips, and extra kills from whole-period Loot Tracker records.
+	 * Loot includes dated imports at current prices with recorded values as a fallback.
 	 */
 	long recordLoot;
 	int recordKills;
 	/**
-	 * From the player's RuneLite screenshot names (none of it already counted above): kills, pets and combat tasks done
+	 * From screenshots and Loot Logger (none already counted above): kills, pets and combat tasks done
 	 * in the period. 0 without them.
 	 */
 	int screenshotKills;
+	boolean importedLoot;
 	int screenshotPets;
 	int tasksGained;
 	/**
@@ -504,8 +512,7 @@ public class Wrapped {
 	/**
 	 * @param sources   every boss with its trips
 	 * @param records   RuneLite's Loot Tracker records; those wholly inside the period add their loot, kills and uniques
-	 * @param shots     what the player's screenshot names say, or null: kills beyond the tracked trips and the records,
-	 *                  log slots, combat tasks and pets
+	 * @param shots     optional dated kills and loot, log slots, combat tasks and pets from the local import
 	 * @param itemNames an item's name, for the biggest drop and the highlights; may return null
 	 * @param food      whether an item is food, for the most used food or potion
 	 * @return the card, or null when the period has fewer finished trips than it needs
@@ -676,36 +683,23 @@ public class Wrapped {
 			}
 			line.loot += extraLoot;
 			line.kills += extraKills;
-			line.extra += extraKills;
+			line.reported += extraKills;
 			recordLoot += extraLoot;
 			recordKills += extraKills;
 		}
 		// The screenshots' kills beyond the tracked ones, where RuneLite's record hasn't already added as many
 		Predicate<LocalDate> days = period::contains;
 		int shotKills = 0;
+		boolean importedLoot = false;
 		Fact shotMilestone = null;
 		Map<String, int[]> shotBosses = shots == null ? Collections.emptyMap() : shots.killsIn(days);
-		Map<LootTally, int[]> byLine = new LinkedHashMap<>();
+		Map<LootTally, Integer> byLine = new LinkedHashMap<>();
 		for (Map.Entry<String, int[]> shot : shotBosses.entrySet()) {
-			String key = AllTimePvm.base(AllTimePvm.key(shot.getKey()));
-			AllTimePvm.BossRecord record = records.getBosses().stream().filter(r -> AllTimePvm.key(r.getName()).equals(key))
-				.findFirst().orElse(null);
-			BossDefinition boss = record != null ? bossOf(record, tracked.keySet()) : tracked.keySet().stream()
-				.filter(b -> b.getAllTimeSources().stream().anyMatch(source -> key.equals(source.getKillCountKey())))
-				.findFirst().orElse(null);
-			LootTally line = lootLines.computeIfAbsent(boss != null ? boss.getDisplayName()
-				: record != null ? record.getName() : shot.getKey(), LootTally::new);
-			if (boss != null) {
-				line.iconItemId = boss.getIconItemId();
-				line.words = Words.of(boss);
-			}
-			else if (record != null && line.iconItemId == 0) {
-				line.iconSpriteId = record.getIconSpriteId();
-			}
+			LootTally line = lineOf(shot.getKey(), true, records, tracked.keySet(), lootLines);
+			BossDefinition boss = line.boss;
 			int[] k = shot.getValue();
 			int perKill = boss == null ? 1 : boss.recordKillUnits();
-			// The screenshots' kills, and the tracked ones of that boss
-			byLine.merge(line, new int[]{k[0] * perKill, boss == null ? 0 : tracked.get(boss).kills}, (a, b) -> new int[]{a[0] + b[0], a[1]});
+			byLine.merge(line, k[0] * perKill, Integer::sum);
 			for (int at : WrappedFacts.MILESTONES) {
 				if (at >= k[1] && at <= k[2] && (shotMilestone == null || at > shotMilestone.getAmount())) {
 					shotMilestone = Fact.builder().section(WrappedSection.KC_MILESTONE).name(line.name).amount(at).words(line.words)
@@ -713,13 +707,45 @@ public class Wrapped {
 				}
 			}
 		}
-		for (Map.Entry<LootTally, int[]> e : byLine.entrySet()) {
-			int add = Math.max(0, e.getValue()[0] - e.getValue()[1] - e.getKey().extra);
-			e.getKey().kills += add;
-			e.getKey().extra += add;
-			shotKills += add;
+		for (Map.Entry<LootTally, Integer> e : byLine.entrySet()) {
+			shotKills += e.getKey().addKills(e.getValue());
 		}
-		if (trips < period.getMinTrips() && recordKills + shotKills < period.minKills()) {
+		// Compare quantities per boss. A shared drop from one boss cannot cover another boss's drop of the same item.
+		for (Map.Entry<LootTally, Loot> entry : imports(shots, days, records, tracked.keySet(), lootLines)) {
+			importedLoot = true;
+			LootTally line = entry.getKey();
+			String name = line.name;
+			BossDefinition boss = line.boss;
+			shotKills += line.addKills(entry.getValue().getKills() * (boss == null ? 1 : boss.recordKillUnits()));
+			for (Map.Entry<Integer, Amount> item : entry.getValue().getItems().entrySet()) {
+				int id = item.getKey();
+				Amount amount = item.getValue();
+				long price = records.getPrices().applyAsLong(id);
+				if (price <= 0) {
+					price = amount.getValue() / amount.getQuantity();
+				}
+				if (price <= 0 || name == null && price < AllTimePvm.NOTABLE_DROP) {
+					continue;
+				}
+				UniqueTally tally = drops.computeIfAbsent(id, UniqueTally::new);
+				long extra = amount.getQuantity() - (name == null ? tally.count : tally.byBoss.getOrDefault(name, 0L));
+				if (extra > 0) {
+					long value = extra * price;
+					tally.add(name, (int) extra, value);
+					recordLoot += value;
+					line.loot += value;
+					if (boss != null && boss.isUnique(id)) {
+						uniques.computeIfAbsent(id, UniqueTally::new).add(name, (int) extra, value);
+					}
+				}
+				if (biggestDrop == null || extra > 0 && price > biggestDrop.getValue() || (biggestDrop.getAt() == null
+					&& id == biggestDrop.getItemId() && price == biggestDrop.getValue() && name != null)) {
+					long at = LocalDate.parse(amount.getDay()).atStartOfDay(zone).toInstant().toEpochMilli();
+					biggestDrop = new DropLine(id, itemNames.apply(id), name, price, at, amount.getKc());
+				}
+			}
+		}
+		if (trips < period.getMinTrips() && lootLines.values().stream().mapToInt(line -> line.reported).sum() < period.minKills()) {
 			return null;
 		}
 
@@ -803,6 +829,7 @@ public class Wrapped {
 			.recordLoot(recordLoot)
 			.recordKills(recordKills)
 			.screenshotKills(shotKills)
+			.importedLoot(importedLoot)
 			.screenshotPets(shots == null ? 0 : ScreenshotLog.countIn(shots.getPets(), days))
 			.tasksGained(shots == null ? 0 : ScreenshotLog.countIn(shots.getTasks(), days))
 			.lootByBoss(lootByBoss)
@@ -867,7 +894,10 @@ public class Wrapped {
 		int count;
 		long value;
 
+		final Map<String, Long> byBoss = new HashMap<>();
+
 		void add(String boss, int quantity, long worth) {
+			byBoss.merge(boss, (long) quantity, Long::sum);
 			count += quantity;
 			value += worth;
 			if (bossName == null) {
@@ -890,10 +920,91 @@ public class Wrapped {
 		int kills;
 		long activeMs;
 		long net;
-		/**
-		 * Kills added beyond the tracked trips, from a record or the screenshots.
-		 */
-		int extra;
+		// An imported kill can qualify a month for a card even when a tracked trip already counted it.
+		int reported;
+		BossDefinition boss;
+
+		int addKills(int count) {
+			reported = Math.max(reported, count);
+			int add = Math.max(0, count - kills);
+			kills += add;
+			return add;
+		}
+	}
+
+	/** Sum months, modes and noted items within each source before comparing it with the others. */
+	private static List<Map.Entry<LootTally, Loot>> imports(ScreenshotLog shots, Predicate<LocalDate> days, Records records,
+		Set<BossDefinition> tracked, Map<String, LootTally> lines) {
+		if (shots == null) {
+			return Collections.emptyList();
+		}
+		Map<LootTally, Loot> logged = new LinkedHashMap<>();
+		shots.getLoot().forEach((name, months) -> months.forEach((month, items) -> {
+			if (days.test(LocalDate.parse(month + "-01"))) {
+				LootTally line = lineOf(name, false, records, tracked, lines);
+				if (line != null) {
+					logged.computeIfAbsent(line, k -> new Loot()).include(items, records.getCanonical());
+				}
+			}
+		}));
+		Map<LootTally, Loot> pictured = new LinkedHashMap<>();
+		Loot all = new Loot();
+		Set<Integer> unknown = new HashSet<>();
+		for (Slot drop : shots.dropsIn(days)) {
+			int id = records.getItemId().applyAsInt(drop.getItem());
+			if (id <= 0) {
+				continue;
+			}
+			id = records.getCanonical().applyAsInt(id);
+			Amount amount = new Amount(drop.getCount(), drop.getValue(), drop.getDay(), drop.getKc());
+			all.add(id, amount);
+			if (drop.getBoss() == null) {
+				unknown.add(id);
+			}
+			else {
+				LootTally line = lineOf(drop.getBoss(), true, records, tracked, lines);
+				pictured.computeIfAbsent(line, k -> new Loot()).add(id, amount);
+			}
+		}
+		// For items without a known boss compare all their screenshots with the whole account's total, last.
+		if (!unknown.isEmpty()) {
+			all.getItems().keySet().retainAll(unknown);
+			pictured.put(new LootTally(null), all);
+		}
+		List<Map.Entry<LootTally, Loot>> result = new ArrayList<>(logged.entrySet());
+		result.addAll(pictured.entrySet());
+		return result;
+	}
+
+	/**
+	 * A Boss Kills screenshot identifies a boss by itself. NPC and event logs also contain non-boss loot, so
+	 * require a tracked boss, hiscore, record or matching Boss Kills screenshot for them.
+	 */
+	private static LootTally lineOf(String gameName, boolean anyName, Records records, Set<BossDefinition> tracked,
+		Map<String, LootTally> lootLines) {
+		String key = AllTimePvm.base(AllTimePvm.key(gameName));
+		AllTimePvm.BossRecord record = records.getBosses().stream().filter(r -> AllTimePvm.key(r.getName()).equals(key))
+			.findFirst().orElse(null);
+		BossDefinition boss = record != null ? bossOf(record, tracked) : tracked.stream()
+			.filter(b -> key.equals(AllTimePvm.key(b.getDisplayName()))
+				|| b.getAllTimeSources().stream().anyMatch(source -> key.equals(source.getKillCountKey())))
+			.findFirst().orElse(null);
+		HiscoreSkill skill = AllTimePvm.HISCORES.get(key);
+		if (boss == null && record == null && skill == null && !anyName) {
+			return lootLines.get(gameName);
+		}
+		String name = boss != null ? boss.getDisplayName() : record != null ? record.getName()
+			: skill != null && !key.equals(AllTimePvm.key(gameName)) ? skill.getName() : gameName;
+		LootTally line = lootLines.computeIfAbsent(name, LootTally::new);
+		line.boss = boss;
+		if (boss != null) {
+			line.iconItemId = boss.getIconItemId();
+			line.words = Words.of(boss);
+		}
+		else if (line.iconItemId == 0) {
+			line.iconSpriteId = record != null ? record.getIconSpriteId() : skill == null ? 0 : Math.max(0, skill.getSpriteId());
+		}
+		return line;
 	}
 
 	/**

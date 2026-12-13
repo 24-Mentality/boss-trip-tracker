@@ -1,6 +1,7 @@
 package com.bosstriptracker.view;
 
 import com.bosstriptracker.model.ScreenshotLog;
+import com.google.gson.Gson;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
@@ -336,6 +337,113 @@ public class WrappedTest
 		assertEquals(15, card.allKills());
 		assertEquals(0, card.getScreenshotKills());
 		assertEquals(15, card.getLootByBoss().get(0).getKills());
+	}
+
+	private static void logged(ScreenshotLog log, String name, int kc, String date, int id, long quantity)
+	{
+		String json = "{\"name\":\"" + name + "\",\"killCount\":" + kc + ",\"date\":\"" + date
+			+ ", 1:08:28 PM\",\"drops\":[{\"id\":" + id + ",\"quantity\":" + quantity + ",\"price\":100}]}";
+		log.addLoot(new Gson().fromJson(json, ScreenshotLog.LoggedKill.class));
+	}
+
+	@Test
+	public void loggedKillsReplaceMissingDatesWithoutCountingDropsOrKillsTwice()
+	{
+		ScreenshotLog log = shots("Kree'arra", 56, 5, "2026-08-23");
+		log.add("Valuable Drops", "Valuable drop Hilt (390,000,000 coins) 2026-08-23_12-00-01.png");
+		logged(log, "Kree'arra", 56, "Aug 23, 2026", HILT, 1);
+		for (int kc = 57; kc <= 61; kc++)
+		{
+			logged(log, "Kree'arra", kc, "Aug 23, 2026", kc == 61 ? ORE_NOTE : ORE, 2);
+		}
+		logged(log, "Kree'arra", 62, "Sep 1, 2026", HILT, 1);
+		logged(log, "Cow", 1, "Aug 23, 2026", HILT, 10);
+		log.finish();
+		Wrapped.Records base = records(record("drops_NPC_Kree'arra", "Kree'arra", 300, DEC_1 - 400 * DAY, NOW, HILT, 9));
+		Wrapped.Records r = new Wrapped.Records(base.getBosses(), base.getPrices(), base.getCanonical(), name -> HILT);
+		Wrapped card = Wrapped.of(List.of(), r, log, WrappedPeriod.month(YearMonth.of(2026, 8)), ZoneOffset.UTC,
+			null, NOW, id -> "Hilt", id -> false);
+		assertEquals(List.of(YearMonth.of(2026, 8)), HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log).getMonths());
+		assertEquals(6, card.allKills());
+		assertEquals(400_001_000L, card.allLoot());
+		assertEquals(1, card.getLootByBoss().size());
+		assertEquals(card.allLoot(), card.getLootByBoss().get(0).getLoot());
+		assertEquals(1, card.getTopDrops().get(0).getCount());
+		assertEquals("Kree'arra", card.getBiggestDrop().getBossName());
+		assertEquals(Integer.valueOf(56), card.getBiggestDrop().getKillCount());
+		assertEquals(LocalDate.of(2026, 8, 23), Wrapped.day(card.getBiggestDrop().getAt(), ZoneOffset.UTC));
+		assertEquals(0, card.getNet());
+	}
+
+	@Test
+	public void monthPickerCountsEachImportedKillOnceEvenOnTrackedTrips()
+	{
+		ScreenshotLog log = shots("Vorkath", 1, 4, "2026-12-02");
+		List<Wrapped.Source> sources = List.of(new Wrapped.Source(vorkath, List.of(InsightsTest.trip("v", DEC_1, HOUR, 5, 100, 0, null))));
+		for (int i = 1; i <= 4; i++)
+		{
+			logged(log, "Vorkath", i, "Dec 2, 2026", ORE, 1);
+			logged(log, "Cow", i, "Dec 2, 2026", HILT, 1);
+		}
+		assertTrue(HomeView.of(sources, null, null, null, ZoneOffset.UTC, NOW, log).getMonths().isEmpty());
+		logged(log, "Vorkath", 5, "Dec 2, 2026", ORE, 1);
+		YearMonth month = YearMonth.of(2026, 12);
+		assertEquals(List.of(month), HomeView.of(sources, null, null, null, ZoneOffset.UTC, NOW, log).getMonths());
+		Wrapped card = Wrapped.of(sources, records(), log, WrappedPeriod.month(month), ZoneOffset.UTC, null, NOW, id -> "Ore", id -> false);
+		assertEquals(5, card.allKills());
+	}
+
+	@Test
+	public void loggerAloneRecognizesBossesAndDoesNotLoseAnItemSharedByTwoBosses()
+	{
+		ScreenshotLog log = new ScreenshotLog();
+		for (int i = 1; i <= 10; i++)
+		{
+			logged(log, "Kree'arra", i, "Jul 1, 2026", HILT, 1);
+			logged(log, "Vorkath", i, "Aug 1, 2026", HILT, 1);
+		}
+		Wrapped card = Wrapped.of(List.of(), records(), log, WrappedPeriod.year(2026), ZoneOffset.UTC,
+			null, NOW, id -> "Hilt", id -> false);
+		assertEquals(20, card.allKills());
+		assertEquals(20, card.getTopDrops().get(0).getCount());
+		assertEquals(8_000_000_000L, card.allLoot());
+	}
+
+	@Test
+	public void screenshotValuesFillOnlyWhatTheTrackedTripsRecordsAndLogsLack()
+	{
+		ScreenshotLog log = shots("Maggot King", 1, 100, "2026-12-02");
+		logged(log, "Maggot King", 1, "Dec 2, 2026", MaggotKingBoss.FANG, 1);
+		logged(log, "Maggot King", 2, "Dec 2, 2026", ORE_NOTE, 8);
+		log.add("Valuable Drops", "Valuable drop Fang (90,000,000 coins) 2026-12-02_12-00-02.png");
+		log.add("Valuable Drops", "Valuable drop Rare (150,000,000 coins) 2026-12-02_12-00-03.png");
+		log.finish();
+		Wrapped.Records base = records(record("drops_NPC_Maggot King", "Maggot King", 100, DEC_1, NOW,
+			MaggotKingBoss.FANG, 1, ORE, 7));
+		Wrapped.Records r = new Wrapped.Records(base.getBosses(), base.getPrices(), base.getCanonical(),
+			name -> name.equals("Fang") ? MaggotKingBoss.FANG : HILT);
+		Wrapped card = Wrapped.of(List.of(new Wrapped.Source(maggotKing, decemberTrips())), r, log, WrappedPeriod.year(2026),
+			ZoneOffset.UTC, null, NOW, id -> "Item", id -> false);
+		assertEquals(100, card.allKills());
+		assertEquals(400_000_300L, card.getRecordLoot());
+		assertEquals(2, card.getTopDrops().size());
+		assertEquals(1, card.getTopDrops().get(1).getCount());
+		assertEquals(card.getLoot(), card.getNet());
+		assertEquals(400_000_000L, card.getBiggestDrop().getValue());
+	}
+
+	@Test
+	public void screenshotWithoutBossOrPriceUsesItsRecordedValueOnlyOnce()
+	{
+		ScreenshotLog log = shots("Vorkath", 1, 20, "2026-12-02");
+		log.add("Valuable Drops", "Valuable drop 2 x Rare (5,000,000 coins) 2026-12-03_12-00-03.png");
+		log.finish();
+		Wrapped.Records r = new Wrapped.Records(List.of(), id -> 0, id -> id, name -> HILT);
+		Wrapped card = Wrapped.of(List.of(), r, log, WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> "Rare", id -> false);
+		assertEquals(5_000_000L, card.allLoot());
+		assertEquals(0, card.getLootByBoss().get(0).getLoot());
+		assertNull(card.getBiggestDrop().getBossName());
+		assertEquals(2_500_000L, card.getBiggestDrop().getValue());
 	}
 
 	@Test

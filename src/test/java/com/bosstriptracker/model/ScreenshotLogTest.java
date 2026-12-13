@@ -75,10 +75,27 @@ public class ScreenshotLogTest
 	}
 
 	@Test
-	public void leavesOutDeathsDropsAndOtherFolders()
+	public void leavesOutDeathsAndOtherPlayers()
 	{
 		String json = new Gson().toJson(log());
-		assertTrue(!json.contains("PLAYER1") && !json.contains("Death") && !json.contains("onyx"));
+		assertTrue(!json.contains("PLAYER1") && !json.contains("Death"));
+	}
+
+	@Test
+	public void valuableDropsKeepTheStackValueAndTheNearestRecentKill()
+	{
+		ScreenshotLog log = log();
+		log.add("Valuable Drops", "Valuable drop 1,500 x Ore (noted) (2,147,483,648 coins) 2026-12-07_13-05-26.png");
+		log.add("Valuable Drops", "Valuable drop Onyx (2,000,000 coins) 2025-12-31_23-59-58.png");
+		log.finish();
+		assertEquals(2, log.dropsIn(YEAR_2026).size());
+		ScreenshotLog.Slot first = log.dropsIn(YEAR_2026).get(0);
+		assertEquals("Ore (noted)", first.getItem());
+		assertEquals(1500, first.getCount());
+		assertEquals(2_147_483_648L, first.getValue());
+		assertEquals("Vorkath", first.getBoss());
+		assertEquals(Integer.valueOf(4342), first.getKc());
+		assertEquals(null, log.dropsIn(YEAR_2026).get(1).getBoss());
 	}
 
 	@Test

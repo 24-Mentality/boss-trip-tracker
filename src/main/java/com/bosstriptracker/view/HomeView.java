@@ -130,7 +130,7 @@ public class HomeView {
 	Wrapped.DropLine dropOfMonth;
 	Wrapped.DropLine dropOfYear;
 	/**
-	 * The months with enough finished trips for a Wrapped card, latest first.
+	 * The months with enough trips or imported boss kills for a Wrapped card, latest first.
 	 */
 	List<YearMonth> months;
 	/**
@@ -149,6 +149,11 @@ public class HomeView {
 	 */
 	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
 		long now) {
+		return of(sources, records, yearCard, monthCard, zone, now, null);
+	}
+
+	public static HomeView of(List<Wrapped.Source> sources, AllTimePvm records, Wrapped yearCard, Wrapped monthCard, ZoneId zone,
+		long now, ScreenshotLog shots) {
 		LocalDate today = Wrapped.day(now, zone);
 		long weekFrom = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone).toInstant().toEpochMilli();
 		long monthFrom = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
@@ -209,7 +214,25 @@ public class HomeView {
 			}
 		}
 		recent.sort(Comparator.comparingLong(TripLine::getStartedAt).reversed());
-		List<YearMonth> months = new ArrayList<>();
+		Set<YearMonth> months = new TreeSet<>(Comparator.reverseOrder());
+		if (shots != null) {
+			Map<YearMonth, Map<String, Integer>> counts = new HashMap<>();
+			shots.getKills().forEach((boss, days) -> days.forEach((day, daily) ->
+				counts.computeIfAbsent(YearMonth.parse(day.substring(0, 7)), k -> new HashMap<>())
+					.merge(AllTimePvm.base(AllTimePvm.key(boss)), daily[0], Integer::sum)));
+			shots.getLoot().forEach((boss, logged) -> {
+				String key = AllTimePvm.base(AllTimePvm.key(boss));
+				if (AllTimePvm.HISCORES.containsKey(key) || shots.getKills().containsKey(boss)) {
+					logged.forEach((monthKey, loot) -> counts.computeIfAbsent(YearMonth.parse(monthKey), k -> new HashMap<>())
+						.merge(key, loot.getKills(), Math::max));
+				}
+			});
+			counts.forEach((date, byBoss) -> {
+				if (byBoss.values().stream().mapToInt(Integer::intValue).sum() >= WrappedPeriod.MIN_MONTH_KILLS) {
+					months.add(date);
+				}
+			});
+		}
 		tripsByMonth.forEach((tripMonth, count) -> {
 			if (count >= WrappedPeriod.MIN_MONTH_TRIPS) {
 				months.add(tripMonth);
@@ -248,7 +271,7 @@ public class HomeView {
 			.dropOfYear(inYear(yearCard, today) ? yearCard.getBiggestDrop() : null)
 			.dropOfMonth(monthCard != null && !monthCard.isYear() && monthCard.getFrom() != null
 				&& YearMonth.from(monthCard.getFrom()).equals(YearMonth.from(today)) ? monthCard.getBiggestDrop() : null)
-			.months(Collections.unmodifiableList(months))
+			.months(List.copyOf(months))
 			.luckiest(luckiest)
 			.driest(driest)
 			.build();

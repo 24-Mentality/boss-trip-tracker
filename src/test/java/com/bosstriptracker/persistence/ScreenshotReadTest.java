@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 import net.runelite.client.util.Filepath;
+import net.runelite.api.gameval.ItemID;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -77,5 +78,52 @@ public class ScreenshotReadTest
 		// Without a name it can't tell the characters apart, so it reads neither
 		assertNull(read(dotRunelite, null));
 		assertNull(read(dotRunelite, "Nobody"));
+	}
+
+	@Test
+	public void readsOnlyThisAccountsNpcAndEventLogsAndIgnoresBadAndDuplicateLines() throws Exception
+	{
+		String kill = "{\"name\":\"Vorkath\",\"date\":\"Dec 7, 2026, 1:08:28 PM\",\"killCount\":4342,"
+			+ "\"drops\":[{\"id\":" + ItemID.DRAGON_BONES_SUPERIOR + ",\"quantity\":2,\"price\":18000}]}";
+		for (String path : new String[]{"42/player", "42/pickpocket", "42/unknown", "43/npc"})
+		{
+			Files.writeString(Files.createDirectories(dotRunelite.resolve("loots/" + path)).resolve("bad.log"),
+				kill.replace("Vorkath", "Other"));
+		}
+		Path npc = Files.createDirectories(dotRunelite.resolve("loots/42/npc"));
+		Files.writeString(npc.resolve("vorkath.log"), "null\n{\n" + kill.replace("Dec", "Foo") + "\n" + kill + "\n" + kill);
+		Files.writeString(Files.createDirectories(dotRunelite.resolve("loots/42/event")).resolve("raid.log"),
+			kill.replace("Vorkath", "Theatre of Blood").replace("Dec 7, 2026", "Jul 31, 2025"));
+		assertEquals(0, read(dotRunelite.resolve("screenshots"), "24 Mentality").getLoot().size());
+		assertEquals(2, read(dotRunelite, "24 Mentality").getLoot().size());
+		AtomicReference<ScreenshotLog> loaded = new AtomicReference<>();
+		store.loadScreenshots(42, loaded::set);
+		ScreenshotLog.Loot loot = loaded.get().getLoot().get("Vorkath").get("2026-12");
+		assertEquals(1, loot.getKills());
+		assertEquals(36_000L, loot.getItems().get(ItemID.DRAGON_BONES_SUPERIOR).getValue());
+		assertEquals(1, loaded.get().getLoot().get("Theatre of Blood").get("2025-07").getKills());
+	}
+
+	@Test
+	public void olderIndexesStillWorkAndAreBackedUpOnRefresh() throws Exception
+	{
+		Path index = dotRunelite.resolve("plugin-data/boss-trip-tracker/screenshots-42.json");
+		String old = "{\"version\":2,\"kills\":{\"Yama\":{\"2026-08-21\":[1,19,19]}}}";
+		Files.writeString(index, old);
+		AtomicReference<ScreenshotLog> loaded = new AtomicReference<>();
+		store.loadScreenshots(42, loaded::set);
+		assertEquals(ScreenshotLog.VERSION, loaded.get().getVersion());
+		assertArrayEquals(new int[]{1, 19, 19}, loaded.get().killsIn(day -> true).get("Yama"));
+		assertEquals(0, loaded.get().getLoot().size());
+		assertEquals(0, loaded.get().getDrops().size());
+		read(dotRunelite, "24 Mentality");
+		assertEquals(old, Files.readString(index.resolveSibling("screenshots-42.json.bak")));
+	}
+
+	@Test
+	public void valuableDropsAloneCanBeImported() throws Exception
+	{
+		shot("Third", "Valuable Drops", "Valuable drop Uncut onyx (2,139,981 coins) 2026-12-12_00-22-00.png");
+		assertEquals(2_139_981L, read(dotRunelite, "Third").getDrops().get(0).getValue());
 	}
 }

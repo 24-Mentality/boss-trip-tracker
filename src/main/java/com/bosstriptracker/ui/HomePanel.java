@@ -694,7 +694,7 @@ class HomePanel extends JPanel {
 	}
 
 	/**
-	 * The month button's months to pick from: this one, and every other with enough finished trips for a card.
+	 * The month button's months to pick from: this one, and every other with enough trips or imported kills for a card.
 	 */
 	private JPopupMenu monthMenu() {
 		JPopupMenu menu = new JPopupMenu();
@@ -704,6 +704,7 @@ class HomePanel extends JPanel {
 		now.addActionListener(e -> chooseMonth(null));
 		group.add(now);
 		menu.add(now);
+		JMenu year = null;
 		int others = 0;
 		for (YearMonth month : months) {
 			if (month.equals(current)) {
@@ -712,11 +713,21 @@ class HomePanel extends JPanel {
 			JRadioButtonMenuItem item = new JRadioButtonMenuItem(monthName(month, null), month.equals(chosenMonth));
 			item.addActionListener(e -> chooseMonth(month));
 			group.add(item);
-			menu.add(item);
+			if (months.size() > 12) {
+				String label = String.valueOf(month.getYear());
+				if (year == null || !year.getText().equals(label)) {
+					year = new JMenu(label);
+					menu.add(year);
+				}
+				year.add(item);
+			}
+			else {
+				menu.add(item);
+			}
 			others++;
 		}
 		if (others == 0) {
-			JMenuItem none = new JMenuItem("No other month has " + WrappedPeriod.MIN_MONTH_TRIPS + " finished trips");
+			JMenuItem none = new JMenuItem("No other month has enough trips or kills");
 			none.setEnabled(false);
 			menu.add(none);
 		}

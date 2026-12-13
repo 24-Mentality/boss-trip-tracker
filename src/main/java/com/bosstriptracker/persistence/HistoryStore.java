@@ -106,8 +106,7 @@ public class HistoryStore {
 	}
 
 	/**
-	 * Reads the names in the screenshots folder under the one the player picked, keeps what
-	 * they say and saves it. The callback gets the result, or null when the folder holds no screenshots it knows.
+	 * Indexes screenshot names and optional NPC and event logs in the directory the player picked.
 	 */
 	public void readScreenshots(long accountHash, Filepath picked, String playerName, Consumer<ScreenshotLog> callback) {
 		submit(() -> {
@@ -122,11 +121,25 @@ public class HistoryStore {
 				try (Stream<Filepath> files = folder.walk(2)) {
 					files.filter(Filepath::isFile).forEach(f -> shots.add(f.getParent().getFileName(), f.getFileName()));
 				}
+				for (String type : List.of("npc", "event")) {
+					Filepath logged = picked.join("loots", String.valueOf(accountHash), type);
+					if (logged.isDirectory()) {
+						try (Stream<Filepath> files = logged.walk(1)) {
+							files.filter(f -> f.isFile() && f.getFileName().endsWith(".log")).forEach(f -> readLoot(shots, f));
+						}
+					}
+				}
 				shots.finish();
 				shots.setReadAt(System.currentTimeMillis());
-				boolean found = !shots.getKills().isEmpty() || !shots.getSlots().isEmpty() || !shots.getTasks().isEmpty();
+				boolean found = !shots.getKills().isEmpty() || !shots.getSlots().isEmpty() || !shots.getTasks().isEmpty()
+					|| !shots.getPets().isEmpty() || !shots.getDrops().isEmpty() || !shots.getLoot().isEmpty();
 				if (found) {
-					directory().join(screenshotsName(accountHash)).write(gson.toJson(shots), StandardOpenOption.CREATE,
+					Filepath file = directory().join(screenshotsName(accountHash));
+					Filepath backup = directory().join(screenshotsName(accountHash) + ".bak");
+					if (file.exists() && !backup.exists()) {
+						file.copyTo(backup);
+					}
+					file.write(gson.toJson(shots), StandardOpenOption.CREATE,
 						StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
 				}
 				callback.accept(found ? shots : null);
@@ -136,6 +149,22 @@ public class HistoryStore {
 				callback.accept(null);
 			}
 		});
+	}
+
+	private void readLoot(ScreenshotLog shots, Filepath file) {
+		try (BufferedReader lines = file.openBufferedReader()) {
+			for (String line; (line = lines.readLine()) != null; ) {
+				try {
+					shots.addLoot(gson.fromJson(line, ScreenshotLog.LoggedKill.class));
+				}
+				catch (JsonParseException | DateTimeException e) {
+					log.debug("Skipped a Loot Logger line", e);
+				}
+			}
+		}
+		catch (IOException e) {
+			log.debug("Skipped an unreadable Loot Logger file", e);
+		}
 	}
 
 	/**
@@ -150,6 +179,10 @@ public class HistoryStore {
 			}
 			catch (Exception e) {
 				log.warn("Unable to read the saved screenshot names", e);
+			}
+			// Version 2 lacks only the new lists and counts. Gson leaves their initializers in place.
+			if (shots != null && shots.getVersion() == 2) {
+				shots.setVersion(ScreenshotLog.VERSION);
 			}
 			callback.accept(shots != null && shots.getVersion() == ScreenshotLog.VERSION ? shots : null);
 		});

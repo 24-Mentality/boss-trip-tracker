@@ -4,6 +4,7 @@ import com.bosstriptracker.model.*;
 import java.util.*;
 import java.util.function.*;
 import lombok.*;
+import net.runelite.client.hiscore.*;
 
 /**
  * Every boss on one card from what RuneLite itself has kept, so it works on the day the plugin is installed: the kill
@@ -28,6 +29,19 @@ public class AllTimePvm {
 	 * Kills with loot a boss needs before its loot per kill can be the most: one lucky kill would always win.
 	 */
 	public static final int MIN_RATED_KILLS = 20;
+
+	/** The PvM hiscores also identify logged bosses whose Loot Tracker record has expired. */
+	public static final Map<String, HiscoreSkill> HISCORES;
+	static {
+		Map<String, HiscoreSkill> bosses = new HashMap<>();
+		Set<HiscoreSkill> skilling = EnumSet.of(HiscoreSkill.WINTERTODT, HiscoreSkill.TEMPOROSS, HiscoreSkill.ZALCANO);
+		for (HiscoreSkill skill : HiscoreSkill.values()) {
+			if (skill.getType() == HiscoreSkillType.BOSS && !skilling.contains(skill)) {
+				bosses.put(key(skill.getName()), skill);
+			}
+		}
+		HISCORES = Collections.unmodifiableMap(bosses);
+	}
 
 	/**
 	 * Kill-count names that are one boss's modes: counted with the boss.
