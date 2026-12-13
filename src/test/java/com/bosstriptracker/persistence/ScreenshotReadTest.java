@@ -163,6 +163,31 @@ public class ScreenshotReadTest
 	}
 
 	@Test
+	public void refreshPreservesVersionFourAndDeduplicatesBonusLootOnReload() throws Exception
+	{
+		Path index = dotRunelite.resolve("plugin-data/boss-trip-tracker/screenshots-42.json");
+		String old = "{\"version\":4,\"loot\":{\"Vorkath\":{\"2026-12\":{\"kills\":2}}}}";
+		Files.writeString(index, old);
+		Files.writeString(index.resolveSibling("screenshots-42.json.bak"), "first");
+		Files.writeString(index.resolveSibling("screenshots-42.json.v3.bak"), "third");
+		AtomicReference<ScreenshotLog> loaded = new AtomicReference<>();
+		store.loadScreenshots(42, loaded::set);
+		assertEquals(2, loaded.get().getLoot().get("Vorkath").get("2026-12").getKills());
+		String row = "{\"name\":\"Vorkath\",\"date\":\"Dec 7, 2026, 1:08:28 PM\",\"killCount\":90,"
+			+ "\"drops\":[{\"id\":" + ItemID.DRAGON_BONES_SUPERIOR + ",\"quantity\":2,\"price\":18000}]}";
+		Files.writeString(Files.createDirectories(dotRunelite.resolve("loots/42/npc")).resolve("vorkath.log"),
+			row + "\n" + row.replace(":28 PM", ":29 PM").replace("quantity\":2", "quantity\":1"));
+		read(dotRunelite, "24 Mentality");
+		store.loadScreenshots(42, loaded::set);
+		assertEquals(5, loaded.get().getVersion());
+		ScreenshotLog.Loot loot = loaded.get().getLoot().get("Vorkath").get("2026-12");
+		assertEquals(1, loot.getKills());
+		assertEquals(3, loot.getItems().get(ItemID.DRAGON_BONES_SUPERIOR).getQuantity());
+		assertEquals(old, Files.readString(index.resolveSibling("screenshots-42.json.v4.bak")));
+		assertEquals("third", Files.readString(index.resolveSibling("screenshots-42.json.v3.bak")));
+	}
+
+	@Test
 	public void valuableDropsAloneCanBeImported() throws Exception
 	{
 		shot("Third", "Valuable Drops", "Valuable drop Uncut onyx (2,139,981 coins) 2026-12-12_00-22-00.png");

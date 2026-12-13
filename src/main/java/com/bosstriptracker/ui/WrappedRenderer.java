@@ -70,6 +70,9 @@ final class WrappedRenderer extends CardRenderer {
 		if (card.getEstimatedWaves() > 0) {
 			notes.add(number(card.getEstimatedWaves()) + " waves in All kills are estimated from reward claims.");
 		}
+		if (card.getInferredKills() > 0) {
+			notes.add("Kills inferred from KC gaps: " + number(card.getInferredKills()) + ". Loot may be incomplete.");
+		}
 		if (card.getTrips() > 0 && !basis(card).isEmpty()) {
 			notes.add(basis(card));
 		}

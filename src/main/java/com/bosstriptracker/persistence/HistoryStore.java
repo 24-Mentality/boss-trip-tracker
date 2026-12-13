@@ -147,6 +147,9 @@ public class HistoryStore {
 					if (backup.exists()) {
 						backup = directory().join(screenshotsName(accountHash) + ".v3.bak");
 					}
+					if (backup.exists()) {
+						backup = directory().join(screenshotsName(accountHash) + ".v4.bak");
+					}
 					if (file.exists() && !backup.exists()) {
 						file.copyTo(backup);
 					}
@@ -223,8 +226,8 @@ public class HistoryStore {
 			catch (Exception e) {
 				log.warn("Unable to read the saved screenshot names", e);
 			}
-			// Older indexes lack only the new collections. Gson leaves their initializers in place.
-			if (shots != null && (shots.getVersion() == 2 || shots.getVersion() == 3)) {
+			// Older summaries remain readable. Only reimporting can separate previously merged bonus drops.
+			if (shots != null && shots.getVersion() >= 2 && shots.getVersion() < ScreenshotLog.VERSION) {
 				shots.setVersion(ScreenshotLog.VERSION);
 			}
 			callback.accept(shots != null && shots.getVersion() == ScreenshotLog.VERSION ? shots : null);

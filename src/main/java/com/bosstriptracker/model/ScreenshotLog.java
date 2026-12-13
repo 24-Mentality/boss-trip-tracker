@@ -16,7 +16,7 @@ import lombok.*;
  */
 @Data
 public class ScreenshotLog {
-	public static final int VERSION = 4;
+	public static final int VERSION = 5;
 	/**
 	 * RuneLite's Screenshot plugin ends every name with the computer's local date and time.
 	 */
@@ -95,6 +95,7 @@ public class ScreenshotLog {
 	@Getter
 	public static class Loot {
 		private int kills;
+		private final Range kc = new Range();
 		private final Map<Integer, Amount> items = new HashMap<>();
 
 		public void addKills(int count) {
@@ -134,17 +135,61 @@ public class ScreenshotLog {
 			return;
 		}
 		LocalDate day = LocalDate.parse(date.group(1), LOGGED);
-		// KC can be missing (-1) or repeated. Only discard duplicate entries for the same kill.
-		if (!seen.add(kill.name + "|" + kill.date + "|" + kill.killCount)) {
+		// A bonus can be logged separately, even in the same second. Keep its items but count the KC once.
+		String key = "loot|" + kill.name + "|" + kill.killCount;
+		if (!seen.add(key + "|" + kill.date + "|" + kill.drops.stream()
+			.map(i -> i.id + ":" + i.quantity).collect(Collectors.joining(",")))) {
 			return;
 		}
 		Loot logged = loot.computeIfAbsent(kill.name, k -> new TreeMap<>())
 			.computeIfAbsent(YearMonth.from(day).toString(), k -> new Loot());
-		logged.kills++;
+		if (kill.killCount <= 0 || seen.add(key)) {
+			logged.kills++;
+			logged.kc.include(kill.killCount, kill.killCount, day.toString(), day.toString());
+		}
 		for (LoggedItem item : kill.drops) {
 			logged.add(item.id, new Amount(item.quantity, item.quantity * Math.max(0, item.price), day.toString(),
 				kill.killCount > 0 ? kill.killCount : null));
 		}
+	}
+
+	/** Keep separate counters for each game mode until after measuring the span. */
+	public static class Range {
+		public int low, high;
+		public transient int pictured, logged;
+		private String first, last;
+
+		void include(int from, int to, String start, String end) {
+			if (from > 0 && (low == 0 || from < low)) {
+				low = from;
+				first = start;
+			}
+			if (to > high) {
+				high = to;
+				last = end;
+			}
+		}
+
+		public int span() {
+			return first == null || last == null || first.compareTo(last) > 0 ? 0 : high - low + 1;
+		}
+	}
+
+	public Map<String, Map<String, Range>> ranges(boolean year) {
+		Map<String, Map<String, Range>> result = new HashMap<>();
+		BiFunction<String, String, Range> at = (boss, date) -> result.computeIfAbsent(boss, k -> new HashMap<>())
+			.computeIfAbsent(date.substring(0, year ? 4 : 7), k -> new Range());
+		kills.forEach((boss, days) -> days.forEach((day, k) -> {
+			Range range = at.apply(boss, day);
+			range.pictured += k[0];
+			range.include(k[1], k[2], day, day);
+		}));
+		loot.forEach((boss, months) -> months.forEach((month, items) -> {
+			Range range = at.apply(boss, month);
+			range.logged += items.kills;
+			range.include(items.kc.low, items.kc.high, items.kc.first, items.kc.last);
+		}));
+		return result;
 	}
 
 	/**

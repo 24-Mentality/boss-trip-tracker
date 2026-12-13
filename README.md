@@ -202,7 +202,8 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       during the period (for example, "+44").
     - **Loot Logger** is optional. If you used it at the time, the plugin reads dated NPC and event
       entries under `loots/<account>/` in the selected folder. Player and pickpocket logs are skipped.
-      Only recognized bosses contribute. The import can't recover kills or loot missing from every source.
+      Only recognized bosses contribute. Separate rewards with the same positive KC count as one
+      kill and keep their drops. Reimport **.runelite** once to rebuild older summaries with this detail.
     - **Loot Tracker backups** can fill gaps when a current boss record spans several years.
       Choosing **.runelite** checks dated `profiles2-backup-YYYYMMDD/$rsprofile--1.properties` files
       for NPC and event loot matching both the active RuneScape profile and the account hash.
@@ -268,8 +269,12 @@ on **Screenshot boss kills** in RuneLite's Screenshot plugin makes future year a
       screenshots month by month, taking the highest count and quantity of each item.
       An eligible Loot Tracker record adds only the excess over overlapping activity.
       A record spanning months can therefore add kills and loot to a year without assigning
-      them to a particular month. If two sources each missed different kills, the result can
-      still be low. Imported items use today's GE price when available and their recorded value
+      them to a particular month. When dated screenshots or Loot Logger entries show a gap in
+      the same boss's cumulative KC, Wrapped counts the intervening kills only in periods that
+      contain both endpoints. It flags inferred kills on the card and leaves missing loot unpriced.
+      If the latest dated KC matches Chat Commands, Wrapped can also exclude excess reward events
+      from the count. These checks preserve tracked kills and skip wave estimates. Incomplete
+      records can still leave gaps. Imported items use today's GE price when available and their recorded value
       otherwise. These figures also feed **Loot by boss**, **Most valuable drops** and the drop
       of the year or month. The all-time card and saved trips stay unchanged. A new Collection Log slot is only claimed
       when RuneLite's records and the boss's Collection Log page hold no more of the item than

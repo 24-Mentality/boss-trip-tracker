@@ -216,19 +216,21 @@ public class HomeView {
 		recent.sort(Comparator.comparingLong(TripLine::getStartedAt).reversed());
 		Set<YearMonth> months = new TreeSet<>(Comparator.reverseOrder());
 		if (shots != null) {
-			Map<YearMonth, Map<String, Integer>> counts = new HashMap<>();
-			shots.getKills().forEach((boss, days) -> days.forEach((day, daily) ->
-				counts.computeIfAbsent(YearMonth.parse(day.substring(0, 7)), k -> new HashMap<>())
-					.merge(AllTimePvm.base(AllTimePvm.key(boss)), daily[0], Integer::sum)));
-			shots.getLoot().forEach((boss, logged) -> {
+			Map<YearMonth, Map<String, int[]>> counts = new HashMap<>();
+			shots.ranges(false).forEach((boss, logged) -> {
 				String key = AllTimePvm.base(AllTimePvm.key(boss));
 				if (AllTimePvm.HISCORES.containsKey(key) || shots.getKills().containsKey(boss)) {
-					logged.forEach((monthKey, loot) -> counts.computeIfAbsent(YearMonth.parse(monthKey), k -> new HashMap<>())
-						.merge(key, loot.getKills(), Math::max));
+					logged.forEach((monthKey, range) -> {
+						int[] totals = counts.computeIfAbsent(YearMonth.parse(monthKey), k -> new HashMap<>())
+							.computeIfAbsent(key, k -> new int[3]);
+						totals[0] += range.pictured;
+						totals[1] = Math.max(totals[1], range.logged);
+						totals[2] = Math.max(totals[2], range.span());
+					});
 				}
 			});
 			counts.forEach((date, byBoss) -> {
-				if (byBoss.values().stream().mapToInt(Integer::intValue).sum() >= WrappedPeriod.MIN_MONTH_KILLS) {
+				if (byBoss.values().stream().mapToInt(n -> Math.max(n[0], Math.max(n[1], n[2]))).sum() >= WrappedPeriod.MIN_MONTH_KILLS) {
 					months.add(date);
 				}
 			});

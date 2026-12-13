@@ -347,6 +347,115 @@ public class WrappedTest
 	}
 
 	@Test
+	public void splitRewardsKeepTheirItemsButOnlyOnePositiveKc()
+	{
+		ScreenshotLog log = new ScreenshotLog();
+		logged(log, "Vorkath", 90, "Sep 8, 2026", ORE, 50);
+		logged(log, "Vorkath", 90, "Sep 8, 2026", HILT, 1);
+		logged(log, "Vorkath", 90, "Sep 8, 2026", HILT, 1);
+		logged(log, "Vorkath", -1, "Sep 9, 2026", ORE, 1);
+		logged(log, "Vorkath", -1, "Sep 10, 2026", ORE, 1);
+		logged(log, "Yama", 90, "Sep 8, 2026", ORE, 1);
+		ScreenshotLog.Loot loot = log.getLoot().get("Vorkath").get("2026-09");
+		assertEquals(3, loot.getKills());
+		assertEquals(52, loot.getItems().get(ORE).getQuantity());
+		assertEquals(1, loot.getItems().get(HILT).getQuantity());
+		assertEquals(1, log.getLoot().get("Yama").get("2026-09").getKills());
+	}
+
+	private static Wrapped replay(ScreenshotLog log, Wrapped.Records records, WrappedPeriod period)
+	{
+		return Wrapped.of(List.of(), records, log, period, ZoneOffset.UTC, null, NOW, id -> "Item", id -> false);
+	}
+
+	@Test
+	public void aGapWithinOneMonthQualifiesTheMonthAndAddsNoInventedDrops()
+	{
+		ScreenshotLog log = shots("Vorkath", 101, 1, "2026-07-01");
+		logged(log, "Vorkath", 101, "Jul 1, 2026", ORE, 1);
+		logged(log, "Vorkath", 106, "Jul 20, 2026", ORE, 1);
+		logged(log, "Vorkath", 130, "Aug 1, 2026", ORE, 1);
+		logged(log, "Vorkath", 50, "Dec 1, 2025", ORE, 1);
+		log = new Gson().fromJson(new Gson().toJson(log), ScreenshotLog.class);
+		YearMonth july = YearMonth.of(2026, 7);
+		assertEquals(List.of(july), HomeView.of(List.of(), null, null, null, ZoneOffset.UTC, NOW, log).getMonths());
+		Wrapped month = replay(log, records(), WrappedPeriod.month(july));
+		assertEquals(6, month.allKills());
+		assertEquals(4, month.getInferredKills());
+		assertEquals(200, month.allLoot());
+		assertNull(replay(log, records(), WrappedPeriod.month(july.plusMonths(1))));
+		Wrapped year = replay(log, records(), WrappedPeriod.year(2026));
+		assertEquals(30, year.allKills());
+		assertEquals(27, year.getInferredKills());
+		assertEquals(300, year.allLoot());
+	}
+
+	@Test
+	public void aFallingCounterDoesNotGenerateHundredsOfKills()
+	{
+		ScreenshotLog log = shots("Vorkath", 800, 1, "2026-12-01");
+		log.add("Boss Kills", "Vorkath(1) 2026-12-03_12-00-00.png");
+		assertNull(replay(log, records(), WrappedPeriod.month(YearMonth.of(2026, 12))));
+	}
+
+	@Test
+	public void corroboratedKcBoundsAnInflatedAnnualRecordWithoutRemovingLoot()
+	{
+		ScreenshotLog log = shots("Vorkath", 1, 20, "2026-12-02");
+		var boss = new AllTimePvm.BossRecord("Vorkath", 0, SPRITE, Collections.singleton("drops_NPC_Vorkath"),
+			22, 20, DEC_1, NOW, Map.of(ORE, 250));
+		Wrapped year = replay(log, records(boss), WrappedPeriod.year(2026));
+		assertEquals(20, year.allKills());
+		assertEquals(20, year.getRecordKills());
+		assertEquals(0, year.getScreenshotKills());
+		assertEquals(0, year.getInferredKills());
+		assertEquals(25_000, year.allLoot());
+	}
+
+	@Test
+	public void aLifetimeCountAloneNeverBecomesTheYearsActivity()
+	{
+		ScreenshotLog log = shots("Vorkath", 4201, 20, "2026-12-02");
+		var boss = new AllTimePvm.BossRecord("Vorkath", 0, SPRITE, Collections.singleton("drops_NPC_Vorkath"),
+			25, 4500, DEC_1, NOW, Map.of());
+		Wrapped year = replay(log, records(boss), WrappedPeriod.year(2026));
+		assertEquals(25, year.allKills());
+		assertEquals(0, year.getInferredKills());
+	}
+
+	@Test
+	public void aCappedCounterNeverSubtractsATrackedKill()
+	{
+		var boss = new AllTimePvm.BossRecord("Maggot King", 0, SPRITE, Collections.singleton("drops_NPC_Maggot King"),
+			102, 98, DEC_1, NOW, Map.of());
+		Wrapped year = Wrapped.of(List.of(new Wrapped.Source(maggotKing, decemberTrips())), records(boss),
+			shots("Maggot King", 1, 98, "2026-12-02"), WrappedPeriod.year(2026), ZoneOffset.UTC, null, NOW, id -> "Item", id -> false);
+		assertEquals(100, year.trackedKills());
+		assertEquals(100, year.allKills());
+		assertEquals(0, year.getRecordKills());
+		assertEquals(0, year.getScreenshotKills());
+	}
+
+	@Test
+	public void aPreviousMonthCanCapExtraClaimsButCannotFillAMonthlyGap()
+	{
+		ScreenshotLog log = shots("The Fractured Archive", 1, 2, "2026-11-25");
+		log.add("Boss Kills", "The Fractured Archive(3) 2026-12-11_12-00-00.png");
+		log.add("Boss Kills", "The Fractured Archive(4) 2026-12-11_13-00-00.png");
+		for (int i = 1; i <= 3; i++)
+		{
+			logged(log, "Fractured Archive", -1, "Dec " + i + ", 2026", ORE, 1);
+			logged(log, "Vorkath", 50 + i, "Dec " + i + ", 2026", ORE, 1);
+		}
+		var boss = new AllTimePvm.BossRecord("Fractured Archive", 0, SPRITE, Collections.singleton("drops_EVENT_Fractured Archive"),
+			5, 4, DEC_1 - 6 * DAY, NOW, Map.of());
+		Wrapped month = replay(log, records(boss), WrappedPeriod.month(YearMonth.of(2026, 12)));
+		assertEquals(5, month.allKills());
+		assertEquals(600, month.allLoot());
+		assertEquals(0, month.getInferredKills());
+	}
+
+	@Test
 	public void loggedKillsReplaceMissingDatesWithoutCountingDropsOrKillsTwice()
 	{
 		ScreenshotLog log = shots("Kree'arra", 56, 5, "2026-08-23");

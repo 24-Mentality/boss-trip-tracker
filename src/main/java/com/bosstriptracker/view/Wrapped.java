@@ -293,6 +293,7 @@ public class Wrapped {
 	long recordLoot;
 	int recordKills;
 	int estimatedWaves;
+	int inferredKills;
 	/**
 	 * From screenshots and Loot Logger (none already counted above): kills, pets and combat tasks done
 	 * in the period. 0 without them.
@@ -616,6 +617,7 @@ public class Wrapped {
 				}
 			}
 			mine.kills = bossKills;
+			mine.tracked = bossKills;
 			mine.activeMs = bossMs;
 			mine.net = bossNet;
 			activeMs += bossMs;
@@ -634,7 +636,6 @@ public class Wrapped {
 		}
 		// RuneLite's records that fall wholly inside the period: what they hold beyond the tracked trips
 		long recordLoot = 0;
-		int recordKills = 0;
 		int estimatedWaves = 0;
 		for (LootTally line : lootLines.values()) {
 			AllTimePvm.BossRecord record = line.record;
@@ -680,17 +681,16 @@ public class Wrapped {
 			}
 			line.loot += extraLoot;
 			line.kills += extraKills;
+			line.extra = extraKills;
 			line.reported = extraKills;
 			line.reports.reserve(extraKills);
 			if (line.units() > 1) {
 				estimatedWaves += extraKills;
 			}
 			recordLoot += extraLoot;
-			recordKills += extraKills;
 		}
 		// The screenshots' kills beyond the tracked ones, where RuneLite's record hasn't already added as many
 		Predicate<LocalDate> days = period::contains;
-		int shotKills = 0;
 		boolean importedLoot = false;
 		Fact shotMilestone = null;
 		Map<String, int[]> shotBosses = shots == null ? Collections.emptyMap() : shots.killsIn(days);
@@ -715,7 +715,6 @@ public class Wrapped {
 			line.reported += (int) line.include(line.reports, month, count);
 			int added = (int) line.include(line.kc, month, count);
 			line.kills += added;
-			shotKills += added;
 			if (line.units() > 1) {
 				estimatedWaves += added;
 			}
@@ -747,6 +746,31 @@ public class Wrapped {
 					biggestDrop = new DropLine(id, itemNames.apply(id), name, price, at, amount.getKc());
 				}
 			}
+		}
+		// A dated KC span is a lower bound, not another source to add. Never extrapolate across a period boundary.
+		int inferredKills = 0;
+		if (shots != null) {
+			String key = period.getFrom().toString().substring(0, period.isYear() ? 4 : 7);
+			for (var entry : shots.ranges(period.isYear()).entrySet()) {
+				Range range = entry.getValue().get(key);
+				if (range == null || range.span() == 0) {
+					continue;
+				}
+				String name = entry.getKey();
+				LootTally line = lineOf(name, range.pictured > 0, records, tracked, lootLines);
+				if (line == null || line.units() != 1) {
+					continue;
+				}
+				int before = line.kills;
+				line.reconcile(range, entry.getValue(), key);
+				inferredKills += Math.max(0, line.kills - before);
+			}
+		}
+		int recordKills = 0;
+		int shotKills = 0;
+		for (LootTally line : lootLines.values()) {
+			recordKills += line.extra;
+			shotKills += line.kills - line.tracked - line.extra;
 		}
 		if (trips < period.getMinTrips() && lootLines.values().stream().mapToInt(line -> line.reported).sum() < period.minKills()) {
 			return null;
@@ -832,6 +856,7 @@ public class Wrapped {
 			.recordLoot(recordLoot)
 			.recordKills(recordKills)
 			.estimatedWaves(estimatedWaves)
+			.inferredKills(inferredKills)
 			.screenshotKills(shotKills)
 			.importedLoot(importedLoot)
 			.screenshotPets(shots == null ? 0 : ScreenshotLog.countIn(shots.getPets(), days))
@@ -916,6 +941,8 @@ public class Wrapped {
 		long net;
 		// An imported kill can qualify a month for a card even when a tracked trip already counted it.
 		int reported;
+		int tracked, extra;
+		Integer lifetime;
 		BossDefinition boss;
 
 		AllTimePvm.BossRecord record;
@@ -923,6 +950,23 @@ public class Wrapped {
 		final Quantity kc = new Quantity();
 		final Quantity reports = new Quantity();
 		final Map<Integer, Quantity> items = new HashMap<>();
+
+		void reconcile(Range range, Map<String, Range> periods, String key) {
+			kills = Math.max(kills, range.span());
+			reported = Math.max(reported, range.span());
+			// Only bound reward counts when the last dated KC agrees with Chat Commands.
+			// Earlier periods set a ceiling, never a starting point for filling a gap.
+			if (lifetime != null && lifetime == range.high) {
+				int prior = periods.entrySet().stream().filter(e -> e.getKey().compareTo(key) < 0)
+					.mapToInt(e -> e.getValue().high).max().orElse(0);
+				if (prior < range.low) {
+					int limit = Math.max(tracked, range.high - prior);
+					kills = Math.min(kills, limit);
+					reported = Math.min(reported, limit);
+					extra = Math.min(extra, kills - tracked);
+				}
+			}
+		}
 
 		int units() {
 			return boss == null ? 1 : boss.recordKillUnits();
@@ -1018,6 +1062,7 @@ public class Wrapped {
 			: skill != null && !key.equals(AllTimePvm.key(gameName)) ? skill.getName() : gameName;
 		LootTally line = lootLines.computeIfAbsent(name, LootTally::new);
 		line.boss = boss;
+		line.lifetime = record == null ? null : record.getKillCount();
 		if (boss != null) {
 			line.iconItemId = boss.getIconItemId();
 			line.words = Words.of(boss);
