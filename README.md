@@ -77,6 +77,10 @@ If something looks wrong at any boss, please open an issue.
 
 ## First-time setup
 
+
+https://github.com/user-attachments/assets/26dbcb07-b5db-411e-8715-76cf0ab0f550
+
+
 You can make cards before your first tracked trip if RuneLite already has enough records for your character.
 
 1. Enable RuneLite's **Loot Tracker** and **Chat Commands**, log in and wait for prices to load.
