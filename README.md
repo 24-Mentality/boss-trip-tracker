@@ -61,8 +61,7 @@ Share cards copy to the clipboard for Discord and save to RuneLite's screenshots
 **Supported bosses:** the Maggot King in Vampyrium, Phosani's Nightmare, the Forgotten Four of
 Desert Treasure II (Vardorvis, Duke Sucellus, the Whisperer and the Leviathan), Vorkath, the
 Phantom Muspah, the Doom of Mokhaiotl, Nex, the Fortis Colosseum and Yama; and the raids: the Theatre
-of Blood and the Fractured Archive (trips, deaths, wipe fees and
-supplies; luck once Jagex publishes its drop rates). The dropdown lists bosses alphabetically, with raids under their own
+of Blood and the Fractured Archive. The dropdown lists bosses alphabetically, with raids under their own
 heading. The regular Nightmare's kills aren't tracked yet. Formerly **Maggot King Trip Tracker**.
 
 **Beta:** the Theatre of Blood is marked **beta** in the dropdown. It was built from game logs
@@ -439,7 +438,7 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
   teammate's purple resets it, and Entry Mode raids count.
 - The clock doesn't pause while idle during a raid; the time between rooms is part of it.
 
-For the Fractured Archive (no luck figures until its drop rates are published): a trip is one raid, from stepping through the Archive Door into
+For the Fractured Archive: a trip is one raid, from stepping through the Archive Door into
 the Nexus until you're back in the lobby (a completed raid, a wipe, abandoning the raid, or
 logging out). Spectating a raid from the Strategy board isn't a trip.
 
@@ -461,10 +460,15 @@ logging out). Spectating a raid from the Strategy board isn't a trip.
   says "Payment has been taken from your bank: 125,000 x Coins" (the amount is whatever the
   game charges: it's reduced until 5 completions).
 - Abandoning the raid ends the trip as "walked out".
-- Luck: Jagex hasn't published the drop rates yet, so the Luck and Drop chances cards show
-  "No rates yet" and count your uniques (Rondache, Zorya's tome, Horn of Bran, Ascension
-  crossbows, Obligator) and the pet without expecting any. Rates will be added once they're
-  known.
+- Luck: your chance per raid is the team's chance of a unique for its size (1/17 for one or two
+  players, 1/12.5 for three, 1/10.5, 1/9.5, 1/8.5, 1/8, and 1/7.5 for eight; OSRS Wiki, static
+  since the game updates of 11 and 18 November 2026) divided by the team size, which assumes
+  equal contribution and no deaths, so it is marked approximate. The unique is a Rondache
+  5/15, Zorya's tome 4/15, Horn of Bran 3/15, Ascension crossbows 2/15 or Obligator 1/15; the
+  pet (Orion) is 1/750. Raids done before those updates, and past raids from RuneLite's
+  records, are counted at today's rates; past raids use **Typical team size for past raids**
+  (the Theatre of Blood section's setting, 1 to 5, default 4), as there is no record of their
+  team.
 - Potions drunk from a chugging barrel are counted a dose at a time from the game's drink
   messages, as at every boss.
 

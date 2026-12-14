@@ -107,24 +107,19 @@ class DropChancesCard extends JPanel {
 		var extras = new ArrayList<String>();
 		var allTime = dryness.getAllTime();
 		List<DrynessView.Drop> uniques = allTime != null ? allTime.getUniques() : dryness.getUniques();
-		// Rates unpublished (the Fractured Archive at release): counts only, nothing expected
-		boolean pending = dryness.isRatesPending();
-		String unpublished = " (rate unpublished)";
-		names.add(pending ? "Any unique" + unpublished : "Any unique (1/" + oneIn(dryness.getAnyUniqueRate()) + ")");
-		extras.add(pending ? "" : String.format(Locale.ROOT, " You're on a %,d " + dryness.getWords().getUnit()
+		names.add("Any unique (1/" + oneIn(dryness.getAnyUniqueRate()) + ")");
+		extras.add(String.format(Locale.ROOT, " You're on a %,d " + dryness.getWords().getUnit()
 			+ Texts.get("DropChancesCard.3"),
 			dryness.getKillsSinceUnique(), percent(1 - dryness.getChanceThisDry())));
 		for (var unique : uniques) {
-			names.add(unique.getName() + (pending ? unpublished : " (1/" + oneIn(unique.getRate()) + ")"));
+			names.add(unique.getName() + " (1/" + oneIn(unique.getRate()) + ")");
 			extras.add(trackedKcs(unique.getItemId()));
 		}
 
 		var pet = dryness.getPet();
 		if (pet != null) {
-			names.add(boss.getDisplayName() + " pet" + (pending ? unpublished
-				: " (" + (dryness.getPetRateNote() != null ? dryness.getPetRateNote()
-				: "1/" + oneIn(pet.getRate()) + " per " + dryness.getWords().getUnit())
-				+ ")"));
+			names.add(boss.getDisplayName() + " pet (" + (dryness.getPetRateNote() != null ? dryness.getPetRateNote()
+				: "1/" + oneIn(pet.getRate()) + " per " + dryness.getWords().getUnit()) + ")");
 			extras.add("");
 		}
 		int petRow = pet != null ? names.size() - 1 : -1;
@@ -157,12 +152,10 @@ class DropChancesCard extends JPanel {
 			}
 			else {
 				row.bar.showExpected(chance.fraction());
-				row.number.setText(pending ? "?" : String.valueOf((int) Math.floor(chance.getExpected())));
+				row.number.setText(String.valueOf((int) Math.floor(chance.getExpected())));
 			}
 			String help = names.get(i) + ": " + chance.getReceived() + " received, "
-				+ (pending ? Texts.get("DropChancesCard.4") + basis
-				: String.format(Locale.ROOT, "%.2f", chance.getExpected()) + " expected at this rate from " + basis)
-				+ "."
+				+ String.format(Locale.ROOT, "%.2f", chance.getExpected()) + " expected at this rate from " + basis + "."
 				+ (i == petRow && allTime != null ? Texts.get("DropChancesCard.2") : "")
 				+ extras.get(i);
 			row.panel.setToolTipText(tooltip(help));

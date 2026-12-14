@@ -134,24 +134,17 @@ final class ShareCardRenderer {
 		textRight(g, small, MUTED_TEXT, (card.isAllTime() ? "All-time (Loot Tracker)" : "Tracked " + card.getWords().units())
 			+ (card.isApproximate() ? " · approx." : ""), RIGHT, y + 16);
 
-		String expected = card.isRatesPending() ? "?"
-			: String.format(Locale.ROOT, card.getUniquesExpected() >= 10 ? "%.1f" : "%.2f", card.getUniquesExpected());
+		String expected = String.format(Locale.ROOT, card.getUniquesExpected() >= 10 ? "%.1f" : "%.2f", card.getUniquesExpected());
 		int half = (RIGHT - LEFT) / 2;
 		pair(g, "Uniques", card.getUniquesReceived() + " / " + expected, LEFT, y + 36);
 		pair(g, "Dry streak", card.getWords().count(card.getDryKills()), LEFT + half, y + 36);
-		if (card.isRatesPending()) {
-			// Nothing to compare with until Jagex publishes the table
-			pair(g, "Drop rates", "not published yet", LEFT, y + 54);
-		}
-		else if (card.getDueInKills() > 0) {
+		if (card.getDueInKills() > 0) {
 			pair(g, "Due in", card.getWords().count(card.getDueInKills()), LEFT, y + 54);
 		}
 		else {
 			pair(g, "Overdue", "+" + card.getWords().count(-card.getDueInKills()), LOSS, LEFT, y + 54);
 		}
-		if (!card.isRatesPending()) {
-			pair(g, "Rate", "1/" + oneIn(card.getUniqueRate()), LEFT + half, y + 54);
-		}
+		pair(g, "Rate", "1/" + oneIn(card.getUniqueRate()), LEFT + half, y + 54);
 		pair(g, "Worst dry streak", card.getWords().count(card.getLongestDryStreak()), LEFT, y + 72);
 		if (card.getTeamDryStreak() != null) {
 			// Anyone's purple resets it, unlike the dry streak above
@@ -212,7 +205,7 @@ final class ShareCardRenderer {
 			}
 			int barY = rowY + (CHANCE_ROW - CHANCE_BAR) / 2;
 			DropBar.paintExpected(g, small, barsLeft, barY, barWidth, CHANCE_BAR, row.fraction());
-			textRight(g, small, TEXT, card.isRatesPending() ? "?" : String.valueOf((int) Math.floor(row.getExpected())),
+			textRight(g, small, TEXT, String.valueOf((int) Math.floor(row.getExpected())),
 				barsLeft + column, barY + 12);
 			DropBar.paintReceived(g, small, receivedLeft, barY, barWidth, CHANCE_BAR, row.luck(), scale);
 			textRight(g, small, TEXT, String.valueOf(row.getReceived()), receivedLeft + column, barY + 12);

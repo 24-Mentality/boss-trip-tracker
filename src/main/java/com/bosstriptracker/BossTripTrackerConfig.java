@@ -59,7 +59,7 @@ public interface BossTripTrackerConfig extends Config {
 	default boolean autoResumeOnAttack() { return true; }
 
 	@ConfigItem(keyName = "tobPastTeamSize", name = "Typical team size for past raids",
-		description = "Assumed team size for historical Theatre loot. Tracked raids use actual sizes.",
+		description = "Assumed team size for historical Theatre and Archive loot. Tracked raids use actual sizes.",
 		section = theatreSection, position = 0)
 	@Range(min = 1, max = 5)
 	default int tobPastTeamSize() { return 4; }

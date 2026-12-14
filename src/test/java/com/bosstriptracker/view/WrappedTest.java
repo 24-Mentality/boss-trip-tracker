@@ -199,7 +199,7 @@ public class WrappedTest
 	}
 
 	@Test
-	public void takeEggsKillsAndBossesWithoutRatesHaveNoStreak()
+	public void takeEggsKillsHaveNoStreakAndArchiveRaidsDo()
 	{
 		Trip eggs = InsightsTest.trip("eggs", DEC_1, HOUR, 5, 1, 1, null);
 		for (Kill kill : eggs.getKills())
@@ -207,7 +207,9 @@ public class WrappedTest
 			kill.setChoice("EGGS");
 		}
 		assertNull(Wrapped.driest(maggotKing, Collections.singletonList(eggs)));
-		assertNull(Wrapped.driest(new FracturedArchiveBoss(), Collections.singletonList(InsightsTest.trip("r", DEC_1, HOUR, 1, 1, 1, null))));
+		// A raid without a unique, now that the Archive has rates
+		assertEquals(1, Wrapped.driest(new FracturedArchiveBoss(),
+			Collections.singletonList(InsightsTest.trip("r", DEC_1, HOUR, 1, 1, 1, null))).getKills());
 	}
 
 	@Test

@@ -13,31 +13,28 @@ import org.junit.Test;
 public class LuckSummaryTest
 {
 	/**
-	 * The Fractured Archive at release: no published rates, so no tier and nothing expected, but uniques count.
+	 * A raid with a unique in its first three raids, at a team of four's 1/42: far ahead of the rate.
 	 */
 	@Test
-	public void unpublishedRatesGiveNoTier()
+	public void aUniqueInThreeRaidsIsLucky()
 	{
 		DrynessView dryness = DrynessView.builder()
 			.words(new Words("raid", "Archive"))
-			.ratesPending(true)
 			.luckKills(3)
 			.uniquesReceived(1)
-			.expectedUniques(0)
-			.anyUniqueRate(0)
-			.uniques(Collections.singletonList(new DrynessView.Drop(ItemID.RONDACHE, "Rondache", 0, 0, 1,
+			.expectedUniques(3 / 42.0)
+			.anyUniqueRate(1 / 42.0)
+			.uniques(Collections.singletonList(new DrynessView.Drop(ItemID.RONDACHE, "Rondache", 1 / 126.0, 3 / 126.0, 1,
 				Collections.singletonList(1))))
 			.build();
 
 		LuckSummary luck = LuckSummary.of(dryness);
-		assertEquals(LuckTier.NO_RATES, luck.getTier());
-		assertTrue(luck.isRatesPending());
+		assertEquals(LuckTier.LUCKY_AS_RUCK, luck.getTier());
 		assertEquals(1, luck.getReceived());
-		assertEquals(0, luck.getExpected(), 0);
-		assertEquals(0, luck.getRate(), 0);
-		assertTrue(luck.tierHelp().contains("drop rates"));
+		assertEquals(3 / 42.0, luck.getExpected(), 1e-12);
+		assertEquals(1 / 42.0, luck.getRate(), 1e-12);
 
-		// Without raids there is no tier at all, as for other bosses
+		// Without raids there is no tier at all
 		assertNull(LuckSummary.of(dryness.toBuilder().luckKills(0).uniquesReceived(0)
 			.uniques(Collections.emptyList()).build()).getTier());
 	}

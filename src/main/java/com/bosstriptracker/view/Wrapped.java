@@ -1248,7 +1248,7 @@ public class Wrapped {
 
 	/**
 	 * The boss's least likely run of kills that could give a unique and didn't, among these trips; a run still going
-	 * at the end counts. Null when the boss has no published rates or nothing went dry.
+	 * at the end counts. Null when nothing went dry.
 	 */
 	static Streak driest(BossDefinition boss, List<Trip> trips) {
 		int run = 0;

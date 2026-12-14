@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.google.common.collect.ImmutableMap;
 import com.bosstriptracker.boss.BossDefinition;
+import com.bosstriptracker.boss.FracturedArchiveBoss;
 import com.bosstriptracker.boss.TheatreOfBloodBoss;
 import com.bosstriptracker.model.AllTimeCounts;
 import com.bosstriptracker.model.BossHistory;
@@ -169,6 +170,35 @@ public class TheatreOfBloodViewTest
 		assertEquals("Normal · team of 4", view.getDetail());
 		assertEquals("Purples", view.getBossStat().getLabel());
 		assertEquals("0 / 0", view.getBossStat().getValue());
+	}
+
+	/**
+	 * The Fractured Archive: a tracked raid at its own team size, and the record's earlier raids at the typical one.
+	 */
+	@Test
+	public void archiveLuckUsesEachRaidsTeamAndTheTypicalTeamForPastRaids()
+	{
+		BossDefinition archive = new FracturedArchiveBoss();
+		BossHistory raids = new BossHistory();
+		raids.getTrips().add(raid(null, 350, 1_000));
+		raids.getTrips().add(raid(null, 351, 3_000));
+		raids.getTrips().get(0).getKills().get(0).setPartySize(5);
+		raids.getTrips().get(1).getKills().get(0).setPartySize(3);
+
+		DrynessView dryness = builder.lifetime(archive, raids, null, null, 0).getDryness();
+		assertEquals(2, dryness.getLuckKills());
+		assertEquals(1 / 9.5 / 5 + 1 / 12.5 / 3, dryness.getExpectedUniques(), DELTA);
+
+		// RuneLite's record from before tracking: 349 raids and 5 uniques, taken as teams of 4 (1/10.5 between four)
+		AllTimeCounts counts = new AllTimeCounts(349, 349, 1, 2,
+			ImmutableMap.of(ItemID.RONDACHE, 2, ItemID.ZORYAS_TOME_UNCHARGED, 1, ItemID.TFA_ZEAL_REWARD, 1,
+				ItemID.ASCENSION_CROSSBOWS, 1));
+		DrynessView.AllTime allTime = builder.lifetime(archive, raids, null, counts, 0).getDryness().getAllTime();
+		assertEquals(351, allTime.getLootKills());
+		assertEquals(5, allTime.getUniquesReceived());
+		assertEquals(349 / 10.5 / 4 + 1 / 9.5 / 5 + 1 / 12.5 / 3, allTime.getExpectedUniques(), DELTA);
+		// The Rondache's third of it
+		assertEquals(allTime.getExpectedUniques() / 3, allTime.getUniques().get(0).getExpected(), DELTA);
 	}
 
 	private static Trip raid(String mode, Integer killCount, long endedAt)

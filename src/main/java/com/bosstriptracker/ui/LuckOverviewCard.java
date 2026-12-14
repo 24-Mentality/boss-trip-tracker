@@ -202,12 +202,9 @@ class LuckOverviewCard extends JPanel {
 			: String.format(Locale.ROOT, text(9), luck.getBasisKills(), boss.getLuckKillsName())
 			+ text(10)));
 
-		String expected = luck.isRatesPending() ? "?"
-			: String.format(Locale.ROOT, luck.getExpected() >= 10 ? "%.1f" : "%.2f", luck.getExpected());
+		String expected = String.format(Locale.ROOT, luck.getExpected() >= 10 ? "%.1f" : "%.2f", luck.getExpected());
 		String lost = luck.getLost() > 0 ? String.format(Locale.ROOT, text(11), luck.getLost()) : "";
-		set(uniques, "Uniques", luck.getReceived() + " / " + expected, null, (luck.isRatesPending()
-			? text(12)
-			: "Uniques received vs expected.") + lost);
+		set(uniques, "Uniques", luck.getReceived() + " / " + expected, null, "Uniques received vs expected." + lost);
 		int pastLost = dryness.getPastLostUniques().values().stream().mapToInt(Integer::intValue).sum();
 		lostLink.setText(pastLost > 0 ? "Lost to a death before tracking: " + pastLost
 			: "Unique lost to a death before tracking?");
@@ -250,11 +247,7 @@ class LuckOverviewCard extends JPanel {
 		}
 		int dry = dryness.getKillsSinceUnique();
 		int dueIn = luck.dueInKills(dry);
-		if (luck.isRatesPending()) {
-			set(due, "Due in", "Unknown", null, text(16));
-			set(rate, "Rate", "Unpublished", null, text(17));
-		}
-		else if (dueIn > 0) {
+		if (dueIn > 0) {
 			set(due, "Due in", number(dueIn), null, "Kills until the average number of " + words.units()
 				+ " between uniques (1/" + oneIn(luck.getRate()) + ").");
 		}
@@ -263,11 +256,9 @@ class LuckOverviewCard extends JPanel {
 				+ words.units() + " between uniques (1/" + oneIn(luck.getRate()) + "). Each " + words.getUnit()
 				+ " is still the same chance.");
 		}
-		if (!luck.isRatesPending()) {
-			set(rate, "Rate", "1/" + oneIn(luck.getRate()), null, "Chance of any unique per " + words.getUnit()
-				+ (luck.isAllTime() ? ", averaged over the all-time record." : ", averaged over the tracked " + words.units() + ".")
-				+ (luck.isApproximate() ? text(18) : ""));
-		}
+		set(rate, "Rate", "1/" + oneIn(luck.getRate()), null, "Chance of any unique per " + words.getUnit()
+			+ (luck.isAllTime() ? ", averaged over the all-time record." : ", averaged over the tracked " + words.units() + ".")
+			+ (luck.isApproximate() ? text(18) : ""));
 
 		for (int i = 0; i < counts.size() && i < shown.size(); i++) {
 			var drop = shown.get(i);
@@ -281,10 +272,9 @@ class LuckOverviewCard extends JPanel {
 			}
 			count.setForeground(drop.getReceived() > 0 ? UNIQUE_BORDER : MUTED_TEXT);
 			count.setToolTipText(tooltip(drop.getName() + ": " + drop.getReceived() + " received"
-				+ (luck.isRatesPending() ? " (rate unpublished)."
-				: ", " + String.format(Locale.ROOT, "%.2f", drop.getExpected()) + " expected ("
+				+ ", " + String.format(Locale.ROOT, "%.2f", drop.getExpected()) + " expected ("
 				+ (pet != null && drop.getItemId() == pet.getItemId() && dryness.getPetRateNote() != null
-				? dryness.getPetRateNote() : "1/" + oneIn(drop.getRate())) + ").") + lostNote));
+				? dryness.getPetRateNote() : "1/" + oneIn(drop.getRate())) + ")." + lostNote));
 		}
 	}
 

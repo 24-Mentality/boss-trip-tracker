@@ -250,7 +250,7 @@ final class WrappedFacts {
 	 * A kill's chance of any unique; 0 for one that doesn't count for luck or has no usable rate.
 	 */
 	static double rate(BossDefinition boss, Kill kill) {
-		if (!boss.hasPublishedRates() || !boss.countsForLuck(kill)) {
+		if (!boss.countsForLuck(kill)) {
 			return 0;
 		}
 		double rate = boss.anyUniqueChance(KillContext.of(kill));

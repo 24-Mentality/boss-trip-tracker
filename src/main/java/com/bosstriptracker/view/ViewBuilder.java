@@ -331,10 +331,10 @@ public class ViewBuilder {
 
 	/**
 	 * A boss's all-time luck on uniques, every mode together, as the Luck card works it out: from RuneLite's records
-	 * and the kills tracked since. Null when there are no records, no published rates or no kills.
+	 * and the kills tracked since. Null when there are no records or no kills.
 	 */
 	public AllTimePvm.Luck allTimeLuck(BossDefinition boss, BossHistory history, AllTimeCounts allTime) {
-		if (allTime == null || !boss.hasPublishedRates()) {
+		if (allTime == null) {
 			return null;
 		}
 		BossHistory tracked = history != null ? history : new BossHistory();
@@ -490,7 +490,7 @@ public class ViewBuilder {
 		return DrynessView.builder()
 			.words(Words.of(boss)).uniqueChances(anyChances)
 			.minExpectedForRuck(boss.getMinExpectedForRuckTiers())
-			.luckApproximate(boss.isLuckApproximate()).ratesPending(!boss.hasPublishedRates())
+			.luckApproximate(boss.isLuckApproximate())
 			.petRateNote(boss.getPetRateNote()).luckKills(luckKills).killsSinceUnique(since)
 			.sinceFromEnteredKc(streak.isFromEnteredKc() && !fromGame)
 			.sinceFromGameCount(streak.isFromEnteredKc() && fromGame).teamDryStreak(teamDryStreak)

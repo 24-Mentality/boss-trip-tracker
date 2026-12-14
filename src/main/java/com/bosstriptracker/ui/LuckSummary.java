@@ -37,10 +37,6 @@ class LuckSummary {
 	 */
 	LuckTier tier;
 	boolean approximate;
-	/**
-	 * The boss's drop rates aren't published: received counts only, no expectation and no tier.
-	 */
-	boolean ratesPending;
 	Words words;
 	/**
 	 * Each unique with its received and expected count, from the same source.
@@ -79,10 +75,9 @@ class LuckSummary {
 		double atLeast = LuckOdds.atLeast(chances, received);
 		double rate = basisKills > 0 && expected > 0 ? expected / basisKills : dryness.getAnyUniqueRate();
 		LuckTier tier = basisKills == 0 ? null
-			: dryness.isRatesPending() ? LuckTier.NO_RATES
 			: LuckTier.of(atMost, atLeast, expected, dryness.getMinExpectedForRuck());
 		return new LuckSummary(received, expected, basisKills, allTime != null, atMost, atLeast,
-			1 - LuckOdds.atMost(chances, 0), rate, tier, dryness.isLuckApproximate(), dryness.isRatesPending(),
+			1 - LuckOdds.atMost(chances, 0), rate, tier, dryness.isLuckApproximate(),
 			dryness.getWords(), allTime != null ? allTime.getUniques() : dryness.getUniques(), lost,
 			lostByItem);
 	}
@@ -92,9 +87,6 @@ class LuckSummary {
 	 */
 	String tierHelp() {
 		StringBuilder help = new StringBuilder();
-		if (ratesPending) {
-			return UiFormat.tooltip(Texts.get("LuckSummary.1"));
-		}
 		if (tier == LuckTier.TOO_EARLY) {
 			help.append(Texts.get("LuckSummary.5"));
 		}

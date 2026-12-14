@@ -62,15 +62,30 @@ public class FracturedArchiveBossTest
 	}
 
 	@Test
-	public void ratesAreUnpublishedSoNothingIsExpected()
+	public void uniqueChanceIsTheTeamsForItsSizeSplitByTeamSize()
 	{
-		assertFalse(boss.hasPublishedRates());
-		assertEquals(0, boss.anyUniqueChance(KillContext.DEFAULT), 0);
-		assertEquals(0, boss.anyUniqueChance(new KillContext(null, 5)), 0);
-		for (ExpectedDrop drop : boss.getDrops())
+		// The OSRS Wiki's table: 1/17 for one or two players, then 1/12.5, 1/10.5, 1/9.5, 1/8.5, 1/8 and 1/7.5
+		double[] oneIn = {17, 17, 12.5, 10.5, 9.5, 8.5, 8, 7.5};
+		for (int team = 1; team <= 8; team++)
 		{
-			assertEquals(0, drop.chance(KillContext.DEFAULT), 0);
+			KillContext context = new KillContext(null, team);
+			assertEquals(1 / oneIn[team - 1] / team, boss.anyUniqueChance(context), 1e-12);
+			// The five uniques add up to it
+			double sum = boss.getDrops().stream().filter(d -> d.getKind() == DropKind.UNIQUE)
+				.mapToDouble(d -> d.chance(context)).sum();
+			assertEquals(boss.anyUniqueChance(context), sum, 1e-12);
 		}
+		// Unknown team size: a team of 4; past raids use the typical team size setting
+		assertEquals(1 / 10.5 / 4, boss.anyUniqueChance(KillContext.DEFAULT), 1e-12);
+		assertEquals(1 / 9.5 / 5, boss.anyUniqueChance(boss.pastKillContext(null, 5)), 1e-12);
+		// More than eight can't enter: counted as eight
+		assertEquals(1 / 7.5 / 8, boss.anyUniqueChance(new KillContext(null, 9)), 1e-12);
+		// Shares out of 15: Rondache 5, Obligator 1
+		assertEquals(1 / 17.0 * 5 / 15, chance(ItemID.RONDACHE, 1), 1e-12);
+		assertEquals(1 / 12.5 / 3 / 15, chance(ItemID.OBLIGATOR_UNCHARGED, 3), 1e-12);
+		// The pet is each player's own roll
+		assertEquals(1 / 750.0, chance(ItemID.OCELLUSPET, 5), 1e-12);
+		assertEquals(0, chance(ItemID.ARCHIVISTS_FOLIO_EMPTY, 5), 0);
 		assertEquals(5, boss.getDrops().stream().filter(d -> d.getKind() == DropKind.UNIQUE).count());
 		assertTrue(boss.isUnique(ItemID.RONDACHE));
 		assertTrue(boss.isUnique(ItemID.TFA_ZEAL_REWARD));
@@ -128,5 +143,11 @@ public class FracturedArchiveBossTest
 		assertEquals("drops_EVENT_Fractured Archive", source.getLootTrackerKey());
 		assertEquals("fractured archive", source.getKillCountKey());
 		assertNull(source.getVariant());
+	}
+
+	private double chance(int itemId, int team)
+	{
+		return boss.getDrops().stream().filter(d -> d.getItemId() == itemId).findFirst().get()
+			.chance(new KillContext(null, team));
 	}
 }

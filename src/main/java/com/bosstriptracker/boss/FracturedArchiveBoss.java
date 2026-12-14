@@ -13,8 +13,8 @@ import net.runelite.http.api.loottracker.*;
 /**
  * The Fractured Archive (released 2026-10-20): one raid per trip, for teams of 1 to 8. Regions, NPCs and messages
  * are from 16 diagnostic raids of 2026-10-21 (PROJECT_BRIEF.md, "Observed in-game"), none of which was completed, so
- * the completion count, the reward chest and the team-size varbits are unverified. Jagex hasn't published the drop
- * rates yet: every chance here is 0 and the luck cards say so ({@link #hasPublishedRates()}).
+ * the completion count, the reward chest and the team-size varbits are unverified. Rates are the OSRS Wiki's
+ * (its chest page, "provided by Jagex", read 2026-12-14).
  */
 public final class FracturedArchiveBoss extends BossDefinition {
 	public static final String ID = "fractured_archive";
@@ -30,30 +30,35 @@ public final class FracturedArchiveBoss extends BossDefinition {
 		TFA_CLIENT_P2, TFA_CLIENT_P3, TFA_CLIENT_P4, TFA_CLIENT_P5,
 		TFA_CLIENT_P6, TFA_CLIENT_P7);
 
+	/**
+	 * The team's chance of a unique per raid without deaths is one in this, by team size from 1 to 8 (static since
+	 * the game updates of 11 and 18 November 2026).
+	 */
+	private static final double[] ONE_IN = {17, 17, 12.5, 10.5, 9.5, 8.5, 8, 7.5};
+
 	static final BossData DATA = BossData.builder()
 		.id(ID).displayName("Fractured Archive").nameNpcId(NpcID.TFA_OCELLUS_P1)
 		// Each challenge boss's first form (hitsplat targets in the logs; the three unseen bosses are their gameval ids)
 		.bossNpcIds(ImmutableSet.of(NpcID.TFA_GUARDIAN, NpcID.TFA_BORK, NpcID.TFA_JELLY_BOSS, NpcID.TFA_XARTH,
 			NpcID.TFA_EZEKIEL, NpcID.TFA_MOIA, NpcID.TFA_DAGONHAI_LEADER, NpcID.TFA_OCELLUS_P1))
 		.tripModel(TripModel.ONE_RAID).drops(ImmutableList.of(
-			// The uniques, most to least common by the OSRS Wiki's ordering: Rondache, Zorya's tome and the Horn of
-			// Bran, Ascension crossbows, Obligator. Rates unpublished (0 until Jagex releases them).
-			ExpectedDrop.unique(RONDACHE, 0),
-			ExpectedDrop.unique(ZORYAS_TOME_UNCHARGED, 0),
-			ExpectedDrop.unique(TFA_ZEAL_REWARD, 0),
-			ExpectedDrop.unique(ASCENSION_CROSSBOWS, 0),
-			ExpectedDrop.unique(OBLIGATOR_UNCHARGED, 0),
-			// Orion, Ocellus's pet
-			ExpectedDrop.pet(OCELLUSPET, 0),
-			// The Archivist's folio and the four elemental fragments: the wiki lists them as tertiary (about 1/20 and
-			// 1/80), but nothing is shown as expected until Jagex publishes the table
+			// Each unique's share of the team's one roll, out of 15: Rondache, Zorya's tome, the Horn of Bran, Ascension
+			// crossbows, Obligator
+			unique(RONDACHE, 5),
+			unique(ZORYAS_TOME_UNCHARGED, 4),
+			unique(TFA_ZEAL_REWARD, 3),
+			unique(ASCENSION_CROSSBOWS, 2),
+			unique(OBLIGATOR_UNCHARGED, 1),
+			// Orion, Ocellus's pet: each player's own roll
+			ExpectedDrop.pet(OCELLUSPET, 1 / 750.0),
+			// The Archivist's folio and the four elemental fragments are tertiary; nothing is expected of them
 			ExpectedDrop.tertiary(ARCHIVISTS_FOLIO_EMPTY, 0),
 			ExpectedDrop.tertiary(TFA_MOTE_AIR, 0),
 			ExpectedDrop.tertiary(TFA_MOTE_WATER, 0),
 			ExpectedDrop.tertiary(TFA_MOTE_EARTH, 0),
 			ExpectedDrop.tertiary(TFA_MOTE_FIRE, 0)))
-		// A team rolls for one unique; the rate is unknown, so every player's chance is 0 for now
-		.dropModel(DropModel.anyUniqueRate(0))
+		// A team rolls for one unique, which goes to one player by contribution
+		.dropModel((uniques, context) -> chance(context))
 		// RuneLite's record keys for the raid, by its Loot Tracker event name and Chat Commands' lower-cased boss name
 		// (seen on the account, 2026-12-07)
 		.allTimeSources(ImmutableList.of(new AllTimeSource("drops_EVENT_Fractured Archive", "fractured archive", null)))
@@ -84,7 +89,22 @@ public final class FracturedArchiveBoss extends BossDefinition {
 	@Override
 	public boolean isRaidLootEvent(String name, LootRecordType type) { return "Fractured Archive".equals(name); }
 
-	@Override public boolean hasPublishedRates() { return false; }
+	/**
+	 * Your chance of a unique on a raid: the team's divided by the team size (a team of 4 when unknown), which
+	 * assumes equal contribution and no deaths.
+	 */
+	private static double chance(KillContext context) {
+		int team = Math.min(context.teamSize(4), 8);
+		return 1 / ONE_IN[team - 1] / team;
+	}
+
+	private static ExpectedDrop unique(int itemId, int weight) {
+		return new ExpectedDrop(itemId, DropKind.UNIQUE, context -> chance(context) * weight / 15);
+	}
+
+	@Override public KillContext pastKillContext(String variant, int pastTeamSize) {
+		return new KillContext(null, pastTeamSize);
+	}
 
 	@Override public boolean isFightStartOnSpawn() { return false; }
 

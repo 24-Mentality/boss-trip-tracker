@@ -494,12 +494,6 @@ public class BossDefinition {
 	public long getWipeFee() { return 0; }
 
 	/**
-	 * Whether the boss's drop rates are known. False while Jagex hasn't published them (the Fractured Archive at
-	 * release): uniques are still counted, but nothing is expected and there is no luck tier.
-	 */
-	public boolean hasPublishedRates() { return true; }
-
-	/**
 	 * The AS RUCK luck tiers need at least this many uniques expected; 0 for any. In raids your share of the team's
 	 * unique chance is an estimate (equal contribution, no deaths), so they wait for 3, enough raids to mean something.
 	 */
