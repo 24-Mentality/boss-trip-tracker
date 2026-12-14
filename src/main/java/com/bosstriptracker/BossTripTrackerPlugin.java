@@ -414,16 +414,8 @@ public class BossTripTrackerPlugin extends Plugin {
 				JOptionPane.OK_CANCEL_OPTION, JOptionPane.INFORMATION_MESSAGE) != JOptionPane.OK_OPTION) {
 				return;
 			}
-			var chooser = new Filepath.Chooser().setIsOpen().setAcceptsDirectories().setFileHidingEnabled(false)
-				.setDialogTitle(Texts.get("screenshots.title"));
-			try {
-				// Starts in .runelite (two levels above the plugin's folder), so Open alone picks it
-				chooser.setCurrentDirectory(getPluginDirectory().getParent().getParent());
-			}
-			catch (Exception e) {
-				log.debug("No starting folder for the import", e);
-			}
-			List<Filepath> chosen = chooser.showDialog(parent);
+			List<Filepath> chosen = new Filepath.Chooser().setIsOpen().setAcceptsDirectories().setFileHidingEnabled(false)
+				.setDialogTitle(Texts.get("screenshots.title")).showDialog(parent);
 			if (chosen == null || chosen.isEmpty()) {
 				return;
 			}
