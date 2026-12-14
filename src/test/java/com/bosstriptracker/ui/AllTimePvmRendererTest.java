@@ -167,9 +167,11 @@ public class AllTimePvmRendererTest
 		assertEquals("x7", AllTimePvmRenderer.value(most));
 
 		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
-		int without = drawn(renderer, full(), id -> null).getHeight();
+		// Without the drops, so the highlights' column is the longer one
+		AllTimePvm base = full().toBuilder().biggestDrops(Collections.emptyList()).build();
+		int without = drawn(renderer, base, id -> null).getHeight();
 		// The longest names and figures the rows could carry
-		AllTimePvm with = full().toBuilder().highlights(Arrays.asList(
+		AllTimePvm with = base.toBuilder().highlights(Arrays.asList(
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Thermonuclear Smoke Devil", null, 1_234, 1_234.5, 0.004, 0, 0),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Theatre of Blood: Hard Mode", null, 1_234, 1_234.5, 0.35, 0, 0),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0, 0, 0),
@@ -221,6 +223,49 @@ public class AllTimePvmRendererTest
 	{
 		assertEquals("1,045/1,699", AllTimePvmRenderer.logSlots(1_045, 1_699));
 		assertEquals("1,045", AllTimePvmRenderer.logSlots(1_045, 0));
+	}
+
+	/**
+	 * Top bosses by loot opens the left column and Most killed the right on every card. Here the drops' names wrap, so
+	 * the card would be shorter the other way round (a player's card of 14 December 2026 came out that way).
+	 */
+	@Test
+	public void theLootIsOnTheLeftAndTheKillsOnTheRightWhicheverIsShorter()
+	{
+		AllTimePvmRenderer renderer = new AllTimePvmRenderer(ZoneOffset.UTC);
+		BufferedImage card = drawn(renderer, full(), id -> null);
+		int scale = CardRenderer.SCALE;
+		assertEquals(scale * (24 + 5 * CardRenderer.BOSS_ROW), firstBlock(card, scale * CardRenderer.PAD + 1));
+		assertEquals(scale * (24 + 5 * 16 + 4), firstBlock(card, scale * CardRenderer.WIDTH + 1));
+
+		// With no loot recorded the left column is empty, and the kills take it
+		AllTimePvm noLoot = full().toBuilder().topLoot(Collections.emptyList()).biggestDrops(Collections.emptyList()).topDrop(null).build();
+		assertEquals(scale * (24 + 5 * 16 + 4), firstBlock(drawn(renderer, noLoot, id -> null), scale * CardRenderer.PAD + 1));
+	}
+
+	/**
+	 * The height in pixels of the first section under the header, read down one pixel column at a section's edge: the
+	 * card's background shows between sections.
+	 */
+	private static int firstBlock(BufferedImage card, int x)
+	{
+		int background = CardRenderer.BACKGROUND.getRGB();
+		int y = 0;
+		// The margin, the header, the gap under it
+		for (int run = 0; run < 3; run++)
+		{
+			boolean gap = card.getRGB(x, y) == background;
+			while ((card.getRGB(x, y) == background) == gap)
+			{
+				y++;
+			}
+		}
+		int top = y;
+		while (card.getRGB(x, y) != background)
+		{
+			y++;
+		}
+		return y - top;
 	}
 
 	@Test

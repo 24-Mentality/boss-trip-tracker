@@ -80,13 +80,17 @@ final class AllTimePvmRenderer extends CardRenderer {
 		}
 		return draw(header(card, icons, sprites), measuring -> {
 			var blocks = new ArrayList<Block>();
+			// The loot on the left and the kills beside it on every card, whichever way round would be shorter
 			if (!card.getTopLoot().isEmpty()) {
-				blocks.add(bossRows("Top bosses by loot", card.getTopLoot().stream()
+				Block loot = bossRows("Top bosses by loot", card.getTopLoot().stream()
 					.map(boss -> new BossRow(boss.getIconItemId(), boss.getIconSpriteId(), boss.getName(), boss.getLoot(), detail(boss)))
-					.collect(Collectors.toList()), icons, sprites));
+					.collect(Collectors.toList()), icons, sprites);
+				blocks.add(new Block(loot.height, loot.painter, CardColumns.LEFT));
 			}
 			if (!card.getMostKilled().isEmpty()) {
-				blocks.add(new Block(24 + card.getMostKilled().size() * KILL_ROW + 4, (g, y) -> drawMostKilled(g, card, y)));
+				// With no loot recorded the left column is empty, and the kills may have it
+				blocks.add(new Block(24 + card.getMostKilled().size() * KILL_ROW + 4, (g, y) -> drawMostKilled(g, card, y),
+					blocks.isEmpty() ? CardColumns.ANY : CardColumns.RIGHT));
 			}
 			// As on the Wrapped cards: the drops on the left, the highlights and pets on the right
 			if (!card.getBiggestDrops().isEmpty()) {
