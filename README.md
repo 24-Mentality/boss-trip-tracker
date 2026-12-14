@@ -236,7 +236,9 @@ Screenshot plugin to keep dated records for future imports.
       The footnote tells you how many.
     - **Left column:** **Loot by boss**, your bosses by loot (up to six, or seven or eight when
       the other column has room), each with its kills
-      and, for tracked trips, the time fighting and net GP/hr (from an hour of fighting); under
+      and, for tracked trips, the time fighting and net GP/hr (from an hour of fighting). Where the
+      kills include some from before tracking, the row says how many the time covers
+      ("1,066 kills · 292 in 11h 20m"); under
       it your six **Most valuable drops** (every one of an item together, for items worth 1M or
       more each: the all-time card's list for the period), as small tiles with how many, what
       they came to and the boss under each. **Pets** follows the drops or moves under Highlights

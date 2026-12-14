@@ -798,6 +798,9 @@ public class WrappedTest
 		assertEquals("Maggot King", first.getName());
 		assertEquals(tracked + maggot, first.getLoot());
 		assertEquals(1_000, first.getKills());
+		// The row's time covers the tracked trips' kills only, and the line says how many those were
+		assertEquals(100, first.getTracked());
+		assertEquals(10 * HOUR, first.getActiveMs());
 		assertEquals(maggotKing.getIconItemId(), first.getIconItemId());
 		Wrapped.LootLine second = card.getLootByBoss().get(1);
 		assertEquals("Kree'arra", second.getName());

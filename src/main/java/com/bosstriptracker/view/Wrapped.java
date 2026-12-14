@@ -115,6 +115,10 @@ public class Wrapped {
 		 * Time fighting and net profit on tracked trips; 0 for a boss with none.
 		 */
 		long activeMs, net;
+		/**
+		 * The kills made on those trips: the only ones the time and the net profit cover.
+		 */
+		int tracked;
 
 		public long gpPerHour() {
 			return TripMath.gpPerHour(net, activeMs);
@@ -806,7 +810,7 @@ public class Wrapped {
 		for (var line : lootLines.values()) {
 			if (line.loot > 0 || line.activeMs > 0 || line.kills > 0) {
 				lootByBoss.add(new LootLine(line.name, line.iconItemId, line.iconSpriteId, line.loot, line.kills, line.words,
-					line.activeMs, line.net));
+					line.activeMs, line.net, line.tracked));
 			}
 		}
 		lootByBoss.sort(Comparator.comparingLong(LootLine::getLoot).reversed()

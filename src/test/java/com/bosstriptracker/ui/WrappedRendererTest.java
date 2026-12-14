@@ -92,7 +92,7 @@ public class WrappedRendererTest
 			.activeMs(40 * 60_000L)
 			.units(Collections.emptyMap())
 			.loot(0).costs(15_000).net(-15_000)
-			.lootByBoss(Collections.singletonList(new Wrapped.LootLine("Vorkath", 1, 0, 0, 0, KILLS, 40 * 60_000L, -15_000)))
+			.lootByBoss(Collections.singletonList(new Wrapped.LootLine("Vorkath", 1, 0, 0, 0, KILLS, 40 * 60_000L, -15_000, 0)))
 			.pets(Collections.emptyList())
 			.createdAt(NOW)
 			.build();
@@ -155,13 +155,16 @@ public class WrappedRendererTest
 	public void aBossRowHasItsKillsTimeAndRate()
 	{
 		assertEquals("1,060 kills · 11h 16m · 42.6M/hr", WrappedRenderer.detail(
-			new Wrapped.LootLine("Maggot King", 6, 0, 799_000_000L, 1_060, KILLS, 676 * 60_000L, 480_000_000L)));
+			new Wrapped.LootLine("Maggot King", 6, 0, 799_000_000L, 1_060, KILLS, 676 * 60_000L, 480_000_000L, 1_060)));
+		// Kills from before tracking are in the count but not in the time: the row says whose time it is
+		assertEquals("1,066 kills · 292 in 11h 20m · 35.1M/hr", WrappedRenderer.detail(
+			new Wrapped.LootLine("Maggot King", 6, 0, 712_000_000L, 1_066, KILLS, 680 * 60_000L, 397_800_000L, 292)));
 		// Under an hour of fighting the rate says nothing
-		assertEquals("2 kills · 5m", WrappedRenderer.detail(new Wrapped.LootLine("Vorkath", 6, 0, 104_000L, 2, KILLS, 5 * 60_000L, 104_000L)));
+		assertEquals("2 kills · 5m", WrappedRenderer.detail(new Wrapped.LootLine("Vorkath", 6, 0, 104_000L, 2, KILLS, 5 * 60_000L, 104_000L, 2)));
 		// From the Loot Tracker alone: no time is known
-		assertEquals("57 kills", WrappedRenderer.detail(new Wrapped.LootLine("Kree'arra", 6, 77, 57_900_000L, 57, KILLS, 0, 0)));
+		assertEquals("57 kills", WrappedRenderer.detail(new Wrapped.LootLine("Kree'arra", 6, 77, 57_900_000L, 57, KILLS, 0, 0, 57)));
 		assertEquals("none completed · 4h 12m · -902K/hr", WrappedRenderer.detail(
-			new Wrapped.LootLine("Fractured Archive", 2, 0, 0, 0, RAIDS, 252 * 60_000L, -3_790_000L)));
+			new Wrapped.LootLine("Fractured Archive", 2, 0, 0, 0, RAIDS, 252 * 60_000L, -3_790_000L, 0)));
 	}
 
 	/**
@@ -199,10 +202,10 @@ public class WrappedRendererTest
 	public void everyBossHasAnIconAndTheCardListsTheIconsItDraws()
 	{
 		Wrapped card = full().toBuilder().lootByBoss(Arrays.asList(
-			new Wrapped.LootLine("Maggot King", 6, 0, 799_000_000L, 1_060, KILLS, 3_600_000L, 1_000_000L),
-			new Wrapped.LootLine("Kree'arra", 11_832, 77, 57_900_000L, 57, KILLS, 0, 0),
-			new Wrapped.LootLine("General Graardor", 11_834, 78, 12_300_000L, 40, KILLS, 0, 0),
-			new Wrapped.LootLine("Hespori", 22_994, 0, 1_200_000L, 12, KILLS, 0, 0))).build();
+			new Wrapped.LootLine("Maggot King", 6, 0, 799_000_000L, 1_060, KILLS, 3_600_000L, 1_000_000L, 1_060),
+			new Wrapped.LootLine("Kree'arra", 11_832, 77, 57_900_000L, 57, KILLS, 0, 0, 57),
+			new Wrapped.LootLine("General Graardor", 11_834, 78, 12_300_000L, 40, KILLS, 0, 0, 40),
+			new Wrapped.LootLine("Hespori", 22_994, 0, 1_200_000L, 12, KILLS, 0, 0, 12))).build();
 		WrappedRenderer renderer = new WrappedRenderer(ZoneOffset.UTC);
 		Set<Integer> items = new TreeSet<>();
 		Set<Integer> sprites = new TreeSet<>();
@@ -405,12 +408,12 @@ public class WrappedRendererTest
 			.recordKills(123_456)
 			.lootByBoss(Arrays.asList(
 				new Wrapped.LootLine("Thermonuclear Smoke Devil", 6, 0, 123_456_700_000L, 123_456, KILLS, 1_234 * 3_600_000L,
-					-12_345_600_000L),
-				new Wrapped.LootLine("Doom of Mokhaiotl", 1, 0, 12_345_600_000L, 12_345, DELVES, 123 * 3_600_000L, -123_400_000L),
-				new Wrapped.LootLine("Chambers of Xeric Challenge Mode", 7, 0, 1_234_500_000L, 1_234, KILLS, 0, 0),
-				new Wrapped.LootLine("Fractured Archive", 2, 0, 123_400_000L, 123, RAIDS, 99 * 3_600_000L, 1_234_500_000L),
-				new Wrapped.LootLine("Phantom Muspah", 4, 0, 1_200_000L, 12, KILLS, 0, 0),
-				new Wrapped.LootLine("Duke Sucellus", 5, 0, 0, 0, KILLS, 30 * 60_000L, -1_200_000L)))
+					-12_345_600_000L, 99_999),
+				new Wrapped.LootLine("Doom of Mokhaiotl", 1, 0, 12_345_600_000L, 12_345, DELVES, 123 * 3_600_000L, -123_400_000L, 9_999),
+				new Wrapped.LootLine("Chambers of Xeric Challenge Mode", 7, 0, 1_234_500_000L, 1_234, KILLS, 0, 0, 1_234),
+				new Wrapped.LootLine("Fractured Archive", 2, 0, 123_400_000L, 123, RAIDS, 99 * 3_600_000L, 1_234_500_000L, 123),
+				new Wrapped.LootLine("Phantom Muspah", 4, 0, 1_200_000L, 12, KILLS, 0, 0, 12),
+				new Wrapped.LootLine("Duke Sucellus", 5, 0, 0, 0, KILLS, 30 * 60_000L, -1_200_000L, 0)))
 			.bestBoss(best)
 			.bestTrip(new Wrapped.TripLine("Doom of Mokhaiotl", 1_790_500_000_000L, 1_234_500_000L, LocalDate.of(2026, 9, 27)))
 			// The longest a tracked boss's drop reads: only those have a kill count and a date

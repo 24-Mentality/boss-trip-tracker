@@ -211,12 +211,15 @@ final class WrappedRenderer extends CardRenderer {
 	static final String LOOT_TITLE = "Loot by boss";
 
 	/**
-	 * "1,060 kills · 11h 16m · 42.6M/hr": what was done there, and for a boss on tracked trips the time it took and
-	 * the net profit an hour.
+	 * "292 kills · 11h 16m · 42.6M/hr": what was done there, and for a boss on tracked trips the time it took and
+	 * the net profit an hour. Where the period holds kills from before tracking too, the time is said to be the tracked
+	 * kills' ("1,066 kills · 292 in 11h 16m · 42.6M/hr"), so nobody divides all of them by it.
 	 */
 	static String detail(Wrapped.LootLine boss) {
-		return (boss.getKills() == 0 ? "none completed" : boss.getWords().count(boss.getKills()))
-			+ (boss.getActiveMs() > 0 ? " · " + hours(boss.getActiveMs()) : "")
+		int kills = boss.getKills(), tracked = boss.getTracked();
+		return (kills == 0 ? "none completed" : boss.getWords().count(kills))
+			+ (boss.getActiveMs() > 0 ? " · " + (tracked < kills ? String.format("%,d in ", tracked) : "")
+			+ hours(boss.getActiveMs()) : "")
 			+ (boss.getActiveMs() >= Wrapped.MIN_BEST_BOSS_MS ? " · " + gp(boss.gpPerHour()) + "/hr" : "");
 	}
 
