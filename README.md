@@ -85,10 +85,11 @@ You can make cards before your first tracked trip if RuneLite already has enough
 
    <img src="docs/setup-fill-in-button.png" alt="Import local records below the four card buttons on Home" width="225">
 
-3. Select the **.runelite** folder and click **Open**. On Windows, look in `%USERPROFILE%\.runelite`.
-   On a Mac, use **Cmd+Shift+G** and enter `~/.runelite`. The import reads screenshot filenames
-   and optional Loot Logger entries for your character. Check the counts in the confirmation.
-   This example shows what a successful import looks like.
+3. A folder window opens. Check that **Folder name** ends in `.runelite`, then click **Open**.
+   If it doesn't, click **.runelite** in the list, or type the folder into **Folder name**:
+   `~/.runelite` on a Mac, `C:\Users\YourName\.runelite` on Windows. The import reads screenshot
+   filenames and optional Loot Logger entries for your character. Check the counts in the
+   confirmation. This example shows what a successful import looks like.
 
    <img src="docs/setup-confirmation.png" alt="Example import summary with screenshot and logged boss event counts" width="386">
 
