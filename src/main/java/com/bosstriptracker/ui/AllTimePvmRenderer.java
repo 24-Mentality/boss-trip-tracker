@@ -186,13 +186,14 @@ final class AllTimePvmRenderer extends CardRenderer {
 	}
 
 	/**
-	 * "Top 3%": the share of players with as many kills who are this lucky or luckier; "Driest 4%" likewise.
+	 * "Top 3%": the share of players with as many kills who are this lucky or luckier; "Driest 4%" likewise, and
+	 * "Dry (approx.)" for a boss whose luck is approximate.
 	 */
 	static String value(AllTimePvm.Highlight line) {
 		switch (line.getKind()) {
 			case LUCKIEST:
 			case DRIEST:
-				return (lucky(line) ? "Top " : "Driest ") + tailPercent(line.getTail()) + "%";
+				return luckShare(lucky(line) ? "Top" : "Driest", line.getTail());
 			case LOOT_PER_KILL:
 				return gp(line.getAmount());
 			default:

@@ -180,8 +180,8 @@ public class HomeViewTest
 	{
 		int fang = 101;
 		List<AllTimePvm.Luck> luck = Arrays.asList(
-			new AllTimePvm.Luck("Vorkath", 3, 0.6, 0.997, 0.03),
-			new AllTimePvm.Luck("Maggot King", 2, 5.2, 0.04, 0.99));
+			new AllTimePvm.Luck("Vorkath", 3, 0.6, 0.997, 0.03, false),
+			new AllTimePvm.Luck("Maggot King", 2, 5.2, 0.04, 0.99, false));
 		AllTimePvm records = AllTimePvm.of(ImmutableMap.of("vorkath", 40, "fractured archive", 2), Collections.emptyMap(),
 			Arrays.asList(new AllTimePvm.Record(false, "Vorkath", 40, 5_000, 9_000, ImmutableMap.of(fang, 3)),
 				new AllTimePvm.Record(true, "Fractured Archive", 2, 7_000, 8_000, ImmutableMap.of(fang, 1))),

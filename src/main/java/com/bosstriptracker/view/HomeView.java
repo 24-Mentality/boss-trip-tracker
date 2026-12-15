@@ -61,7 +61,7 @@ public class HomeView {
 
 	/**
 	 * A boss's all-time luck on uniques: how many it gave against how many were expected, and the share of players
-	 * that lucky (or that dry) or more so.
+	 * that lucky (or that dry) or more so (0 for a boss whose luck is approximate).
 	 */
 	@Value
 	public static class Luck {

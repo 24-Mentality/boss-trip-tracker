@@ -158,6 +158,11 @@ public class AllTimePvmRendererTest
 		AllTimePvm.Highlight dry = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Vorkath", null, 1, 6.02, 0.0004, 0, 0);
 		assertEquals("Driest boss · 1 unique, 6.0 expected", AllTimePvmRenderer.caption(dry));
 		assertEquals("Driest 1%", AllTimePvmRenderer.value(dry));
+		// A boss whose luck is approximate (a team's size, estimated kills) carries no share of players
+		assertEquals("Dry (approx.)", AllTimePvmRenderer.value(
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Theatre of Blood", null, 47, 67.6, 0, 0, 0)));
+		assertEquals("Lucky (approx.)", AllTimePvmRenderer.value(
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Nex", null, 9, 1.2, 0, 0, 0)));
 		AllTimePvm.Highlight paid = new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Nex", null, 16_040_000L, 0, 0, 0, 0);
 		assertEquals("Most loot per kill", AllTimePvmRenderer.caption(paid));
 		assertEquals("16.0M", AllTimePvmRenderer.value(paid));
@@ -172,7 +177,8 @@ public class AllTimePvmRendererTest
 		int without = drawn(renderer, base, id -> null).getHeight();
 		// The longest names and figures the rows could carry
 		AllTimePvm with = base.toBuilder().highlights(Arrays.asList(
-			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Thermonuclear Smoke Devil", null, 1_234, 1_234.5, 0.004, 0, 0),
+			// "Lucky (approx.)", the longest a luck line's figure gets
+			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LUCKIEST, "Thermonuclear Smoke Devil", null, 1_234, 1_234.5, 0, 0, 0),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.DRIEST, "Theatre of Blood: Hard Mode", null, 1_234, 1_234.5, 0.35, 0, 0),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.LOOT_PER_KILL, "Thermonuclear Smoke Devil", null, 1_234_500_000L, 0, 0, 0, 0),
 			new AllTimePvm.Highlight(AllTimePvm.Highlight.Kind.MOST_OF_ONE, "Tumeken's shadow (uncharged)", "Thermonuclear Smoke Devil",

@@ -736,7 +736,8 @@ public class PanelFitTest
 				99_999, words, 999L * 3_600_000, -12_400_000_000L)))
 			.bossIds(Collections.singletonMap(longest, BOSS.getId()))
 			.allTime(records ? allTime : null)
-			.luckiest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
+			// The longer of the two wordings: a boss whose luck is approximate
+			.luckiest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 0))
 			.driest(new HomeView.Luck(BOSS.getId(), longest, BOSS.getIconItemId(), 9_999, 6_004.4, 1))
 			.build();
 	}

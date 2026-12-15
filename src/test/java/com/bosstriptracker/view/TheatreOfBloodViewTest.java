@@ -90,21 +90,21 @@ public class TheatreOfBloodViewTest
 	}
 
 	@Test
-	public void allTimeOddsGoByNormalRaidsAndTheTypicalTeam()
+	public void allTimeOddsGoByEachModesKillCountAndTheTypicalTeam()
 	{
-		// The Loot Tracker's shared record, counted by Chat Commands: 6 Normal raids, and 2 Hard raids from an older
-		// build, which expect nothing while Hard Mode is shelved
+		// The Loot Tracker's shared record, counted by Chat Commands: 6 Normal and 2 Hard raids. The record's purples
+		// are both modes', so both modes' raids are expected to give them
 		AllTimeCounts counts = new AllTimeCounts(8, 8, 1, 2, ImmutableMap.of(ItemID.GHRAZI_RAPIER, 1),
 			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 6, TheatreOfBloodBoss.HARD, 2));
 		DrynessView.AllTime allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
 		assertEquals(8, allTime.getLootKills());
-		assertEquals(6 / 9.1 / 4, allTime.getExpectedUniques(), DELTA);
+		assertEquals(6 / 9.1 / 4 + 2 / 7.7 / 4, allTime.getExpectedUniques(), DELTA);
 		assertEquals(1, allTime.getUniquesReceived());
 
 		// "Typical team size for past raids" set to 2
 		builder.setPastTeamSize(2);
 		allTime = builder.lifetime(boss, history, null, counts, 0).getDryness().getAllTime();
-		assertEquals(6 / 9.1 / 2, allTime.getExpectedUniques(), DELTA);
+		assertEquals(6 / 9.1 / 2 + 2 / 7.7 / 2, allTime.getExpectedUniques(), DELTA);
 	}
 
 	@Test
@@ -199,6 +199,26 @@ public class TheatreOfBloodViewTest
 		assertEquals(349 / 10.5 / 4 + 1 / 9.5 / 5 + 1 / 12.5 / 3, allTime.getExpectedUniques(), DELTA);
 		// The Rondache's third of it
 		assertEquals(allTime.getExpectedUniques() / 3, allTime.getUniques().get(0).getExpected(), DELTA);
+	}
+
+	/**
+	 * A player's all-time card of 14 December 2026 called the Theatre their driest boss, in the driest 1%: 47 purples
+	 * in 1,755 raids, which is on rate for a team of four. The record's purples are Normal's and Hard's together, so
+	 * both modes' raids are expected to give them, and the line is marked approximate: it rests on the team's size.
+	 */
+	@Test
+	public void theCardsLuckLineCountsHardRaidsAndIsApproximate()
+	{
+		AllTimeCounts counts = new AllTimeCounts(1_755, 1_755, 1, 2,
+			ImmutableMap.of(ItemID.INFERNAL_DEFENDER_HILT, 17, ItemID.SCYTHE_OF_VITUR_UNCHARGED, 5, ItemID.GHRAZI_RAPIER, 25),
+			ImmutableMap.of(TheatreOfBloodBoss.NORMAL, 1_257, TheatreOfBloodBoss.HARD, 498));
+		AllTimePvm.Luck luck = builder.allTimeLuck(boss, null, counts);
+		assertEquals(47, luck.getReceived());
+		assertEquals(1_257 / 9.1 / 4 + 498 / 7.7 / 4, luck.getExpected(), DELTA);
+		assertTrue(luck.isApproximate());
+		// Neither end of the range: 47 against 50.7
+		assertTrue(luck.getAtMost() > 0.3);
+		assertTrue(luck.getAtLeast() > 0.3);
 	}
 
 	private static Trip raid(String mode, Integer killCount, long endedAt)

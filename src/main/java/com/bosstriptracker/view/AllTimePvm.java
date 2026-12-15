@@ -160,6 +160,11 @@ public class AllTimePvm {
 		String name;
 		int received;
 		double expected, atMost, atLeast;
+		/**
+		 * The boss's rates rest on an assumption (a team's size and an equal share, estimated kills): its line says
+		 * lucky or dry without a share of players.
+		 */
+		boolean approximate;
 	}
 
 	/**
@@ -188,7 +193,8 @@ public class AllTimePvm {
 		 */
 		long amount;
 		/**
-		 * For luck: the uniques expected, and the share of players that lucky (or that dry) or more so.
+		 * For luck: the uniques expected, and the share of players that lucky (or that dry) or more so; a share of 0
+		 * for a boss whose luck is approximate, which is given none.
 		 */
 		double expected, tail;
 		/**
@@ -477,11 +483,11 @@ public class AllTimePvm {
 		}
 		if (luckiest != null) {
 			lines.add(new Highlight(Highlight.Kind.LUCKIEST, luckiest.getName(), null, luckiest.getReceived(), luckiest.getExpected(),
-				luckiest.getAtLeast(), 0, 0));
+				luckiest.isApproximate() ? 0 : luckiest.getAtLeast(), 0, 0));
 		}
 		if (driest != null) {
 			lines.add(new Highlight(Highlight.Kind.DRIEST, driest.getName(), null, driest.getReceived(), driest.getExpected(),
-				driest.getAtMost(), 0, 0));
+				driest.isApproximate() ? 0 : driest.getAtMost(), 0, 0));
 		}
 		Boss richest = null;
 		for (var boss : bosses) {

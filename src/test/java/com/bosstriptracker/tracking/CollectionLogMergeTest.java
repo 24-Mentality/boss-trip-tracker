@@ -117,8 +117,10 @@ public class CollectionLogMergeTest
 		CollectionLogSnapshot raids = snapshot(1, ImmutableMap.of("Theatre of Blood completions", 235,
 			"Theatre of Blood (Entry) completions", 1, "Theatre of Blood (Hard) completions", 0), Collections.emptyMap());
 		assertEquals(Integer.valueOf(235), tob.collectionLogKills(raids.getCounts(), TheatreOfBloodBoss.NORMAL));
-		assertNull(tob.collectionLogKills(raids.getCounts(), TheatreOfBloodBoss.HARD));
+		// Every mode together (there is no Hard chip): Normal's and Hard's lines, never Entry's
 		assertEquals(Integer.valueOf(235), tob.collectionLogKills(raids.getCounts(), null));
+		assertEquals(Integer.valueOf(240), tob.collectionLogKills(ImmutableMap.of("Theatre of Blood completions", 235,
+			"Theatre of Blood (Entry) completions", 9, "Theatre of Blood (Hard) completions", 5), null));
 		assertNull(tob.collectionLogKills(raids.getCounts(), TheatreOfBloodBoss.ENTRY));
 	}
 

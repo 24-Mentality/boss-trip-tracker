@@ -348,7 +348,8 @@ public class ViewBuilder {
 			chances = Collections.singletonMap(all.getExpectedUniques() / all.getLootKills(), all.getLootKills());
 		}
 		return new AllTimePvm.Luck(boss.getDisplayName(), all.getUniquesReceived(), all.getExpectedUniques(),
-			LuckOdds.atMost(chances, all.getUniquesReceived()), LuckOdds.atLeast(chances, all.getUniquesReceived()));
+			LuckOdds.atMost(chances, all.getUniquesReceived()), LuckOdds.atLeast(chances, all.getUniquesReceived()),
+			boss.isLuckApproximate());
 	}
 
 	DrynessView dryness(BossDefinition boss, BossHistory history, List<Trip> trips, String variant,

@@ -165,7 +165,10 @@ Screenshot plugin to keep dated records for future imports.
     today, as the all-time card closes with it), then your luckiest and driest boss among those
     tracked here, all-time, by the share of players with the same kills who are as lucky or as
     dry (each left out while no boss stands out that way), then the boss with most loot per kill
-    and the valuable drop you've had most of.
+    and the valuable drop you've had most of. A boss whose luck is marked approximate (a team
+    boss, where your share depends on the team's size, or one with estimated kills) reads
+    **Lucky (approx.)** or **Dry (approx.)** there and on the all-time card, with no share of
+    players.
   - **Recent tab,** from now outward:
     - **This week and month:** since Monday and this month: kills (raids and waves counted in), net
       profit and net GP/hr of the trips tracked in them.
@@ -418,9 +421,8 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
 - A completed raid counts from the game's completion-count message, with its mode, the team
   size at the start and the game's total completion time (which is also the raid's PB). Only
   Normal Mode's messages have been seen in game: Hard and Entry Mode are taken to use the same
-  wording with their own mode name (unverified). Hard Mode is shelved for now: like an Entry
-  raid, a Hard raid is tracked for profit (loot, supplies, deaths, time) and has no luck
-  figures, rates or kill count of its own until one has been logged and checked.
+  wording with their own mode name (unverified). Hard Mode has no chip of its own: a Hard raid
+  counts with Normal raids for luck and the kill count, at Hard's purple rate.
 - Loot is the reward from your chest, from the Loot Tracker's event. If you leave the vault
   without claiming it, it's added when you claim it from the chest by the Ver Sinhaza bank
   (the game loses it if you log out first).
@@ -434,11 +436,13 @@ in Ver Sinhaza (by the vault's teleport crystal, a teleport, a wipe or logging o
   wipe, the 100,000 coin reclaim fee is added.
 - Purples are shown as yours / the team's. The team's come from the game's broadcast, which
   names only the item here; who got it is never stored.
-- Luck: your chance per Normal raid is the team's purple chance (1/9.1) divided by the team
-  size, which assumes equal contribution and no deaths. Entry and Hard Mode raids count for
-  profit but not luck. For past raids from RuneLite's records, **Typical team size for past
-  raids** (default 4) is used. RuneLite keeps one loot record for every mode; its all-time
-  numbers are counted by your Normal Mode kill count.
+- Luck: your chance per raid is the team's purple chance (1/9.1 in Normal Mode, 1/7.7 in
+  Hard) divided by the team size, which assumes equal contribution and no deaths. Entry Mode
+  raids count for profit but not luck. For past raids from RuneLite's records, **Typical team
+  size for past raids** (default 4) is used: if you usually raid in a smaller or larger team,
+  set it, as the figure it gives depends on it. RuneLite keeps one loot record for every mode;
+  its all-time numbers are counted by your Normal and Hard Mode kill counts, each at its own
+  rate.
 - **Team dry streak** (Luck card and Lifetime tab): raids since you last saw a purple from
   anyone in your team, starting from the game's own count ("You have completed 7 raids since
   you've seen any purple." when you enter the vault). It isn't your personal dry streak: a

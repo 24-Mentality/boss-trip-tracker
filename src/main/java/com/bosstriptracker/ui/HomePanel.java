@@ -657,14 +657,16 @@ class HomePanel extends JPanel {
 	}
 
 	/**
-	 * "Top 8%": the share of players with that luck or more of it, never shown as less than 1%.
+	 * "Top 8%": the share of players with that luck or more of it, never shown as less than 1%; "Lucky (approx.)" for a
+	 * boss whose luck is approximate.
 	 */
 	static String share(String end, HomeView.Luck luck) {
-		return end + " " + tailPercent(luck.getTail()) + "%";
+		return luckShare(end, luck.getTail());
 	}
 
 	private static String luckHelp(HomeView.Luck luck, String than) {
-		return String.format(Locale.ROOT, text(18),
+		// The approximate text takes the first three figures only
+		return String.format(Locale.ROOT, text(luck.getTail() == 0 ? 27 : 18),
 			luck.getReceived(), luck.getReceived() == 1 ? "unique" : "uniques", luck.getExpected(),
 			tailPercent(luck.getTail()), than);
 	}

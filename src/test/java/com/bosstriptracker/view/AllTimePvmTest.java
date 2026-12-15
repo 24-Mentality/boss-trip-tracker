@@ -265,10 +265,10 @@ public class AllTimePvmTest
 			npc("Nex", 25, 1, HILT, 1, RUNE, 5_000), npc("Kraken", 10, 1, HILT, 1));
 		List<AllTimePvm.Luck> luck = Arrays.asList(
 			// 1 in 33 this lucky; 1 in 5 this lucky; 1 in 25 this dry; neither tail
-			new AllTimePvm.Luck("Vorkath", 3, 0.6, 0.997, 0.03),
-			new AllTimePvm.Luck("Nex", 1, 0.2, 0.98, 0.2),
-			new AllTimePvm.Luck("Maggot King", 2, 5.2, 0.04, 0.99),
-			new AllTimePvm.Luck("Kraken", 2, 2.0, 0.6, 0.6));
+			new AllTimePvm.Luck("Vorkath", 3, 0.6, 0.997, 0.03, false),
+			new AllTimePvm.Luck("Nex", 1, 0.2, 0.98, 0.2, false),
+			new AllTimePvm.Luck("Maggot King", 2, 5.2, 0.04, 0.99, false),
+			new AllTimePvm.Luck("Kraken", 2, 2.0, 0.6, 0.6, false));
 		AllTimePvm card = AllTimePvm.of(ImmutableMap.of("vorkath", 40, "nex", 25, "kraken", 10), Collections.emptyMap(), records,
 			HISCORES, SPRITES, Collections.emptyMap(), Collections.emptyList(), id -> PRICES.getOrDefault(id, 0L), id -> "Item " + id,
 			"Name", NOW, luck);
@@ -288,6 +288,18 @@ public class AllTimePvmTest
 		assertEquals("Item " + FANG, lines.get(3).getName());
 		assertEquals("Vorkath", lines.get(3).getDetail());
 		assertEquals(3, lines.get(3).getAmount());
+
+		// A boss whose luck is approximate (a team boss) is still picked by its share, but its line is given none
+		List<AllTimePvm.Luck> team = Arrays.asList(new AllTimePvm.Luck("Vorkath", 3, 0.6, 0.997, 0.03, false),
+			new AllTimePvm.Luck("Nex", 9, 1.2, 0.9999, 0.001, true), new AllTimePvm.Luck("Kraken", 40, 67.6, 0.006, 0.99, true));
+		lines = AllTimePvm.of(ImmutableMap.of("vorkath", 40, "nex", 25, "kraken", 10), Collections.emptyMap(), records,
+			HISCORES, SPRITES, Collections.emptyMap(), Collections.emptyList(), id -> PRICES.getOrDefault(id, 0L), id -> "Item " + id,
+			"Name", NOW, team).getHighlights();
+		assertEquals("Nex", lines.get(0).getName());
+		assertEquals(0, lines.get(0).getTail(), 0);
+		assertEquals("Kraken", lines.get(1).getName());
+		assertEquals(67.6, lines.get(1).getExpected(), 1e-12);
+		assertEquals(0, lines.get(1).getTail(), 0);
 
 		// Left off, or with nothing to go on, there are none
 		assertTrue(card.without(EnumSet.of(WrappedSection.ALL_TIME_HIGHLIGHTS)).getHighlights().isEmpty());

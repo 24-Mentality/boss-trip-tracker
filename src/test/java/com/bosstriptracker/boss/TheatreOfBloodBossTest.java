@@ -42,9 +42,9 @@ public class TheatreOfBloodBossTest
 	}
 
 	@Test
-	public void noModeChipsWhileHardModeIsShelved()
+	public void hardModeHasNoChipOfItsOwn()
 	{
-		// A lone Normal chip would show the same as All
+		// No Hard raid has been logged; a lone Normal chip would show the same as All
 		assertTrue(boss.getShownVariants().isEmpty());
 	}
 
@@ -62,50 +62,54 @@ public class TheatreOfBloodBossTest
 	{
 		// Normal, team of 4: 1/9.1 per raid for the team, a quarter of it each
 		assertEquals(1 / 9.1 / 4, boss.anyUniqueChance(new KillContext(TheatreOfBloodBoss.NORMAL, 4)), 1e-12);
-		// Hard Mode is shelved: no rates of its own, so no luck
-		assertEquals(0, boss.anyUniqueChance(new KillContext(TheatreOfBloodBoss.HARD, 2)), 0);
+		assertEquals(1 / 7.7 / 2, boss.anyUniqueChance(new KillContext(TheatreOfBloodBoss.HARD, 2)), 1e-12);
 		assertEquals(0, boss.anyUniqueChance(new KillContext(TheatreOfBloodBoss.ENTRY, 4)), 0);
 		// Unknown team size: a team of 4
 		assertEquals(1 / 9.1 / 4, boss.anyUniqueChance(KillContext.DEFAULT), 1e-12);
 
-		// The purples add up to the any-purple chance
-		for (String mode : new String[]{TheatreOfBloodBoss.NORMAL})
+		// The purples add up to the any-purple chance in both modes
+		for (String mode : new String[]{TheatreOfBloodBoss.NORMAL, TheatreOfBloodBoss.HARD})
 		{
 			KillContext context = new KillContext(mode, 3);
 			double sum = boss.getDrops().stream().filter(d -> d.getKind() == DropKind.UNIQUE).mapToDouble(d -> d.chance(context)).sum();
 			assertEquals(boss.anyUniqueChance(context), sum, 1e-12);
 		}
-		// Normal weights: hilt 8/19, scythe 1/19
+		// Normal weights: hilt 8/19, scythe 1/19; Hard: hilt 7/18, scythe 1/18
 		assertEquals(1 / 9.1 * 8 / 19 / 4, chance(ItemID.INFERNAL_DEFENDER_HILT, TheatreOfBloodBoss.NORMAL, 4), 1e-12);
 		assertEquals(1 / 9.1 / 19 / 4, chance(ItemID.SCYTHE_OF_VITUR_UNCHARGED, TheatreOfBloodBoss.NORMAL, 4), 1e-12);
-		assertEquals(0, chance(ItemID.INFERNAL_DEFENDER_HILT, TheatreOfBloodBoss.HARD, 4), 0);
+		assertEquals(1 / 7.7 * 7 / 18 / 4, chance(ItemID.INFERNAL_DEFENDER_HILT, TheatreOfBloodBoss.HARD, 4), 1e-12);
+		assertEquals(1 / 7.7 / 18 / 4, chance(ItemID.SCYTHE_OF_VITUR_UNCHARGED, TheatreOfBloodBoss.HARD, 4), 1e-12);
 		// The pet isn't split
 		assertEquals(1 / 650.0, chance(ItemID.VERZIKPET, TheatreOfBloodBoss.NORMAL, 4), 1e-12);
-		assertEquals(0, chance(ItemID.VERZIKPET, TheatreOfBloodBoss.HARD, 4), 0);
+		assertEquals(1 / 500.0, chance(ItemID.VERZIKPET, TheatreOfBloodBoss.HARD, 4), 1e-12);
+		assertEquals(0, chance(ItemID.VERZIKPET, TheatreOfBloodBoss.ENTRY, 4), 0);
 		assertTrue(boss.isUnique(ItemID.SCYTHE_OF_VITUR_UNCHARGED));
 		assertFalse(boss.isUnique(ItemID.TOB_HARDMODE_KIT));
 	}
 
 	@Test
-	public void entryAndHardRaidsCountForProfitButNotLuck()
+	public void entryRaidsCountForProfitButNotLuck()
 	{
 		assertFalse(boss.countsForLuck(kill(TheatreOfBloodBoss.ENTRY)));
 		assertFalse(boss.countsTowardKillCount(kill(TheatreOfBloodBoss.ENTRY)));
 		assertTrue(boss.countsForLuck(kill(TheatreOfBloodBoss.NORMAL)));
-		assertFalse(boss.countsForLuck(kill(TheatreOfBloodBoss.HARD)));
-		assertFalse(boss.countsTowardKillCount(kill(TheatreOfBloodBoss.HARD)));
+		// Hard raids share RuneLite's loot record and the Collection Log page with Normal's, so they count with them
+		assertTrue(boss.countsForLuck(kill(TheatreOfBloodBoss.HARD)));
+		assertTrue(boss.countsTowardKillCount(kill(TheatreOfBloodBoss.HARD)));
 		// A raid whose mode wasn't read is taken as Normal
 		assertTrue(boss.countsForLuck(kill(null)));
 		assertEquals(new KillContext(TheatreOfBloodBoss.NORMAL, 4), boss.pastKillContext(null, 4));
 	}
 
 	@Test
-	public void killCountIsNormalModesOwn()
+	public void killCountPutsNormalAndHardOnOneScale()
 	{
 		Map<String, Integer> keys = ImmutableMap.of("theatre of blood", 6, "theatre of blood hard mode", 3);
-		assertEquals(Integer.valueOf(7), boss.raidKillCount(new RaidCompletion(TheatreOfBloodBoss.NORMAL, 7), keys::get));
+		// Normal completion 7 plus the 3 Hard raids so far
+		assertEquals(Integer.valueOf(10), boss.raidKillCount(new RaidCompletion(TheatreOfBloodBoss.NORMAL, 7), keys::get));
+		assertEquals(Integer.valueOf(10), boss.raidKillCount(new RaidCompletion(TheatreOfBloodBoss.HARD, 4), keys::get));
+		// No Hard count known yet
 		assertEquals(Integer.valueOf(7), boss.raidKillCount(new RaidCompletion(TheatreOfBloodBoss.NORMAL, 7), k -> null));
-		assertNull(boss.raidKillCount(new RaidCompletion(TheatreOfBloodBoss.HARD, 4), keys::get));
 		assertNull(boss.raidKillCount(new RaidCompletion(TheatreOfBloodBoss.ENTRY, 2), keys::get));
 	}
 

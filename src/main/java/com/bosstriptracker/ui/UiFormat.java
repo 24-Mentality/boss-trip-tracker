@@ -75,6 +75,16 @@ final class UiFormat {
 		return max(1, round(tail * 100));
 	}
 
+	/**
+	 * A boss's luck as a share of players, "Top 8%" or "Driest 4%"; with no share (a boss whose luck is approximate),
+	 * "Lucky (approx.)" or "Dry (approx.)".
+	 *
+	 * @param end "Top" for the lucky end, else "Driest"
+	 */
+	static String luckShare(String end, double tail) {
+		return tail == 0 ? (end.equals("Top") ? "Lucky" : "Dry") + " (approx.)" : end + " " + tailPercent(tail) + "%";
+	}
+
 	static String fullGp(long value) {
 		return QuantityFormatter.formatNumber(value) + " gp";
 	}

@@ -157,6 +157,9 @@ public class HomePanelTest
 		HomeView.Luck dry = new HomeView.Luck("vorkath", "Vorkath", 0, 1, 9.0, 0.0001);
 		assertEquals("Driest 1%", HomePanel.share("Driest", dry));
 		assertEquals("1 unique, 9.0 expected", HomePanel.luckDetail(dry));
+		// A boss whose luck is approximate has no share
+		assertEquals("Dry (approx.)", HomePanel.share("Driest", new HomeView.Luck("nex", "Nex", 0, 1, 9.0, 0)));
+		assertEquals("Lucky (approx.)", HomePanel.share("Top", new HomeView.Luck("nex", "Nex", 0, 9, 1.2, 0)));
 	}
 
 	/**
